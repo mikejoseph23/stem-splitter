@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stem-splitter"
+version = "0.1.0"
+description = "Audio stem splitter using Demucs with Apple Silicon acceleration"
+requires-python = ">=3.11"
+dependencies = [
+    "demucs",
+    "torch",
+    "torchaudio",
+]
+
+[project.scripts]
+stem-split = "stem_splitter.cli:main"
