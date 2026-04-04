@@ -6,12 +6,20 @@ build-backend = "setuptools.build_meta"
 name = "stem-splitter"
 version = "0.1.0"
 description = "Audio stem splitter using Demucs with Apple Silicon acceleration"
+license = "MIT"
 requires-python = ">=3.11"
 dependencies = [
     "demucs",
     "torch",
-    "torchaudio",
+    "scipy",
 ]
+
+[project.optional-dependencies]
+dev = ["pytest", "scipy"]
+
+[tool.pytest.ini_options]
+markers = ["slow: runs model inference (downloads model on first run)"]
+addopts = "-m 'not slow'"
 
 [project.scripts]
 stem-split = "stem_splitter.cli:main"
