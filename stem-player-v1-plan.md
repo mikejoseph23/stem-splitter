@@ -33,9 +33,9 @@
 | M3 Stem cache and job manager | Sonnet | ✅ Done | 7 | Commit `d06ff83`; 51 tests, no flakes over 15 runs |
 | M4 Testing: engine and cache | Sonnet | ✅ Done | 3 | Commit `871d440`; fast 134 in 7 s, slow 16 in 30 s; no source bugs |
 | M5 Local server API | Sonnet | ✅ Done | 5 | Commit `f6a6eb6`; SSE `state` event added to the contract |
-| M6 Testing: API | Sonnet | ⬜ Not Started | — | Integration |
+| M6 Testing: API | Sonnet | ✅ Done | 5 | Commit `731db15`; 50 deterministic API tests, no server bugs |
 | M7 UI design and shell | Opus (new screen, look is the deliverable) | ✅ Done | 20 | Commit `0b55da3`; `mock-api.js` defines the `api.js` interface |
-| M8 Browser playback engine | Sonnet | ⬜ Not Started | — | |
+| M8 Browser playback engine | Sonnet | 🔄 In Progress | — | |
 | M9 Integration and hands-on sign-off | Sonnet | ⬜ Not Started | — | Pauses for user sign-off |
 | M10 Docs and wrap-up | Haiku | ⬜ Not Started | — | |
 
@@ -332,15 +332,15 @@ Implements the [HTTP API contract](#http-api). Workers must complete ALL items (
 
 Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] Upload returns a valid `TrackInfo`; uploading the same bytes again returns the same id and triggers no recomputation.
-- [ ] Chunk fetch: byte length equals `S * 2 * n * 4`, planar order is correct (use a fake with a distinct constant per stem and channel), final short chunk is right, headers are present.
-- [ ] `409` for a chunk that is not ready and for a stem WAV on an incomplete track; `404` for unknown ids.
-- [ ] SSE: state on connect, then `chunk_ready` in the expected order, then `done`.
-- [ ] `priority` changes the order of later `chunk_ready` events.
-- [ ] Library listing order, `DELETE` removes the track and its files.
-- [ ] Non-audio upload returns `422` with a message.
-- [ ] Peaks and stem WAV export return well-formed data.
-- [ ] Fast lane still green and under 60 seconds.
+- [x] Upload returns a valid `TrackInfo`; uploading the same bytes again returns the same id and triggers no recomputation.
+- [x] Chunk fetch: byte length equals `S * 2 * n * 4`, planar order is correct (use a fake with a distinct constant per stem and channel), final short chunk is right, headers are present.
+- [x] `409` for a chunk that is not ready and for a stem WAV on an incomplete track; `404` for unknown ids.
+- [x] SSE: state on connect, then `chunk_ready` in the expected order, then `done`.
+- [x] `priority` changes the order of later `chunk_ready` events.
+- [x] Library listing order, `DELETE` removes the track and its files.
+- [x] Non-audio upload returns `422` with a message.
+- [x] Peaks and stem WAV export return well-formed data.
+- [x] Fast lane still green and under 60 seconds.
 
 [Return to Top](#top)
 
@@ -501,6 +501,8 @@ All follow ups below were answered by the owner on 2026-12-01. FU8 is settled by
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 12:54** - M6 done (commit `731db15`, 5 min). `tests/test_api.py` adds 50 integration tests driven by a gated separator that releases chunks one at a time, so no sleep decides an outcome; the old sleep-based 409 smoke test was replaced. Covers every M6 item plus 413, multipart edge cases, bad priority bodies and shutdown with an open SSE stream. `TestClient` cannot stream SSE, so the file has an `SSEStream` helper M9 can reuse. No bugs in `server.py`. Fast lane 191 passed.
 
 **2026-12-01 12:50** - M5 done (commit `f6a6eb6`, about 5 min). FastAPI server and `stem-player` command: background model load with uploads accepted before it is ready, streamed upload with hashing, every contract endpoint, SSE with a `state` event on connect, inline placeholder when the UI is missing, clean Ctrl+C. Checked by hand with `--fake` and with the real model on MPS (19 chunks of a 3 min track in about 7 s). Fast lane 141 passed in 8 s. SSE wire format and additive extras recorded in [Contracts](#contracts).
 
