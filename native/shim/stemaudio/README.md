@@ -1,0 +1,75 @@
+# stemaudio
+
+The realtime audio shim: one C file over vendored [miniaudio](https://miniaud.io) that owns the device callback, the stem mixer, the gain ramps, the meters and the input monitor. `StemSplitter.Platform`'s `MiniAudioEngine` (`Platform/Audio/`) P/Invokes its flat `sa_*` ABI and implements `IAudioEngine` over it; `MacAudioEngine` is that engine on macOS. Managed code only fills a lock-free ring and reads the taps, so the .NET garbage collector can never cause a dropout. The pattern follows LymeScribe's `lymescribe-audio` shim.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `miniaudio.h` | miniaudio 0.11.26 (2026-10-31), public domain or MIT-0. Vendored unmodified. |
+| `stemaudio.c` | The shim. Its header comment explains the threads, the rings and the generations. |
+| `build.sh` | Builds `libstemaudio.dylib` into `native/src/StemSplitter.Platform/runtimes/<rid>/native/` (gitignored). |
+| `resampler-check.c` | Measures sample rate conversion quality (not part of the library or the gate). |
+
+## Building
+
+```bash
+native/shim/stemaudio/build.sh            # this machine (osx-arm64 on the Mac Studio), about 2 s
+native/shim/stemaudio/build.sh --force    # rebuild even if up to date
+```
+
+`clang` only, no admin rights. The script is incremental: it does nothing when the library is newer than its sources, so `native/gate.sh` runs it on every lane for free. The Platform project copies the library for the RID being built next to its assembly, where `DllImport("stemaudio")` finds it; a build with no library still compiles, and the engine then reports `Capability(false, "audio library not built; run native/shim/stemaudio/build.sh")`.
+
+Only `osx-arm64` is built and tested in v1. The `win-x64` and `linux-x64` commands are written in the header of `build.sh` and deliberately not run; build each on its own OS and architecture, never cross-compiled from macOS.
+
+## Updating miniaudio
+
+1. Replace `miniaudio.h` wholesale with the release's file (`https://raw.githubusercontent.com/mackron/miniaudio/<tag>/miniaudio.h`). Never edit it.
+2. Check the release notes for changes to `ma_device_config`, the notification types and `ma_resampling_backend_vtable` (the sinc resampler implements it).
+3. Run `build.sh --force`, then `native/gate.sh fast` and `native/gate.sh hardware`.
+4. Update the version here and in the plan's Sources.
+
+## ABI
+
+`sa_abi_version()` must equal `StemAudioNative.AbiVersion` in `Platform/Audio/StemAudioNative.cs`; bump both together whenever a function signature, a constant or a record changes. The managed side also checks `sa_stats_size()` (184 bytes: 8 doubles, then 15 int64s) and `sa_device_rec_size()` (520 bytes: `char id[256]; char name[256]; int32 is_default; int32 reserved;`), and refuses a library that differs with `Capability(false, "audio library is out of date; ...")` rather than reading records at the wrong offsets.
+
+## How it works
+
+- **Stem ring.** One single-producer single-consumer ring of interleaved frames (`stems * 2` floats each, 2 s by default), so stems can never drift apart. `sa_write` is the producer, the device callback the consumer.
+- **The mix, per frame:** each stem times its ramped gain, summed to stereo; plus the monitor input times its ramped gain; times the ramped master gain. Ramps are linear over 662 frames (15 ms) from wherever the gain is when a new target arrives. Stem meters are post-fader, pre-master; the master meter is post-master and includes the monitor. The record tap gets exactly what goes to the device.
+- **Realtime rules.** The callback uses atomics only: no lock, no allocation, no system call. Every buffer, including the resampler's, is allocated when a device is opened.
+- **Generations.** `sa_flush` records the ring's write index and publishes the new generation; the callback skips everything before that index before it plays another frame. Stale audio is never played after a seek, and the clock reports 0 frames of the new generation the moment `Flush` returns. With no device running the flush is applied at once.
+- **Clock.** Frames actually taken from the ring, the generation being played, and the underrun count, published with a seqlock so the three always agree; plus the device's output latency. On Core Audio the latency is the device's own report (`kAudioDevicePropertyLatency` + safety offset + stream latency + buffer size) plus the resampler's delay.
+- **Underruns** count episodes: the ring running dry while a generation is playing counts once however long it lasts, and silence before anything of a generation has been queued is not counted. `AudioEngineStats.UnderrunFrames` has the silent frames.
+- **Input, same device:** one duplex miniaudio device; the input arrives in the output callback and feeds the monitor directly.
+- **Input, different devices:** a second capture device writes a monitor ring. The output callback reads it through a fractional (linearly interpolated) reader whose rate follows a PI controller on the ring's fill level, smoothed over 1 s (natural frequency 0.1 rad/s, critically damped, rate limited to 1 %). The fill target is at least 20 ms and grows to 1.5 times both devices' callback sizes. The controller's integral is the measured drift (`AudioEngineStats.DriftPpm`). Offline, 500 ppm and -300 ppm of drift are absorbed with no underrun, no overrun and the estimate within 25 ppm (`InputAndDeviceTests`).
+- **Taps.** The raw input tap and the post-master record tap are separate stereo 44.1 kHz rings (4 s each) read by managed threads. `ResetTaps()` drops what they hold; a reader that falls behind loses the newest frames and they are counted.
+- **Devices.** Ids are the backend's stable id strings (the device UID on Core Audio). Opening with no output id follows the system default, including when it changes (miniaudio reroutes; counted in `Reroutes`). A device that disappears (a stop nobody asked for, or `kAudioDevicePropertyDeviceIsAlive` going false) puts the engine in `Lost`: `Status` says so, `Output` becomes `Capability(false, "The audio device was disconnected. Choose another output device.")` and `Start` throws with that sentence. A separate input device that disappears only sets `AudioEngineStats.InputLost`: the monitor and the input tap go quiet and the output keeps playing.
+
+## Sample rate conversion on Core Audio
+
+**Finding.** On macOS desktop, miniaudio does not let Core Audio convert the rate: it fixes the Audio Unit's stream format at the device's own nominal rate (changing the device's rate system-wide only if `coreaudio.allowNominalSampleRateChange` is set, which it is not here), and converts 44.1 kHz to that rate itself in its data converter. Its stock converter is a linear interpolator followed by an optional low-pass. The Mac Studio's speakers run at 48 kHz, so this conversion is always active here.
+
+**Measured** with `resampler-check.c`, 44.1 to 48 kHz, full-scale sine, residual = everything that is not the tone:
+
+| Tone | Linear, low-pass order 4 (miniaudio default) | Linear, order 8 | Sinc (stemaudio) |
+|---|---|---|---|
+| 1 kHz | -0.01 dB, residual -62 dB | same | 0.00 dB, -116 dB |
+| 5 kHz | -0.37 dB, -34 dB | same | 0.00 dB, -116 dB |
+| 10 kHz | -1.49 dB, -20 dB | same | 0.00 dB, -109 dB |
+| 15 kHz | -3.44 dB, -11 dB | same | 0.00 dB, -103 dB |
+| 20 kHz | -6.35 dB, -17 dB | same | 0.00 dB, -91 dB |
+
+Raising the low-pass order changes nothing measurable: the loss is the linear interpolation itself (a sinc-squared droop, and images that alias back into the audible band), which a filter after it cannot undo.
+
+**Choice.** Neither of the two options the plan offered is good enough on its own: raising the filter order does not help, and opening the device at its own rate still needs something to convert. So the devices use a windowed-sinc resampler (`stemaudio.c`, Kaiser window with beta 8.96, 32 zero crossings each side, cutoff at half the lower rate), plugged in through miniaudio's own custom resampler vtable so `miniaudio.h` stays unmodified. It applies to output (44.1 kHz to the device) and to input (device to 44.1 kHz), costs about 64 multiply-adds per channel per output frame, adds 32 input frames (0.7 ms) of delay that is included in the reported latency, and is allocation-free on the audio thread. Content between 20 and 22 kHz images into 22 to 24 kHz, inside the transition band, where it is only partly removed; that is inaudible, and at 48 kHz output it stays above 22 kHz. `ResamplerTests` keep the gain within 0.01 dB and the residual below -85 dB.
+
+## Measured on the Mac Studio (hardware lane, 2026-12-01)
+
+Default output "Mac Studio Speakers", Core Audio, device at 48 kHz with a 480-frame (10 ms) period. Callbacks asked for 441 frames at 44.1 kHz (473 on the first, while the resampler filled). Reported output latency 17.3 ms. 60 s of four quiet stems played with zero underruns while a managed thread allocated 12 million objects and forced 124 blocking gen-2 collections (36 s of total GC pause time across the process). The test writes its numbers to `native/artifacts/gate/audio-hardware.json`.
+
+## Smoke check after a change
+
+1. `native/gate.sh fast`: the offline mix tests (`MixerRenderTests`, `InputAndDeviceTests`, `ResamplerTests`) run the callback's own code through `sa_test_render`, `sa_test_push_input` and `sa_test_resample`.
+2. `native/gate.sh hardware`: enumeration, start and stop, and the 60 s playback. Tones are -30 dBFS or lower.
+3. Input and monitoring on a real device need the microphone permission, which belongs to the app bundle; they are exercised through the bundle in M15, M18 and M20, never from a test process in a terminal.

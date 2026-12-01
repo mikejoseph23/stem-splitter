@@ -48,6 +48,6 @@ These versions are in `native/Directory.Packages.props` already so the milestone
 
 ## Vendored or downloaded, not yet present
 
-- miniaudio (public domain or MIT-0), vendored into `native/shim/stemaudio/` by M9.
+- miniaudio 0.11.26 (public domain or MIT-0), vendored unmodified into `native/shim/stemaudio/` by M9 (present now) and compiled into `libstemaudio`.
 - The Demucs model weights are never bundled or committed. They are a user-installed download behind a manifest with a mandatory SHA-256; the Demucs author states they carry no clear license grant and are for research use.
 - `ffmpeg` is a user-installed program run as a separate process. Nothing from it is linked or bundled.

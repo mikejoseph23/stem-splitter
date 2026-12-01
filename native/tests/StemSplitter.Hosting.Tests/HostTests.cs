@@ -60,6 +60,6 @@ public class HostTests : IDisposable
         await using var host = StemSplitterHost.Create(options);
         Assert.IsType<SystemClock>(host.Get<IClock>());
         Assert.NotNull(host.Get<IShellIntegration>());
-        Assert.False(host.Get<IAudioEngine>().Output.Supported); // placeholder until M9
+        Assert.IsType<StemSplitter.Platform.Mac.MacAudioEngine>(host.Get<IAudioEngine>()); // M9: shim-backed; constructing it opens no device
     }
 }

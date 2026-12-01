@@ -2,4 +2,19 @@
   <ItemGroup>
     <ProjectReference Include="..\StemSplitter.Core\StemSplitter.Core.csproj" />
   </ItemGroup>
+
+  <!-- M9: libstemaudio, built by native/shim/stemaudio/build.sh into runtimes/<rid>/native/ (gitignored). The build
+       for a RID copies that RID's library next to the assembly, where a plain DllImport("stemaudio") finds it with
+       no resolver, and the copy flows on to every project that references this one. A build with no library present
+       is legal: MiniAudioEngine reports Capability(false, "audio library not built; ...") instead of crashing. -->
+  <PropertyGroup>
+    <StemAudioRid>$(RuntimeIdentifier)</StemAudioRid>
+    <StemAudioRid Condition="'$(StemAudioRid)' == ''">$(NETCoreSdkRuntimeIdentifier)</StemAudioRid>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="runtimes/$(StemAudioRid)/native/*" Pack="false">
+      <Link>%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
 </Project>

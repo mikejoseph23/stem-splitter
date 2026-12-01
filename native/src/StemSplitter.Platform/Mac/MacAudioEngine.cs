@@ -1,12 +1,13 @@
-using StemSplitter.Core.Platform;
+using StemSplitter.Platform.Audio;
 
 namespace StemSplitter.Platform.Mac;
 
-// Replaced by M9 (libstemaudio P/Invoke). Edit this file only; the other macOS seams have their own.
-
-/// <summary>Placeholder until M9 builds the audio shim binding.</summary>
-public sealed class MacAudioEngine : UnsupportedAudioEngine
+/// <summary>
+/// The macOS audio engine: <see cref="MiniAudioEngine"/> over <c>libstemaudio</c> on Core Audio. When the library is not
+/// built, <see cref="MiniAudioEngine.Output"/> says so and nothing crashes.
+/// </summary>
+public sealed class MacAudioEngine : MiniAudioEngine
 {
-    /// <summary>Creates the placeholder.</summary>
-    public MacAudioEngine() : base("Audio playback is not built yet.") { }
+    /// <summary>Loads the shim.</summary>
+    public MacAudioEngine() { }
 }
