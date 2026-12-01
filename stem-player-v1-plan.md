@@ -36,7 +36,7 @@
 | M6 Testing: API | Sonnet | ✅ Done | 5 | Commit `731db15`; 50 deterministic API tests, no server bugs |
 | M7 UI design and shell | Opus (new screen, look is the deliverable) | ✅ Done | 20 | Commit `0b55da3`; `mock-api.js` defines the `api.js` interface |
 | M8 Browser playback engine | Sonnet | ✅ Done | 13 | Commit `231d6e4`; gapless verified at 0 sample error, no AudioWorklet needed |
-| M9 Integration and hands-on sign-off | Sonnet | ⬜ Not Started | — | Pauses for user sign-off |
+| M9 Integration and hands-on sign-off | Sonnet | 🔄 In Progress | — | Pauses for user sign-off |
 | M10 Docs and wrap-up | Haiku | ⬜ Not Started | — | |
 
 ## Table of Contents
@@ -394,6 +394,7 @@ Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)
 - [ ] Slow-lane end-to-end test: start the server with the real model on a temp cache, upload a fixture, wait for `done`, fetch every chunk, check the stems sum to roughly the original and that a second upload is an instant cache hit.
 - [ ] Fast lane green and under 60 seconds; slow lane green.
 - [ ] Measure and record in the summary, on a real track if `test-tracks/` has one: seconds from drop to first audio, and total separation time against track length.
+- [ ] Track label from tags: read the title and artist tags with `ffprobe` at upload; `title` is `Artist - Title` when both exist, the tag title alone when there is no artist, and the filename without extension otherwise (added 2026-12-01 at the owner's request).
 - [ ] Fix defects found by the worker's own pass through the checklist below before handing off.
 - [ ] **Pause for user sign-off** on the hands-on checklist. The orchestrator hands the user the start command, URL and checklist exactly as written here.
 
