@@ -36,7 +36,7 @@
 | M6 Testing: API | Sonnet | ✅ Done | 5 | Commit `731db15`; 50 deterministic API tests, no server bugs |
 | M7 UI design and shell | Opus (new screen, look is the deliverable) | ✅ Done | 20 | Commit `0b55da3`; `mock-api.js` defines the `api.js` interface |
 | M8 Browser playback engine | Sonnet | ✅ Done | 13 | Commit `231d6e4`; gapless verified at 0 sample error, no AudioWorklet needed |
-| M9 Integration and hands-on sign-off | Sonnet | 🔄 In Progress | — | Pauses for user sign-off |
+| M9 Integration and hands-on sign-off | Sonnet | ⏸ Awaiting sign-off | 8 | Commits `38d1ed1`, `6b3c086`; about 25x realtime on all three songs; owner's hands-on pass pending |
 | M10 Docs and wrap-up | Haiku | ⬜ Not Started | — | |
 
 ## Table of Contents
@@ -390,12 +390,12 @@ Implements the [Player contract](#player-javascript). Keep everything that can b
 
 Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] Wire `app.js` to the real `player.js`. The mock stays available at `?mock=1`.
-- [ ] Slow-lane end-to-end test: start the server with the real model on a temp cache, upload a fixture, wait for `done`, fetch every chunk, check the stems sum to roughly the original and that a second upload is an instant cache hit.
-- [ ] Fast lane green and under 60 seconds; slow lane green.
-- [ ] Measure and record in the summary, on a real track if `test-tracks/` has one: seconds from drop to first audio, and total separation time against track length.
-- [ ] Track label from tags: read the title and artist tags with `ffprobe` at upload; `title` is `Artist - Title` when both exist, the tag title alone when there is no artist, and the filename without extension otherwise (added 2026-12-01 at the owner's request).
-- [ ] Fix defects found by the worker's own pass through the checklist below before handing off.
+- [x] Wire `app.js` to the real `player.js`. The mock stays available at `?mock=1`.
+- [x] Slow-lane end-to-end test: start the server with the real model on a temp cache, upload a fixture, wait for `done`, fetch every chunk, check the stems sum to roughly the original and that a second upload is an instant cache hit.
+- [x] Fast lane green and under 60 seconds; slow lane green.
+- [x] Measure and record in the summary, on a real track if `test-tracks/` has one: seconds from drop to first audio, and total separation time against track length.
+- [x] Track label from tags: read the title and artist tags with `ffprobe` at upload; `title` is `Artist - Title` when both exist, the tag title alone when there is no artist, and the filename without extension otherwise (added 2026-12-01 at the owner's request).
+- [x] Fix defects found by the worker's own pass through the checklist below before handing off.
 - [ ] **Pause for user sign-off** on the hands-on checklist. The orchestrator hands the user the start command, URL and checklist exactly as written here.
 
 **Hands-on checklist (user).**
@@ -502,6 +502,8 @@ All follow ups below were answered by the owner on 2026-12-01. FU8 is settled by
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 13:28** - M9 worker done (commits `38d1ed1`, `6b3c086`; 8 min), owner sign-off pending. `app.js` needed no wiring changes. Track labels now come from tags (`Artist - Title`, filename fallback); the three `test-tracks` songs have no tags, so they show `1`, `2`, `3`. New slow end-to-end test on the real model. Measured on MPS: first chunk 0.9 to 1.3 s, whole songs at about 25x realtime (5:39 in 13.2 s, 3:03 in 7.4 s, 6:57 in 16.1 s); playback is about 1 s and one Space press from the drop. Headless pass over the hands-on list found one defect (error text changed a filename's case), fixed. Fast lane 202 Python plus 46 JS in about 19 s; slow lane 17 in about 35 s.
 
 **2026-12-01 13:02** - M8 done (commit `231d6e4`, 13 min). `player.js`, `api.js` and `mixer-logic.js` with 46 node tests. Gapless boundaries verified in headless Chrome: an offline render and a real-time 44.1 kHz capture across two chunk boundaries both matched the server's stems with zero sample error, so no AudioWorklet was needed. Walked the whole hands-on list against `--fake`, plus a real-model pass on MPS (drop to first audio about 1 s, far seek buffers about 0.5 s). `app.js` works unchanged with the real modules. Node 22 rejects a directory argument, so the JS lane is now `node --test tests/js/*.test.js` throughout this plan.
 
