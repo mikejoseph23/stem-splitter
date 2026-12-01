@@ -1,0 +1,36 @@
+{
+ "nfft": 4096,
+ "hop": 1024,
+ "bins": 2048,
+ "layout": "spec [4, bins, frames]: channel 2c real, 2c+1 imaginary of audio channel c; ispec input [S, 4, bins, frames]; ispec output and mix planar [S or 1, 2, L]",
+ "cases": [
+  {
+   "name": "short",
+   "segment_samples": 9000,
+   "sources": 1,
+   "frames": 9,
+   "mix": "spectral-short.mix.f32",
+   "spec": "spectral-short.spec.f32",
+   "ispec_input": "spectral-short.spec.f32",
+   "ispec": "spectral-short.ispec.f32"
+  },
+  {
+   "name": "blocks",
+   "segment_samples": 33000,
+   "sources": 1,
+   "frames": 33,
+   "mix": "spectral-blocks.mix.f32",
+   "spec": "spectral-blocks.spec.f32",
+   "ispec_input": "spectral-blocks.spec.f32",
+   "ispec": "spectral-blocks.ispec.f32"
+  },
+  {
+   "name": "noise",
+   "segment_samples": 9000,
+   "sources": 2,
+   "frames": 9,
+   "ispec_input": "spectral-noise.specout.f32",
+   "ispec": "spectral-noise.ispec.f32"
+  }
+ ]
+}

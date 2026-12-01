@@ -102,7 +102,8 @@ Re-runnable, conversion-time Python only, in the spike's own venv (never the rep
 uv venv --python 3.12 native/spikes/engine/.venv-export
 uv pip install --python native/spikes/engine/.venv-export/bin/python torch==2.6.0 torchaudio==2.6.0 demucs==4.0.1 onnx onnxruntime coremltools einops
 native/spikes/engine/.venv-export/bin/python scripts/export_native_model.py \
-    --target coreml-net --target onnx-net --target onnx-full --check native/spikes/engine/ref
+    --target coreml-net --target onnx-net --target onnx-full --check native/spikes/engine/ref \
+    --out native/spikes/engine/models
 ```
 
 `pyproject.toml` records the same tools as the `export` extra. Output goes to `native/spikes/engine/models/` (gitignored) with a `manifest.json` holding each file's SHA-256, size, shapes and a check against the original PyTorch model (Core ML on the GPU 128.8 dB; both ONNX files on the ONNX Runtime CPU provider 104.0 dB). The Core ML export takes about 10 s, each ONNX export about 3 s. The ONNX export is byte-for-byte repeatable.
@@ -173,11 +174,53 @@ No browser was measured; this is what the sources and this spike indicate.
   - The STFT and iSTFT in script: about a quarter of a window's time natively; slower in JavaScript unless done in WASM with SIMD or as a compute shader.
   - The weights' license (research use, unclear [S9]) applies to any public page that serves them.
 
+## Production measurements
+
+Measured 2026-12-01 (M6) through the product code: `NativeWindowModel` (engine kind `coreml`) in `StemSplitter.Engine.Native`, `libstemmodel` (`native/shim/stemmodel-mac/`), the model installed into a temp data root by the model store from the zip `scripts/export_native_model.py` writes, and the speed taken by the product's `BenchmarkRunner`. Same Mac Studio and software as above, `CPUAndGPU`. Every number was taken twice, with other workers building and testing on the machine (load average 6 to 7 for the first run of each, 11 to 18 for the second); the slow gate also passed with the Python sidecar's slow tests running on the GPU at the same time. The slow lane (`native/gate.sh slow`) builds Debug; the Release rows are the configuration the app ships in.
+
+| Gate item | Limit | Debug build | Release build | Spike (Release harness) | Pass |
+|---|---|---|---|---|---|
+| Quality, worst stem on any generated clip (`native/golden/generated/`) | 40 dB | 91.6 dB (synthetic, bass); real clips 114.5 dB or more | 91.6 dB | 101.7 dB | yes |
+| Repeatable, same window | identical | 0 of 30 alone, 0 of 30 with a second Core ML instance running windows flat out (every run) | same | 0 of 500 | yes |
+| Whole-file realtime factor, `1.m4a` (339 s, 58 windows) | 15x, and at least 80% of the spike (41.2x) | 56.1x, 55.8x | 68.3x, 69.1x | 51.5x | yes |
+| Warm 10 s chunk | 1.0 s | 0.200 s, 0.197 s | 0.169 s, 0.166 s | 0.34 s | yes |
+| Load plus first 10 s chunk, compile cached | 10 s | 0.39 s, 0.41 s | 0.37 s, 0.36 s | 0.70 s | yes |
+| First-ever compile (into the temp root's cache) | recorded | compile 0.15 s, load 0.68 s, warm-up 0.28 s: 1.12 s in all; 1.15 s | 1.15 s, 1.15 s | 2.2 s | n/a |
+| Native chunked against native whole-file | 1e-5 | 0 (bit-identical) on `synthetic-20s` and `track-1` | 0 | n/a | yes |
+
+Per-stem SNR against the Python reference (dB), from the slow lane:
+
+| Clip | drums | bass | other | vocals |
+|---|---|---|---|---|
+| `synthetic-20s` | 95.4 | 91.6 | 119.4 | 133.3 |
+| `track-1` (first 60 s of `1.m4a`) | 119.0 | 128.0 | 121.7 | 128.9 |
+| `track-2` | 124.8 | 119.8 | 114.5 | 126.7 |
+| `track-3` | 119.7 | 126.6 | 122.7 | 118.1 to 118.3 |
+
+The synthetic clip is not the spike's (`make_golden.py --model` uses its own seed), so its numbers differ from the spike's table; the real clips match the spike's to 0.2 dB.
+
+**Where a window's time goes** (per window, `NativeWindowTimings`):
+
+| Spectral code | Build | `_spec` | network (Core ML, with copying its outputs) | `_ispec` plus adding the time branch | Spectral share |
+|---|---|---|---|---|---|
+| Accelerate (`scm_spec`, `scm_ispec`; the default) | Debug | 1.0 to 1.8 ms | 75.8 to 83.1 ms | 2.2 to 2.4 ms | 4.0 to 5.1% |
+| Accelerate | Release | 1.1 to 1.2 ms | 75.4 to 78.4 ms | 2.3 to 2.4 ms | 4.1 to 4.5% |
+| Managed `DemucsSpectral` | Debug | 5.5 to 5.6 ms | 77.3 to 78.8 ms | 30.2 to 31.0 ms | 31.1 to 32.1% |
+| Managed `DemucsSpectral` | Release | 1.6 ms | 76.5 to 78.6 ms | 6.2 to 6.4 ms | 9.1 to 9.5% |
+
+The managed code is under the 15 percent line in a Release build but not in a Debug one (the JIT does not optimize a Debug assembly, about 5x slower here), and the slow lane runs Debug, where it left the speed gate a 2 percent margin (42.2x against 41.2x). So the spectral steps also exist on Accelerate (vDSP's double-precision DFT, the same arithmetic), in the same Swift library as the Core ML calls, and that is the default; the managed `DemucsSpectral` stays the portable reference. The two give stems within 2.8e-7 of each other, and both match HTDemucs' own `_spec` and `_ispec` to 2.4e-7 of the peak (`native/golden/dsp/`). The plan asked for this FFT behind an interface in Platform; it lives in `StemSplitter.Engine.Native` instead (`SpectralBackend`, `ISpectralPath`), because the engine projects may reference only Core and the code belongs to the same native library as the model.
+
+Against the spike, the product is faster: the iSTFT now runs over blocks of frames for all four sources in parallel and adds the time branch in the same pass (the spike's ran four FFT chains, one per source), and nothing copies the 44 MB `spec_out` a second time.
+
+**Memory.** The benchmark's working-set sample after a run read 2.6 to 2.8 GB (Debug) and 2.8 to 4.9 GB (Release), with a 339 s clip, its stems and a second loaded model alive in the test process; the engine's own buffers are about 70 MB per model (`spec_out` 44 MB, the rest a few MB each) plus Core ML's.
+
+**How the model gets onto a machine.** `native/spikes/engine/.venv-export/bin/python scripts/export_native_model.py` (about 20 s, of which 9 s is the conversion) checks the package on the GPU against PyTorch (128.8 dB; it refuses anything below `--min-snr`, default 90 dB), installs it as `<data>/models/htdemucs/htdemucs.net.mlpackage` with its `.tree.sha256`, writes the archive to `<data>/model-archives/htdemucs.net.mlpackage.zip` (210 MB, stored, deterministic entry order and times) and replaces the `htdemucs` entry of `<data>/models/manifest.json` with a `coreml` entry naming that zip (`"unpack": "zip"`, archive SHA-256 and size). From then on the app runs `coreml` by default; it falls back to the Python sidecar when the native model is missing or cannot run on the machine, and `STEM_ENGINE=python` forces the sidecar. The slow lane exports once per machine into `native/artifacts/test-data/` and installs from that zip into a temp data root through the model store (0.25 s to unzip and hash).
+
 ## Reproduce
 
 ```text
 .venv/bin/python native/spikes/engine/make_reference.py         # reference set -> native/spikes/engine/ref/
-native/spikes/engine/.venv-export/bin/python scripts/export_native_model.py --target coreml-net --target onnx-net --target onnx-full --check native/spikes/engine/ref
+native/spikes/engine/.venv-export/bin/python scripts/export_native_model.py --target coreml-net --target onnx-net --target onnx-full --check native/spikes/engine/ref --out native/spikes/engine/models
 native/spikes/engine/coreml-shim/build.sh                       # libstemcoreml.dylib
 /usr/local/share/dotnet/dotnet build -c Release native/spikes/engine/Harness
 H=native/spikes/engine/Harness/bin/Release/net10.0/osx-arm64/Harness

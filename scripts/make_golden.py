@@ -3,6 +3,7 @@
     python scripts/make_golden.py --small            # rewrite native/golden/engine/ (committed, small)
     python scripts/make_golden.py --small --check    # rebuild in a temp folder and compare
     python scripts/make_golden.py --model            # real-model set into native/golden/generated/ (gitignored)
+    python scripts/make_golden.py --spectral         # HTDemucs _spec / _ispec vectors into native/golden/dsp/ (committed)
 
 ``--small`` needs no model: everything comes from ``stem_splitter/engine.py``
 (the normative reference), with a tiny fake torch model standing in for Demucs
@@ -403,14 +404,103 @@ def make_model(out: Path) -> None:
         print(f"{name}: {n} samples, {n / SAMPLERATE:.1f} s, {-(-n // chunk_samples)} chunks")
 
 
+# --------------------------------------------------------------------------
+# Spectral vectors (native engine, M6): HTDemucs' _spec and _ispec
+# --------------------------------------------------------------------------
+
+SPECTRAL_OUT = REPO / "native" / "golden" / "dsp"
+MAX_SPECTRAL_BYTES = 4 * 1024 * 1024
+NFFT = 4096
+HOP = NFFT // 4
+
+
+class _SpecGeometry:
+    """Stands in for an HTDemucs instance: _spec, _ispec, _magnitude and _mask read only these attributes."""
+
+    hop_length = HOP
+    nfft = NFFT
+    cac = True
+    wiener_iters = 0
+
+
+def _demucs_spec(wav: np.ndarray) -> np.ndarray:
+    """float32 [2, L] -> [4, NFFT / 2, ceil(L / HOP)], exactly HTDemucs._spec then _magnitude (cac)."""
+    import torch
+    from demucs.htdemucs import HTDemucs
+
+    x = torch.from_numpy(np.ascontiguousarray(wav, dtype=np.float32))[None]
+    with torch.inference_mode():
+        z = HTDemucs._spec(_SpecGeometry, x)
+        return HTDemucs._magnitude(_SpecGeometry, z)[0].numpy()
+
+
+def _demucs_ispec(spec_out: np.ndarray, length: int) -> np.ndarray:
+    """float32 [S, 4, NFFT / 2, T] -> [S, 2, length], exactly HTDemucs._mask (cac) then _ispec."""
+    import torch
+    from demucs.htdemucs import HTDemucs
+
+    m = torch.from_numpy(np.ascontiguousarray(spec_out, dtype=np.float32))[None]
+    with torch.inference_mode():
+        z = HTDemucs._mask(_SpecGeometry, None, m)
+        return HTDemucs._ispec(_SpecGeometry, z, length)[0].numpy()
+
+
+def spectral_cases(out: Path) -> dict:
+    """Spec of two signals (one short, one long enough for three blocks of frames in the C# code), the inverse
+    of each, and the inverse of an arbitrary two-source spectrogram with a non-zero imaginary DC part (ignored)."""
+    cases = []
+    for name, length, seed in [("short", 9000, 3), ("blocks", 33000, 4)]:
+        wav = synth(length, seed=seed, amplitude=0.5)
+        spec = _demucs_spec(wav)
+        wave = _demucs_ispec(spec[None], length)
+        write_f32(out / f"spectral-{name}.mix.f32", wav)
+        write_f32(out / f"spectral-{name}.spec.f32", spec)
+        write_f32(out / f"spectral-{name}.ispec.f32", wave)
+        cases.append({"name": name, "segment_samples": length, "sources": 1, "frames": int(spec.shape[-1]),
+                      "mix": f"spectral-{name}.mix.f32", "spec": f"spectral-{name}.spec.f32",
+                      "ispec_input": f"spectral-{name}.spec.f32", "ispec": f"spectral-{name}.ispec.f32"})
+
+    length, sources = 9000, 2
+    frames = -(-length // HOP)
+    count = sources * 4 * (NFFT // 2) * frames
+    spec_out = (0.02 * _hash_noise(count, 77)).astype(np.float32).reshape(sources, 4, NFFT // 2, frames)
+    wave = _demucs_ispec(spec_out, length)
+    write_f32(out / "spectral-noise.specout.f32", spec_out)
+    write_f32(out / "spectral-noise.ispec.f32", wave)
+    cases.append({"name": "noise", "segment_samples": length, "sources": sources, "frames": frames,
+                  "ispec_input": "spectral-noise.specout.f32", "ispec": "spectral-noise.ispec.f32"})
+    return {"nfft": NFFT, "hop": HOP, "bins": NFFT // 2,
+            "layout": "spec [4, bins, frames]: channel 2c real, 2c+1 imaginary of audio channel c; "
+                      "ispec input [S, 4, bins, frames]; ispec output and mix planar [S or 1, 2, L]",
+            "cases": cases}
+
+
+def make_spectral(out: Path) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob("spectral*"):
+        old.unlink()
+    write_json(out / "spectral.json", spectral_cases(out))
+    total = sum(p.stat().st_size for p in out.glob("spectral*"))
+    if total > MAX_SPECTRAL_BYTES:
+        raise SystemExit(f"golden/dsp is {total} bytes, over the {MAX_SPECTRAL_BYTES} limit")
+    print(f"wrote the spectral vectors, {total / 1024:.0f} KiB, to {out}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--spectral", action="store_true",
+                        help="write HTDemucs' _spec and _ispec vectors to native/golden/dsp/ (committed, needs demucs)")
     parser.add_argument("--small", action="store_true", help="write the committed vectors to native/golden/engine/")
     parser.add_argument("--model", action="store_true",
                         help="write the real-model set to native/golden/generated/ (gitignored)")
     parser.add_argument("--check", action="store_true", help="with --small: compare against a fresh build, write nothing")
     parser.add_argument("--out", type=Path, default=None, help="override the output folder (one mode at a time)")
     args = parser.parse_args(argv)
+    if args.spectral:
+        if args.small or args.model or args.check:
+            parser.error("--spectral runs on its own")
+        make_spectral(args.out or SPECTRAL_OUT)
+        return 0
     if not (args.small or args.model):
         parser.error("choose --small, --model or both")
     if args.out and args.small and args.model:

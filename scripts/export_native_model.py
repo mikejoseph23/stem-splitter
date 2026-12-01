@@ -1,9 +1,37 @@
 #!/usr/bin/env python
-"""Export Demucs ``htdemucs`` for the native engine spike (M1).
+"""Export Demucs ``htdemucs`` for the native engine and install it.
 
 Conversion-time Python only: the exported files run without Python. Reads the
-official weights Demucs already downloaded (``~/.cache/torch/hub/checkpoints``).
-Re-runnable; every run overwrites its outputs.
+official weights Demucs already downloaded (``~/.cache/torch/hub/checkpoints``;
+Demucs downloads them first if they are missing). Re-runnable; every run
+replaces its outputs.
+
+**Install mode (the default; M6).** One command exports the Core ML network and
+installs it for the native app::
+
+    native/spikes/engine/.venv-export/bin/python scripts/export_native_model.py
+
+It writes, under the data root (``--data-dir``, else ``STEM_DATA_DIR``, else
+the per-OS default, ``~/Library/Application Support/stem-splitter/`` on macOS):
+
+* ``models/htdemucs/htdemucs.net.mlpackage/`` the installed package, and
+  ``htdemucs.net.mlpackage.tree.sha256`` beside it (SHA-256 over the sorted
+  relative paths and contents of its files; the model store's tree hash);
+* ``model-archives/htdemucs.net.mlpackage.zip`` the package as a zip, the form
+  the model manifest delivers a directory model in;
+* ``models/manifest.json`` with the ``htdemucs`` entry replaced by a ``coreml``
+  one: one file entry ``{"name": "htdemucs.net.mlpackage", "url": "file://…zip",
+  "sha256": <archive>, "size": <archive bytes>, "unpack": "zip"}``. Entries for
+  other model ids are kept. (A manifest holds one entry per id; the app falls
+  back to the Python engine by itself when the native one cannot run.)
+
+The package is checked on the GPU against the original PyTorch model before
+anything is replaced (``--min-snr``, default 90 dB; the spike measured 128.8),
+and the compile cache ``models/htdemucs/cache/`` is cleared. Model files never
+go into the repository.
+
+**Spike mode (M1, ``--out DIR``).** Writes the chosen targets and a summary
+``manifest.json`` to ``DIR`` and installs nothing.
 
 One model window, fixed shape: input ``mix`` float32 [1, 2, 343980] (already
 normalized by the caller, as in ``engine.py``), output float32 [1, 4, 2, 343980].
@@ -22,11 +50,13 @@ Targets (``--target``, repeatable):
                   (``.mlpackage``, macOS 15+), same input and output names and
                   shapes (route 3, the one M1 chose; see ``native-engine-spike.md``).
 
-Needs torch 2.6.0, demucs 4.0.1, onnx, onnxruntime (for the check) and
-coremltools. Use the spike's own venv, never the repo ``.venv``::
+Needs torch 2.6.0, demucs 4.0.1, coremltools and einops (plus onnx and
+onnxruntime for the ONNX targets). Use the export venv, never the repo
+``.venv``::
 
     uv venv --python 3.12 native/spikes/engine/.venv-export
     uv pip install --python native/spikes/engine/.venv-export/bin/python -e ".[export]"
+    native/spikes/engine/.venv-export/bin/python scripts/export_native_model.py
     native/spikes/engine/.venv-export/bin/python scripts/export_native_model.py \\
         --target coreml-net --target onnx-net --out native/spikes/engine/models
 """
@@ -37,9 +67,13 @@ import argparse
 import hashlib
 import json
 import math
+import os
+import shutil
 import sys
 import time
 import types
+import uuid
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -343,18 +377,156 @@ def export_onnx(module, args, names_in, names_out, path: Path, opset: int) -> No
     onnx.save(proto, str(path))
 
 
+LICENSE_NOTE = "Demucs weights: research use, no clear license grant. Not redistributed by this project."
+ENGINE_KIND = "coreml"
+MANIFEST_FORMAT = 1
+
+
+def default_data_root() -> Path:
+    """The native app's data root: STEM_DATA_DIR, else the per-OS default (the plan's Toolchain contract)."""
+    env = os.environ.get("STEM_DATA_DIR")
+    if env:
+        return Path(env)
+    home = Path.home()
+    if sys.platform == "darwin":
+        return home / "Library" / "Application Support" / "stem-splitter"
+    if os.name == "nt":
+        return Path(os.environ.get("LOCALAPPDATA") or home / "AppData" / "Local") / "stem-splitter" / "data"
+    return Path(os.environ.get("XDG_DATA_HOME") or home / ".local" / "share") / "stem-splitter"
+
+
+def write_zip(directory: Path, archive: Path) -> None:
+    """Zip ``directory`` as a single top-level folder of the same name: sorted entries, fixed times, stored.
+
+    The same files give the same archive bytes. Weights barely compress, so storing keeps it fast.
+    """
+    tmp = archive.with_name(f"{archive.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        with zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_STORED) as z:
+            for p in sorted(directory.rglob("*")):
+                if not p.is_file():
+                    continue
+                info = zipfile.ZipInfo(f"{directory.name}/{p.relative_to(directory).as_posix()}",
+                                       date_time=(1980, 1, 1, 0, 0, 0))
+                info.external_attr = 0o644 << 16
+                with p.open("rb") as src, z.open(info, "w", force_zip64=True) as dst:
+                    shutil.copyfileobj(src, dst, 1 << 20)
+        os.replace(tmp, archive)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+
+
+def write_json_atomic(path: Path, value) -> None:
+    tmp = path.with_name(f"{path.name}.{uuid.uuid4().hex}.tmp")
+    tmp.write_text(json.dumps(value, indent=2) + "\n")
+    os.replace(tmp, path)
+
+
+def default_python_entry(model_id: str, sources: list[str]) -> dict:
+    return {"id": model_id, "engine": "python", "sources": sources, "samplerate": 44100, "channels": 2,
+            "segment_samples": SEG, "files": [], "license_note": LICENSE_NOTE}
+
+
+def update_manifest(manifest_path: Path, entry: dict) -> None:
+    """Add or replace ``entry`` (by id) in the local manifest, keeping every other model's entry."""
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text())
+        if manifest.get("format", 1) > MANIFEST_FORMAT:
+            raise SystemExit(f"{manifest_path} uses manifest format {manifest['format']}, newer than this script writes")
+    else:
+        manifest = {"format": MANIFEST_FORMAT, "models": []}
+    models = [m for m in manifest.get("models", []) if m.get("id") != entry["id"]]
+    position = next((i for i, m in enumerate(manifest.get("models", [])) if m.get("id") == entry["id"]), len(models))
+    models.insert(position, entry)
+    manifest["format"] = manifest.get("format", MANIFEST_FORMAT)
+    manifest["models"] = models
+    write_json_atomic(manifest_path, manifest)
+
+
+def install_coreml(model_id: str, model, x: torch.Tensor, spec: torch.Tensor, x_np, y_ref, data_root: Path,
+                   min_snr: float) -> dict:
+    """Export the Core ML network, check it, and install it under ``data_root`` (see the module docstring)."""
+    models_root = data_root / "models"
+    model_dir = models_root / model_id
+    archives = data_root / "model-archives"
+    name = f"{model_id}.net.mlpackage"
+    model_dir.mkdir(parents=True, exist_ok=True)
+    archives.mkdir(parents=True, exist_ok=True)
+
+    staging = model_dir / f".export-{uuid.uuid4().hex}"
+    staging.mkdir()
+    try:
+        t0 = time.perf_counter()
+        package = staging / name
+        export_coreml(NetOnly(model), x, spec, package)
+        export_seconds = time.perf_counter() - t0
+        check = check_coreml(package, x_np, spec.numpy(), y_ref)
+        gpu_snr = check["gpu_snr_db_vs_torch"]
+        print(f"Core ML on the GPU vs PyTorch: {gpu_snr:.1f} dB")
+        if not gpu_snr >= min_snr:
+            raise SystemExit(f"the exported package scores {gpu_snr:.1f} dB against PyTorch, below --min-snr {min_snr}; nothing was installed")
+
+        tree = sha256(package)
+        archive = archives / f"{name}.zip"
+        write_zip(package, archive)
+        archive_sha = sha256(archive)
+        archive_size = archive.stat().st_size
+
+        # Replace the installed copy; the tree hash file is written after the package is in place, so a package
+        # with its hash file is always a finished install (the model store's rule).
+        installed = model_dir / name
+        hash_file = model_dir / f"{name}.tree.sha256"
+        if hash_file.exists():
+            hash_file.unlink()
+        if installed.exists():
+            shutil.rmtree(installed)
+        os.replace(package, installed)
+        hash_file.write_text(tree + "\n")
+        shutil.rmtree(model_dir / "cache", ignore_errors=True)  # compiles of the old package
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+
+    entry = {
+        "id": model_id,
+        "engine": ENGINE_KIND,
+        "sources": list(model.sources),
+        "samplerate": 44100,
+        "channels": 2,
+        "segment_samples": SEG,
+        "files": [{"name": name, "url": archive.resolve().as_uri(), "sha256": archive_sha,
+                   "size": archive_size, "unpack": "zip"}],
+        "license_note": LICENSE_NOTE,
+    }
+    manifest_path = models_root / "manifest.json"
+    if not manifest_path.exists():
+        # Keep the shape of the app's first-run manifest, then replace its entry.
+        write_json_atomic(manifest_path, {"format": MANIFEST_FORMAT,
+                                          "models": [default_python_entry(model_id, list(model.sources))]})
+    update_manifest(manifest_path, entry)
+    return {"installed": str(installed), "tree_sha256": tree, "archive": str(archive), "archive_sha256": archive_sha,
+            "archive_size": archive_size, "manifest": str(manifest_path), "export_seconds": round(export_seconds, 1),
+            **check}
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--model", default="htdemucs")
     p.add_argument("--target", action="append",
-                   choices=["onnx-full", "onnx-net", "coreml-net"])
-    p.add_argument("--out", type=Path, default=Path("native/spikes/engine/models"))
+                   choices=["onnx-full", "onnx-net", "coreml-net"],
+                   help="spike mode only (with --out); install mode always exports coreml-net")
+    p.add_argument("--data-dir", type=Path, default=None,
+                   help="install under this data root (default: STEM_DATA_DIR, else the per-OS default)")
+    p.add_argument("--out", type=Path, default=None,
+                   help="spike mode: write the targets and a summary manifest.json here; installs nothing")
+    p.add_argument("--min-snr", type=float, default=90.0,
+                   help="install mode: refuse a package scoring below this against PyTorch on the GPU (dB)")
     p.add_argument("--opset", type=int, default=17)
     p.add_argument("--check", type=Path, default=None,
-                   help="optional window.in.f32 / window.out.f32 folder to score the export")
+                   help="optional folder with window.in.f32 to score the export on (default: seeded noise)")
     a = p.parse_args()
-    targets = a.target or ["coreml-net"]
-    a.out.mkdir(parents=True, exist_ok=True)
+    if a.out is None and a.target and set(a.target) != {"coreml-net"}:
+        p.error("install mode exports coreml-net only; use --out DIR for the ONNX targets")
 
     original = load_htdemucs(a.model)
     model = patch_for_export(load_htdemucs(a.model))
@@ -371,6 +543,17 @@ def main() -> int:
         spec = spec_of(original, x)
     print(f"patched torch vs original: {snr(y_ref, y_patched):.1f} dB")
 
+    if a.out is None:
+        data_root = (a.data_dir or default_data_root()).expanduser().resolve()
+        t0 = time.perf_counter()
+        result = install_coreml(a.model, model, x, spec, x_np, y_ref, data_root, a.min_snr)
+        result["total_seconds"] = round(time.perf_counter() - t0, 1)
+        print(json.dumps(result, indent=2))
+        print(f"installed {a.model} for the coreml engine under {data_root}")
+        return 0
+
+    targets = a.target or ["coreml-net"]
+    a.out.mkdir(parents=True, exist_ok=True)
     manifest_path = a.out / "manifest.json"
     manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
     for target in targets:

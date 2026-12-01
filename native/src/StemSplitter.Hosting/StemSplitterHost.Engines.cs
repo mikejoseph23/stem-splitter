@@ -1,8 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using StemSplitter.Core.Engine;
 using StemSplitter.Core.Hardware;
 using StemSplitter.Core.Models;
 using StemSplitter.Core.Platform;
+using StemSplitter.Engine.Native;
 using StemSplitter.Engine.Python;
 
 namespace StemSplitter.Hosting;
@@ -16,11 +18,22 @@ public sealed partial class StemSplitterHost
         // The separator is the same portable grid over whichever model is registered below.
         services.AddSingleton<ISeparator>(sp => new GridSeparator(sp.GetRequiredService<IWindowModel>()));
 
-        // Model store and the registry of engine kinds. Tests never read STEM_MODEL_MANIFEST or STEM_TIER, so a
-        // developer's shell cannot change a test's result.
+        // Model store and the registry of engine kinds. Tests never read STEM_MODEL_MANIFEST, STEM_TIER or
+        // STEM_ENGINE, so a developer's shell cannot change a test's result.
         services.AddSingleton(new ModelStoreOptions(options.UseFakes ? null : Environment.GetEnvironmentVariable(ModelStoreOptions.ManifestEnvironmentVariable)));
         services.AddSingleton(sp => new ModelStore(sp.GetRequiredService<IAppPaths>(), sp.GetRequiredService<ModelStoreOptions>()));
-        services.AddSingleton<WindowModelRegistry>();
+        // The manifest names the engine a model prefers (coreml once scripts/export_native_model.py has installed
+        // the native model, python otherwise). When that engine cannot run here, the registry falls back to python;
+        // STEM_ENGINE=python forces the sidecar.
+        services.AddSingleton(new WindowModelRegistryOptions(
+            ForcedEngine: options.UseFakes ? null : Environment.GetEnvironmentVariable(WindowModelRegistryOptions.EngineEnvironmentVariable),
+            FallbackEngine: ModelManifest.PythonEngine));
+        services.AddSingleton(sp => new WindowModelRegistry(
+            sp.GetRequiredService<ModelStore>(),
+            sp.GetServices<IWindowModelFactory>(),
+            sp.GetRequiredService<WindowModelRegistryOptions>(),
+            sp.GetRequiredService<ILogger<WindowModelRegistry>>()));
+        services.AddSingleton<EngineLoadMonitor>();
 
         // Hardware tier and benchmark. The calibration lives in settings.json until the settings store takes it over.
         services.AddSingleton<IMachineInfoProvider, MachineInfoProvider>();
@@ -33,19 +46,35 @@ public sealed partial class StemSplitterHost
             options.UseFakes ? _ => null : Environment.GetEnvironmentVariable));
         services.AddSingleton<BenchmarkRunner>();
 
-        // Tests get FakeWindowModel from RegisterFakes. Production runs the Python sidecar for now: it is both the
-        // oracle and the fallback, and M6 chooses between it and the native model by tier and Engine Decision.
-        // The sidecar starts the first time something resolves IWindowModel, not at host startup.
+        // Tests get FakeWindowModel from RegisterFakes, and a python factory that builds fakes.
         if (options.UseFakes)
         {
             services.AddSingleton<IWindowModelFactory, FakeWindowModelFactory>();
             return;
         }
+
         // The interpreter comes from STEM_PYTHON or the repo's .venv until the settings store exists (it will pass
         // the setting engine.python.path as PythonWindowModelOptions.PythonPath).
         services.AddSingleton(new PythonWindowModelOptions());
         services.AddSingleton(new PythonInterpreterLocator(os: os));
-        services.AddSingleton<IWindowModel, PythonWindowModel>();
         services.AddSingleton<IWindowModelFactory, PythonWindowModelFactory>();
+
+        // The native engine: Core ML on macOS. On other OSes the factory still registers and reports, in one
+        // sentence, why it cannot run, so a manifest entry for it gives a readable reason and falls back to python.
+        services.AddSingleton(new NativeWindowModelOptions());
+        services.AddSingleton<IWindowModelFactory>(sp => new NativeWindowModelFactory(
+            sp.GetRequiredService<NativeWindowModelOptions>(), sp.GetRequiredService<ILoggerFactory>()));
+
+        // The app's model: the default model on whichever engine the registry picks. Built the first time something
+        // resolves it (the job manager does), not at host startup. Loading takes a fraction of a second for Core ML
+        // with a compiled cache, a few seconds for a first compile or the Python sidecar; progress goes to the
+        // EngineLoadMonitor. Nothing can run it: EngineException with the readable reason, as before.
+        services.AddSingleton<IWindowModel>(sp =>
+        {
+            var registry = sp.GetRequiredService<WindowModelRegistry>();
+            var monitor = sp.GetRequiredService<EngineLoadMonitor>();
+            // Off the caller's thread: the registry awaits file and process I/O, and the caller may be a UI thread.
+            return Task.Run(() => registry.CreateAsync(DefaultManifest.DefaultModelId, monitor)).GetAwaiter().GetResult();
+        });
     }
 }

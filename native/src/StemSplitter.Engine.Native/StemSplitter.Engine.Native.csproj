@@ -1,5 +1,24 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- P/Invoke into libstemmodel with raw buffers (no copies of the 55 MB of tensors per window). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\StemSplitter.Core\StemSplitter.Core.csproj" />
+  </ItemGroup>
+
+  <!-- libstemmodel (Core ML over a C ABI), built by native/shim/stemmodel-mac/build.sh into its build/<rid>/ folder
+       (gitignored). The library for the RID being built is copied next to this assembly, where DllImport finds it, and
+       flows on to every project that references this one. A build without it is legal: the coreml engine then reports
+       Capability(false, "...not built; run native/shim/stemmodel-mac/build.sh"). Only osx-arm64 exists. -->
+  <PropertyGroup>
+    <StemModelRid>$(RuntimeIdentifier)</StemModelRid>
+    <StemModelRid Condition="'$(StemModelRid)' == ''">$(NETCoreSdkRuntimeIdentifier)</StemModelRid>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="..\..\shim\stemmodel-mac\build\$(StemModelRid)\*.dylib" Pack="false">
+      <Link>%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 </Project>

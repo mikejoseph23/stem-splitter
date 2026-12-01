@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\..\src\StemSplitter.Engine.Native\StemSplitter.Engine.Native.csproj" />
+    <!-- The production host picks the engine (slow tests) and registers both kinds (fast). -->
+    <ProjectReference Include="..\..\src\StemSplitter.Hosting\StemSplitter.Hosting.csproj" />
+    <!-- One reader for the golden files, shared with the Core tests. -->
+    <Compile Include="..\StemSplitter.Core.Tests\Engine\GoldenFiles.cs" Link="Shared\GoldenFiles.cs" />
   </ItemGroup>
 </Project>
