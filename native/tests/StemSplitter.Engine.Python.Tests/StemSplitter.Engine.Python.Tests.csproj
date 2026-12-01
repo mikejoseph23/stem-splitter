@@ -1,5 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\..\src\StemSplitter.Engine.Python\StemSplitter.Engine.Python.csproj" />
+    <!-- SystemProcessRunner: the real process runner the slow tests start the sidecar with. -->
+    <ProjectReference Include="..\..\src\StemSplitter.Platform\StemSplitter.Platform.csproj" />
+    <!-- The production host resolves PythonWindowModel and ISeparator (slow test). -->
+    <ProjectReference Include="..\..\src\StemSplitter.Hosting\StemSplitter.Hosting.csproj" />
+    <!-- One reader for the golden files, shared with the Core tests. -->
+    <Compile Include="..\StemSplitter.Core.Tests\Engine\GoldenFiles.cs" Link="Shared\GoldenFiles.cs" />
   </ItemGroup>
 </Project>

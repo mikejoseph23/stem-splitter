@@ -1,0 +1,77 @@
+# Golden files
+
+Language-neutral test vectors. Python (`stem_splitter/engine.py`) is the reference; the C# core is checked against these files on every merge, and a later Swift port must pass the same ones. Nothing here depends on C# or on Python: JSON for the small structured cases, raw float32 for audio.
+
+| Folder | In git | What |
+|---|---|---|
+| `library/` | yes | A tiny library both versions must read (written by `scripts/make_golden_library.py`, described in `library-format.md`) |
+| `engine/` | yes, about 1.5 MB | Engine vectors from `scripts/make_golden.py --small` (below) |
+| `generated/` | no (gitignored) | Real-model clips from `scripts/make_golden.py --model` (below), about 350 MB |
+
+## Regenerate
+
+```bash
+.venv/bin/python scripts/make_golden.py --small            # rewrite native/golden/engine/ (a second, no model)
+.venv/bin/python scripts/make_golden.py --small --check    # rebuild in a temp folder and compare; nothing is written
+.venv/bin/python scripts/make_golden.py --model            # native/golden/generated/ (about 15 s on the GPU)
+```
+
+`--small` uses fixed formulas and an integer hash for noise (no random generators), so the output is reproducible. A change to the committed files is a change to the contract: review it like one. `--model` needs the `htdemucs` weights and decodes `test-tracks/` (never committed); without that folder it writes the synthetic clip only.
+
+## File formats
+
+- **Raw audio** (`*.f32`): little-endian IEEE float32, C order, no header. Shapes are planar: `[channels][samples]` for a mix, `[stems][channels][samples]` for stems. The sample rate is always 44100 and channels always 2.
+- **JSON** (`*.json`): UTF-8. Numbers are written so that doubles round-trip exactly. Integers are sample counts or indexes.
+- Stem order is the model's: `drums`, `bass`, `other`, `vocals`.
+
+## `engine/` (committed)
+
+### `chunkplan.json`
+
+`cases[]`: `{num_samples, chunk_samples, num_chunks, bounds: [[start, end], ...], chunk_at: [[sample, index], ...], bounds_out_of_range: [index...], chunk_at_out_of_range: [sample...]}`. Chunk `i` is `[i * chunk_samples, min(that + chunk_samples, num_samples))`; `num_chunks` is the ceiling of the division, 0 for an empty track; `chunk_at(s)` is `s / chunk_samples` (integer division). The out-of-range lists must be rejected with an error. `invalid[]`: constructor arguments that must be rejected (non-positive `chunk_samples`, negative `num_samples`).
+
+### `normalization.json`
+
+`cases[]`: `{name, channels, num_samples, mean, std, input, normalized, restored}`. `input` is a raw `[2][N]` file. `mean` and `std` are of the mono mix (mean of the channels), computed in float64 over the whole track: mean = sum / N, std = sqrt(sum((x - mean)^2) / (N - 1)). A std below 1e-8 or not finite (a silent track, a constant, one sample) becomes 1. `normalized` is `(input - mean) / std` and `restored` is `normalized * std + mean`, both computed in float32 with `mean` and `std` rounded to float32 first.
+
+Python sums with NumPy's pairwise summation (blocks of at most 128 values, eight running partial sums, split points rounded down to a multiple of 8). The `noise-long` case (30000 samples) is long enough that a plain left-to-right sum differs in the last bits; the C# core uses the same pairwise scheme and matches bit for bit.
+
+### `grid.json`
+
+The window grid for each `(segment, num_samples, chunk_samples)` case: `segment` is 343980 (the real model) or 1000 (a small model for the blend cases), `stride = int(0.75 * segment)`. Each chunk lists `first_window` and `windows[]`, one `{offset, length, input_start, pad_left, pad_right, trim_left}` per window the chunk must run, in order:
+
+- windows sit at `offset = k * stride` from sample 0 of the track, for `k >= first_window` while `offset < chunk end`; `first_window = max(0, floor((start - segment) / stride) + 1)` with a **floor** division (negative numerators happen);
+- `length = min(segment, num_samples - offset)`; when it is below `segment` the window is the short final window (or the only window of a track shorter than one segment);
+- the model input is `segment` samples per channel starting at `input_start = offset - (segment - length) / 2` (integer division), using the track's samples where they exist and zeros elsewhere: `pad_left` zeros first, `pad_right` zeros last (`pad_left` is only non-zero for a track shorter than one segment, `pad_right` for the short final window and for such a track). A full window has `input_start = offset` and no padding;
+- the model output for a short window is trimmed by `trim_left = (segment - length) / 2` samples on the left and the rest on the right, to `length` samples.
+
+Python derived these from the loop in `DemucsSeparator._grid_one` and the generator checks every window against Demucs' own `TensorChunk.padded` and `center_trim`.
+
+### `blend.json` and `blend-<N>.*.f32`
+
+The whole separator (normalization, grid, blend) against the real Python grid code (`DemucsSeparator.separate_chunk`, the crossfade seam) running a small fake torch model, so no weights are needed. The model has `segment = 1000`, four stems, and
+
+```text
+y[k, c, i] = x[c, i] * a[k] + b[k] * t[i]      (every product rounded to float32, then the sum)
+a[k] = float32((k + 1) * 0.1)     b[k] = float32((k + 1) * 0.01)     t[i] = float32(i mod 97)
+```
+
+(`a` and `b` are computed in float64 and then rounded.) The ramp `t` makes the output depend on where a sample sits in its window, so neighbouring windows disagree and a wrong weight, a wrong centered input or a wrong trim changes the answer. Each case has `input` (raw `[2][N]`) and `stems` (raw `[4][2][N]`, the whole-track result after `out * std + mean`), plus `mean`, `std` and `chunk_sizes`. The same result must come out whole (one chunk) and chunked at every size in `chunk_sizes`: a chunk's samples equal the matching slice of `stems`. Python asserts that itself while generating.
+
+The blend, in the order that matters for exact results: for each window in ascending offset, `acc += w[i] * win[i]` (the product is rounded before the add) and `sum_w += w[i]` over the overlap of the window with the chunk, then `out = acc / sum_w`, then `out * std + mean`, all float32. The weights are `w[i] = (i + 1) / m` for `i < segment / 2` and `(segment - i) / m` after, with `m = segment - segment / 2` (171990 for the real model), a short window using `w[0 .. length)`.
+
+## `generated/` (not committed)
+
+One set per clip, from the real `htdemucs` on this machine: `synthetic-20s` (a formula-built 20 s clip) and `track-<name>` (the first 60 s of each `test-tracks/` file). For each: `<clip>.json` (`name, model, device, sources, num_samples, chunk_samples, mean, std, mix, stems`), `<clip>.mix.f32` (the decoded mix `[2][N]`, before normalization) and `<clip>.stems.f32` (`[4][2][N]`, produced by Python's `separate_chunk` over 10 s chunks, concatenated). The grid over the Python sidecar must reproduce `stems` from `mix` with a maximum absolute difference of 1e-6 or less (expected 0), chunk by chunk with the same `chunk_samples`. This is the slow lane (`native/gate.sh slow`).
+
+## Tolerances
+
+| Quantity | Tolerance |
+|---|---|
+| Plans, bounds, window geometry, indexes | exact |
+| `mean`, `std` | relative 1e-12 (the C# core matches exactly; a port that sums differently needs the slack) |
+| Normalized and restored samples | maximum absolute difference 1e-6 (the C# core matches exactly) |
+| Blended stems, fake model | maximum absolute difference 1e-6 (the C# core matches exactly) |
+| Real-model stems | maximum absolute difference 1e-6 (expected 0: same model, same device, same input bits) |
+
+A different device or accelerator for the real model can legitimately differ by more than 1e-6; compare against a Python run on the same device before treating that as a grid bug.

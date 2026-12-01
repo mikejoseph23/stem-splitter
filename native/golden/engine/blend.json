@@ -1,0 +1,105 @@
+{
+ "model": {
+  "kind": "positional-fake",
+  "segment": 1000,
+  "sources": [
+   "drums",
+   "bass",
+   "other",
+   "vocals"
+  ],
+  "formula": "y[k,c,i] = x[c,i]*a[k] + b[k]*t[i]; a[k]=f32((k+1)*0.1), b[k]=f32((k+1)*0.01), t[i]=f32(i mod 97)"
+ },
+ "cases": [
+  {
+   "name": "blend-700",
+   "segment": 1000,
+   "num_samples": 700,
+   "sources": 4,
+   "chunk_sizes": [
+    400,
+    1000,
+    1500
+   ],
+   "mean": 0.02624486626624795,
+   "std": 0.16149118670109608,
+   "input": "blend-700.in.f32",
+   "stems": "blend-700.stems.f32"
+  },
+  {
+   "name": "blend-1000",
+   "segment": 1000,
+   "num_samples": 1000,
+   "sources": 4,
+   "chunk_sizes": [
+    400,
+    1000,
+    1500
+   ],
+   "mean": 0.0015680061504754121,
+   "std": 0.14355893140846362,
+   "input": "blend-1000.in.f32",
+   "stems": "blend-1000.stems.f32"
+  },
+  {
+   "name": "blend-1001",
+   "segment": 1000,
+   "num_samples": 1001,
+   "sources": 4,
+   "chunk_sizes": [
+    400,
+    1000,
+    1500
+   ],
+   "mean": 0.003971880834715275,
+   "std": 0.17962296415142084,
+   "input": "blend-1001.in.f32",
+   "stems": "blend-1001.stems.f32"
+  },
+  {
+   "name": "blend-2500",
+   "segment": 1000,
+   "num_samples": 2500,
+   "sources": 4,
+   "chunk_sizes": [
+    400,
+    1000,
+    1500
+   ],
+   "mean": 0.0049894634498734375,
+   "std": 0.2715388433919309,
+   "input": "blend-2500.in.f32",
+   "stems": "blend-2500.stems.f32"
+  },
+  {
+   "name": "blend-3750",
+   "segment": 1000,
+   "num_samples": 3750,
+   "sources": 4,
+   "chunk_sizes": [
+    400,
+    1000,
+    1500
+   ],
+   "mean": 0.00035556051115636365,
+   "std": 0.07209234971926451,
+   "input": "blend-3750.in.f32",
+   "stems": "blend-3750.stems.f32"
+  },
+  {
+   "name": "blend-6001",
+   "segment": 1000,
+   "num_samples": 6001,
+   "sources": 4,
+   "chunk_sizes": [
+    400,
+    1000,
+    1500
+   ],
+   "mean": 0.0008457455677356445,
+   "std": 0.25090793413190376,
+   "input": "blend-6001.in.f32",
+   "stems": "blend-6001.stems.f32"
+  }
+ ]
+}

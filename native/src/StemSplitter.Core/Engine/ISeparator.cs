@@ -3,7 +3,7 @@ using StemSplitter.Core.Audio;
 namespace StemSplitter.Core.Engine;
 
 /// <summary>A whole track, normalized once, ready to be separated chunk by chunk.</summary>
-/// <param name="Mix">The decoded track, planar float32 [2, N] at 44.1 kHz, before normalization.</param>
+/// <param name="Mix">What the separator feeds its model: the whole-track normalized mix, planar float32 [2, N] at 44.1 kHz (as <c>PreparedTrack.mix</c> in <c>engine.py</c>). Output maps back with <c>out * std + mean</c>.</param>
 /// <param name="Mean">Mean of the mono mix, computed in float64 over the whole track.</param>
 /// <param name="Std">Unbiased standard deviation of the mono mix (1 when below 1e-8 or not finite).</param>
 public sealed record PreparedTrack(AudioBuffer Mix, double Mean, double Std);

@@ -12,10 +12,10 @@ public sealed class FakeWindowModel : IWindowModel
     /// <summary>The four Demucs sources, in model order.</summary>
     public static readonly IReadOnlyList<string> DefaultSources = Array.AsReadOnly(new[] { "drums", "bass", "other", "vocals" });
 
-    /// <summary>Builds a fake with the given sources (default: the four Demucs sources).</summary>
-    public FakeWindowModel(IReadOnlyList<string>? sources = null, string id = "htdemucs")
+    /// <summary>Builds a fake with the given sources (default: the four Demucs sources) and window length.</summary>
+    public FakeWindowModel(IReadOnlyList<string>? sources = null, string id = "htdemucs", int segmentSamples = Segment)
     {
-        Descriptor = new ModelDescriptor(id, sources ?? DefaultSources, 44100, 2, Segment, "fake");
+        Descriptor = new ModelDescriptor(id, sources ?? DefaultSources, 44100, 2, segmentSamples, "fake");
     }
 
     /// <inheritdoc />

@@ -1,0 +1,94 @@
+{
+ "cases": [
+  {
+   "name": "sines",
+   "channels": 2,
+   "num_samples": 2000,
+   "mean": 0.0032057254594692495,
+   "std": 0.21080414734166333,
+   "input": "norm-sines.in.f32",
+   "normalized": "norm-sines.out.f32",
+   "restored": "norm-sines.restored.f32"
+  },
+  {
+   "name": "noise-long",
+   "channels": 2,
+   "num_samples": 30000,
+   "mean": 0.0004914633227322989,
+   "std": 0.08185693879225873,
+   "input": "norm-noise-long.in.f32",
+   "normalized": "norm-noise-long.out.f32",
+   "restored": "norm-noise-long.restored.f32"
+  },
+  {
+   "name": "loud-offset",
+   "channels": 2,
+   "num_samples": 1200,
+   "mean": 0.7073287632067998,
+   "std": 0.6139982542099438,
+   "input": "norm-loud-offset.in.f32",
+   "normalized": "norm-loud-offset.out.f32",
+   "restored": "norm-loud-offset.restored.f32"
+  },
+  {
+   "name": "left-only",
+   "channels": 2,
+   "num_samples": 1500,
+   "mean": 0.0033369424149471646,
+   "std": 0.0998949984105774,
+   "input": "norm-left-only.in.f32",
+   "normalized": "norm-left-only.out.f32",
+   "restored": "norm-left-only.restored.f32"
+  },
+  {
+   "name": "silent",
+   "channels": 2,
+   "num_samples": 500,
+   "mean": 0.0,
+   "std": 1.0,
+   "input": "norm-silent.in.f32",
+   "normalized": "norm-silent.out.f32",
+   "restored": "norm-silent.restored.f32"
+  },
+  {
+   "name": "dc",
+   "channels": 2,
+   "num_samples": 640,
+   "mean": 0.25,
+   "std": 1.0,
+   "input": "norm-dc.in.f32",
+   "normalized": "norm-dc.out.f32",
+   "restored": "norm-dc.restored.f32"
+  },
+  {
+   "name": "one-sample",
+   "channels": 2,
+   "num_samples": 1,
+   "mean": 0.125,
+   "std": 1.0,
+   "input": "norm-one-sample.in.f32",
+   "normalized": "norm-one-sample.out.f32",
+   "restored": "norm-one-sample.restored.f32"
+  },
+  {
+   "name": "two-samples",
+   "channels": 2,
+   "num_samples": 2,
+   "mean": 0.16250000335276127,
+   "std": 0.053033013330511525,
+   "input": "norm-two-samples.in.f32",
+   "normalized": "norm-two-samples.out.f32",
+   "restored": "norm-two-samples.restored.f32"
+  },
+  {
+   "name": "tiny",
+   "channels": 2,
+   "num_samples": 800,
+   "mean": 2.894235474871186e-11,
+   "std": 1.0,
+   "input": "norm-tiny.in.f32",
+   "normalized": "norm-tiny.out.f32",
+   "restored": "norm-tiny.restored.f32"
+  }
+ ]
+}
