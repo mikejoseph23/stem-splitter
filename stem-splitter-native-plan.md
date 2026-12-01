@@ -49,10 +49,10 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M4 Core engine, sidecar and golden files | Sonnet | ✅ Complete | 20 | `c76b286`; C# grid matches Python bit for bit |
 | M5 Model store, tiers and benchmark | Sonnet | ✅ Complete | 24 | `b8d7b88`, `352dd20` (zip models) |
 | M6 Native window model | Opus (numerics parity on an accelerator) | 🔄 In Progress | — | Outcome A: Core ML through a Swift shim |
-| M7 Library, decode and jobs in the core | Sonnet | 🔄 In Progress | — | |
+| M7 Library, decode and jobs in the core | Sonnet | ✅ Complete | 23 | `f37411b`; golden library round-trips byte for byte |
 | M8 Testing: engine and library | Sonnet | ⬜ Not Started | — | |
 | M9 Audio I/O shim | Opus (realtime lock-free C) | ✅ Complete | 41 | `536a312`, `ddb70c3`, `5543e33`; 60 s with 0 underruns, 17.3 ms latency |
-| M10 Player core and host | Sonnet | ⬜ Not Started | — | |
+| M10 Player core and host | Sonnet | 🔄 In Progress | — | Also promotes the audio seam additions |
 | M11 Commands, CLI and control channel | Sonnet | ⬜ Not Started | — | |
 | M12 Testing: player, CLI and control | Sonnet | ⬜ Not Started | — | |
 | M13 UI design and shell | Opus (new screens, look is the deliverable) | ✅ Complete | 40 | `ff91d65`; 3 screenshots; meters on the render thread |
@@ -627,13 +627,13 @@ Read first: `native-engine-spike.md` and the [Engine Decision](#engine-decision)
 
 The C# counterpart of `cache.py`, `audio.py` and `jobs.py`, following `library-format.md` to the letter. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] `IToolLocator` implementation: `STEM_FFMPEG`, then PATH, then `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin` (a GUI app does not inherit the shell's PATH). A missing `ffmpeg` gives the same readable guidance as the Python version.
-- [ ] `FfmpegDecoder`: the exact arguments from `audio.py::decode`, including the mono `pan` rule, streamed into an `AudioBuffer`. `ProbeTags` and `TrackLabel` with the same rules as `audio.py` (`Artist - Title`, tag title alone, else the filename stem). MP3 encode through `ffmpeg` for export.
-- [ ] `StemLibrary`: track ids (streamed SHA-256), create, info, list with rescan, chunk write (samples flushed before the flag), chunk read, peaks (same bucket edges and rounding as Python), `used` touch, writer lock with refresh and stale takeover, follower reads, delete, eviction, and full-stem WAV export streamed from disk.
-- [ ] `JobManager` with the scheduling rules in the header of `stem_splitter/jobs.py`: one worker; first missing chunk at or after the priority index, wrapping; `SetPriority` takes effect after the current chunk; switching the active track pauses the previous one and resumes it later; a failure in one track becomes an error event and does not stop the worker; follower mode when another process holds the lock.
-- [ ] Events for `chunk_ready`, `done` and `error` per track, raised off the worker thread without blocking it.
-- [ ] Fast tests: the golden library from M3 loads and matches `expected.json` (TrackInfo and every chunk hash); int16 round trip and rounding; crash safety (samples without a flag are recomputed, a flag is never set without samples); lock protocol; eviction rules; job ordering, priority, wrap, track switching, error isolation, follower mode; label rules.
-- [ ] `ffmpeg` fixtures (WAV, MP3, FLAC, mono, 48 kHz) generated once and cached across runs; a non-audio file gives the documented error. Tagged `Slow` if they need `ffmpeg` at test time.
+- [x] `IToolLocator` implementation: `STEM_FFMPEG`, then PATH, then `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin` (a GUI app does not inherit the shell's PATH). A missing `ffmpeg` gives the same readable guidance as the Python version.
+- [x] `FfmpegDecoder`: the exact arguments from `audio.py::decode`, including the mono `pan` rule, streamed into an `AudioBuffer`. `ProbeTags` and `TrackLabel` with the same rules as `audio.py` (`Artist - Title`, tag title alone, else the filename stem). MP3 encode through `ffmpeg` for export.
+- [x] `StemLibrary`: track ids (streamed SHA-256), create, info, list with rescan, chunk write (samples flushed before the flag), chunk read, peaks (same bucket edges and rounding as Python), `used` touch, writer lock with refresh and stale takeover, follower reads, delete, eviction, and full-stem WAV export streamed from disk.
+- [x] `JobManager` with the scheduling rules in the header of `stem_splitter/jobs.py`: one worker; first missing chunk at or after the priority index, wrapping; `SetPriority` takes effect after the current chunk; switching the active track pauses the previous one and resumes it later; a failure in one track becomes an error event and does not stop the worker; follower mode when another process holds the lock.
+- [x] Events for `chunk_ready`, `done` and `error` per track, raised off the worker thread without blocking it.
+- [x] Fast tests: the golden library from M3 loads and matches `expected.json` (TrackInfo and every chunk hash); int16 round trip and rounding; crash safety (samples without a flag are recomputed, a flag is never set without samples); lock protocol; eviction rules; job ordering, priority, wrap, track switching, error isolation, follower mode; label rules.
+- [x] `ffmpeg` fixtures (WAV, MP3, FLAC, mono, 48 kHz) generated once and cached across runs; a non-audio file gives the documented error. Tagged `Slow` if they need `ffmpeg` at test time.
 
 **Done when:** `native/gate.sh fast` is green and the golden library round-trips byte for byte.
 
@@ -1084,6 +1084,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 18:30** - [M7](#m7-library-decode-and-jobs-in-the-core) complete in 23 min (`f37411b`): `StemLibrary`, `FfmpegDecoder`/probe/encoder, `JobManager` and per-track events, all following `library-format.md`. The golden library round-trips byte for byte; C# and Python's `StemCache` share one root in cross-language tests; C# decode matches `audio.decode` byte for byte on four fixtures. Fast gate green in 27 s (520 tests); 22 slow tests green. `library-format.md` now says a writer may add keys to `writer.lock` (C# adds `token`, its lock identity) and that a moved live lock may be renamed back where hard links are unavailable. `SystemProcessRunner` can drop early stderr lines; M10 fixes it. [M10](#m10-player-core-and-host) dispatched (Sonnet) with four extra items: promote the audio seam additions, match the UI's snapshot, fold the parked settings into the store, and fix the stderr race.
 
 **2026-12-01 18:20** - [M9](#m9-audio-io-shim) complete in 41 min (`536a312`, `ddb70c3`). `libstemaudio` (vendored miniaudio 0.11.26, unmodified, plus `stemaudio.c`) owns the device callback: lock-free stem ring, ramped gains, meters, monitor input, record and input taps, generation flush, device enumeration and loss. `MiniAudioEngine`/`MacAudioEngine` bind it. Fast gate green in 26 s (518 tests). Hardware: 60 s of four-stem playback with 0 underruns while a managed thread allocated heavily, at 17.3 ms output latency with the device at 48 kHz; the orchestrator re-ran `native/gate.sh hardware` in the main tree: green in 126 s. miniaudio's linear resampler measured poorly, so the shim plugs a windowed-sinc resampler into miniaudio's hook. Contract decision: device status, a status event, `ResetTaps` and `Close` are promoted to `IAudioEngine` (see [Audio Engine Seam](#audio-engine-seam)); M10 makes the change. M9 also touched the Platform csproj, one assertion in `HostTests.cs` (assigned to it) and `THIRD-PARTY-NOTICES.md`.
 

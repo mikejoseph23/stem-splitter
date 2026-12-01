@@ -178,14 +178,14 @@ A crash between 1 and 3 leaves samples with no flag; the chunk is simply recompu
 
 At most one process at a time computes a track. It announces that by holding `<track>/writer.lock`.
 
-**Content.** A JSON object `{"pid": <integer>, "app": <string>, "started": <number>}`: the holder's process id, an application name for diagnostics (`stem-splitter-python`, `stem-splitter`), and the Unix time it took the lock. The content is informational. The **modification time** is what matters.
+**Content.** A JSON object `{"pid": <integer>, "app": <string>, "started": <number>}`: the holder's process id, an application name for diagnostics (`stem-splitter-python`, `stem-splitter`), and the Unix time it took the lock. The content is informational, and a writer may add keys to it (the C# version adds `token`, a random string it uses as the lock's identity because .NET has no portable inode). The **modification time** is what matters.
 
 **Taking the lock.**
 
 1. Create `writer.lock` with exclusive-create (`O_CREAT | O_EXCL`). If that succeeds you hold the lock; remember the file's identity (device and inode, or the platform's file id).
 2. If the file exists, look at its mtime. If it is **60 seconds or less** old, someone else holds it: you are a follower (next section). If it is **more than 60 seconds** old it is stale and may be taken over:
    1. Rename it to a unique name in the same folder (`writer.lock.stale.<pid>.<random>`). Only one of several racing processes succeeds; a loser gets "not found" and goes back to step 1.
-   2. Check the renamed file's mtime. If it is now fresh (you raced a new holder and moved a live lock), hard-link it back to `writer.lock` if that name is free, delete your copy, and treat the lock as held by someone else.
+   2. Check the renamed file's mtime. If it is now fresh (you raced a new holder and moved a live lock), hard-link it back to `writer.lock` if that name is free (or rename it back, where hard links are not available), delete your copy, and treat the lock as held by someone else.
    3. Otherwise delete the renamed file and go back to step 1.
 3. **After** taking the lock, re-read `meta.json` from disk before doing anything else: the previous holder may have committed chunks since you last looked. Your copy is only authoritative from this point.
 
