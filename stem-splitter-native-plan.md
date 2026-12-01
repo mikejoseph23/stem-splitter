@@ -47,7 +47,7 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M2 Solution scaffold and seams | Sonnet | ✅ Complete | 17 | `a81c245`, `a791776`; gate fast 28 s |
 | M3 Library format contract and Python conformance | Sonnet | ✅ Complete | 13 | `6245328`; `library-format.md` |
 | M4 Core engine, sidecar and golden files | Sonnet | ✅ Complete | 20 | `c76b286`; C# grid matches Python bit for bit |
-| M5 Model store, tiers and benchmark | Sonnet | ✅ Complete | 24 | `b8d7b88`; zip and tree-hash addition sent after it finished |
+| M5 Model store, tiers and benchmark | Sonnet | ✅ Complete | 24 | `b8d7b88`, `352dd20` (zip models) |
 | M6 Native window model | Opus (numerics parity on an accelerator) | 🔄 In Progress | — | Outcome A: Core ML through a Swift shim |
 | M7 Library, decode and jobs in the core | Sonnet | 🔄 In Progress | — | |
 | M8 Testing: engine and library | Sonnet | ⬜ Not Started | — | |
@@ -324,7 +324,7 @@ The full contract is `library-format.md` (written in [M3](#m3-library-format-con
 
 A file entry with no SHA-256 of 64 hex characters, or a `name` containing a path separator or `..`, is rejected before a byte is fetched. Downloads go to a temp name, are hashed, then renamed into place.
 
-**Directory models (added after M1).** A Core ML model is a directory (`.mlpackage`). It is delivered as a file entry with `"unpack": "zip"`: `sha256` and `size` are those of the archive, the archive is verified before extraction, entries that would land outside `<data>/models/<id>/` are rejected, and the archive is deleted after a successful unpack. On install the store writes `<name>.tree.sha256` beside the unpacked directory: SHA-256 over the sorted relative paths and contents of its files, as `scripts/export_native_model.py` computes it. Verifying an installed directory model re-computes that tree hash. Entries without `unpack` behave as before.
+**Directory models (added after M1).** A Core ML model is a directory (`.mlpackage`). It is delivered as a file entry with `"unpack": "zip"`: `sha256` and `size` are those of the archive, the archive is verified before extraction, entries that would land outside `<data>/models/<id>/` are rejected, and the archive is deleted after a successful unpack. On install the store writes `<name>.tree.sha256` beside the unpacked directory: SHA-256 over the sorted relative paths and contents of its files, as `scripts/export_native_model.py` computes it. Verifying an installed directory model re-computes that tree hash. Entries without `unpack` behave as before. For an `unpack` entry, `name` is the unpacked directory's name while `url`, `sha256` and `size` describe the archive; the zip may hold that directory as one top-level folder named `name` or hold its contents directly (M5's choice). The tree hash is written on the user's machine at install, so a publisher supplies only the archive's SHA-256 and size.
 
 ### Audio Engine Seam
 
@@ -1074,6 +1074,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 17:58** - M5 follow-up committed (`352dd20`): directory models (`"unpack": "zip"`) in the manifest parser and `ModelStore`, zip-slip rejection before anything is written, staging then move, tree hash written last, verify by tree hash; 13 new tests. `native/gate.sh fast` green under the merge lock: 447 tests in 40 s. The [Model Manifest](#model-manifest) note records the zip layout choice.
 
 **2026-12-01 17:52** - [M5](#m5-model-store-tiers-and-benchmark) complete in 24 min (`b8d7b88`): manifest parser and rejection rules, `ModelStore` (install with resume, verify, remove), `WindowModelRegistry`, default manifest, `BenchmarkRunner`, tier calibration and `TierPolicy`. Core 181, Hosting 5 and Engine.Python 23 tests green; the full gate was red only on M13's in-progress App tests. `BenchmarkRunner` over the Python sidecar printed 23.2x on a 30 s synthetic clip (under load; sidecar memory not counted). The directory-model addition (zip, tree hash) reached M5 after it finished and is sent back to it as a follow-up. For M10: fold `tierCalibration`, `models.manifestUrl` and `engine.python.path` (not yet wired) into the settings store. [M6](#m6-native-window-model) dispatched (Opus).
 
