@@ -61,7 +61,7 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M16 Live pipeline in the core | Opus (streaming and clock alignment) | ✅ Complete | 31 | `b17ae7b`; D = 8.495 s on Core ML; live vs file 63.5 to 68.4 dB |
 | M17 Capture sources and live sessions | Sonnet | ⬜ Not Started | — | |
 | M18 Input monitoring and recording | Sonnet | 🔄 In Progress | — | |
-| M19 MCP server | Sonnet | 🔄 In Progress | — | |
+| M19 MCP server | Sonnet | ✅ Complete | 23 | `ff680eb`; tools registered at runtime from the catalog |
 | M20 Testing: live, monitor and record | Sonnet | ⬜ Not Started | — | Measures the live delay |
 | M21 Live integration and hands-on sign-off | Sonnet | ⬜ Not Started | — | Owner pause |
 | M22 Docs, blueprint and wrap-up | Sonnet | ⬜ Not Started | — | |
@@ -204,7 +204,7 @@ Workers treat the right-hand column as open questions, not facts.
 | Process taps | API available from macOS 14.2; mute behaviors; `NSAudioCaptureUsageDescription`; additions in macOS 26; a denied permission returns silence with no error [S11] | Whether the non-admin account can approve the prompt alone; behavior on device changes. M15. |
 | Reaching taps from .NET | No .NET binding exists; a Swift dylib using `CATapDescription` builds here without admin [S13] | The end-to-end path into a .NET process. M15. |
 | miniaudio | 0.11.26 (2026-10-31), public domain or MIT-0, Core Audio / WASAPI / ALSA / PulseAudio, duplex, WAV / FLAC / MP3 decoders [S14] | Measured on the Mac Studio (M9): default output at 48 kHz, 10 ms period, 17.3 ms reported output latency. miniaudio converts to the device rate itself with a linear resampler (-1.5 dB and images only 20 dB down at 10 kHz); the shim replaces it with a windowed-sinc resampler through miniaudio's custom-resampler hook (flat, residual below -90 dB). |
-| MCP | C# SDK 2.4.0 stable, implements the 2026-07-28 spec, stdio and HTTP transports, attribute-based tools [S17] | Whether tools can be registered from a catalog at runtime (or need generated attributes). M19. |
+| MCP | C# SDK 2.4.0 stable, implements the 2026-07-28 spec, stdio and HTTP transports, attribute-based tools [S17] | Settled by M19: the SDK registers tools at runtime through its list and call handlers; no build-time generation is needed. |
 | Avalonia | 12.x is MIT, Metal is the default renderer on macOS, custom drawing and render-thread visuals exist, headless testing exists [S20] | Meter smoothness at 60 fps with the chosen approach. M13. |
 | Live delay | Nothing measured | M20. The "about 8.5 to 9 s" figure is arithmetic. |
 | Hardware | Only the Mac Studio is measured (`benchmark-results.md`) | Every other machine. `stem-splitter bench` exists so they can be. |
@@ -913,12 +913,12 @@ A thin layer over the command catalog. Workers must complete ALL items (see [Sha
 
 Read first: [Sources](#sources) S17 and S18.
 
-- [ ] `stem-splitter mcp`: a stdio MCP server on `ModelContextProtocol` 2.4.0. Nothing but protocol messages on stdout; logs go to stderr and the log file.
-- [ ] One tool per catalog command, generated from the catalog: name with dots replaced by underscores, description from the command's summary, input schema from its argument type. If the SDK cannot register tools at runtime, generate the attribute classes at build time from the same catalog; either way no tool is written by hand.
-- [ ] The same routing as the CLI. A Remote tool with no running host returns a readable error saying to open the app or run `stem-splitter host`.
-- [ ] Progress notifications for long commands (`split`, `models.install`, `bench`); cancellation honored.
-- [ ] Tests: an in-process MCP client lists the tools and the set equals the catalog (this test keeps passing as M17 and M18 add commands); `library_list` and `status` round-trip; an error result is readable; nothing unexpected reaches stdout.
-- [ ] A short section for the README draft in the summary: `claude mcp add stem-splitter -- stem-splitter mcp`. Do not run it and do not edit any client configuration.
+- [x] `stem-splitter mcp`: a stdio MCP server on `ModelContextProtocol` 2.4.0. Nothing but protocol messages on stdout; logs go to stderr and the log file.
+- [x] One tool per catalog command, generated from the catalog: name with dots replaced by underscores, description from the command's summary, input schema from its argument type. If the SDK cannot register tools at runtime, generate the attribute classes at build time from the same catalog; either way no tool is written by hand.
+- [x] The same routing as the CLI. A Remote tool with no running host returns a readable error saying to open the app or run `stem-splitter host`.
+- [x] Progress notifications for long commands (`split`, `models.install`, `bench`); cancellation honored.
+- [x] Tests: an in-process MCP client lists the tools and the set equals the catalog (this test keeps passing as M17 and M18 add commands); `library_list` and `status` round-trip; an error result is readable; nothing unexpected reaches stdout.
+- [x] A short section for the README draft in the summary: `claude mcp add stem-splitter -- stem-splitter mcp`. Do not run it and do not edit any client configuration.
 
 **Done when:** `native/gate.sh fast` is green and the tool list equals the catalog.
 
@@ -1100,6 +1100,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 19:15** - [M19](#m19-mcp-server) complete in 23 min (`ff680eb`). `stem-splitter mcp` is a stdio server with one tool per catalog command, registered at runtime from the catalog through the SDK's list and call handlers (the plan's open question is settled; no build-time generation). Same routing as the CLI, readable error results, progress and cancellation, nothing but protocol on stdout; the tool-list test reads the catalog at run time, so M17 and M18 commands appear by themselves. 800 tests green. The README draft section is in M19's summary for M22. M19 also allowed `mcp` beside `host` in `VerbTests.cs`.
 
 **2026-12-01 19:05** - [M16](#m16-live-pipeline-in-the-core) complete in 31 min (`b17ae7b`). `Resampler` (81.6 to 103.5 dB against ffmpeg), `IncrementalGrid`, `LiveSession` with a fixed delay, late-window silence, drift correction, `SyntheticCaptureSource`, keep-stems sessions finalized as pinned library tracks, live mode in `StemPlayer`, CPU-tier refusal. The delay on this machine is **8.495 s** with Core ML (7.8 s window plus 2 x 0.097 s plus 0.5 s); the window is almost all of it. A real file through the live path against the file path: 63.5 to 68.4 dB per stem, so identity normalization stays. Fast gate green in 28 s (788 tests). Three items moved into later milestones: M17 keeps the job worker off the model during a live session and recovers crashed `.live-*` folders, and registers the capture commands as M16 describes; M21 wires the three new `live` fields into the UI. Contracts gain the live fields and capture format rules.
 
