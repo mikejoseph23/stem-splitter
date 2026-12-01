@@ -51,7 +51,7 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M6 Native window model | Opus (numerics parity on an accelerator) | 🔄 In Progress | — | Outcome A: Core ML through a Swift shim |
 | M7 Library, decode and jobs in the core | Sonnet | 🔄 In Progress | — | |
 | M8 Testing: engine and library | Sonnet | ⬜ Not Started | — | |
-| M9 Audio I/O shim | Opus (realtime lock-free C) | 🔄 In Progress | — | |
+| M9 Audio I/O shim | Opus (realtime lock-free C) | ✅ Complete | 41 | `536a312`, `ddb70c3`; 60 s with 0 underruns, 17.3 ms latency |
 | M10 Player core and host | Sonnet | ⬜ Not Started | — | |
 | M11 Commands, CLI and control channel | Sonnet | ⬜ Not Started | — | |
 | M12 Testing: player, CLI and control | Sonnet | ⬜ Not Started | — | |
@@ -203,7 +203,7 @@ Workers treat the right-hand column as open questions, not facts.
 | Weights license | The author's own statements: not covered by MIT, research purposes, license unclear [S9]. MUSDB18 is academic-use only [S10] | Whether any commercial use is possible. Not a v1 blocker (owner-run build); see FU2. |
 | Process taps | API available from macOS 14.2; mute behaviors; `NSAudioCaptureUsageDescription`; additions in macOS 26; a denied permission returns silence with no error [S11] | Whether the non-admin account can approve the prompt alone; behavior on device changes. M15. |
 | Reaching taps from .NET | No .NET binding exists; a Swift dylib using `CATapDescription` builds here without admin [S13] | The end-to-end path into a .NET process. M15. |
-| miniaudio | 0.11.26 (2026-10-31), public domain or MIT-0, Core Audio / WASAPI / ALSA / PulseAudio, duplex, WAV / FLAC / MP3 decoders [S14] | Achievable latency on Core Audio, and what converts 44.1 kHz to the device rate. M9. |
+| miniaudio | 0.11.26 (2026-10-31), public domain or MIT-0, Core Audio / WASAPI / ALSA / PulseAudio, duplex, WAV / FLAC / MP3 decoders [S14] | Measured on the Mac Studio (M9): default output at 48 kHz, 10 ms period, 17.3 ms reported output latency. miniaudio converts to the device rate itself with a linear resampler (-1.5 dB and images only 20 dB down at 10 kHz); the shim replaces it with a windowed-sinc resampler through miniaudio's custom-resampler hook (flat, residual below -90 dB). |
 | MCP | C# SDK 2.4.0 stable, implements the 2026-07-28 spec, stdio and HTTP transports, attribute-based tools [S17] | Whether tools can be registered from a catalog at runtime (or need generated attributes). M19. |
 | Avalonia | 12.x is MIT, Metal is the default renderer on macOS, custom drawing and render-thread visuals exist, headless testing exists [S20] | Meter smoothness at 60 fps with the chosen approach. M13. |
 | Live delay | Nothing measured | M20. The "about 8.5 to 9 s" figure is arithmetic. |
@@ -352,6 +352,8 @@ public interface IAudioEngine : IAsyncDisposable
     int  ReadInput(Span<float> frames);            // raw input device, for capture from a device
 }
 ```
+
+**Additions decided after M9 (additive).** `IAudioEngine` gains `AudioEngineStatus Status { get; }` (`Closed`, `Stopped`, `Running`, `Lost`), `event Action<AudioEngineStatus>? StatusChanged`, `void ResetTaps()` (clear the record and input taps; call before a recording) and `void Close()`. `MiniAudioEngine` already has `Status`, `ResetTaps` and `Close`; M10 promotes them to the interface, adds the event, and implements them in `FakeAudioEngine` and the Windows and Linux stubs. A lost device makes `Output` `Capability(false, "The audio device was disconnected. Choose another output device.")` and `Start` throw that sentence. Semantics for M10: `Clock.Underruns` counts episodes; after `Flush`, `Clock` reports 0 frames of the new generation at once; `ReadInput` and the record tap are stereo 44.1 kHz; taps are enabled at `Open`; `SetStemGain` needs `Open`. About one second queued is enough for app-like heaps; a very large managed heap can pause the feeder for seconds.
 
 All stems travel in one interleaved frame, so they can never drift apart. Stem meters are post-fader, pre-master, as in the web version. `FakeAudioEngine` in the core consumes frames against a manual clock for tests.
 
@@ -663,17 +665,17 @@ Build `libstemaudio` and the `IAudioEngine` implementation over it. Workers must
 
 Read first: `~/git/lymescribe/src/LymeScribe.Linux/native/lymescribe-audio/README.md` (the house pattern this follows), and [Sources](#sources) S14 and S15.
 
-- [ ] Vendor `miniaudio.h` 0.11.26 unmodified into `native/shim/stemaudio/` with a README saying how to update it. One C file, `stemaudio.c`, exposing a flat `sa_*` C ABI that covers the [Audio Engine Seam](#audio-engine-seam).
-- [ ] `build.sh [rid]` builds the library into `native/src/StemSplitter.Platform/runtimes/<rid>/native/` with `clang`, no admin rights. `osx-arm64` is built and tested; the script documents the `win-x64` and `linux-x64` commands without running them. Built binaries are gitignored; `native/gate.sh` builds the shim first.
-- [ ] A single-producer, single-consumer lock-free ring of interleaved stem frames. The device callback pulls from it, applies per-stem gain with a ramp of about 15 ms, sums to stereo, adds the monitor input, applies master gain, and updates peak meters. No locks, allocation or system calls in the callback.
-- [ ] Clock: frames actually consumed, the generation tag, an underrun counter, and the device's reported output latency. `Flush` swaps the generation so stale audio is never played after a seek.
-- [ ] Input: duplex when input and output are the same device; otherwise a second device feeding a ring, with drift between the two clocks handled and measured. Monitor path, raw input tap and post-master record tap as separate rings read by managed threads.
-- [ ] Device enumeration with stable ids and names, default-device changes and rerouting, and a clean error when a device disappears.
-- [ ] The mix routine callable without a device (`sa_test_render`), so tests can render frames offline.
-- [ ] `MiniAudioEngine : IAudioEngine` in Platform with P/Invoke bindings. A missing or unloadable library becomes `Capability(false, "audio library not built; run native/shim/stemaudio/build.sh")`, never a crash.
-- [ ] Find out and write in the shim README what converts 44.1 kHz to the device's rate on Core Audio (miniaudio's resampler or the system). If it is miniaudio's linear resampler, either raise its filter order or open the device at its own rate and note the choice.
-- [ ] Fast tests through `sa_test_render`: gains, ramp shape, mute to silence, stereo sum, meters, generation flush, underrun produces silence and counts.
-- [ ] Hardware-lane tests on the Mac Studio's default output: enumeration, start and stop, a 60 second four-stem playback with zero underruns while a managed thread allocates heavily, reported output latency and callback period recorded in the summary. Output needs no permission. The input and monitor paths are tested offline here; with a real device they are exercised through the app bundle in M15, M18 and M20, because the microphone permission belongs to the bundle.
+- [x] Vendor `miniaudio.h` 0.11.26 unmodified into `native/shim/stemaudio/` with a README saying how to update it. One C file, `stemaudio.c`, exposing a flat `sa_*` C ABI that covers the [Audio Engine Seam](#audio-engine-seam).
+- [x] `build.sh [rid]` builds the library into `native/src/StemSplitter.Platform/runtimes/<rid>/native/` with `clang`, no admin rights. `osx-arm64` is built and tested; the script documents the `win-x64` and `linux-x64` commands without running them. Built binaries are gitignored; `native/gate.sh` builds the shim first.
+- [x] A single-producer, single-consumer lock-free ring of interleaved stem frames. The device callback pulls from it, applies per-stem gain with a ramp of about 15 ms, sums to stereo, adds the monitor input, applies master gain, and updates peak meters. No locks, allocation or system calls in the callback.
+- [x] Clock: frames actually consumed, the generation tag, an underrun counter, and the device's reported output latency. `Flush` swaps the generation so stale audio is never played after a seek.
+- [x] Input: duplex when input and output are the same device; otherwise a second device feeding a ring, with drift between the two clocks handled and measured. Monitor path, raw input tap and post-master record tap as separate rings read by managed threads.
+- [x] Device enumeration with stable ids and names, default-device changes and rerouting, and a clean error when a device disappears.
+- [x] The mix routine callable without a device (`sa_test_render`), so tests can render frames offline.
+- [x] `MiniAudioEngine : IAudioEngine` in Platform with P/Invoke bindings. A missing or unloadable library becomes `Capability(false, "audio library not built; run native/shim/stemaudio/build.sh")`, never a crash.
+- [x] Find out and write in the shim README what converts 44.1 kHz to the device's rate on Core Audio (miniaudio's resampler or the system). If it is miniaudio's linear resampler, either raise its filter order or open the device at its own rate and note the choice.
+- [x] Fast tests through `sa_test_render`: gains, ramp shape, mute to silence, stereo sum, meters, generation flush, underrun produces silence and counts.
+- [x] Hardware-lane tests on the Mac Studio's default output: enumeration, start and stop, a 60 second four-stem playback with zero underruns while a managed thread allocates heavily, reported output latency and callback period recorded in the summary. Output needs no permission. The input and monitor paths are tested offline here; with a real device they are exercised through the app bundle in M15, M18 and M20, because the microphone permission belongs to the bundle.
 
 **Done when:** `native/gate.sh fast` is green with the shim built, and `native/gate.sh hardware` plays 60 seconds with no underruns.
 
@@ -1082,6 +1084,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 18:20** - [M9](#m9-audio-io-shim) complete in 41 min (`536a312`, `ddb70c3`). `libstemaudio` (vendored miniaudio 0.11.26, unmodified, plus `stemaudio.c`) owns the device callback: lock-free stem ring, ramped gains, meters, monitor input, record and input taps, generation flush, device enumeration and loss. `MiniAudioEngine`/`MacAudioEngine` bind it. Fast gate green in 26 s (518 tests). Hardware: 60 s of four-stem playback with 0 underruns while a managed thread allocated heavily, at 17.3 ms output latency with the device at 48 kHz; the orchestrator re-ran `native/gate.sh hardware` in the main tree: green in 126 s. miniaudio's linear resampler measured poorly, so the shim plugs a windowed-sinc resampler into miniaudio's hook. Contract decision: device status, a status event, `ResetTaps` and `Close` are promoted to `IAudioEngine` (see [Audio Engine Seam](#audio-engine-seam)); M10 makes the change. M9 also touched the Platform csproj, one assertion in `HostTests.cs` (assigned to it) and `THIRD-PARTY-NOTICES.md`.
 
 **2026-12-01 18:10** - [M13](#m13-ui-design-and-shell) complete in 40 min (`ff91d65`). Every surface is built on `MockSession` (`--mock`, plus `--first-run`, `--cpu` and a "Mock data" menu for the other states): empty state and drop, transport with the separated-region seek bar, one strip per stem with hand-drawn faders, 64 px mute and solo and render-thread LED meters, master, input strip and record key, library drawer, live source picker and live deck, first-run and settings sheet, all shortcuts. 61 view-model and 26 headless tests; `native/gate.sh fast` green in 26 s with 508 .NET tests. Three screenshots in `.orchestrator/stem-splitter-native-plan/screenshots/` (`player-playing.png`, `player-live.png`, `library-open.png`), not paused on per the owner's instruction; the orchestrator looked at `player-playing.png` and it reads as audio gear, not a web page. M13 needs four catalog commands and some result fields the plan did not list; they are recorded under [Command Catalog and Control Channel](#command-catalog-and-control-channel) for M10, M11 and M14.
 
