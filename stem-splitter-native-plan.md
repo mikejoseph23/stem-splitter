@@ -1,0 +1,1069 @@
+# Stem Splitter Native Plan
+
+<a id="top"></a>
+
+## Summary
+
+**Goal:** a native desktop version of the stem player, built as one portable C# core with a thin Avalonia UI, a CLI and an MCP server on top. The web version stays as it is and keeps working; both share one library on disk. The same core is meant to carry later products (practice tools, karaoke, live stream re-mixing, other local-AI audio apps), so this plan is also the blueprint for that foundation.
+
+**Key objectives, in delivery order:**
+
+1. A file player at parity with the web version: drop a file, transport, one strip per stem (fader, mute, solo, meter), master, keyboard shortcuts, labels from audio tags, stem cache, library drawer.
+2. One library on disk shared with the web version, pinned by a written contract both versions follow.
+3. Live capture from one app, the whole system or an input device, separated and played back at one fixed delay, with the original silenced.
+4. Optional recording of a live session's stems (setting, default off) for rewind, replay and export.
+5. Microphone or instrument input mixed into the output on a direct path, with no stream delay.
+6. Recording the result (the user's input plus the stems left in) to a file.
+7. A CLI covering batch jobs and remote control of the running app, and an MCP server that is a thin layer over the same commands. Same machine only.
+
+**Critical success factors:**
+
+- The model runs natively, without Python, if the [M1](#m1-engine-spike) spike passes its speed and quality gate. If it does not, the app runs today's Python engine behind the same seam and the plan carries on without stopping.
+- Logic lives in the core, never in a view. Every platform dependency sits behind a constructor-injected interface. Windows and Linux keep compiling.
+- The core is small and documented, with golden test files so a later Swift port can be checked against it. Model files and on-disk formats are shared across languages.
+- The file player is usable ([M14](#m14-file-player-integration-and-hands-on-sign-off)) before any live-capture work starts.
+- Numbers in the docs are measurements. Only the Mac Studio is measured today; the live delay is an estimate until [M20](#m20-testing-live-monitor-and-record) measures it.
+
+**In scope (v1):** a build the owner runs himself on the Mac Studio (Apple Silicon). Licensing, auto-update and a signed installer exist only as interfaces with no-op implementations.
+
+**Out of scope:** finished Windows and Linux builds, mobile, a SwiftUI edition, a hosted web version, tempo or pitch change, the delayed window mirror (evaluated in M20, not built). See [Later Phases](#later-phases).
+
+### Engine Decision
+
+Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
+
+| Field | Value |
+|---|---|
+| Outcome | *pending: `A` (native) or `B` (Python engine behind the app)* |
+| Route and runtime | *pending* |
+| Measured speed and quality | *pending* |
+| Model file and how it is produced | *pending* |
+
+### Milestone Progress Tracker
+
+| Milestone | Model | Status | Duration (min) | Notes |
+|---|---|---|---|---|
+| M1 Engine spike | Opus (core risk, unproven conversion) | ⬜ Not Started | — | Go/no-go gate; never pauses |
+| M2 Solution scaffold and seams | Sonnet | ⬜ Not Started | — | |
+| M3 Library format contract and Python conformance | Sonnet | ⬜ Not Started | — | |
+| M4 Core engine, sidecar and golden files | Sonnet | ⬜ Not Started | — | |
+| M5 Model store, tiers and benchmark | Sonnet | ⬜ Not Started | — | |
+| M6 Native window model | Opus (numerics parity on an accelerator) | ⬜ Not Started | — | Outcome A only; skipped on B |
+| M7 Library, decode and jobs in the core | Sonnet | ⬜ Not Started | — | |
+| M8 Testing: engine and library | Sonnet | ⬜ Not Started | — | |
+| M9 Audio I/O shim | Opus (realtime lock-free C) | ⬜ Not Started | — | |
+| M10 Player core and host | Sonnet | ⬜ Not Started | — | |
+| M11 Commands, CLI and control channel | Sonnet | ⬜ Not Started | — | |
+| M12 Testing: player, CLI and control | Sonnet | ⬜ Not Started | — | |
+| M13 UI design and shell | Opus (new screens, look is the deliverable) | ⬜ Not Started | — | Builds against mocks |
+| M14 File player integration and hands-on sign-off | Sonnet | ⬜ Not Started | — | Owner pause |
+| M15 Capture spike | Opus (unknown OS API behavior, go/no-go) | ⬜ Not Started | — | Owner present for a permission prompt |
+| M16 Live pipeline in the core | Opus (streaming and clock alignment) | ⬜ Not Started | — | |
+| M17 Capture sources and live sessions | Sonnet | ⬜ Not Started | — | |
+| M18 Input monitoring and recording | Sonnet | ⬜ Not Started | — | |
+| M19 MCP server | Sonnet | ⬜ Not Started | — | |
+| M20 Testing: live, monitor and record | Sonnet | ⬜ Not Started | — | Measures the live delay |
+| M21 Live integration and hands-on sign-off | Sonnet | ⬜ Not Started | — | Owner pause |
+| M22 Docs, blueprint and wrap-up | Sonnet | ⬜ Not Started | — | |
+
+## Table of Contents
+
+- [Summary](#summary)
+- [Architecture and Decisions](#architecture-and-decisions)
+- [What Is Verified and What Is Not](#what-is-verified-and-what-is-not)
+- [Contracts](#contracts)
+- [Shared Worker Rules](#shared-worker-rules)
+- [M1 Engine Spike](#m1-engine-spike)
+- [M2 Solution Scaffold and Seams](#m2-solution-scaffold-and-seams)
+- [M3 Library Format Contract and Python Conformance](#m3-library-format-contract-and-python-conformance)
+- [M4 Core Engine, Sidecar and Golden Files](#m4-core-engine-sidecar-and-golden-files)
+- [M5 Model Store, Tiers and Benchmark](#m5-model-store-tiers-and-benchmark)
+- [M6 Native Window Model](#m6-native-window-model)
+- [M7 Library, Decode and Jobs in the Core](#m7-library-decode-and-jobs-in-the-core)
+- [M8 Testing: Engine and Library](#m8-testing-engine-and-library)
+- [M9 Audio I/O Shim](#m9-audio-io-shim)
+- [M10 Player Core and Host](#m10-player-core-and-host)
+- [M11 Commands, CLI and Control Channel](#m11-commands-cli-and-control-channel)
+- [M12 Testing: Player, CLI and Control](#m12-testing-player-cli-and-control)
+- [M13 UI Design and Shell](#m13-ui-design-and-shell)
+- [M14 File Player Integration and Hands-On Sign-Off](#m14-file-player-integration-and-hands-on-sign-off)
+- [M15 Capture Spike](#m15-capture-spike)
+- [M16 Live Pipeline in the Core](#m16-live-pipeline-in-the-core)
+- [M17 Capture Sources and Live Sessions](#m17-capture-sources-and-live-sessions)
+- [M18 Input Monitoring and Recording](#m18-input-monitoring-and-recording)
+- [M19 MCP Server](#m19-mcp-server)
+- [M20 Testing: Live, Monitor and Record](#m20-testing-live-monitor-and-record)
+- [M21 Live Integration and Hands-On Sign-Off](#m21-live-integration-and-hands-on-sign-off)
+- [M22 Docs, Blueprint and Wrap-Up](#m22-docs-blueprint-and-wrap-up)
+- [Later Phases](#later-phases)
+- [Parallel Development Recommendations](#parallel-development-recommendations)
+- [Sources](#sources)
+- [Follow Ups](#follow-ups)
+- [Progress Log / Notes](#progress-log--notes)
+
+## Architecture and Decisions
+
+```text
+ heads (thin)                    foundation (reusable)
+┌──────────────────┐   ┌──────────────────────────────────────────────────────┐
+│ StemSplitter.App │──►│ StemSplitter.ViewModels   (MVVM, no Avalonia)        │
+│ Avalonia views   │   ├──────────────────────────────────────────────────────┤
+├──────────────────┤   │ StemSplitter.Hosting   one composition root, AppHost,│
+│ StemSplitter.Cli │──►│                        control server (local socket) │
+│ batch, remote,   │   ├──────────────────────────────────────────────────────┤
+│ mcp, host        │   │ StemSplitter.Core      engine grid, library, jobs,   │
+└──────────────────┘   │   (no UI, no native    player, live, recording,      │
+                       │    dependencies)       commands, platform interfaces │
+ web version           ├───────────────────────┬──────────────────────────────┤
+┌──────────────────┐   │ Engine.Native (M6)    │ StemSplitter.Platform        │
+│ stem-player      │   │ Engine.Python (M4)    │ per-OS implementations,      │
+│ (Python, as is)  │   │ both: IWindowModel    │ P/Invoke to the shims        │
+└────────┬─────────┘   └───────────┬───────────┴──────────────┬───────────────┘
+         │                         │                          │
+         ▼                         ▼                          ▼
+   one library on disk      model files behind        libstemaudio (C, miniaudio)
+   (library-format.md)      a manifest, downloaded    libstemcapture (macOS taps)
+```
+
+**The idea in four sentences.** The model only ever sees one fixed 7.8 second window; everything around it (normalization, the window grid, blending, chunking, the library, the player, live capture) is portable C# in the core and is the same for either engine. So the engine seam is one small interface, `IWindowModel`, with a native implementation and a Python one. The UI, the CLI and the MCP server all drive the core through one command catalog, so nothing a view can do is unreachable from a script. Audio is mixed on the realtime thread in a small C library, so the .NET garbage collector can never cause a dropout.
+
+**Folder layout** (all new code lives under `native/`; the Python and web version are untouched except where a milestone names a Python file):
+
+```text
+native/
+  dotnet.sh  gate.sh  global.json  Directory.Build.props  Directory.Packages.props
+  src/StemSplitter.Core/            net10.0; BCL plus logging/DI abstractions only
+  src/StemSplitter.Engine.Python/   IWindowModel over the Python sidecar (oracle and fallback)
+  src/StemSplitter.Engine.Native/   IWindowModel on the route M1 picks (outcome A)
+  src/StemSplitter.Platform/        seam implementations for macOS, stubs for Windows and Linux
+  src/StemSplitter.Hosting/         composition root, AppHost, control server
+  src/StemSplitter.ViewModels/      CommunityToolkit.Mvvm, no Avalonia reference
+  src/StemSplitter.App/             Avalonia head: views, controls, theme, nothing else
+  src/StemSplitter.Cli/             `stem-splitter`: batch, remote control, `mcp`, `host`
+  shim/stemaudio/                   C, vendored miniaudio -> libstemaudio
+  shim/stemcapture-mac/             Swift or Objective-C -> libstemcapture (process taps)
+  tests/                            one xUnit project per src project
+  golden/                           language-neutral golden files (generated/ is gitignored)
+  spikes/                           engine/ and capture/, kept for the record, not in the solution
+  build/                            make-app.sh, install-cli.sh, package.sh (stub)
+  artifacts/                        gitignored build output
+```
+
+**Foundation versus product.** Everything except `StemSplitter.App` and the product's view models is foundation. A later product (karaoke, a practice tool) is a new head plus a command module registered in the composition root; it reuses the engine, library, player, live pipeline, shims, CLI skeleton and MCP layer unchanged. [M22](#m22-docs-blueprint-and-wrap-up) writes this up as `native-foundation-blueprint.md`.
+
+**Improvements on the LymeScribe pattern** (read `~/git/lymescribe/CLAUDE.md`, Architecture section, for the lessons these answer):
+
+| LymeScribe lesson | What this plan does |
+|---|---|
+| Platform seams are ambient statics installed in five places; a missed install silently falls back to a no-op | Constructor injection only. One composition root, `StemSplitterHost.Create(HostOptions)`, used by the app, the CLI, the headless host and the tests. An architecture test fails the build on a static mutable seam. |
+| Platform implementations live in a UI head, so a second head reimplements them | They live in `StemSplitter.Platform`, a class library with no UI reference, shared by the app and the CLI. |
+| A silent no-op hides a missing capability | Every seam reports `Capability(Supported, Reason)`; the reason is a sentence the UI and CLI can print. |
+| Windows assumptions leaked into the core in small things | Core rules in [Shared Worker Rules](#shared-worker-rules); the gate cross-builds for `win-x64` and `linux-x64` on every merge. |
+| View models and logic in one place made the heads thick | Logic in Core, view models in their own UI-framework-free project, views only in the head. |
+
+**Decisions baked in** (source tags like `[S3]` point at [Sources](#sources); defaults the owner has not confirmed are in [Follow Ups](#follow-ups)):
+
+| Area | Decision | Why |
+|---|---|---|
+| Runtime | .NET 10, `net10.0` everywhere, run through `native/dotnet.sh` | The `dotnet` first on PATH here is an x64 build under Rosetta; the native arm64 SDK is at `/usr/local/share/dotnet/dotnet` (10.0.201). An x64 process cannot load ONNX Runtime 1.32.0 (no osx-x64 binary [S1]) or an arm64 shim, and Rosetta test hosts are known to hang on this machine. |
+| UI | Avalonia 12.1.6, MIT packages only, CommunityToolkit.Mvvm 8.4.2 | 12.2.x came out on 2026-11-23 and 2026-12-01 and changes the default theme [S20]. No paid Avalonia components; `AvaloniaUI.DiagnosticsSupport` is not referenced because it carries no open-source license expression [S20]. |
+| Engine seam | `IWindowModel`: one 343,980-sample stereo window in, stems out | Smallest possible seam. The grid and blend logic that made chunks bit-identical to a whole-file pass (`seam-quality.md`) is written once in C# and checked against Python exactly. |
+| Native route | Decided by M1, tried in this order: ONNX Runtime with the Core ML provider, Core ML directly, MLX, TorchSharp | See [M1](#m1-engine-spike). Published numbers exist only for Core ML (about 42x on an M1 Ultra [S6]) and MLX (about 112x on an M4 Max [S7]); none for ONNX Runtime's Core ML provider. |
+| Fallback engine | A long-lived Python sidecar (`stem_splitter/sidecar.py`) that runs one window per request | Reuses today's proven model code. Also serves as the oracle for the C# grid in both outcomes. |
+| Model delivery | Downloaded component behind a manifest with a mandatory SHA-256, never bundled, never committed | The Demucs author states the weights have no clear license and are for research [S9]; training used MUSDB18, which is academic-use only [S10]. Community "MIT" tags on converted weights contradict that. |
+| Decode | User-installed `ffmpeg` as a separate process, with the exact command line the Python version uses | Same decode in both versions, so a track started in one can be resumed in the other. No LGPL-only macOS arm64 ffmpeg binary was found [S19]; nothing is bundled. |
+| Library | Same root and layout as the web version, format pinned in `library-format.md` (M3) | "One library" with no thought required. Needs three small Python changes for two processes to share it safely. |
+| Realtime audio | A C shim over miniaudio 0.11.26 (public domain or MIT-0 [S14]) owns the device callback, the stem mixer, meters and input monitoring; C# fills a lock-free ring | No managed code on the audio thread. LymeScribe already ships this shim pattern. Managed-callback libraries were rejected for GC exposure; OwnAudioSharp for LGPL code inside it [S15]. |
+| Capture (macOS) | Core Audio process taps (macOS 14.2+) through a small native shim; the tap's mute behavior silences the original | No driver and no installer [S11]. `CATapDescription` has no .NET binding [S13]. |
+| Live delay | One constant: the model window (7.8 s) plus a measured compute and buffer budget. No setting. | A sample is final only when the last window covering it has run, which is what keeps live output identical to the file path. Expected about 8.5 to 9 s; this is arithmetic, not a measurement. |
+| Commands | One catalog in the core; CLI verbs and MCP tools are generated from it and a test asserts they match | The CLI is the foundation and MCP is a thin layer. |
+| Control channel | JSON-RPC over a Unix domain socket (named pipe on Windows) with StreamJsonRpc 2.26.150 | No TCP port, file permissions are the access control, same machine only. |
+| MCP | `stem-splitter mcp`, a stdio server on the official C# SDK (`ModelContextProtocol` 2.4.0, Apache-2.0 [S17]) that forwards to the running app | stdio is the transport every client documents; a client marks an HTTP server failed if the app is not running at startup [S18]. |
+| CLI | System.CommandLine 3.0.0 (MIT) [S16] | First-party, stable. |
+| Tests | xUnit v3 3.2.2, plain `Assert` | Avalonia.Headless.XUnit needs at least 3.2.2; 4.x with it is unverified [S20]. FluentAssertions 8 is commercially licensed. |
+| Signing (dev) | The app bundle is signed with the Apple Development identity already installed on this machine | An ad-hoc signature has no stable identity, so macOS forgets permission grants on every rebuild [S12]. |
+| App identity | Name `Stem Splitter`, bundle id `net.iadev.stem-splitter`, CLI `stem-splitter`, version starts at 0.3.0 | Change freely before any release; a new bundle id only means the permission prompts appear again. |
+| Database | None | No Schema Review milestone. The on-disk library format is the nearest thing, and M3 pins it. |
+
+**Hardware tiers.** Decided by measurement on first run, never by device name. A short calibration runs a few windows through the installed engine. GPU tier (at least 3x realtime and a warm 10 s chunk in 3 s or less, the v1 gate): plays while it splits, and live capture is offered. CPU-only tier: split first, then play; live capture is refused with a readable reason. `stem-splitter bench` runs the full measurement on any machine and writes a JSON report, so other hardware can be measured before any requirements are published.
+
+**Environment observed 2026-12-01:** Mac Studio, Apple M3 Ultra, 512 GB RAM, macOS 27.2.1, non-admin account (nothing in this plan may need `sudo`). .NET SDK 10.0.302 x64 on PATH and 10.0.201 arm64 at `/usr/local/share/dotnet`. Xcode and Swift 6.4.2, `clang`, `cmake`. `ffmpeg` 8.1 at `/usr/local/bin` (x86_64 Homebrew build, `--enable-gpl`). Node v22.20.0. Python venv `.venv/` with torch 2.6.0 and demucs 4.0.1; `htdemucs` weights cached. Two code-signing identities installed (Apple Development, Developer ID Application). `test-tracks/` holds `1.m4a`, `2.m4a`, `3.m4a`.
+
+[Return to Top](#top)
+
+## What Is Verified and What Is Not
+
+Workers treat the right-hand column as open questions, not facts.
+
+| Topic | Verified (looked up 2026-12-01) | Not verified; where it gets settled |
+|---|---|---|
+| ONNX Runtime | `Microsoft.ML.OnnxRuntime` 1.32.0, MIT; its osx-arm64 binary contains the Core ML provider; enabled with `SessionOptions.AppendExecutionProvider("CoreML", options)` [S1][S2] | Any speed for `htdemucs` on that provider, and whether Core ML takes the whole graph or splits it. M1. |
+| Export | Upstream Demucs is archived; ONNX export is blocked by the complex STFT and a few other constructs; community exports either move STFT outside the graph or rebuild it from convolutions [S3][S4][S5] | Which export shape runs fastest. M1. Community export quality claims carry no numbers we can trust. |
+| Other routes | A Core ML package exists (float32 only; float16 destroys quality; needs macOS 15) [S6]. MLX ports report about 112x [S7]. TorchSharp 0.107.0 supports MPS and `torch.jit.load` [S8] | Nobody has published a working TorchScript export of the base `htdemucs`. M1 if reached. |
+| Weights license | The author's own statements: not covered by MIT, research purposes, license unclear [S9]. MUSDB18 is academic-use only [S10] | Whether any commercial use is possible. Not a v1 blocker (owner-run build); see FU2. |
+| Process taps | API available from macOS 14.2; mute behaviors; `NSAudioCaptureUsageDescription`; additions in macOS 26; a denied permission returns silence with no error [S11] | Whether the non-admin account can approve the prompt alone; behavior on device changes. M15. |
+| Reaching taps from .NET | No .NET binding exists; a Swift dylib using `CATapDescription` builds here without admin [S13] | The end-to-end path into a .NET process. M15. |
+| miniaudio | 0.11.26 (2026-10-31), public domain or MIT-0, Core Audio / WASAPI / ALSA / PulseAudio, duplex, WAV / FLAC / MP3 decoders [S14] | Achievable latency on Core Audio, and what converts 44.1 kHz to the device rate. M9. |
+| MCP | C# SDK 2.4.0 stable, implements the 2026-07-28 spec, stdio and HTTP transports, attribute-based tools [S17] | Whether tools can be registered from a catalog at runtime (or need generated attributes). M19. |
+| Avalonia | 12.x is MIT, Metal is the default renderer on macOS, custom drawing and render-thread visuals exist, headless testing exists [S20] | Meter smoothness at 60 fps with the chosen approach. M13. |
+| Live delay | Nothing measured | M20. The "about 8.5 to 9 s" figure is arithmetic. |
+| Hardware | Only the Mac Studio is measured (`benchmark-results.md`) | Every other machine. `stem-splitter bench` exists so they can be. |
+
+[Return to Top](#top)
+
+## Contracts
+
+These are fixed so milestones can be built in parallel. A worker who needs to change one stops and reports it in the summary instead of changing it alone. Additions that break nothing are allowed and are recorded here by the worker.
+
+### Toolchain
+
+- Every .NET command goes through `native/dotnet.sh`, which runs the arm64 SDK (`/usr/local/share/dotnet/dotnet` when present, otherwise the `dotnet` on PATH if its RID matches the machine) and fails with one clear sentence if only an x64 SDK is found on an arm64 Mac.
+- `native/gate.sh fast` is the per-merge gate. `native/gate.sh slow` and `native/gate.sh hardware` are the other two lanes. Milestones name these scripts, never raw test filters.
+- Paths come from `IAppPaths`. Environment overrides, which every test sets to temp folders: `STEM_CACHE_DIR` (library root, shared with Python), `STEM_DATA_DIR` (settings, models, logs, socket).
+
+| Path | macOS | Windows | Linux |
+|---|---|---|---|
+| Library root | `~/Library/Caches/stem-splitter/` | `%LOCALAPPDATA%\stem-splitter\cache\` | `$XDG_CACHE_HOME/stem-splitter/` |
+| Data root | `~/Library/Application Support/stem-splitter/` | `%LOCALAPPDATA%\stem-splitter\data\` | `$XDG_DATA_HOME/stem-splitter/` |
+| Control socket | `<data>/ctl.sock` (fallback `/tmp/stem-splitter-<uid>/ctl.sock` if the path exceeds 100 bytes) | named pipe `stem-splitter-ctl` | as macOS |
+| Recordings | `~/Music/Stem Splitter/` | `%USERPROFILE%\Music\Stem Splitter\` | `$XDG_MUSIC_DIR/Stem Splitter/` |
+
+### Engine (C#)
+
+```csharp
+namespace StemSplitter.Core.Engine;
+
+public sealed record ModelDescriptor(
+    string Id,                         // "htdemucs"; equals the Python model name
+    IReadOnlyList<string> Sources,     // ["drums", "bass", "other", "vocals"]
+    int SampleRate, int Channels,      // 44100, 2
+    int SegmentSamples,                // 343980 (7.8 s)
+    string EngineKind);                // "python" or the route id from M1
+
+public interface IWindowModel : IDisposable
+{
+    ModelDescriptor Descriptor { get; }
+    // mix:   planar float32 [2 * SegmentSamples], already normalized
+    // stems: planar float32 [S * 2 * SegmentSamples], normalized
+    // One call at a time. Same input gives the same output.
+    void Infer(ReadOnlySpan<float> mix, Span<float> stems);
+}
+
+public readonly record struct ChunkPlan(long NumSamples, int ChunkSamples)
+{   // NumChunks, Bounds(index) -> [start, end), ChunkAt(sample); same rules as engine.py
+}
+
+public interface ISeparator
+{
+    string Name { get; }
+    IReadOnlyList<string> Sources { get; }
+    PreparedTrack Prepare(AudioBuffer wav);                 // float32 [2, N] at 44.1 kHz
+    void SeparateChunk(PreparedTrack track, ChunkPlan plan, int index, Span<float> dest);
+        // dest: planar [S * 2 * n]. Stateless, any order, same result whatever ran before.
+}
+
+public sealed class GridSeparator : ISeparator { /* built on any IWindowModel */ }
+public sealed class FakeWindowModel : IWindowModel { /* every stem = mix / S */ }
+```
+
+`stem_splitter/engine.py` is the normative reference for everything below; where this text and that file disagree, the file wins and the worker reports it.
+
+**Normalization.** Mean and unbiased standard deviation (n − 1) of the mono mix (mean of the two channels), computed in float64 over the whole track. A standard deviation below 1e-8 or not finite becomes 1. The model sees `(wav − mean) / std`; output is `out * std + mean` in float32.
+
+**Window grid.** With `seg = 343980`, `stride = int(0.75 * seg) = 257985`:
+
+1. Windows sit at offsets `k * stride` for `k = 0, 1, …` while the offset is below `N`, on a grid fixed from sample 0 of the track.
+2. A window's length is `L = min(seg, N − offset)`. A full window feeds `mix[offset : offset + seg]`. A short final window is fed centered: `delta = seg − L`, `start = offset − delta / 2` (integer division), the model input is the `seg` samples from `start`, using real audio where it exists and zeros elsewhere. The model output is then center-trimmed back to `L`: drop `delta / 2` samples on the left and the rest on the right.
+3. Weights are triangular: `w[i] = (i + 1) / 171990` for `i < 171990` and `(seg − i) / 171990` after. A short window uses `w[0 .. L)`, not a centered slice.
+4. For a chunk `[start, end)`: the first window index is `max(0, floor((start − seg) / stride) + 1)`. This is floor division; C# integer division truncates toward zero, so a negative numerator needs care. Run every window whose offset is below `end`, accumulate `w * window` and `w` over the overlap with the chunk, then divide.
+
+Because neighbouring chunks compute shared windows identically, a chunked track equals a whole-file pass. `GridSeparator` over the Python sidecar must match Python's `DemucsSeparator.separate_chunk` to a maximum absolute difference of 1e-6 (expected 0).
+
+**Sidecar protocol** (`.venv/bin/python -m stem_splitter.sidecar --model htdemucs [--device mps] [--fake]`). Binary on stdin and stdout, logs on stderr. Each message is one JSON line followed by an optional raw payload of little-endian float32:
+
+| Request | Payload in | Reply | Payload out |
+|---|---|---|---|
+| `{"op":"hello"}` | none | `{"ok":true,"model":…,"sources":[…],"samplerate":44100,"channels":2,"segment_samples":343980,"device":"mps"}` | none |
+| `{"op":"infer"}` | `2 * seg * 4` bytes, planar | `{"ok":true}` or `{"ok":false,"error":"…"}` | `S * 2 * seg * 4` bytes, planar |
+| `{"op":"quit"}` | none | process exits 0 | none |
+
+Inference is `apply_model(model, x, shifts=0, split=False, device=…)` under `torch.inference_mode()`, after one warm-up pass. `--fake` returns `mix / S` without loading torch.
+
+### Library on Disk
+
+The full contract is `library-format.md` (written in [M3](#m3-library-format-contract-and-python-conformance)). The parts other milestones depend on:
+
+- **Layout,** one folder per track id under the library root: `meta.json`, `source.<ext>`, `stems.i16`, `peaks.json`, plus two new files, `used` and `writer.lock`.
+- **Track id:** first 16 hex characters of the SHA-256 of the source file's bytes, then `-<model id>`. A captured live session uses `live` plus 12 random hex characters in place of the hash.
+- **`stems.i16`:** int16 little-endian, planar `[S][2][N]`. Float to int16 is clamp to [−1, 1], multiply by 32767, round half to even. Back is divide by 32767.
+- **`meta.json`:** the keys `cache.py` writes today, plus optional `format` (2), `kind` (`"file"` or `"capture"`) and `pinned` (bool). A missing `format` means 1. Unknown keys are preserved. It is replaced atomically (temp file, then rename) and **only by the process holding the track's writer lock**.
+- **Crash safety:** a chunk's samples are written and flushed before its ready flag is set.
+- **`used`:** an empty file whose modification time is the track's last-used time. Any process may touch it. This replaces rewriting `meta.json` on every read, which is what would let two processes overwrite each other's flags.
+- **`writer.lock`:** created with exclusive-create; holds `{"pid":…,"app":…,"started":…}`; the holder refreshes its modification time at least every 10 s. A lock older than 60 s is stale and may be taken over. A process that wants a track someone else is writing follows it: it re-reads `meta.json` about twice a second and uses chunks as their flags appear.
+- **Discovery:** both versions rescan the root when listing, so a track created by the other shows up without a restart.
+- **Decode:** the exact `ffmpeg` arguments in `stem_splitter/audio.py::decode` (including the mono `pan` rule). A process resuming a track whose fresh decode length differs from `num_samples` trims or zero-pads to `num_samples`.
+- **Eviction:** least recently used first down to 20 GB, never a track with a live writer lock, a `used` time in the last 5 minutes, or `pinned` set.
+
+### Model Manifest
+
+`<data>/models/manifest.json`, also loadable from an `https` URL (setting `models.manifestUrl`, env `STEM_MODEL_MANIFEST`). Installed files live in `<data>/models/<id>/`.
+
+```jsonc
+{
+  "format": 1,
+  "models": [{
+    "id": "htdemucs",                 // suffix of library track ids; same in every language
+    "engine": "python",               // which IWindowModel loads it
+    "sources": ["drums", "bass", "other", "vocals"],
+    "samplerate": 44100, "channels": 2, "segment_samples": 343980,
+    "files": [{ "name": "htdemucs.onnx", "url": "file:///… or https://…", "sha256": "…", "size": 0 }],
+    "license_note": "Demucs weights: research use, no clear license grant. Not redistributed by this project."
+  }]
+}
+```
+
+A file entry with no SHA-256 of 64 hex characters, or a `name` containing a path separator or `..`, is rejected before a byte is fetched. Downloads go to a temp name, are hashed, then renamed into place.
+
+### Audio Engine Seam
+
+```csharp
+namespace StemSplitter.Core.Platform;
+
+public sealed record Capability(bool Supported, string? Reason = null);
+
+public interface IAudioEngine : IAsyncDisposable
+{
+    Capability Output { get; }
+    Capability Monitoring { get; }
+    IReadOnlyList<AudioDevice> Devices(DeviceKind kind);        // Output or Input
+    void Open(AudioEngineConfig config);       // output device, optional input device, stem count, 44.1 kHz
+    void Start();
+    void Stop();
+    int  Write(ReadOnlySpan<float> stemFrames, uint generation);  // interleaved frames of S*2 floats; returns frames accepted
+    void Flush(uint newGeneration);            // drop queued audio (seek, track change)
+    void SetStemGain(int stem, float linear);  // ramped about 15 ms on the audio thread
+    void SetMasterGain(float linear);
+    void SetMonitor(bool on, float linear);    // input device straight to the output
+    void ReadLevels(Span<float> stemPeaks, out float monitorPeak, out float masterPeak);
+    PlaybackClock Clock { get; }               // stem frames actually played, generation, underrun count, output latency
+    int  ReadRecordTap(Span<float> stereoFrames);  // post-master mix, for recording
+    int  ReadInput(Span<float> frames);            // raw input device, for capture from a device
+}
+```
+
+All stems travel in one interleaved frame, so they can never drift apart. Stem meters are post-fader, pre-master, as in the web version. `FakeAudioEngine` in the core consumes frames against a manual clock for tests.
+
+### Capture Seam
+
+```csharp
+public interface ICaptureProvider
+{
+    Capability Supports(CaptureKind kind);                     // App, System, InputDevice
+    Task<IReadOnlyList<CaptureTarget>> ListTargetsAsync();     // audible apps, "System", input devices
+    Task<PermissionState> CheckPermissionAsync(CaptureKind kind);
+    ICaptureStream Open(CaptureTarget target, CaptureOptions options);   // options.MuteSource defaults to true
+}
+
+public interface ICaptureStream : IDisposable
+{
+    AudioFormat Format { get; }                 // device rate, float32, channel count
+    void Start();
+    void Stop();
+    int  Read(Span<float> interleaved);         // non-blocking, from a native ring
+    event Action<CaptureEvent> Changed;         // format or device change, source quit, silence suspected
+}
+```
+
+Targets are named by what the user sees (an app's display name, "System", a device name). Nothing in code, UI or docs names a specific streaming service.
+
+### Player State and Mixer Rules
+
+The state snapshot mirrors the web player's `getState()` so both UIs behave alike:
+
+```jsonc
+{ "mode": "file",                    // or "live"
+  "status": "playing",               // empty | loading | splitting | ready | playing | paused | buffering | error
+  "position": 12.4, "duration": 240.0,
+  "track": { /* TrackInfo, as in the web contract */ },
+  "chunksReady": [true, true, false],
+  "stems": [{ "name": "bass", "gainDb": 0, "mute": true, "solo": false }],
+  "masterDb": 0,
+  "tier": "gpu",                     // or "cpu"
+  "live": { "source": "…", "delaySeconds": 8.6, "keepingStems": false },   // null in file mode
+  "monitor": { "device": "…", "on": false, "gainDb": 0 },
+  "recording": { "active": false, "path": null, "seconds": 0 },
+  "error": null }
+```
+
+Mixer rules, identical to `stem_splitter/web/mixer-logic.js`: gain from +6 to −60 dB, −60 is silence; any solo silences every non-solo stem; mute wins over solo on the same stem; gain changes ramp over about 15 ms; mixer settings are global and last-used, restored by stem name. Keyboard: Space play or pause, Left and Right seek 5 s, `1` to `9` mute that strip, Shift + number solo, `0` clear mutes and solos, `L` library, Esc close. Double-click a fader to reset to 0 dB.
+
+### Command Catalog and Control Channel
+
+```csharp
+namespace StemSplitter.Core.Commands;
+
+public sealed record CommandSpec(string Name, string Summary, CommandScope Scope, Type Args, Type Result);
+public enum CommandScope { Batch, Remote }
+
+public interface ICommandBus
+{
+    IReadOnlyList<CommandSpec> Catalog { get; }
+    Task<JsonElement> ExecuteAsync(string name, JsonElement args,
+                                   IProgress<CommandProgress>? progress, CancellationToken ct);
+}
+```
+
+| Scope | Commands |
+|---|---|
+| Batch (work without the app) | `split`, `export`, `library.list`, `library.info`, `library.delete`, `models.list`, `models.install`, `bench`, `doctor` |
+| Remote (need the running app or `stem-splitter host`) | `status`, `levels`, `load`, `play`, `pause`, `seek`, `stem.gain`, `stem.mute`, `stem.solo`, `master.gain`, `mixer.reset`, `devices.list`, `capture.sources`, `capture.start`, `capture.stop`, `monitor.set`, `record.start`, `record.stop` |
+
+- CLI spelling replaces dots with spaces (`stem-splitter stem mute bass on`, `stem-splitter library list`); MCP tool names replace dots with underscores (`stem_mute`). Every CLI verb takes `--json`.
+- Routing: a Remote command needs a running host and otherwise fails with a sentence saying how to start one. A Batch command is sent to the running host when there is one (so only one model is in memory) and runs in-process when there is not.
+- Control channel: JSON-RPC 2.0, newline-delimited, over the control socket. Two methods: `execute(name, args)` and `subscribe()` for state-change notifications. The socket file is mode 0600. A host that finds a live socket at startup exits with a message (single instance); a dead socket file is removed.
+- Handlers let exceptions bubble. The bus turns them into error results in one place.
+
+### Other Seams
+
+Declared in `StemSplitter.Core/Platform/` in M2, constructor-injected, each with a `Capability` where it can be missing: `IAppPaths`, `IClock`, `IProcessRunner`, `IToolLocator` (finds `ffmpeg` and `ffprobe`), `IAudioEngine`, `ICaptureProvider`, `IPermissions`, `IShellIntegration` (reveal a file, open a URL), `ILicenseService`, `IUpdateService`. The last two ship only as no-ops in v1 (`AlwaysLicensed`, `NoUpdates`). `IUiDispatcher` lives in `StemSplitter.ViewModels` and is implemented by the head.
+
+[Return to Top](#top)
+
+## Shared Worker Rules
+
+Every milestone prompt includes these.
+
+- **Complete every item.** Workers finish ALL items in their milestone. Do not skip an item because it looks low priority or slightly out of scope. If you think an item should be removed or deferred, say so in your summary for the orchestrator to decide, and still attempt it unless it is truly blocked.
+- **Branch:** work directly on `develop`. No feature branches. Do not push.
+- **Commits:** commit completed work without asking. Write commit messages as a human developer would, with no AI attribution or co-author trailers of any kind.
+- **No admin:** the account is not an administrator. Never run `sudo` and never plan a step that needs it. If something truly needs admin rights, stop and report it.
+- **Do not change the owner's settings:** no edits to Claude or MCP client configuration, system settings or shell profiles. Hands-on steps that need those are written for the owner to run.
+- **.NET:** always `native/dotnet.sh`, never a bare `dotnet`. Package versions live only in `native/Directory.Packages.props`; adding a package means one line there plus a line in `THIRD-PARTY-NOTICES.md` with its license. Use UTC (`DateTimeOffset.UtcNow`) for anything saved.
+- **Where code goes:** logic in `StemSplitter.Core`. `StemSplitter.App` holds views, controls, converters and theme only. OS-specific code only in `StemSplitter.Platform` or a shim. If something you are about to write in a head would also be true in another head, it belongs in Core.
+- **Injection:** constructor injection only. No static mutable state, no service locator, no `.Install()` seams. Registration happens in `StemSplitter.Hosting` and nowhere else.
+- **Capabilities, not silent no-ops:** a seam that cannot do its job on this OS returns `Capability(false, "one sentence a user can read")`.
+- **OS-neutral in the small things:** no hard-coded path separators or `.exe`, no reliance on `Path.GetInvalidFileNameChars()` (it differs per OS; use the core's file-name sanitizer), no assumption that a GUI app inherits the shell's PATH.
+- **Licenses:** permissive dependencies only (MIT, BSD, Apache-2.0, zlib, public domain). No GPL or LGPL code linked or bundled. `ffmpeg` is only ever a user-installed program run as a separate process.
+- **Never commit:** model weights or converted models, anything from `test-tracks/`, built shim binaries, or community model exports. Community exports may be downloaded for measurement only, into a gitignored folder.
+- **Python:** change Python only where a milestone lists a Python file. Use the repo venv (`.venv/bin/python`, `.venv/bin/pytest`; install with `uv pip`). The web version's HTTP contract in `stem-player-v1-plan.md` does not change.
+- **Contracts:** the [Contracts](#contracts) section is fixed. Report a needed change; do not make it unilaterally.
+- **Permission prompts:** macOS attributes a prompt to the process that launched the binary. Always launch the app bundle with `open`, never by running the binary inside it from a terminal. A test that needs system-audio or microphone permission drives the app bundle through the control socket; it never opens a tap or a microphone from the test process or from `stem-splitter host` in a terminal.
+- **Test lanes:**
+  - Fast lane, run on every merge: `native/gate.sh fast`. It builds the shims, builds the solution with warnings as errors, runs every test not tagged `Slow` or `Hardware`, cross-builds the app and CLI for `win-x64` and `linux-x64`, and runs the existing Python and JS fast lane (`.venv/bin/pytest && node --test tests/js/*.test.js`) alongside. No model, no audio device, no permission, no network. **Budget: under 3 minutes wall time.** A merge that pushes it over fixes that in the next testing milestone before adding more.
+  - Slow lane: `native/gate.sh slow`. Real model, the Python sidecar, real `ffmpeg` fixtures, anything that asserts wall-clock time. Runs serially in the testing milestones and before any release.
+  - Hardware lane: `native/gate.sh hardware`. Needs a real audio device, a granted permission or a person. Runs only in the milestones that name it.
+  - Test classes are capped: `xunit.runner.json` sets `maxParallelThreads` to 8 and the conservative parallel algorithm, and classes that open a socket, a process or a device share one named collection per resource.
+  - A read-only test class shares one fixture per class. A fresh host per test is the exception and the test says why. Generated audio fixtures are cached across runs.
+  - A flaky test is fixed or moved to the slow lane in the milestone that finds it. No standing "known flaky" list.
+  - Workers run targeted tests while working and the full fast lane once before committing (under the orchestrator's merge lock when workers run in parallel).
+- **Tests:** cover consequential logic (grid math, library, job ordering, mixer, player state, delay alignment, command routing). Skip trivial pass-throughs. Plain `Assert`; no assertion libraries.
+- **Docs:** new markdown files use lowercase-hyphenated names and go in the repo root. Never move or rename `CLAUDE.md`, `RESUME.md` or `BACKLOG.md`. Escape dollar signs, and put blank lines around headings, lists and code blocks.
+- **Finish:** commit, then write a summary to `.orchestrator/worker-summary-[milestone-slug].md`, then prompt the user to close or clear the context.
+
+[Return to Top](#top)
+
+## M1 Engine Spike
+
+**Model:** Opus (core technical risk; conversion and accelerator behavior are unproven). **Depends on:** nothing. **Blocks:** M6 only. **Files:** `native/spikes/engine/**`, `scripts/export_native_model.py`, `native-engine-spike.md`, `pyproject.toml` (an optional `export` extra), `.gitignore`, the [Engine Decision](#engine-decision) block of this plan.
+
+Prove or disprove that `htdemucs` runs natively, without Python at runtime, fast enough and close enough to the Python engine. **This milestone never pauses the plan.** Either outcome leads on: A makes M6 build the native engine; B makes the Python sidecar the production engine and M6 is skipped. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+
+Read first: `benchmark-results.md`, `seam-quality.md`, `stem_splitter/engine.py`, the Window grid text in [Contracts](#contracts), and [Sources](#sources) S1 to S10. Treat prior beliefs about model conversion and accelerator speed as unreliable; check documentation as you go.
+
+- [ ] Confirm the environment: `/usr/local/share/dotnet/dotnet --info` reports `osx-arm64`; `.venv` has torch 2.6.0 and demucs 4.0.1; the `htdemucs` weights are cached. Do not use the `dotnet` on PATH (x64 under Rosetta).
+- [ ] Re-run today's baseline so the comparison is same-day: `.venv/bin/python scripts/benchmark.py --model htdemucs --device mps`. Record realtime factor and warm chunk time.
+- [ ] Build the reference set with the Python engine: stems for a 20 s synthetic clip (`scripts/seam_quality.py::synthetic`) and for the first 60 s of each file in `test-tracks/`, saved as raw float32 with the decoded mix under `native/spikes/engine/ref/` (gitignored).
+- [ ] Write a small C# harness (`native/spikes/engine/Harness`, run with the arm64 SDK) that loads a candidate model, runs the contract's window grid over a decoded mix, and reports: load time, first-ever compile time, cold and warm 10 s chunk time, whole-file realtime factor on `test-tracks/1.m4a` (339 s), peak memory, and per-stem SNR against the reference set.
+- [ ] Export from the official weights the Python engine already downloaded. `scripts/export_native_model.py` does the export and is re-runnable. Conversion-time Python is fine; runtime Python is not.
+- [ ] Try the routes in this order and **stop at the first that passes the gate**. Give each one honest attempt; if it dies on something that needs an upstream fix, record the error text and move on.
+  1. **ONNX Runtime 1.32.0, STFT inside the graph** (built from convolutions, as the `demucs-onnx` exporter does [S5]). CPU provider first, then Core ML with `ModelFormat=MLProgram`, `MLComputeUnits` of `CPUAndGPU` and `ALL`, `RequireStaticInputShapes=1`, and `ModelCacheDirectory` set. Record how much of the graph Core ML takes.
+  2. **ONNX Runtime, STFT outside the graph:** export only the network (spectrogram and waveform in, both branches out) and do `_spec` and `_ispec` in C#, confirmed line by line against `demucs/htdemucs.py`, `demucs/hdemucs.py` and `demucs/spec.py` in the venv. Same provider matrix.
+  3. **Core ML directly:** a `coremltools` package called through a small Swift dylib with a C ABI. Float32 only [S6].
+  4. **MLX** through a Swift dylib or `mlx-c` [S7].
+  5. **TorchSharp 0.107.0** on MPS with a TorchScript export [S8].
+- [ ] **Gate, on the Mac Studio, model `htdemucs`.** All must hold:
+  - Quality: every stem at least 40 dB SNR against the Python reference on every clip in the reference set.
+  - Speed: whole-file realtime factor at least 15x on `1.m4a`, and a warm 10 s chunk in 1.0 s or less.
+  - Start-up: once any first-run compile is cached, load plus first chunk in 10 s or less. Record the first-ever compile time separately.
+  - No Python at runtime, and every runtime dependency permissively licensed.
+- [ ] If no route passes: outcome B. Say so at the top of the summary. Do not stop the plan.
+- [ ] Measure the best CPU-only configuration found as well, for the CPU tier, whatever the outcome.
+- [ ] Write `native-engine-spike.md`: a results table per route tried, the decision, the exact export command, the model's input and output tensors, the STFT details confirmed from source, first-run compile time, memory, and a section **"Notes for an in-browser (WebGPU) version"** saying which export shape the sources indicate will load in ONNX Runtime Web on WebGPU (STFT outside the graph, float32 [S5]), the file size, and the obstacles to expect. No browser measurement is required.
+- [ ] Fill in the [Engine Decision](#engine-decision) block and the tracker note in this plan.
+- [ ] Add to `.gitignore`: `native/spikes/**/ref/`, `native/spikes/**/models/`, `native/golden/generated/`, `native/artifacts/`, `*.onnx`, `*.mlpackage`, `*.mlmodelc`, `*.safetensors`.
+
+**Done when:** `native-engine-spike.md` exists with measured numbers, the Engine Decision block is filled, and nothing under `native/spikes/` or any model file is tracked by git beyond source code.
+
+[Return to Top](#top)
+
+## M2 Solution Scaffold and Seams
+
+**Model:** Sonnet. **Depends on:** nothing. **Blocks:** every C# milestone. **Files:** everything under `native/` except `native/spikes/`, plus `.gitignore` and `THIRD-PARTY-NOTICES.md`.
+
+Create the solution exactly as laid out in [Architecture and Decisions](#architecture-and-decisions) with empty but compiling projects, the seam interfaces from [Contracts](#contracts), and the gate. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+
+- [ ] `native/dotnet.sh` per the Toolchain contract, and `native/global.json` pinning SDK `10.0.200` with `rollForward: latestFeature`.
+- [ ] `native/Directory.Build.props`: `net10.0`, nullable and implicit usings on, warnings as errors, version `0.3.0`.
+- [ ] `native/Directory.Packages.props` with central package management. Pins at planning time: Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.Fonts.Inter, Avalonia.Headless and Avalonia.Headless.XUnit at 12.1.6; CommunityToolkit.Mvvm 8.4.2; System.CommandLine 3.0.0; StreamJsonRpc 2.26.150; ModelContextProtocol 2.4.0; xunit.v3 3.2.2; Microsoft.Extensions.DependencyInjection and Logging 10.0.x. Confirm each resolves and record any change.
+- [ ] The eight `src` projects and one test project each, with these reference rules: Core references no other project and no UI or native package; Engine.* and Platform reference Core; Hosting references Core, Platform and the engines; ViewModels references Core; App references ViewModels and Hosting; Cli references Hosting.
+- [ ] Every interface, record and enum in [Contracts](#contracts), with XML doc comments, in the namespaces shown. `FakeWindowModel`, `FakeAudioEngine`, a manual `IClock`, `AlwaysLicensed` and `NoUpdates` implemented. Platform implementations for Windows and Linux exist as stubs returning `Capability(false, reason)`.
+- [ ] `StemSplitterHost.Create(HostOptions)` in Hosting as the only place services are registered, with `HostOptions.ForTests(tempDir)` swapping in the fakes.
+- [ ] Architecture tests in `StemSplitter.Core.Tests`: Core's referenced assemblies contain nothing named Avalonia, CommunityToolkit or a native runtime; ViewModels references no Avalonia; no type in Core or Hosting has a static non-readonly field or a static settable property; App defines no type whose name ends in `Service`, `Manager` or `Engine`.
+- [ ] `xunit.runner.json` per the test-lane rules, shared by every test project.
+- [ ] `native/gate.sh` with `fast`, `slow` and `hardware` modes as described in the rules. Decide the runner flags for trait filtering with xUnit v3 and keep them inside the script.
+- [ ] `native/build/make-app.sh`, `install-cli.sh` and `package.sh` as stubs that print what they will do (filled in by M11 and M14; `package.sh` stays a stub in v1: it is the signed-installer seam).
+- [ ] `native/README.md`: layout, the dependency rules, how to run the gate. `THIRD-PARTY-NOTICES.md` in the repo root listing each package with its license.
+- [ ] `.gitignore` entries for `native/artifacts/`, `native/**/bin/`, `native/**/obj/`, `native/src/StemSplitter.Platform/runtimes/`.
+
+**Done when:** `native/gate.sh fast` is green in under 3 minutes, including the `win-x64` and `linux-x64` cross-builds, and `native/dotnet.sh run --project native/src/StemSplitter.App` opens an empty window.
+
+[Return to Top](#top)
+
+## M3 Library Format Contract and Python Conformance
+
+**Model:** Sonnet. **Depends on:** nothing. **Blocks:** M7. **Files:** `library-format.md`, `stem_splitter/cache.py`, `stem_splitter/jobs.py`, `tests/test_cache.py`, `tests/test_jobs.py`, `tests/test_library_contract.py`, `scripts/make_golden_library.py`, `native/golden/library/**`.
+
+Write the contract both versions follow, and bring the Python version up to it, so the native app can share the library the moment it exists. The owner should never have to think about this. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+
+- [ ] Write `library-format.md` from the Library on Disk text in [Contracts](#contracts) and the current behavior of `stem_splitter/cache.py`: every file, every `meta.json` key with type and meaning, the int16 conversion, the peaks algorithm (bucket edges exactly as `compute_peaks` produces them), the atomic write order, `used`, the `writer.lock` protocol with its timings, discovery, the pinned decode command and the trim-or-pad rule, eviction, per-OS roots, and the version rule (`format` 1 and 2 are both readable; additions only).
+- [ ] `cache.py`: `touch` updates the `used` file's modification time instead of rewriting `meta.json`; listing order and eviction read it (falling back to `last_used` in `meta.json` when the file is missing).
+- [ ] `cache.py`: rescan the root in `list_tracks`, and on a miss in `has` and `info`, so tracks created by another process appear without a restart. Re-read `meta.json` for a track this process is not writing.
+- [ ] `cache.py`: acquire, refresh and release `writer.lock` around writing; only the holder replaces `meta.json`. Stale-lock takeover per the contract.
+- [ ] `jobs.py`: if another process holds a track's writer lock, follow it instead of computing: poll `meta.json` about twice a second and emit `chunk_ready` and `done` as flags appear. If the lock goes stale, take it over and continue.
+- [ ] `cache.py`: `default_cache_root` returns the per-OS roots in the contract; `kind` and `pinned` are honored (pinned tracks are never evicted); resume trims or zero-pads a fresh decode to `num_samples`.
+- [ ] `scripts/make_golden_library.py`: build a tiny deterministic library from synthetic audio (one complete track, one partial track, one `kind: "capture"` pinned track; about half a second each with a small `chunk_samples` so flags are exercised) into `native/golden/library/`, with an `expected.json` listing each track's TrackInfo and a SHA-256 of each chunk's samples. Commit the output; keep it under 2 MB.
+- [ ] Tests: two `StemCache` instances on one root see each other's tracks; a reader touching a track does not disturb the writer's flags; lock exclusion, refresh and stale takeover; follower mode event order; a subprocess writer with an in-process follower; the golden library loads and matches `expected.json`; existing tests still pass.
+- [ ] The web version behaves as before for a single process: run it by hand with `stem-player --fake` and load a track.
+
+**Done when:** `.venv/bin/pytest && node --test tests/js/*.test.js` is green and still under 60 seconds, `library-format.md` is complete enough that someone could implement a reader from it alone, and the golden library is committed.
+
+[Return to Top](#top)
+
+## M4 Core Engine, Sidecar and Golden Files
+
+**Model:** Sonnet. **Depends on:** M2. **Files:** `native/src/StemSplitter.Core/Audio/**`, `native/src/StemSplitter.Core/Engine/**`, `native/src/StemSplitter.Engine.Python/**`, `stem_splitter/sidecar.py`, `tests/test_sidecar.py`, `scripts/make_golden.py`, `native/golden/engine/**`, `native/golden/README.md`, the matching test projects.
+
+Implement the [Engine contract](#engine-c): the portable part of the engine, and the Python-backed window model that is both the oracle and the fallback. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+
+- [ ] `AudioBuffer` (planar float32, channels by samples), `ChunkPlan`, and normalization, each matching `stem_splitter/engine.py`.
+- [ ] The window grid as pure functions: which windows touch a sample range, the model input for a window (including the centered short final window), the weights, and the blend. Keep planning and blending separate from inference so [M16](#m16-live-pipeline-in-the-core) can reuse them for a stream.
+- [ ] `GridSeparator` over any `IWindowModel`, stateless and order-independent.
+- [ ] `stem_splitter/sidecar.py` per the Sidecar protocol in [Contracts](#contracts), with `--fake`. `tests/test_sidecar.py`: protocol round trip with `--fake` (fast) and with the real model (slow).
+- [ ] `PythonWindowModel` in `StemSplitter.Engine.Python`: starts the sidecar through `IProcessRunner`, does the `hello` exchange, runs `infer`, forwards stderr to the log, restarts once after a crash, and ends the process on dispose. The Python path comes from the setting `engine.python.path` or `STEM_PYTHON`, defaulting to `.venv/bin/python` found by walking up from the executable to the folder holding `pyproject.toml`. A missing interpreter gives one readable sentence.
+- [ ] `scripts/make_golden.py --small`: from the Python code, write committed, language-neutral vectors to `native/golden/engine/` (JSON and raw float32, under 5 MB in total): `ChunkPlan` cases, normalization cases, grid plans for several track lengths and chunk bounds (including a track shorter than one window and a short final window), and a blended result using the fake model on a short synthetic signal.
+- [ ] `scripts/make_golden.py --model`: write the real-model set to `native/golden/generated/` (gitignored): the decoded mix and Python stems for a 20 s synthetic clip and the first 60 s of each `test-tracks/` file.
+- [ ] `native/golden/README.md`: the file formats, tolerances and how to regenerate, written so a Swift port can consume the same files.
+- [ ] Fast tests: every committed golden case; `GridSeparator` with `FakeWindowModel` sums back to the input; out-of-order equals in-order; chunked equals whole.
+- [ ] Slow tests (tagged `Slow`): `GridSeparator` over `PythonWindowModel` against Python's `separate_chunk` on the generated set, maximum absolute difference 1e-6 or less; sidecar crash and restart.
+
+**Done when:** `native/gate.sh fast` is green, and `native/gate.sh slow` shows the C# grid matching Python within 1e-6 on every generated clip.
+
+[Return to Top](#top)
+
+## M5 Model Store, Tiers and Benchmark
+
+**Model:** Sonnet. **Depends on:** M4. **Files:** `native/src/StemSplitter.Core/Models/**`, `native/src/StemSplitter.Core/Hardware/**`, `native/src/StemSplitter.Core/Engine/WindowModelRegistry.cs`, tests.
+
+Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+
+- [ ] Manifest types and parser per the [Model Manifest](#model-manifest) contract, with the rejection rules checked before any download.
+- [ ] `ModelStore`: resolve the manifest (local file, or URL with a cached copy), list models with installed state, install (download `file://` and `https://` to a temp name with progress, verify SHA-256 and size, rename into place), remove, and verify an installed model's hashes.
+- [ ] `WindowModelRegistry`: engine kinds map to factories registered in the composition root. Asking for a kind that is not registered, or a model that is not installed, returns a readable reason. The `python` kind needs no files; its entry is satisfied when the interpreter and `stem_splitter` are importable.
+- [ ] A default manifest written on first run if none exists, containing the `python` entry for `htdemucs`. M6 adds the native entry on outcome A.
+- [ ] `BenchmarkRunner` in the core: for the installed engine, measure load time, cold and warm 10 s chunk, realtime factor over a synthetic clip or a given file, peak memory, and window inference p50 and p99. Result is a JSON document with the machine's CPU, memory, OS and engine kind.
+- [ ] Tier calibration: a run of about 10 seconds (a few windows of noise) that classifies the machine per the Hardware tiers rule in [Architecture and Decisions](#architecture-and-decisions), stored in `settings.json` with the engine, model and machine it was measured for, and repeated when any of those change. Override for testing only through `STEM_TIER=gpu|cpu`; there is no UI setting.
+- [ ] `TierPolicy` consumed by later milestones: `PlayWhileSplitting` and `LiveCapture` booleans plus the reason text for a refusal.
+- [ ] Tests: manifest acceptance and every rejection; install from a local HTTP fixture and from a file URL; hash mismatch leaves nothing installed; interrupted download resumes cleanly; tier classification from synthetic timings; calibration with `FakeWindowModel` and a manual clock.
+
+**Done when:** `native/gate.sh fast` is green and a slow test runs `BenchmarkRunner` against the Python sidecar and prints a realtime factor.
+
+[Return to Top](#top)
+
+## M6 Native Window Model
+
+**Model:** Opus (numerics parity on an accelerator; the STFT port is unforgiving). **Depends on:** M1 with outcome A, M4, M5. **If the Engine Decision is outcome B, the orchestrator marks this milestone "Skipped (fallback)" and moves on; nothing else changes.** **Files:** `native/src/StemSplitter.Engine.Native/**`, `native/src/StemSplitter.Core/Dsp/**` if the route keeps the STFT outside the model, a `native/shim/stemmodel-mac/` dylib if the route needs Swift, `scripts/export_native_model.py`, tests.
+
+Turn the winning spike route into the production engine. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+
+Read first: `native-engine-spike.md` and the [Engine Decision](#engine-decision) block.
+
+- [ ] `NativeWindowModel : IWindowModel` on the chosen runtime, registered under the route id from M1. Session options, compute units and cache directory exactly as the spike's best configuration; the compile cache lives under `<data>/models/<id>/cache/`.
+- [ ] If the STFT is outside the model: `DemucsSpectral` in `StemSplitter.Core/Dsp/` (`_spec` and `_ispec`, managed FFT, no native dependency), with small committed golden vectors made by `scripts/make_golden.py`. Measure its share of window time; if it exceeds 15 percent, add an Accelerate-backed FFT behind an interface in Platform and keep the managed one as the portable default.
+- [ ] Harden `scripts/export_native_model.py`: one command exports from the official weights, writes the files to `<data>/models/htdemucs/` and adds the native entry (with SHA-256 and size) to the local manifest.
+- [ ] Make the native kind the default when its model is installed. `STEM_ENGINE=python` forces the sidecar.
+- [ ] Warm-up at load so the first real window is not the cold one. First-ever compile shows progress through `IProgress`.
+- [ ] Slow tests: the M1 quality gate (every stem at least 40 dB SNR against the Python reference on every generated clip); native chunked equals native whole-file within 1e-5; the M1 speed gate re-measured through `BenchmarkRunner` in product code, no worse than 80 percent of the spike's realtime factor.
+- [ ] Record the product-code numbers in `native-engine-spike.md` under "Production measurements".
+- [ ] If the product code cannot hold the gate, say so at the top of the summary; the orchestrator switches the Engine Decision to B and continues.
+
+**Done when:** `native/gate.sh slow` passes the quality and speed checks with no Python process running, and `native/gate.sh fast` is unaffected by whether a model is installed.
+
+[Return to Top](#top)
+
+## M7 Library, Decode and Jobs in the Core
+
+**Model:** Sonnet. **Depends on:** M3, M4. **Files:** `native/src/StemSplitter.Core/Library/**`, `native/src/StemSplitter.Core/Audio/Ffmpeg*.cs`, `native/src/StemSplitter.Core/Jobs/**`, tests.
+
+The C# counterpart of `cache.py`, `audio.py` and `jobs.py`, following `library-format.md` to the letter. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+
+- [ ] `IToolLocator` implementation: `STEM_FFMPEG`, then PATH, then `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin` (a GUI app does not inherit the shell's PATH). A missing `ffmpeg` gives the same readable guidance as the Python version.
+- [ ] `FfmpegDecoder`: the exact arguments from `audio.py::decode`, including the mono `pan` rule, streamed into an `AudioBuffer`. `ProbeTags` and `TrackLabel` with the same rules as `audio.py` (`Artist - Title`, tag title alone, else the filename stem). MP3 encode through `ffmpeg` for export.
+- [ ] `StemLibrary`: track ids (streamed SHA-256), create, info, list with rescan, chunk write (samples flushed before the flag), chunk read, peaks (same bucket edges and rounding as Python), `used` touch, writer lock with refresh and stale takeover, follower reads, delete, eviction, and full-stem WAV export streamed from disk.
+- [ ] `JobManager` with the scheduling rules in the header of `stem_splitter/jobs.py`: one worker; first missing chunk at or after the priority index, wrapping; `SetPriority` takes effect after the current chunk; switching the active track pauses the previous one and resumes it later; a failure in one track becomes an error event and does not stop the worker; follower mode when another process holds the lock.
+- [ ] Events for `chunk_ready`, `done` and `error` per track, raised off the worker thread without blocking it.
+- [ ] Fast tests: the golden library from M3 loads and matches `expected.json` (TrackInfo and every chunk hash); int16 round trip and rounding; crash safety (samples without a flag are recomputed, a flag is never set without samples); lock protocol; eviction rules; job ordering, priority, wrap, track switching, error isolation, follower mode; label rules.
+- [ ] `ffmpeg` fixtures (WAV, MP3, FLAC, mono, 48 kHz) generated once and cached across runs; a non-audio file gives the documented error. Tagged `Slow` if they need `ffmpeg` at test time.
+
+**Done when:** `native/gate.sh fast` is green and the golden library round-trips byte for byte.
+
+[Return to Top](#top)
+
+## M8 Testing: Engine and Library
+
+**Model:** Sonnet. **Mode:** unit and integration, plus the slow lane with the real model. **Depends on:** M5, M6 (or skipped), M7. **Files:** `native/tests/**`, `native/tests/tools/LibraryProbe/**`, `tests/test_library_contract.py`, `native-benchmark-results.md`.
+
+Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+
+- [ ] `LibraryProbe`, a small console tool for tests only: create a track, write chunks, list, dump TrackInfo and chunk hashes as JSON.
+- [ ] Cross-language conformance, both directions: Python creates and partly fills a track and C# reads identical TrackInfo and samples; C# creates one and Python's `StemCache` reads it. Driven from pytest and from xUnit, tagged `Slow`.
+- [ ] Two processes, one track: a Python writer with a C# follower, and the reverse. The follower sees every chunk and never recomputes one.
+- [ ] Resume across languages: Python splits half of `test-tracks/1.m4a` (first 60 s) and C# finishes it. With the Python engine the finished file equals an all-Python run within 1 int16 step; with the native engine every stem meets the M1 quality gate.
+- [ ] End to end in C#: decode, split and store the first 60 s of each `test-tracks/` file; stems sum to roughly the original; a second run is an instant cache hit.
+- [ ] Record in `native-benchmark-results.md`: end-to-end realtime factor and time to first chunk in C# for each installed engine, beside the Python figures from `benchmark-results.md`, with the date and machine.
+- [ ] Fast lane green and under 3 minutes; if it is over, fix that here. Slow lane green; record its run time.
+
+**Done when:** both gates are green and `native-benchmark-results.md` holds measured numbers.
+
+[Return to Top](#top)
+
+## M9 Audio I/O Shim
+
+**Model:** Opus (realtime lock-free C on the audio thread, device handling). **Depends on:** M2. **Files:** `native/shim/stemaudio/**`, `native/src/StemSplitter.Platform/Audio/**`, `native/tests/StemSplitter.Platform.Tests/**`.
+
+Build `libstemaudio` and the `IAudioEngine` implementation over it. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+
+Read first: `~/git/lymescribe/src/LymeScribe.Linux/native/lymescribe-audio/README.md` (the house pattern this follows), and [Sources](#sources) S14 and S15.
+
+- [ ] Vendor `miniaudio.h` 0.11.26 unmodified into `native/shim/stemaudio/` with a README saying how to update it. One C file, `stemaudio.c`, exposing a flat `sa_*` C ABI that covers the [Audio Engine Seam](#audio-engine-seam).
+- [ ] `build.sh [rid]` builds the library into `native/src/StemSplitter.Platform/runtimes/<rid>/native/` with `clang`, no admin rights. `osx-arm64` is built and tested; the script documents the `win-x64` and `linux-x64` commands without running them. Built binaries are gitignored; `native/gate.sh` builds the shim first.
+- [ ] A single-producer, single-consumer lock-free ring of interleaved stem frames. The device callback pulls from it, applies per-stem gain with a ramp of about 15 ms, sums to stereo, adds the monitor input, applies master gain, and updates peak meters. No locks, allocation or system calls in the callback.
+- [ ] Clock: frames actually consumed, the generation tag, an underrun counter, and the device's reported output latency. `Flush` swaps the generation so stale audio is never played after a seek.
+- [ ] Input: duplex when input and output are the same device; otherwise a second device feeding a ring, with drift between the two clocks handled and measured. Monitor path, raw input tap and post-master record tap as separate rings read by managed threads.
+- [ ] Device enumeration with stable ids and names, default-device changes and rerouting, and a clean error when a device disappears.
+- [ ] The mix routine callable without a device (`sa_test_render`), so tests can render frames offline.
+- [ ] `MiniAudioEngine : IAudioEngine` in Platform with P/Invoke bindings. A missing or unloadable library becomes `Capability(false, "audio library not built; run native/shim/stemaudio/build.sh")`, never a crash.
+- [ ] Find out and write in the shim README what converts 44.1 kHz to the device's rate on Core Audio (miniaudio's resampler or the system). If it is miniaudio's linear resampler, either raise its filter order or open the device at its own rate and note the choice.
+- [ ] Fast tests through `sa_test_render`: gains, ramp shape, mute to silence, stereo sum, meters, generation flush, underrun produces silence and counts.
+- [ ] Hardware-lane tests on the Mac Studio's default output: enumeration, start and stop, a 60 second four-stem playback with zero underruns while a managed thread allocates heavily, reported output latency and callback period recorded in the summary. Output needs no permission. The input and monitor paths are tested offline here; with a real device they are exercised through the app bundle in M15, M18 and M20, because the microphone permission belongs to the bundle.
+
+**Done when:** `native/gate.sh fast` is green with the shim built, and `native/gate.sh hardware` plays 60 seconds with no underruns.
+
+[Return to Top](#top)
+
+## M10 Player Core and Host
+
+**Model:** Sonnet. **Depends on:** M7, and M9's contract (build against `FakeAudioEngine`; the real one drops in). **Files:** `native/src/StemSplitter.Core/Mixer/**`, `native/src/StemSplitter.Core/Player/**`, `native/src/StemSplitter.Core/Settings/**`, `native/src/StemSplitter.Hosting/AppHost*.cs`, `scripts/make_golden_mixer.mjs`, `native/golden/mixer/**`, tests.
+
+The player logic the web version has in `player.js` and `mixer-logic.js`, in the core, with no UI. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+
+- [ ] `MixerLogic` as pure functions with the same results as `stem_splitter/web/mixer-logic.js`: dB clamp, dB to gain, mute and solo resolution, restore and merge of saved mixer state by stem name.
+- [ ] `scripts/make_golden_mixer.mjs`: run the JS module over a table of cases and write `native/golden/mixer/*.json`; commit the output. The C# tests read the same files, so the two implementations cannot drift.
+- [ ] `Player`: load a track, play, pause, seek, and a feeder thread that reads chunks from the library and keeps about one second queued in `IAudioEngine`. Position comes from the audio clock, minus the reported output latency.
+- [ ] Buffering: when the next chunk is not ready, enter `buffering`, ask `JobManager` to prioritize it, and resume by itself when it arrives. Seeking into an unseparated region does the same.
+- [ ] Behavior matches the web version where `BACKLOG.md` records it: playback does not start by itself after a drop; loading a second track stops the first and leaves the second paused; `ended` at the end, and play after the end restarts.
+- [ ] State snapshot per [Player State and Mixer Rules](#player-state-and-mixer-rules), change events, and a level reader the UI can poll at 60 fps.
+- [ ] `Settings`: `settings.json` under the data root, written atomically; mixer state global and last-used; device choices; `live.keepStems` (default false).
+- [ ] Tier policy: on the CPU tier, status is `splitting` with progress and play is refused until the track is complete.
+- [ ] `AppHost` in Hosting: builds the container, starts the library, jobs, engine and player, and shuts down cleanly (worker stops after its current chunk, locks released, settings flushed).
+- [ ] Tests with `FakeAudioEngine`, `FakeWindowModel` and the manual clock: every golden mixer case; play, pause and seek positions exact in samples; buffering and resume; stems never out of step; state transitions; settings restore with a different stem list; CPU-tier refusal; clean shutdown.
+
+**Done when:** `native/gate.sh fast` is green and a test plays a whole fake track from load to `ended` with sample-exact positions.
+
+[Return to Top](#top)
+
+## M11 Commands, CLI and Control Channel
+
+**Model:** Sonnet. **Depends on:** M5, M10. **Files:** `native/src/StemSplitter.Core/Commands/**`, `native/src/StemSplitter.Hosting/Control/**`, `native/src/StemSplitter.Cli/**`, `native/build/install-cli.sh`, tests.
+
+Implement the [Command Catalog and Control Channel](#command-catalog-and-control-channel) contract for every command that exists so far, and the CLI on top of it. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+
+- [ ] The catalog and one handler per command for: `split`, `export`, `library.list`, `library.info`, `library.delete`, `models.list`, `models.install`, `bench`, `doctor`, `status`, `levels`, `load`, `play`, `pause`, `seek`, `stem.gain`, `stem.mute`, `stem.solo`, `master.gain`, `mixer.reset`, `devices.list`. Argument and result types are plain records with JSON names. The capture, monitor and record commands are added by M17 and M18.
+- [ ] `LocalCommandBus` (in-process), with progress for long commands and the single place exceptions become error results.
+- [ ] Control server in Hosting: StreamJsonRpc over the control socket, newline-delimited JSON-RPC, `execute` and `subscribe`, socket mode 0600, single-instance check, stale socket cleanup, length check with the fallback path.
+- [ ] `RemoteCommandBus` and the routing rule (Remote needs a host; Batch prefers a running host, else runs in-process).
+- [ ] `stem-splitter` on System.CommandLine: one verb per catalog command with the CLI spelling, `--json` on each, human-readable output otherwise, non-zero exit codes on failure, progress on stderr. `split` accepts `-o`, `-m` and `--mp3` like `stem-split`.
+- [ ] `stem-splitter host`: the headless host in the foreground (player, jobs, control server, no window), for scripting and tests. `stem-splitter doctor` reports `ffmpeg`, engine kind, model state, tier, the audio library and the socket in plain sentences.
+- [ ] `bench` writes its JSON report to a given path or to `<data>/bench/` and prints a short table.
+- [ ] `native/build/install-cli.sh`: publish the CLI for `osx-arm64` into `native/artifacts/cli/` and link `~/.local/bin/stem-splitter` to it. No admin rights.
+- [ ] Tests: every catalog command has a CLI verb and the reverse; argument binding and `--json` shapes; routing in all four cases; a Remote command with no host fails with the documented sentence; two clients at once; a client that disconnects mid-command; socket permissions.
+
+**Done when:** `native/gate.sh fast` is green, and by hand `stem-splitter host` in one terminal answers `stem-splitter status --json` from another.
+
+[Return to Top](#top)
+
+## M12 Testing: Player, CLI and Control
+
+**Model:** Sonnet. **Mode:** integration, plus slow and hardware lanes. **Depends on:** M9, M10, M11. **Files:** `native/tests/**`.
+
+Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+
+- [ ] Fast, in-process host with fakes: load a fixture, play, mute and solo through the command bus, and check the rendered output of `FakeAudioEngine` sample by sample against the expected mix.
+- [ ] Fast: `subscribe` delivers every state change in order; a late subscriber gets the current state first.
+- [ ] Slow, real engine and real `ffmpeg`: `stem-splitter split test-tracks/1.m4a -o <temp>` writes four stems of the right length; `export` of a cached track matches the library samples; `library list --json` matches what the Python server's `GET /api/tracks` returns for the same root.
+- [ ] Slow: `stem-splitter host` with the real engine, driven only through the CLI: load, play 20 seconds, seek far ahead into an unseparated region (buffering, then resume), pause. No underruns reported.
+- [ ] Hardware, on the Mac Studio's output: the same script with the real audio engine; position advances at real time within 20 ms over 60 seconds; zero underruns.
+- [ ] Measure and record in the summary: seconds from `load` to first audio, and whole-track separation time against track length, for each `test-tracks/` file.
+- [ ] Fast lane green and under 3 minutes; slow lane green with its run time recorded.
+
+**Done when:** all three lanes are green and the measurements are in the summary.
+
+[Return to Top](#top)
+
+## M13 UI Design and Shell
+
+**Model:** Opus (new screens in a new toolkit; the look and feel are the deliverable). **Depends on:** M2 only; builds against mocks. **Files:** `native/src/StemSplitter.ViewModels/**`, `native/src/StemSplitter.App/**`, `native/tests/StemSplitter.ViewModels.Tests/**`, `native/tests/StemSplitter.App.Tests/**`.
+
+**Design brief.** This is a rehearsal tool used by someone holding a bass, a few feet from the screen, and later by someone running a karaoke night. The web version's look is approved and is the starting point: read `stem_splitter/web/styles.css`, `index.html` and `app.js` and carry over the palette, the per-stem colors, the 64 px mute and solo buttons and the LED meters. Then make it a native piece of audio gear, not a web page in a window: custom-drawn faders, meters and waveform, deliberate spacing and hierarchy, subtle transitions, considered micro-interactions. Take cues from Logic Pro channel strips and hardware mixers. It must feel hand-designed and intentional. Use the `frontend-design` skill. Use only MIT Avalonia packages. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+
+Read first: [Sources](#sources) S20 (Avalonia 12 specifics: drag and drop through `DragEventArgs.DataTransfer`, the Space key being swallowed by a focused button, render-thread visuals).
+
+- [ ] View models in `StemSplitter.ViewModels` for every surface below, talking only to `ICommandBus`, the state feed and `IUiDispatcher`. No Avalonia types. No logic beyond mapping state to bindable properties and user actions to commands.
+- [ ] `MockSession`: an `ICommandBus` and state feed with simulated separation progress, a moving position, fake levels and a fake live session, selected with `--mock`. Every surface is reachable in it.
+- [ ] Empty state: the whole window is the drop target with a clear invitation and a visible drag-over state, and a file picker button.
+- [ ] Transport: large play and pause, elapsed and total time, a seek bar drawn over the waveform peaks with an overlay showing which regions are separated.
+- [ ] One channel strip per entry in `sources` (never hard-code four): name, vertical fader in dB with double-click reset, large mute and solo, level meter. A master strip.
+- [ ] Meters as a render-thread visual (`CompositionCustomVisualHandler`); if that proves unworkable, one `Render` control driven by `RequestAnimationFrame`. Say which in the summary. Waveform as a `Render` control with cached geometry, redrawn only on load and resize.
+- [ ] Status treatment for each player state, including the CPU tier's split-first progress and a readable error.
+- [ ] Library drawer: recent tracks, click to load, delete with in-window confirmation, captured sessions marked as such.
+- [ ] Live surfaces: a source picker (apps, System, input devices, with a permission-needed state and a not-supported state that prints the capability's reason), a live status showing the source and the fixed delay, a keep-stems indicator.
+- [ ] Input strip: device picker, monitor on or off, gain, meter. A record button with elapsed time and a reveal-in-Finder link when it stops.
+- [ ] First-run and settings surfaces: tier result in one sentence, model and `ffmpeg` checks with what to do when one is missing, the keep-live-stems switch, device choices. No delay setting and no tier setting.
+- [ ] All keyboard shortcuts from the contract, shown in the UI. Space works whatever control has focus (tunnel handler on the window).
+- [ ] Hit targets sized for arm's length; layout holds from a laptop-width window up to a large display.
+- [ ] Tests: view models with plain xUnit against `MockSession`; a small headless suite for fader drag, double-click reset, the shortcuts and file drop.
+- [ ] Render three images from the headless suite into `.orchestrator/stem-splitter-native-plan/screenshots/`: `player-playing.png`, `player-live.png`, `library-open.png`. If a state cannot be reached legitimately, skip that file and report it; never fake one. The orchestrator lists the absolute paths for the owner and does **not** pause; the look is signed off in M14's hands-on pass.
+
+**Done when:** `native/gate.sh fast` is green and `native/dotnet.sh run --project native/src/StemSplitter.App -- --mock` shows every surface working on mock data.
+
+[Return to Top](#top)
+
+## M14 File Player Integration and Hands-On Sign-Off
+
+**Model:** Sonnet. **Mode:** integration tests, plus a hands-on pass with the owner (visual sign-off is folded in). **Depends on:** M8, M12, M13. **Files:** `native/src/StemSplitter.App/**` (wiring only), `native/src/StemSplitter.Hosting/**`, `native/build/make-app.sh`, tests.
+
+Deliverables 1 and 2: the file player, usable, sharing the library with the web version. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+
+- [ ] Start `AppHost` inside the app and bind the view models to the real bus. `--mock` still works.
+- [ ] File drop and the file picker call `load`; the library drawer lists the shared library and refreshes while open.
+- [ ] First run: tier calibration with a visible, short progress state; model and `ffmpeg` checks with readable guidance. On outcome B the guidance names the Python environment instead of a model download.
+- [ ] `native/build/make-app.sh`: publish self-contained for `osx-arm64`, assemble `native/artifacts/Stem Splitter.app` (`Info.plist` with bundle id `net.iadev.stem-splitter`, `NSMicrophoneUsageDescription` and `NSAudioCaptureUsageDescription`), copy the shim libraries in, and sign with the first "Apple Development" identity found (`STEM_CODESIGN_IDENTITY` overrides). With no identity, sign ad hoc and print a warning that macOS will ask for permissions again after every rebuild. Sign nested libraries first if signing the bundle in one step fails.
+- [ ] Slow end-to-end test: the headless host with the real engine and a temp library plays a fixture from drop to `ended`.
+- [ ] Measure on the three `test-tracks/` files and record in the summary: seconds from drop to first audio, and separation time against track length. Compare with the web version's figures in `stem-player-v1-plan.md` (about 1 s to first audio, about 25x end to end).
+- [ ] Walk the checklist below yourself against the real build and fix what you find before handing off.
+- [ ] Fast lane green and under 3 minutes; slow lane green.
+- [ ] **Pause for owner sign-off.** The orchestrator hands the owner the start command and the checklist exactly as written here.
+
+**Hands-on checklist (owner).**
+
+Start: `cd ~/git/stem-splitter && native/build/make-app.sh && open "native/artifacts/Stem Splitter.app"`. No login. Have one or two songs you know well ready to drag in.
+
+- [ ] First launch shows a short hardware check and then the empty window. Expected: it says in one sentence that this Mac plays while it splits.
+- [ ] Drag a song onto the window, then press Space. Expected: playback within a few seconds, and the seek bar shows the separated region growing ahead of the playhead.
+- [ ] Press `2` (bass strip). Expected: bass drops out instantly with no click.
+- [ ] Play along for a full song with bass muted. Expected: no gaps, clicks or drift between stems.
+- [ ] Solo each stem, then move faders while playing. Expected: only that stem is heard; smooth level changes; meters match what you hear.
+- [ ] Seek far ahead into a region not yet separated. Expected: a short buffering state, then playback from there.
+- [ ] Compare one song with the web version by ear. Expected: the stems sound the same.
+- [ ] Quit and reopen, press `L`, load the first song. Expected: opens instantly, bass still muted, title from the file's tags.
+- [ ] Shared library: run `source .venv/bin/activate && stem-player` and look at its library. Expected: the songs you just split are there and open instantly. Drop a new song into the browser, then press `L` in the native app. Expected: it is listed there too.
+- [ ] Judge the look: strips readable and buttons hittable from playing distance; it feels like a piece of gear, nothing generic or cramped.
+- [ ] Drop a non-audio file. Expected: a readable error, app still usable.
+
+[Return to Top](#top)
+
+## M15 Capture Spike
+
+**Model:** Opus (OS API behavior that documentation and memory do not settle; go/no-go). **Depends on:** M14 signed off (the owner is then at the machine). **Files:** `native/spikes/capture/**`, `live-capture-results.md`.
+
+**Before dispatch:** the orchestrator tells the owner that a macOS permission prompt will appear within a few minutes and may ask for an administrator password, and waits for a "ready".
+
+Prove the capture path end to end on this machine before building on it. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+
+Read first: [Sources](#sources) S11 to S13.
+
+- [ ] Build a probe: a small native library (Swift or Objective-C, C ABI, built with `swiftc` or `clang`, no admin) that creates a process tap and a private aggregate device and exposes a ring-buffer read; and a .NET console program that loads it and writes what it captures to a WAV file. Package the probe as an app bundle with the **same bundle id and signing identity as the real app** (`net.iadev.stem-splitter`, Apple Development), so a permission granted now should still hold for the product. Launch it with `open`.
+- [ ] Permission: record exactly what the prompt says, whether the non-admin account can approve it alone, where it appears in System Settings, and whether the grant survives a rebuild signed with the same identity. Confirm that a denied permission delivers silence with no error, and write down how the product should detect that.
+- [ ] One app: play a known tone with `afplay` and tap that process. Check the captured WAV against the tone (level, no gaps). Then tap a browser playing audio and record whether the sound comes from helper processes and how to include them (on this macOS, by bundle id).
+- [ ] Whole system: a global tap that excludes the probe's own process. Confirm the probe's own playback is not captured.
+- [ ] Silencing: with each mute behavior, ask the owner whether the source is audible. Record which one silences the original while tapped and restores it when the tap stops, including after the probe is killed.
+- [ ] Format: the tap's sample rate, channel count and sample type on this machine's output device, and what happens when the output device changes mid-capture (rebuild needed, or format change).
+- [ ] The source quits and restarts mid-capture: what the tap does, and whether the restore-by-bundle-id option on macOS 26 and later brings it back.
+- [ ] Input device: capture from an input device through `libstemaudio` in the same probe, to confirm the microphone prompt and the path.
+- [ ] Measure capture callback size and the time from a sample being played to it arriving in the .NET process.
+- [ ] Write `live-capture-results.md`: what works, the exact API calls and settings, permission findings, pitfalls, and the recommended shim design for M17. State the minimum macOS version the approach needs.
+- [ ] **Gate:** one-app and whole-system capture both deliver correct audio into a .NET process with the original silenced, on the owner's non-admin account. If the gate fails, stop, say so at the top of the summary, and the orchestrator pauses for the owner with the fallback laid out (ScreenCaptureKit audio needs the Screen Recording permission and has no way to silence the source [S11]).
+
+**Done when:** the gate result and `live-capture-results.md` are in.
+
+[Return to Top](#top)
+
+## M16 Live Pipeline in the Core
+
+**Model:** Opus (streaming window scheduling and clock alignment). **Depends on:** M10. **Files:** `native/src/StemSplitter.Core/Live/**`, `native/src/StemSplitter.Core/Dsp/Resampler*.cs`, `native/golden/resampler/**`, tests.
+
+Everything about live capture that is not OS-specific, testable with a synthetic source. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+
+- [ ] `Resampler`: a windowed-sinc converter from any common rate to 44.1 kHz and back, streaming, managed, no native dependency. Golden files compare it with `ffmpeg`'s resampler on a sweep and on music-like noise; pass at 70 dB SNR or better below 18 kHz.
+- [ ] `IncrementalGrid`: the M4 window grid as a stream. Samples go in; a window runs as soon as its 343,980 samples exist; a sample comes out once the last window covering it has run. Stopping flushes the tail with the short-window rule, so a finite stream gives exactly what the file path gives.
+- [ ] Normalization for a stream has no whole track to measure. Start with identity (mean 0, standard deviation 1), on the reasoning that the model normalizes each window internally. Test it: a file pushed through the live path against the same file through the file path, per-stem SNR recorded. If any stem is under 60 dB, switch to a running estimate over the trailing 30 seconds and record that instead.
+- [ ] `LiveSession`: a pump thread reads the capture stream, resamples, and feeds the grid; a worker runs inference; separated frames are released to `IAudioEngine` exactly `D` seconds after their capture time. `D` is fixed when the session starts: the window length plus a budget taken from the tier calibration (twice the p99 window time plus half a second). There is no user setting. The session reports `D` in the player state.
+- [ ] Late inference: if a window is not done when its audio is due, output silence, count it, and rejoin on time. `D` does not grow.
+- [ ] Clock drift between a capture device and a different output device: track the queue's fill level; if it wanders more than 100 ms, correct with a tiny resampling ratio change. Log every correction.
+- [ ] `SyntheticCaptureSource`: plays a file as if captured, at a simulated clock with adjustable jitter, rate and drift, for tests and for `capture.start --simulate <file>`.
+- [ ] Session recording, off by default (`live.keepStems`): when on, stems are written to a growing session folder, the player can rewind and replay inside the session with the normal transport, and stopping finalizes it as a library track per `library-format.md` (`kind: "capture"`, `pinned: true`, the captured mix as `source.wav`, peaks). When off, nothing is written and only a short in-memory window exists.
+- [ ] In live mode the mixer, meters, mute and solo behave exactly as in file mode; they act on the delayed stems.
+- [ ] The CPU tier refuses to start a session with the tier's reason text.
+- [ ] Tests with `FakeWindowModel`, `SyntheticCaptureSource` and the manual clock: output equals input delayed by exactly `D` in samples; the file-through-live comparison; flush at stop; late-inference recovery; drift correction keeps the fill level bounded over a simulated hour; keep-stems on and off; rewind and return to live; a finalized session opens through `StemLibrary` and through Python's `StemCache`.
+
+**Done when:** `native/gate.sh fast` is green, and a slow test runs a real file through the live path with the real engine and reports the SNR against the file path.
+
+[Return to Top](#top)
+
+## M17 Capture Sources and Live Sessions
+
+**Model:** Sonnet. **Depends on:** M15 (gate passed), M16. **Files:** `native/shim/stemcapture-mac/**`, `native/src/StemSplitter.Platform/Capture/**`, `native/src/StemSplitter.Core/Commands/Capture*.cs`, `native/src/StemSplitter.Hosting/**` (live wiring), tests.
+
+Turn the capture probe into the product's `ICaptureProvider` and wire live sessions into the host. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+
+Read first: `live-capture-results.md`.
+
+- [ ] `libstemcapture` for macOS following the design M15 recommends: create and destroy taps and the private aggregate device, a lock-free ring filled by the IO callback, a flat C ABI, `build.sh` into `runtimes/osx-arm64/native/`, binaries gitignored.
+- [ ] `MacCaptureProvider : ICaptureProvider`: list audible apps by display name (including their helper processes), "System" (a global tap that always excludes this app's own process), and input devices (through `IAudioEngine`). Source muting on by default. The original is restored when the stream stops, and on any exit path including a crash where the OS allows it.
+- [ ] Permission state for system audio and for the microphone, with the request flow the spike found, and detection of the denied-means-silence case.
+- [ ] Events: output device or format change (rebuild the tap and carry on), source app quit and restart, sustained silence.
+- [ ] Windows and Linux providers stay as stubs whose `Capability` reason says what a later port needs (per-process loopback on Windows, PipeWire link rerouting on Linux [S11]).
+- [ ] Commands `capture.sources`, `capture.start` (`--app <name>`, `--system`, `--input <device>`, `--simulate <file>`) and `capture.stop`, with CLI verbs. Starting a capture switches the player to live mode; stopping returns to the previous file track.
+- [ ] Host wiring: a live session uses the same `IAudioEngine` and mixer as the file player; only one of file playback or live runs at a time.
+- [ ] Fast tests with a fake provider: target listing, permission states, start and stop through the bus, mode switching, event handling. Hardware-lane tests on the Mac Studio, driving the app bundle (started with `open`) through the CLI: capture `afplay` of a tone by app and by system, and check the recorded session against the tone.
+
+**Done when:** `native/gate.sh fast` is green and, with the app bundle running, `stem-splitter capture start --app <a playing app>` silences that app and plays the delayed, mixable version. The capture permission belongs to the bundle, so the host for any real capture is the app, not `stem-splitter host` in a terminal.
+
+[Return to Top](#top)
+
+## M18 Input Monitoring and Recording
+
+**Model:** Sonnet. **Depends on:** M9, M11. **Files:** `native/src/StemSplitter.Core/Recording/**`, `native/src/StemSplitter.Core/Player/Monitor*.cs`, `native/src/StemSplitter.Core/Commands/{Monitor,Record}*.cs`, `native/src/StemSplitter.Hosting/**`, tests.
+
+Deliverables 5 and 6: hear yourself with no stream delay, and record the result. Both work in file mode and in live mode. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+
+- [ ] Monitor state in the player: input device choice (persisted), on or off, gain, meter. The input goes straight to the output inside the audio shim; it never passes through the model or the live delay.
+- [ ] `monitor.set` and `devices.list` commands with CLI verbs. Microphone permission checked before the device opens, with a readable state when it is missing.
+- [ ] `Recorder`: reads the post-master tap on a managed thread and writes a WAV file (24-bit, 44.1 kHz stereo) under the Recordings path, named `yyyy-MM-dd HH.mm.ss <track title or source name>.wav` through the core's file-name sanitizer. Written incrementally with a valid header at all times, so a crash leaves a playable file.
+- [ ] Alignment: what the player heard and what they played are offset by the input plus output latency. Shift the stems in the recording by the reported round-trip latency so the file lines up as performed. Document the method and its limits in the summary.
+- [ ] `record.start` and `record.stop` with CLI verbs; `record.stop` returns the path. Optional `--mp3` converts through `ffmpeg` after stopping and keeps the WAV on failure.
+- [ ] Disk full or a vanished device stops the recording cleanly and reports it in the player state.
+- [ ] Reveal-in-Finder through `IShellIntegration`.
+- [ ] Fast tests with `FakeAudioEngine`: the recorded file equals the expected mix sample for sample (stems at their gains and mutes, plus the monitor input); the alignment shift; file naming; crash-safe header; error paths. Hardware-lane test: record 10 seconds of playback and check the file's length and level.
+
+**Done when:** `native/gate.sh fast` is green and a hardware-lane recording plays back correctly.
+
+[Return to Top](#top)
+
+## M19 MCP Server
+
+**Model:** Sonnet. **Depends on:** M11. **Files:** `native/src/StemSplitter.Cli/Mcp/**`, tests.
+
+A thin layer over the command catalog. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+
+Read first: [Sources](#sources) S17 and S18.
+
+- [ ] `stem-splitter mcp`: a stdio MCP server on `ModelContextProtocol` 2.4.0. Nothing but protocol messages on stdout; logs go to stderr and the log file.
+- [ ] One tool per catalog command, generated from the catalog: name with dots replaced by underscores, description from the command's summary, input schema from its argument type. If the SDK cannot register tools at runtime, generate the attribute classes at build time from the same catalog; either way no tool is written by hand.
+- [ ] The same routing as the CLI. A Remote tool with no running host returns a readable error saying to open the app or run `stem-splitter host`.
+- [ ] Progress notifications for long commands (`split`, `models.install`, `bench`); cancellation honored.
+- [ ] Tests: an in-process MCP client lists the tools and the set equals the catalog (this test keeps passing as M17 and M18 add commands); `library_list` and `status` round-trip; an error result is readable; nothing unexpected reaches stdout.
+- [ ] A short section for the README draft in the summary: `claude mcp add stem-splitter -- stem-splitter mcp`. Do not run it and do not edit any client configuration.
+
+**Done when:** `native/gate.sh fast` is green and the tool list equals the catalog.
+
+[Return to Top](#top)
+
+## M20 Testing: Live, Monitor and Record
+
+**Model:** Sonnet. **Mode:** integration, plus measurements in the slow and hardware lanes. **Depends on:** M17, M18. **Files:** `native/tests/**`, `live-capture-results.md`, `hardware-benchmarks.md`.
+
+This milestone replaces estimates with measurements. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+
+- [ ] Fast: a full simulated session through the host (`capture.start --simulate`, mixer changes, monitor on, record, stop), with the recorded file checked against the expected mix.
+- [ ] Slow, real engine: a 10 minute simulated capture at real time. Record window inference p50 and p99, late windows (expect zero), and memory growth (expect none).
+- [ ] Hardware (app bundle started with `open`, driven through the CLI): capture `afplay` of a click track by app and by system. **Measure the end-to-end delay** from a sample entering the tap to the same sample leaving the output, from timestamps inside the pipeline, over at least 50 clicks. Report the mean and the spread, and compare with the session's stated `D`.
+- [ ] Hardware: a 30 minute capture; record drift corrections, queue fill level over time, underruns, and CPU and GPU load.
+- [ ] Hardware: monitor round-trip latency as reported by the device, and measured through a loopback cable if one is connected (say which in the results).
+- [ ] Hardware: a recording made during a live session lines up (clicks in the stems against clicks in the monitor input, when a loopback is available).
+- [ ] Write all of it into `live-capture-results.md` under "Measurements", and correct any figure elsewhere in the repo that still quotes an estimate. Start `hardware-benchmarks.md` with the Mac Studio's `stem-splitter bench` row and the note that no other hardware has been measured.
+- [ ] **Evaluate, do not build, the delayed window mirror:** a short section in `live-capture-results.md` on showing the source app's window held back by the same delay. Cover the ScreenCaptureKit window filter, the Screen Recording permission (it needs administrator approval on macOS [S11]), protected video appearing black, memory for `D` seconds of frames, and a recommendation.
+- [ ] Fast lane green and under 3 minutes; slow lane green with its run time recorded.
+
+**Done when:** the measured live delay is written down and every lane is green.
+
+[Return to Top](#top)
+
+## M21 Live Integration and Hands-On Sign-Off
+
+**Model:** Sonnet. **Mode:** integration tests, plus a hands-on pass with the owner. **Depends on:** M13, M19, M20. **Files:** `native/src/StemSplitter.App/**` (wiring), `native/src/StemSplitter.ViewModels/**`, tests.
+
+Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+
+- [ ] Wire the source picker, live status, input strip, record button and the keep-live-stems setting to the real bus. Permission-needed and not-supported states show the real reasons.
+- [ ] The live status shows the measured delay for the session in plain words.
+- [ ] Captured sessions appear in the library drawer when keep-stems is on, and replay like any track.
+- [ ] Rebuild the bundle and CLI (`native/build/make-app.sh`, `native/build/install-cli.sh`) and walk the checklist yourself as far as an agent can; fix what you find.
+- [ ] Fast lane green and under 3 minutes; slow lane green.
+- [ ] **Pause for owner sign-off.** The orchestrator hands the owner the commands and the checklist exactly as written here.
+
+**Hands-on checklist (owner).**
+
+Start: `cd ~/git/stem-splitter && native/build/make-app.sh && native/build/install-cli.sh && open "native/artifacts/Stem Splitter.app"`. Have music playing in any app (a browser tab or a music app), and your bass plugged into the interface.
+
+- [ ] Open the source picker and choose the app that is playing. Expected: the first time, macOS asks for permission; after you allow it, the app's own sound goes quiet and a few seconds later the same music plays from Stem Splitter. The status line says how many seconds behind it is.
+- [ ] Pull the vocals fader down, then mute it. Expected: the singer fades and disappears; the band carries on. This is the karaoke case.
+- [ ] Switch the source to System. Expected: everything the computer plays comes through delayed and mixable; Stem Splitter's own output does not feed back.
+- [ ] Stop the capture. Expected: the app's own sound returns at once.
+- [ ] Mute the bass, choose your interface in the input strip and turn monitoring on. Play along. Expected: you hear yourself immediately, with no delay, over the delayed band.
+- [ ] Press record, play for a minute, stop. Expected: a file appears in `~/Music/Stem Splitter/`; it opens from the reveal link and sounds like what you heard, with your bass in time.
+- [ ] In Settings turn on "keep live stems", capture for a minute, then drag the seek bar back. Expected: it replays the last minute with the mixer still working, and the session is in the library afterwards.
+- [ ] Choose your interface as the capture source (an instrument or a microphone). Expected: it is separated and played back delayed, like an app.
+- [ ] In a terminal: `stem-splitter status`, then `stem-splitter stem mute vocals on`. Expected: the app reacts instantly.
+- [ ] MCP: run `claude mcp add stem-splitter -- stem-splitter mcp`, start Claude Code, and ask it to mute the bass and tell you what is playing. Expected: it does both.
+- [ ] Judge the live screens: source, delay and recording state are obvious at a glance from playing distance.
+
+[Return to Top](#top)
+
+## M22 Docs, Blueprint and Wrap-Up
+
+**Model:** Sonnet. **Depends on:** M21 signed off. **Files:** `README.md`, `CLAUDE.md`, `BACKLOG.md`, `native-foundation-blueprint.md`, `THIRD-PARTY-NOTICES.md`, `pyproject.toml`, this plan.
+
+Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+
+- [ ] `README.md`: what the native app is beside the web version, requirements (macOS version from `live-capture-results.md`, Apple Silicon, `ffmpeg`), how to build and run the app and the CLI, the engine in use and its measured speed, the shared library, live capture and its measured delay, monitoring and recording, the CLI verbs, the MCP setup line, the three test lanes. Every number is a measurement with its source file named. Say plainly that only the Mac Studio has been measured.
+- [ ] `CLAUDE.md`: the `native/` layout, `native/dotnet.sh` and why, the gate commands, the where-code-goes rules, the contracts' locations (`library-format.md`, `native/golden/README.md`), and the engine decision.
+- [ ] `native-foundation-blueprint.md`: how to build another product on this foundation. Cover what is foundation and what is product, the seams and how to add one, the command catalog as the single surface for UI, CLI and MCP, how to add an engine or a model, the golden files and how a Swift port would use them, and the lessons carried over from LymeScribe. Plain prose, written for the owner starting a second product.
+- [ ] `BACKLOG.md`: add everything in [Later Phases](#later-phases) plus anything deferred during the build. Keep the existing entries.
+- [ ] `THIRD-PARTY-NOTICES.md` complete: every package and vendored file with its license, and a note that `ffmpeg` and the model weights are obtained by the user and not distributed.
+- [ ] Bump `pyproject.toml` to `0.3.0` to match the native version.
+- [ ] Final run of all three lanes; record the totals.
+- [ ] Fill in the Duration column and final notes in the tracker; add a closing Progress Log entry. Do not push.
+
+[Return to Top](#top)
+
+## Later Phases
+
+Not part of v1. Recorded so v1 choices do not block them, and copied into `BACKLOG.md` by M22.
+
+- **Practice tools:** A/B loop (already first in `BACKLOG.md`), slow-down without pitch change (Signalsmith Stretch is the MIT option [S15]; SoundTouch is LGPL and Rubber Band is GPL), part transcription.
+- **Karaoke product:** a head of its own on the same foundation: pick "whatever is playing on this computer", one big vocals control. Its built-in lyrics display, if the source app has one, runs ahead of the delayed audio; the delayed window mirror is the candidate answer.
+- **Live stream re-mixing:** capture a stream, cut a part, add your own, send the result out. Needs an output-to-virtual-device or streaming sink behind `IAudioEngine`.
+- **Other local-AI audio apps:** anything that needs a windowed model plus a player. `IWindowModel` and the manifest are the entry points.
+- **Windows and Linux, finished:** capture (Windows per-process loopback from build 20348, with no documented way to silence the source; PipeWire link rerouting on Linux [S11]), the audio shim built per OS, an accelerated engine (ONNX Runtime with DirectML or CUDA), packaging.
+- **Mobile app.**
+- **SwiftUI edition** (iPhone, iPad, Mac App Store, possibly a separate paid tier), built after the Avalonia UI matures. The golden files, `library-format.md` and the model manifest are its contract with this code base.
+- **Hosted web version.** Hosting notes: an always-on Azure T4 VM is about \$384 a month per third-party trackers (not verified here); serverless GPU and in-browser inference are the cheaper routes. `native-engine-spike.md` records what the engine spike learned for WebGPU.
+- **Licensing, auto-update, signed installer:** real implementations behind `ILicenseService`, `IUpdateService` and `native/build/package.sh`. The owner's licensing server (`~/git/licensing-server`) is the natural backend.
+- **Model licensing and hosting** before anyone else runs the app: see FU2.
+- **Drop the `ffmpeg` requirement:** a platform decoder (AudioToolbox on macOS reads MP3, AAC, ALAC, FLAC, WAV and AIFF [S19]) behind the decoder seam, with the library contract's trim-or-pad rule covering length differences.
+- **Published hardware requirements,** once `stem-splitter bench` has been run on more machines.
+- **`htdemucs_ft` and `htdemucs_6s`** natively; a lower-delay live mode that trades quality; an in-app HTTP MCP endpoint; the delayed window mirror if M20 recommends it; shared mixer settings between the web and native versions.
+
+[Return to Top](#top)
+
+## Parallel Development Recommendations
+
+**Sequential blockers:**
+
+- **M2** blocks every C# milestone. **M3** blocks M7.
+- **M1** blocks only M6. On outcome B the orchestrator marks M6 "Skipped (fallback)" and carries on. M1 never pauses the plan.
+- **M14** ends in an owner pause and gates all live work, so the file player is usable first.
+- **M15** needs the owner at the machine for a permission prompt, and pauses the plan only if its gate fails.
+- **M21** ends in an owner pause. **M22** runs last.
+
+**Parallel groups:**
+
+| Group | Milestones | Starts after | Notes |
+|---|---|---|---|
+| A | M1, M2, M3 | nothing | Disjoint: `native/spikes/`, the rest of `native/`, Python and `library-format.md`. M1 and M2 both touch `.gitignore`; merge in order. |
+| B | M4, M9, M13 | M2 | Core engine folders, the audio shim and Platform, ViewModels and App. |
+| C | M5, M7 | M4 (and M3 for M7) | `Core/Models` and `Core/Hardware` against `Core/Library` and `Core/Jobs`. |
+| D | M6, M10 | M6: M1, M4, M5. M10: M7 | M6 is skipped on outcome B. |
+| E | M8, M11 | M8: M5, M6, M7. M11: M5, M10 | Tests against `Core/Commands`, Hosting and Cli. |
+| F | M12, then M14 | M12: M9, M10, M11. M14: M8, M12, M13 | M14 pauses for the owner. |
+| G | M15, M16, M18, M19 | M14 signed off | M15 in `native/spikes/capture/`; M16 in `Core/Live`; M18 in `Core/Recording`; M19 in `Cli/Mcp`. M18 and M19 both add nothing to each other's folders. |
+| H | M17 | M15, M16 | |
+| I | M20, then M21, then M22 | M20: M17, M18. M21: M13, M19, M20 | M21 pauses for the owner. |
+
+Shared files to watch: `native/Directory.Packages.props` (M2 pins everything known; later milestones add single lines), `THIRD-PARTY-NOTICES.md`, `.gitignore`, and `StemSplitter.Hosting` registration (M10, M11, M17 and M18 each add lines; keep them in separate methods per area).
+
+**Gap-filling prompts.** When a milestone comes back with items skipped or partly done, the follow-up prompt must:
+
+- Follow the same structure as the original milestone prompt (header, mission statement, reference to this planning document, shared worker rules).
+- Be labeled as gap-filling work, for example "Worker Context: M11 Commands, CLI and Control Channel - Gap Fill".
+- State what the original attempt already completed and which files it changed.
+- List other active workers and the files or folders they own, to avoid conflicts.
+- End with the standard completion steps: commit code changes first, write the summary to `.orchestrator/worker-summary-[milestone-slug]-gap.md`, then prompt the user to close or clear the context.
+
+**Orchestrator context management.** Dispatching several prompts at once can fill the orchestrator's context. The orchestrator watches its own usage and, when it is getting close to the limit, asks the user to run `/compact` while workers are busy. After compacting it resumes by reading `.orchestrator/state.json`.
+
+[Return to Top](#top)
+
+## Sources
+
+Looked up on 2026-12-01. Workers re-check anything they build on.
+
+| Tag | What it supports | Where |
+|---|---|---|
+| S1 | ONNX Runtime 1.32.0 (2026-11-13), MIT; osx-arm64 binary includes the Core ML provider; no osx-x64 binary | <https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime> (package contents inspected) |
+| S2 | Core ML provider options and limits (`ModelFormat`, `MLComputeUnits`, static shapes, cache directory, unsupported operators fall back to CPU) | <https://onnxruntime.ai/docs/execution-providers/CoreML-ExecutionProvider.html> |
+| S3 | Demucs repository archived 2025-01-01; ONNX export issue open and unanswered | <https://github.com/facebookresearch/demucs>, <https://github.com/facebookresearch/demucs/issues/530> |
+| S4 | Community exports with the STFT outside the graph, and their tensor shapes | <https://huggingface.co/Ghilda/htdemucs-onnx>, <https://github.com/sevagh/demucs.onnx>, <https://huggingface.co/webnn/stem-separator> |
+| S5 | An export with the STFT inside the graph (about 5x realtime on an M4 Pro CPU; Core ML figure "TBD"); in-graph STFT exports fail on WebGPU | <https://pypi.org/project/demucs-onnx/>, <https://huggingface.co/StemSplitio/htdemucs-onnx>, <https://huggingface.co/monteslu/htdemucs-ft-webgpu> |
+| S6 | A Core ML conversion: about 42x realtime on an M1 Ultra, float16 destroys quality, needs macOS 15 | <https://huggingface.co/slaughters85j/htdemucs-coreml> |
+| S7 | MLX ports reporting about 112 to 114x on an M4 Max; `mlx-c` exists | <https://github.com/ssmall256/demucs-mlx>, <https://github.com/ssmall256/demucs-mlx-swift>, <https://github.com/ml-explore/mlx-c> |
+| S8 | TorchSharp 0.107.0, MIT, MPS device and `torch.jit.load` supported | <https://github.com/dotnet/TorchSharp> |
+| S9 | The author on the weights: not covered by MIT, research purposes, license unclear | <https://github.com/facebookresearch/demucs/issues/327>, <https://github.com/adefossez/demucs> |
+| S10 | MUSDB18 is for academic purposes only | <https://sigsep.github.io/datasets/musdb.html> |
+| S11 | Process taps (macOS 14.2+), mute behaviors, the usage-description key, the permission prompt, pitfalls; ScreenCaptureKit audio; Windows and Linux equivalents | <https://developer.apple.com/documentation/coreaudio/capturing-system-audio-with-core-audio-taps>, <https://developer.apple.com/documentation/coreaudio/catapmutebehavior>, <https://developer.apple.com/forums/thread/771864>, <https://developer.apple.com/forums/thread/651579> (Screen Recording needs administrator approval), <https://learn.microsoft.com/en-us/windows/win32/api/audioclientactivationparams/ns-audioclientactivationparams-audioclient_process_loopback_params>, <https://docs.pipewire.org/page_man_pw-link_1.html> |
+| S12 | Ad-hoc signatures have no stable identity for permission grants; a tool run from a terminal is attributed to the terminal | <https://developer.apple.com/forums/thread/795739>, <https://developer.apple.com/forums/thread/756510> |
+| S13 | No .NET binding for the tap API; example implementations | <https://raw.githubusercontent.com/dotnet/macios/main/tests/xtro-sharpie/api-annotations-dotnet/macOS-CoreAudio.ignore>, <https://github.com/insidegui/AudioCap>, <https://github.com/makeusabrew/audiotee> |
+| S14 | miniaudio 0.11.26, public domain or MIT-0, backends, duplex, decoders | <https://github.com/mackron/miniaudio> |
+| S15 | Managed-callback audio libraries and their limits; OwnAudioSharp's LGPL component; time-stretch library licenses | <https://github.com/LSXPrime/SoundFlow>, <https://github.com/ModernMube/OwnAudioSharp>, <https://github.com/Signalsmith-Audio/signalsmith-stretch> |
+| S16 | System.CommandLine 3.0.0 and StreamJsonRpc 2.26.150, both MIT | <https://github.com/dotnet/command-line-api>, <https://www.nuget.org/packages/StreamJsonRpc> |
+| S17 | MCP C# SDK 2.4.0, Apache-2.0, stdio and HTTP transports, attribute-based tools | <https://github.com/modelcontextprotocol/csharp-sdk>, <https://csharp.sdk.modelcontextprotocol.io/concepts/getting-started.html> |
+| S18 | How clients register a stdio server; behavior when an HTTP server is not up | <https://code.claude.com/docs/en/mcp>, <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http> |
+| S19 | FFmpeg licensing flags; no LGPL-only macOS arm64 binary found; formats macOS decodes natively (checked on this machine with `afconvert -hf`) | <https://www.ffmpeg.org/legal.html>, <https://github.com/BtbN/FFmpeg-Builds> |
+| S20 | Avalonia versions, what is MIT and what is paid, Metal default, custom drawing, drag and drop, headless testing, the Space key and focused buttons | <https://www.nuget.org/packages/Avalonia>, <https://docs.avaloniaui.net/docs/avalonia12-breaking-changes>, <https://docs.avaloniaui.net/docs/graphics-animation/custom-rendering>, <https://docs.avaloniaui.net/docs/testing/headless-xunit>, <https://avaloniaui.net/pricing> |
+
+[Return to Top](#top)
+
+## Follow Ups
+
+Questions the sources did not settle. The plan is written on the defaults, so it is usable before any answer arrives.
+
+- **FU1. What counts as "fast enough and close enough" for the native engine?** Matters for M1 and M6 (the go/no-go gate). **Default:** at least 15x realtime on the Mac Studio, a warm 10 s chunk in 1.0 s or less, and every stem within 40 dB SNR of the Python engine. Python does 51x and 0.35 s today. **Alternatives:** a looser gate (3x, the web version's original bar) that would accept a much slower native engine; or a stricter one (30x) that makes the Python fallback more likely.
+- **FU2. Where do model files come from for anyone but you?** Matters for M5 and M6 and for any release. The Demucs author says the weights have no clear license and are for research. **Default:** v1 converts the official weights on your own machine and installs them locally; the manifest can point at a URL but nothing is hosted or bundled. **Alternatives:** host converted files yourself (takes on the license risk); point users at a community export (their license tags contradict the author); train or license a model you can ship.
+- **FU3. May a pinned captured session grow the library past its 20 GB cap?** Matters for M3 and M16. **Default:** kept live sessions are pinned and never evicted automatically, so they can push the library over the cap; you delete them from the library drawer. **Alternatives:** count them toward the cap and evict like any track; or store them outside the shared library.
+- **FU4. Should the shared library stay in `~/Library/Caches/`?** Matters for M3 and M7. **Default:** yes, same place as the web version today (your FU4 answer in the v1 plan), which keeps existing tracks. **Alternative:** move it to Application Support in both versions with a one-time migration, since cleanup tools treat Caches as disposable and recordings of live sessions will now live there.
+- **FU5. Is signing development builds with your installed Apple Development identity acceptable?** Matters for M14, M15 and every permission prompt. **Default:** yes; it gives the app a stable identity so macOS remembers the audio permissions between rebuilds. **Alternative:** ad-hoc signing, which works but asks for permissions again after every rebuild.
+- **FU6. Can your everyday account approve the System Audio Recording prompt, or does it need the admin account?** Matters for M15, M17 and M21. **Default:** unknown; M15 finds out, and the plan assumes a one-time approval (with the admin password if macOS asks) is acceptable. **Alternative:** if it needs admin every time or cannot be granted, the plan pauses at M15's gate.
+- **FU7. Recording format and location.** Matters for M18. **Default:** 24-bit WAV at 44.1 kHz in `~/Music/Stem Splitter/`, with an optional MP3 copy. **Alternatives:** 16-bit WAV, FLAC or M4A by default; a different folder.
+- **FU8. After M20 evaluates the delayed window mirror, build it?** Matters for scope after v1. **Default:** no; it stays an evaluated option in the backlog. It needs the Screen Recording permission, which macOS only grants with administrator approval, and protected video shows as black. **Alternative:** add a milestone after M21 if the evaluation looks good.
+- **FU9. Which models does the native app need in v1?** Matters for M6 and M13. **Default:** `htdemucs` only is measured and gated; the UI is data-driven, so a six-stem model works if you export one. **Alternatives:** make `htdemucs_6s` a first-class choice; add `htdemucs_ft` (four models in one, about four times slower).
+- **FU10. App name and bundle id.** Matters for M14 and M15. **Default:** `Stem Splitter`, `net.iadev.stem-splitter`, CLI `stem-splitter`. **Alternative:** your choice; changing the bundle id later only means approving the permission prompts again.
+
+[Return to Top](#top)
+
+## Progress Log / Notes
+
+Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 16:34** - Plan created from the owner's interview brief of 2026-12-01. No code changed. Grounded in the finished web version (`stem-player-v1-plan.md`, `benchmark-results.md`, `seam-quality.md`, `stem_splitter/`) and LymeScribe's core-plus-heads pattern. Load-bearing facts were looked up today and are listed in [Sources](#sources); what could not be verified is in [What Is Verified and What Is Not](#what-is-verified-and-what-is-not) and is settled by M1, M9, M15 and M20. Two findings changed the shape of the plan: the `dotnet` on PATH is an x64 build under Rosetta (every command goes through `native/dotnet.sh` to the arm64 SDK), and nobody has published a speed for `htdemucs` on ONNX Runtime's Core ML provider (so [M1](#m1-engine-spike) tries five routes in order and the Python sidecar is built in [M4](#m4-core-engine-sidecar-and-golden-files) either way). Defaults applied from the planning skill: incremental testing, automated verification first, hands-on sign-off in place of screenshot review, a model recommendation per milestone, no Schema Review milestone (no database). Ten [Follow Ups](#follow-ups) are open.
+
+[Return to Top](#top)
