@@ -118,6 +118,62 @@ class TestDecode:
         assert issubclass(AudioDecodeError, audio.AudioError)
 
 
+def _dominant_hz(channel: np.ndarray, sr: int = 44100) -> float:
+    spectrum = np.abs(np.fft.rfft(channel * np.hanning(channel.size)))
+    return float(np.argmax(spectrum) * sr / channel.size)
+
+
+class TestDecodeFixtures:
+    """The shared session fixtures (tests/conftest.py): one file per format, same 2 s tone."""
+
+    @pytest.mark.parametrize("name", ["wav", "mp3", "flac", "mono_wav", "wav_48k"])
+    def test_every_format_decodes_to_the_same_stereo_tone(self, audio_fixtures, name):
+        wav = decode(audio_fixtures[name])
+
+        assert wav.dtype == np.float32
+        assert wav.shape[0] == 2
+        # Lossy encoders pad, resampling rounds: allow a frame or two of slack.
+        assert abs(wav.shape[1] - 2 * 44100) < 4096
+        assert 0.3 < np.abs(wav).max() <= 0.6
+        assert abs(_dominant_hz(wav[0]) - 440.0) < 2.0
+
+    @pytest.mark.parametrize("name", ["wav", "flac"])
+    def test_lossless_formats_match_the_source_exactly(self, audio_fixtures, name):
+        ref, wav = decode(audio_fixtures["wav"]), decode(audio_fixtures[name])
+        assert wav.shape == ref.shape
+        # FLAC is 16 bit, the WAV fixture is float32: a quantization step of error.
+        np.testing.assert_allclose(wav, ref, atol=1 / 32767)
+
+    def test_mp3_is_close_to_the_source(self, audio_fixtures):
+        ref, wav = decode(audio_fixtures["wav"]), decode(audio_fixtures["mp3"])
+        # The encoder delay shifts the signal; compare level, not samples.
+        assert np.sqrt(np.mean(wav**2)) == pytest.approx(np.sqrt(np.mean(ref**2)), rel=0.1)
+
+    def test_mono_keeps_its_level_and_fills_both_channels(self, audio_fixtures):
+        wav = decode(audio_fixtures["mono_wav"])
+        np.testing.assert_array_equal(wav[0], wav[1])
+        # No 3 dB drop from a naive upmix: peak stays near the source's 0.5.
+        assert np.abs(wav).max() == pytest.approx(0.5, abs=0.01)
+
+    def test_48k_is_resampled_to_the_same_duration(self, audio_fixtures):
+        wav = decode(audio_fixtures["wav_48k"])
+        assert abs(wav.shape[1] - 2 * 44100) <= 64
+
+    @pytest.mark.parametrize("suffix", [".mp3", ".flac", ".wav"])
+    def test_non_audio_file_with_an_audio_extension_raises_decode_error(self, tmp_path, suffix):
+        path = tmp_path / f"fake{suffix}"
+        path.write_text("these bytes are not audio\n" * 100)
+        with pytest.raises(AudioDecodeError, match=f"fake{suffix}"):
+            decode(path)
+
+    def test_header_only_file_raises_decode_error(self, audio_fixtures, tmp_path):
+        data = audio_fixtures["flac"].read_bytes()
+        path = tmp_path / "cut.flac"
+        path.write_bytes(data[:100])  # header only, no frames
+        with pytest.raises(AudioDecodeError):
+            decode(path)
+
+
 class TestEncode:
     def test_wav_round_trip(self, tmp_path):
         wav = np.stack([_tone(0.5, 44100, 440), _tone(0.5, 44100, 660)])
