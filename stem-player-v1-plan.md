@@ -29,12 +29,12 @@
 | Milestone | Model | Status | Duration (min) | Notes |
 |---|---|---|---|---|
 | M1 Benchmark spike | Sonnet | ✅ Done | 24 | Gate passed: MPS on torch 2.6.0, `htdemucs` 51x realtime, 0.35 s warm chunk. 10 s chunks, 0.5 s margin |
-| M2 Streaming engine | Opus (seam correctness, core risk) | ⬜ Not Started | — | |
-| M3 Stem cache and job manager | Sonnet | ⬜ Not Started | — | |
+| M2 Streaming engine | Opus (seam correctness, core risk) | 🔄 In Progress | — | |
+| M3 Stem cache and job manager | Sonnet | ✅ Done | 7 | Commit `d06ff83`; 51 tests, no flakes over 15 runs |
 | M4 Testing: engine and cache | Sonnet | ⬜ Not Started | — | Unit + integration |
 | M5 Local server API | Sonnet | ⬜ Not Started | — | |
 | M6 Testing: API | Sonnet | ⬜ Not Started | — | Integration |
-| M7 UI design and shell | Opus (new screen, look is the deliverable) | ⬜ Not Started | — | Built against a mock player |
+| M7 UI design and shell | Opus (new screen, look is the deliverable) | 🔄 In Progress | — | Built against a mock player |
 | M8 Browser playback engine | Sonnet | ⬜ Not Started | — | |
 | M9 Integration and hands-on sign-off | Sonnet | ⬜ Not Started | — | Pauses for user sign-off |
 | M10 Docs and wrap-up | Haiku | ⬜ Not Started | — | |
@@ -258,20 +258,20 @@ Split the monolithic CLI into a reusable engine that implements the [Engine cont
 
 Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] Track id: first 16 hex characters of the SHA-256 of the file bytes, plus `-<model>`.
-- [ ] Cache layout, one folder per track id: `meta.json` (title, model, sources, chunk plan, per-chunk ready flags, last-used time), `source.<ext>` (the original file, for resume), `stems.i16` (int16 memmap shaped `[S, 2, N]`), `peaks.json`.
-- [ ] Atomic chunk commit: write and flush chunk samples first, then set the ready flag and replace `meta.json` by temp file and rename. A crash never leaves a flag set for missing data.
-- [ ] Float to int16 with clamping on write, int16 to float32 on read.
-- [ ] Cache root defaults to `~/Library/Caches/stem-splitter/`, overridable by `STEM_CACHE_DIR` or a constructor argument.
-- [ ] LRU eviction down to a size cap (default 20 GB), run after a track completes. Never evict the active track.
-- [ ] Peaks: min and max of the original mix in 2000 buckets, computed right after decode.
-- [ ] Full-stem WAV export from the memmap for a completed track.
-- [ ] `JobManager`: one worker thread that owns the `Separator` (one separation job at a time).
-- [ ] Chunk order for the active track: the first missing chunk at or after the priority index, wrapping to the start when it reaches the end.
-- [ ] `set_priority(track_id, chunk)` takes effect after the chunk currently being computed.
-- [ ] Loading or prioritizing a different track makes it active. The previous track pauses with its partial progress kept, and resumes automatically once the active track is complete.
-- [ ] Thread-safe subscriptions delivering `chunk_ready`, `done` and `error` per track.
-- [ ] A failure in one track (bad file, model error) is reported as an `error` event and does not kill the worker thread.
+- [x] Track id: first 16 hex characters of the SHA-256 of the file bytes, plus `-<model>`.
+- [x] Cache layout, one folder per track id: `meta.json` (title, model, sources, chunk plan, per-chunk ready flags, last-used time), `source.<ext>` (the original file, for resume), `stems.i16` (int16 memmap shaped `[S, 2, N]`), `peaks.json`.
+- [x] Atomic chunk commit: write and flush chunk samples first, then set the ready flag and replace `meta.json` by temp file and rename. A crash never leaves a flag set for missing data.
+- [x] Float to int16 with clamping on write, int16 to float32 on read.
+- [x] Cache root defaults to `~/Library/Caches/stem-splitter/`, overridable by `STEM_CACHE_DIR` or a constructor argument.
+- [x] LRU eviction down to a size cap (default 20 GB), run after a track completes. Never evict the active track.
+- [x] Peaks: min and max of the original mix in 2000 buckets, computed right after decode.
+- [x] Full-stem WAV export from the memmap for a completed track.
+- [x] `JobManager`: one worker thread that owns the `Separator` (one separation job at a time).
+- [x] Chunk order for the active track: the first missing chunk at or after the priority index, wrapping to the start when it reaches the end.
+- [x] `set_priority(track_id, chunk)` takes effect after the chunk currently being computed.
+- [x] Loading or prioritizing a different track makes it active. The previous track pauses with its partial progress kept, and resumes automatically once the active track is complete.
+- [x] Thread-safe subscriptions delivering `chunk_ready`, `done` and `error` per track.
+- [x] A failure in one track (bad file, model error) is reported as an `error` event and does not kill the worker thread.
 
 [Return to Top](#top)
 
@@ -497,6 +497,8 @@ All follow ups below were answered by the owner on 2026-12-01. FU8 is settled by
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 12:36** - M3 done (commit `d06ff83`, about 7 min). `stem_splitter/cache.py` and `jobs.py` built on M2's real `engine.py` and `audio.py` (already committed, so no local fake was needed). 27 cache and 24 job tests pass in about 1 s, with no flakes over 15 repeats. Notes for M5: call `JobManager.start()` explicitly; `submit` decodes on the calling thread (run it in a threadpool); use `jobs.delete_track` for DELETE; check `complete` before streaming a stem WAV. Paused tracks resume most recent first.
 
 **2026-12-01 12:30** - M1 done (commit `d75ebaf`, 24 min). Gate passed on `1.m4a` (339 s): MPS on torch 2.6.0 runs `htdemucs` at 51x realtime with a 0.35 s warm 10 s chunk; CPU only reaches 3.3x and 5.4 s, so MPS is required. Torch 2.5.1 fails on MPS with real weights; 2.6.0 to 2.15.0 work, fallback flag not needed. Recommended: pin `torch==2.6.0` plus `torchaudio==2.6.0`, 10 s chunks, 0.5 s margin, `htdemucs`, `shifts=0` for the player. `.python-version` now 3.12.13; `test-tracks/` ignored. Results in `benchmark-results.md`.
 
