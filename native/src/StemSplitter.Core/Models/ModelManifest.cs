@@ -5,7 +5,22 @@ namespace StemSplitter.Core.Models;
 /// <param name="Url"><c>file://</c> or <c>https://</c> (plain <c>http://</c> only for a loopback address).</param>
 /// <param name="Sha256">64 lowercase hex characters. Mandatory.</param>
 /// <param name="Size">Expected size in bytes; 0 means the manifest does not say (the hash is still checked).</param>
-public sealed record ModelFileEntry(string Name, string Url, string Sha256, long Size);
+/// <param name="Unpack">
+/// Null for a plain file. <c>"zip"</c> for a directory model (a Core ML <c>.mlpackage</c>): the file at the URL is a zip
+/// archive whose <paramref name="Sha256"/> and <paramref name="Size"/> are the archive's, and <paramref name="Name"/> is
+/// the name of the directory it unpacks to.
+/// </param>
+public sealed record ModelFileEntry(string Name, string Url, string Sha256, long Size, string? Unpack = null)
+{
+    /// <summary>The only archive format.</summary>
+    public const string Zip = "zip";
+
+    /// <summary>True when the entry is an archive that unpacks to a directory.</summary>
+    public bool IsDirectory => Unpack is not null;
+
+    /// <summary>Name of the file beside an unpacked directory that holds its tree hash.</summary>
+    public string TreeHashFileName => Name + ".tree.sha256";
+}
 
 /// <summary>One model in the manifest.</summary>
 /// <param name="Id">Model id such as <c>htdemucs</c>; the suffix of library track ids.</param>

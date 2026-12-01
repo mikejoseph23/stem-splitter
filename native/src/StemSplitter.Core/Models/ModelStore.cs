@@ -192,18 +192,22 @@ public sealed class ModelStore : IDisposable
         foreach (var file in entry.Files)
         {
             string path = Path.Combine(dir, file.Name);
-            if (IsComplete(path, file)) continue;
+            if (IsComplete(dir, file)) continue;
             string part = path + PartialSuffix;
             if (File.Exists(part)) partial += new FileInfo(part).Length;
+            bool damaged = file.IsDirectory ? Directory.Exists(path) : File.Exists(path);
             return new ModelStatus(entry, false,
-                File.Exists(path) ? $"{entry.Id}: {file.Name} has the wrong size; install it again." : $"{entry.Id} is not downloaded yet.",
+                damaged ? $"{entry.Id}: {file.Name} is incomplete; install it again." : $"{entry.Id} is not downloaded yet.",
                 partial);
         }
         return new ModelStatus(entry, true, null, 0);
     }
 
-    private static bool IsComplete(string path, ModelFileEntry file)
+    /// <summary>A plain file is complete when it exists at its declared size; a directory model when the directory and its tree hash file exist.</summary>
+    private static bool IsComplete(string modelDir, ModelFileEntry file)
     {
+        string path = Path.Combine(modelDir, file.Name);
+        if (file.IsDirectory) return Directory.Exists(path) && File.Exists(Path.Combine(modelDir, file.TreeHashFileName));
         var info = new FileInfo(path);
         return info.Exists && (file.Size == 0 || info.Length == file.Size);
     }
@@ -224,12 +228,14 @@ public sealed class ModelStore : IDisposable
             {
                 var file = entry.Files[i];
                 string final = Path.Combine(dir, file.Name);
-                if (IsComplete(final, file))
+                if (IsComplete(dir, file))
                 {
                     progress?.Report(new ModelInstallProgress(entry.Id, file.Name, i, entry.Files.Count, file.Size, file.Size, false));
                     continue;
                 }
-                if (File.Exists(final)) File.Delete(final); // wrong size: it was not put there by an install
+                // Wrong size, or a directory without its hash file: an install did not finish, so start that file over.
+                if (File.Exists(final)) File.Delete(final);
+                if (file.IsDirectory) DeleteDirectoryModel(dir, file);
 
                 await DownloadAsync(entry, file, i, final, progress, ct).ConfigureAwait(false);
             }
@@ -277,6 +283,13 @@ public sealed class ModelStore : IDisposable
 
             if (problem is null)
             {
+                if (file.IsDirectory)
+                {
+                    try { await UnpackAsync(part, Path.GetDirectoryName(final)!, file, ct).ConfigureAwait(false); }
+                    finally { if (File.Exists(part)) File.Delete(part); }
+                    _logger.LogInformation("Installed {File} for {Model}, unpacked from a {Bytes} byte archive.", file.Name, entry.Id, length);
+                    return;
+                }
                 File.Move(part, final, overwrite: true);
                 _logger.LogInformation("Installed {File} for {Model} ({Bytes} bytes).", file.Name, entry.Id, length);
                 return;
@@ -340,6 +353,82 @@ public sealed class ModelStore : IDisposable
         await output.FlushAsync(ct).ConfigureAwait(false);
     }
 
+    // ---------------------------------------------------------------- directory models
+
+    private static void DeleteDirectoryModel(string modelDir, ModelFileEntry file)
+    {
+        string dir = Path.Combine(modelDir, file.Name);
+        if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
+        string hashFile = Path.Combine(modelDir, file.TreeHashFileName);
+        if (File.Exists(hashFile)) File.Delete(hashFile);
+    }
+
+    /// <summary>
+    /// Unpacks a verified archive into <c>&lt;modelDir&gt;/&lt;name&gt;</c>. Every entry is checked first: one that would land
+    /// outside the unpack folder (an absolute path, a <c>..</c>, a drive) rejects the whole archive before a byte is
+    /// written. The archive may hold the directory as its single top-level folder (named like the entry) or hold the
+    /// directory's contents directly. The tree hash is written last, so a directory with its hash file is a finished install.
+    /// </summary>
+    private async Task UnpackAsync(string archive, string modelDir, ModelFileEntry file, CancellationToken ct)
+    {
+        string staging = Path.Combine(modelDir, $".unpack-{Guid.NewGuid():N}");
+        string target = Path.Combine(modelDir, file.Name);
+        try
+        {
+            Directory.CreateDirectory(staging);
+            string root = Path.GetFullPath(staging);
+            try
+            {
+                using var zip = System.IO.Compression.ZipFile.OpenRead(archive);
+                var plan = new List<(System.IO.Compression.ZipArchiveEntry Entry, string Destination)>();
+                foreach (var e in zip.Entries)
+                {
+                    string name = e.FullName.Replace('\\', '/');
+                    bool unsafeName = name.StartsWith('/') || (name.Length > 1 && name[1] == ':')
+                        || name.Split('/').Any(part => part == "..");
+                    string dest = unsafeName ? "" : Path.GetFullPath(Path.Combine(root, name));
+                    if (unsafeName || !(dest + Path.DirectorySeparatorChar).StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+                        throw new ModelStoreException($"{file.Name} for the model was not installed: the archive contains \"{e.FullName}\", which would be written outside the model folder.");
+                    plan.Add((e, dest));
+                }
+                foreach (var (e, dest) in plan)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    if (e.FullName.EndsWith('/') || e.FullName.EndsWith('\\')) { Directory.CreateDirectory(dest); continue; }
+                    Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+                    await using var input = e.Open();
+                    await using var output = new FileStream(dest, FileMode.Create, FileAccess.Write, FileShare.None, BufferSize, useAsync: true);
+                    await input.CopyToAsync(output, ct).ConfigureAwait(false);
+                }
+            }
+            catch (InvalidDataException ex)
+            {
+                throw new ModelStoreException($"{file.Name} was not installed: the downloaded archive is not a valid zip file ({ex.Message}).", ex);
+            }
+
+            var top = Directory.GetFileSystemEntries(staging);
+            string source = top.Length == 1 && Directory.Exists(top[0]) && string.Equals(Path.GetFileName(top[0]), file.Name, StringComparison.Ordinal)
+                ? top[0]
+                : staging;
+            if (!Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories).Any())
+                throw new ModelStoreException($"{file.Name} was not installed: the archive holds no files.");
+
+            if (Directory.Exists(target)) Directory.Delete(target, recursive: true);
+            Directory.Move(source, target);
+            string tree = await TreeHash.ComputeAsync(target, ct).ConfigureAwait(false);
+            await WriteAtomicAsync(Path.Combine(modelDir, file.TreeHashFileName), tree + "\n", ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            if (Directory.Exists(target) && !File.Exists(Path.Combine(modelDir, file.TreeHashFileName))) Directory.Delete(target, recursive: true);
+            throw;
+        }
+        finally
+        {
+            if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true);
+        }
+    }
+
     // ---------------------------------------------------------------- remove, verify
 
     /// <summary>Deletes a model's folder, including an unfinished download. Returns false when there was nothing to delete.</summary>
@@ -366,6 +455,16 @@ public sealed class ModelStore : IDisposable
         foreach (var file in entry.Files)
         {
             string path = FilePath(entry, file);
+            if (file.IsDirectory)
+            {
+                string hashFile = Path.Combine(ModelDirectory(entry.Id), file.TreeHashFileName);
+                if (!Directory.Exists(path)) { problems.Add($"{file.Name} is missing."); continue; }
+                if (!File.Exists(hashFile)) { problems.Add($"{file.TreeHashFileName} is missing, so {file.Name} cannot be checked."); continue; }
+                string expected = (await File.ReadAllTextAsync(hashFile, ct).ConfigureAwait(false)).Trim();
+                string tree = await TreeHash.ComputeAsync(path, ct).ConfigureAwait(false);
+                if (!string.Equals(tree, expected, StringComparison.OrdinalIgnoreCase)) problems.Add($"{file.Name} has changed since it was installed (its files do not match the saved hash).");
+                continue;
+            }
             if (!File.Exists(path)) { problems.Add($"{file.Name} is missing."); continue; }
             long length = new FileInfo(path).Length;
             if (file.Size > 0 && length != file.Size) { problems.Add($"{file.Name} is {length} bytes, expected {file.Size}."); continue; }

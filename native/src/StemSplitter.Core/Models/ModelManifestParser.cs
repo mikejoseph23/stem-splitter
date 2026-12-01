@@ -90,6 +90,7 @@ public static class ModelManifestParser
                     w.WriteString("url", f.Url);
                     w.WriteString("sha256", f.Sha256);
                     w.WriteNumber("size", f.Size);
+                    if (f.Unpack is not null) w.WriteString("unpack", f.Unpack);
                     w.WriteEndObject();
                 }
                 w.WriteEndArray();
@@ -159,6 +160,7 @@ public static class ModelManifestParser
             {
                 var file = ParseFile(f, where);
                 if (!names.Add(file.Name)) throw new ModelManifestException($"The {where} lists the file \"{file.Name}\" twice.");
+                if (file.IsDirectory && !names.Add(file.TreeHashFileName)) throw new ModelManifestException($"The {where} lists the file \"{file.TreeHashFileName}\", which is reserved for the hash of \"{file.Name}\".");
                 files.Add(file);
             }
         }
@@ -197,7 +199,15 @@ public static class ModelManifestParser
             if (sizeEl.ValueKind != JsonValueKind.Number || !sizeEl.TryGetInt64(out size) || size < 0)
                 throw new ModelManifestException($"{Capitalize(label)} has a size that is not a whole number of bytes.");
         }
-        return new ModelFileEntry(name, url, sha.ToLowerInvariant(), size);
+
+        string? unpack = null;
+        if (f.TryGetProperty("unpack", out var unpackEl) && unpackEl.ValueKind != JsonValueKind.Null)
+        {
+            if (unpackEl.ValueKind != JsonValueKind.String || unpackEl.GetString() != ModelFileEntry.Zip)
+                throw new ModelManifestException($"{Capitalize(label)} has an \"unpack\" value this app does not know; only \"zip\" is supported.");
+            unpack = ModelFileEntry.Zip;
+        }
+        return new ModelFileEntry(name, url, sha.ToLowerInvariant(), size, unpack);
     }
 
     private static string RequiredString(JsonElement o, string key, string where)
