@@ -1,9 +1,538 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:StemSplitter.ViewModels"
+        xmlns:c="using:StemSplitter.App.Controls"
+        xmlns:v="using:StemSplitter.App.Views"
+        xmlns:app="using:StemSplitter.App"
+        xmlns:mock="using:StemSplitter.ViewModels.Mock"
         x:Class="StemSplitter.App.MainWindow"
         x:DataType="vm:MainWindowViewModel"
-        Title="{Binding Title}"
-        Width="960" Height="600">
-  <!-- Empty on purpose: M13 builds the shell. -->
+        Title="{Binding WindowTitle}"
+        Width="1440" Height="900" MinWidth="980" MinHeight="660"
+        Classes.dragging="{Binding IsDragOver}">
+  <Window.Resources>
+    <!-- Sizes that scale with the window (MainWindow.axaml.cs swaps them for short, large and huge windows). -->
+    <x:Double x:Key="ScribbleHeight">54</x:Double>
+    <x:Double x:Key="StripNameSize">27</x:Double>
+    <x:Double x:Key="MeterWidth">14</x:Double>
+    <x:Double x:Key="MasterMeterWidth">20</x:Double>
+    <x:Double x:Key="CapHeight">34</x:Double>
+    <x:Double x:Key="CapWidth">62</x:Double>
+    <Thickness x:Key="MeterInset">0,17</Thickness>
+    <x:Double x:Key="ReadoutHeight">32</x:Double>
+    <x:Double x:Key="ReadoutSize">20</x:Double>
+    <x:Double x:Key="MixButtonHeight">64</x:Double>
+    <x:Double x:Key="MixButtonSize">17</x:Double>
+    <x:Double x:Key="SideStripWidth">150</x:Double>
+    <x:Double x:Key="StripMaxWidth">214</x:Double>
+    <x:Double x:Key="ScaleFontSize">11</x:Double>
+  </Window.Resources>
+
+  <Window.Styles>
+    <!-- Narrow windows: icon-only top bar keys, no brand name. -->
+    <Style Selector="Window.narrow TextBlock.wide">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <!-- Short windows: a smaller play key and clock, as the web version does under 820 px. -->
+    <Style Selector="Window.short Button#PlayButton">
+      <Setter Property="Width" Value="74" />
+      <Setter Property="Height" Value="74" />
+    </Style>
+    <Style Selector="Window.short TextBlock#ClockNow">
+      <Setter Property="FontSize" Value="40" />
+    </Style>
+    <Style Selector="Window.short Border#WaveWell">
+      <Setter Property="Height" Value="88" />
+    </Style>
+    <Style Selector="Window.big Button#PlayButton">
+      <Setter Property="Width" Value="96" />
+      <Setter Property="Height" Value="96" />
+    </Style>
+    <Style Selector="Window.big TextBlock#ClockNow">
+      <Setter Property="FontSize" Value="58" />
+    </Style>
+    <Style Selector="Window.big Border#WaveWell">
+      <Setter Property="Height" Value="128" />
+    </Style>
+    <Style Selector="Window.big TextBlock#TitleText">
+      <Setter Property="FontSize" Value="25" />
+    </Style>
+
+    <!-- Play refused (CPU tier splitting first): the key reads as unavailable; pressing it says why. -->
+    <Style Selector="Button#PlayButton.blocked">
+      <Setter Property="Opacity" Value="0.45" />
+    </Style>
+
+    <!-- The empty bay lights up while a file is held over the window. -->
+    <Style Selector="Window.dragging Rectangle#BayEdge">
+      <Setter Property="Stroke" Value="{StaticResource InkBrush}" />
+      <Setter Property="StrokeDashArray" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Window.dragging Border#Bay">
+      <Setter Property="BoxShadow" Value="inset 0 2 14 0 #8C000000, 0 0 0 6 #14ECE7DD, 0 0 50 0 #1FECE7DD" />
+      <Setter Property="RenderTransform" Value="scale(1.01)" />
+    </Style>
+    <Style Selector="Border#Bay">
+      <Setter Property="Transitions">
+        <Transitions>
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2" Easing="CubicEaseOut" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Border#DropOverlay">
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="IsHitTestVisible" Value="False" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.15" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Window.dragging Border#DropOverlay">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <!-- Play key icons cross-fade. -->
+    <Style Selector="c|StrokeIcon.playicon.off">
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="c|StrokeIcon.playicon">
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
+        </Transitions>
+      </Setter>
+    </Style>
+
+    <!-- Library rows. -->
+    <Style Selector="Border.libitem">
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Margin" Value="0,0,0,6" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.libitem:pointerover">
+      <Setter Property="Background" Value="#0AFFFFFF" />
+    </Style>
+    <Style Selector="Border.libitem.active">
+      <Setter Property="Background" Value="#0FECE7DD" />
+      <Setter Property="BoxShadow" Value="inset 3 0 0 0 #ECE7DD" />
+    </Style>
+    <Style Selector="Button.row">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#0DFFFFFF" />
+    </Style>
+    <Style Selector="Button.row:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#14FFFFFF" />
+    </Style>
+    <Style Selector="Border.card">
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="16,14" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+      <Setter Property="Background" Value="#1C1F23" />
+    </Style>
+    <Style Selector="Border.card.warn">
+      <Setter Property="BorderBrush" Value="#6B5A2C" />
+      <Setter Property="Background" Value="#2A2619" />
+    </Style>
+    <Style Selector="Border.card.bad">
+      <Setter Property="BorderBrush" Value="#6F3631" />
+      <Setter Property="Background" Value="#2F1F1F" />
+    </Style>
+  </Window.Styles>
+
+  <Grid Name="Root" DragDrop.AllowDrop="True">
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+      <!-- ============================== Top bar ============================== -->
+      <Border Name="TopBar" Grid.Row="0" Background="{StaticResource TopBarBackground}"
+              BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="0,0,0,1" Padding="24,12">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="22">
+          <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+            <!-- Brand mark: one line splitting into four colored stems. -->
+            <Canvas Width="26" Height="26">
+              <Rectangle Canvas.Left="3" Canvas.Top="4.5" Width="20" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#F4A63A" />
+              <Rectangle Canvas.Left="3" Canvas.Top="9.5" Width="13" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#4AA8FF" />
+              <Rectangle Canvas.Left="3" Canvas.Top="14.5" Width="16.5" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#7FCF6B" />
+              <Rectangle Canvas.Left="3" Canvas.Top="19.5" Width="10" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#EA7BC9" />
+            </Canvas>
+            <TextBlock Classes="gear wide" Text="Stem Splitter" FontSize="15" FontWeight="Medium" Foreground="{StaticResource Ink2Brush}" VerticalAlignment="Center" />
+            <Button Name="MockChip" IsVisible="{Binding IsMock}" Background="Transparent" BorderBrush="{StaticResource Ink4Brush}" BorderThickness="1"
+                    CornerRadius="999" Padding="9,3" FontSize="12" Foreground="{StaticResource Ink3Brush}" Cursor="Hand"
+                    ToolTip.Tip="Pretend player: no audio, simulated separation and levels. Click for switches.">
+              <TextBlock Text="Mock data" />
+              <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedLeft">
+                  <StackPanel Spacing="10" Width="300" Margin="6" DataContext="{Binding MockControls}" x:DataType="mock:MockControlsViewModel">
+                    <TextBlock Text="Mock switches" FontWeight="SemiBold" />
+                    <CheckBox Content="CPU tier: split first, no live" IsChecked="{Binding CpuTier}" />
+                    <CheckBox Content="Separation slower than playback" IsChecked="{Binding SlowSeparation}" />
+                    <CheckBox Content="ffmpeg missing" IsChecked="{Binding FfmpegMissing}" />
+                    <CheckBox Content="Model not installed" IsChecked="{Binding ModelMissing}" />
+                    <CheckBox Content="App capture not supported" IsChecked="{Binding CaptureUnsupported}" />
+                    <TextBlock Text="System audio permission" FontSize="12" Foreground="{StaticResource Ink3Brush}" />
+                    <ComboBox ItemsSource="{Binding PermissionStates}" SelectedItem="{Binding SystemAudioPermission}" HorizontalAlignment="Stretch" />
+                    <TextBlock Text="Microphone permission" FontSize="12" Foreground="{StaticResource Ink3Brush}" />
+                    <ComboBox ItemsSource="{Binding PermissionStates}" SelectedItem="{Binding MicrophonePermission}" HorizontalAlignment="Stretch" />
+                    <Button Theme="{StaticResource GearButton}" Content="Make the next file fail" Command="{Binding FailNextLoadCommand}" HorizontalAlignment="Stretch" />
+                    <Button Theme="{StaticResource GearButton}" Content="Show the first-run sheet" HorizontalAlignment="Stretch"
+                            Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ShowFirstRunCommand}" />
+                  </StackPanel>
+                </Flyout>
+              </Button.Flyout>
+            </Button>
+          </StackPanel>
+
+          <Border Grid.Column="1" BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="1,0,0,0" Padding="20,0,0,0" VerticalAlignment="Center">
+            <StackPanel>
+              <TextBlock Name="TitleText" Text="{Binding Title}" FontSize="21" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                         Foreground="{StaticResource InkBrush}" Classes.muted="{Binding IsEmptyView}" />
+              <TextBlock Text="{Binding Meta}" FontSize="13" Foreground="{StaticResource Ink3Brush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </Border>
+
+          <!-- Status: a small recessed display with a lamp. -->
+          <Border Name="StatusWindow" Grid.Column="2" Width="310" Height="52" CornerRadius="10" Background="{StaticResource RecessBrush}"
+                  BoxShadow="inset 0 1 3 0 #B3000000, 0 1 0 0 #0AFFFFFF" ClipToBounds="True" VerticalAlignment="Center">
+            <Grid>
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="14,0,16,0">
+                <Ellipse Name="Lamp" Classes="lamp" VerticalAlignment="Center"
+                         Classes.amber="{Binding Status.Kind, Converter={x:Static app:Conv.Lamp}, ConverterParameter=amber}"
+                         Classes.green="{Binding Status.Kind, Converter={x:Static app:Conv.Lamp}, ConverterParameter=green}"
+                         Classes.red="{Binding Status.Kind, Converter={x:Static app:Conv.Lamp}, ConverterParameter=red}"
+                         Classes.tally="{Binding Status.Kind, Converter={x:Static app:Conv.Lamp}, ConverterParameter=tally}"
+                         Classes.slow="{Binding Status.Kind, Converter={x:Static app:Conv.Lamp}, ConverterParameter=slow}"
+                         Classes.quick="{Binding Status.Kind, Converter={x:Static app:Conv.Lamp}, ConverterParameter=quick}"
+                         Classes.fast="{Binding Status.Kind, Converter={x:Static app:Conv.Lamp}, ConverterParameter=fast}" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Name="StatusText" Text="{Binding Status.Text}" Classes="gear" FontSize="15" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Name="StatusSub" Text="{Binding Status.Sub}" FontSize="12.5" Foreground="{StaticResource Ink3Brush}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </Grid>
+              <ProgressBar Name="StatusProgress" VerticalAlignment="Bottom" Height="3" MinHeight="3" CornerRadius="0"
+                           Minimum="0" Maximum="1" Value="{Binding Status.Progress}" IsVisible="{Binding Status.ShowProgress}"
+                           Foreground="{StaticResource OkBrush}" Background="#0AFFFFFF" />
+            </Grid>
+          </Border>
+
+          <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+            <Button Name="LiveButton" Theme="{StaticResource GearButton}" Command="{Binding ToggleSourcePickerCommand}"
+                    Classes.active="{Binding Live.IsPickerOpen}" AutomationProperties.Name="Listen live"
+                    ToolTip.Tip="Separate what an app, the whole computer or an input is playing, live">
+              <StackPanel Orientation="Horizontal" Spacing="9">
+                <c:StrokeIcon Data="{StaticResource IconLive}" Width="19" Height="19" />
+                <TextBlock Classes="wide" Text="Listen live" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Name="OpenButton" Theme="{StaticResource GearButton}" Command="{Binding ChooseFileCommand}" AutomationProperties.Name="Open a song">
+              <StackPanel Orientation="Horizontal" Spacing="9">
+                <c:StrokeIcon Data="{StaticResource IconOpen}" Width="19" Height="19" />
+                <TextBlock Classes="wide" Text="Open song" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Name="LibraryButton" Theme="{StaticResource GearButton}" Command="{Binding Library.OpenCommand}"
+                    Classes.active="{Binding Library.IsOpen}" AutomationProperties.Name="Library">
+              <StackPanel Orientation="Horizontal" Spacing="9">
+                <c:StrokeIcon Data="{StaticResource IconLibrary}" Width="19" Height="19" />
+                <TextBlock Classes="wide" Text="Library" VerticalAlignment="Center" />
+                <ContentControl Theme="{StaticResource KeyCap}" Content="L" />
+              </StackPanel>
+            </Button>
+            <Button Name="SettingsButton" Theme="{StaticResource GearButton}" Width="46" Padding="0" Command="{Binding OpenSettingsCommand}"
+                    AutomationProperties.Name="Settings" ToolTip.Tip="Settings: this Mac's checks, devices, live stems">
+              <c:StrokeIcon Data="{StaticResource IconSliders}" Width="20" Height="20" />
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- ============================== Alert ============================== -->
+      <Border Name="AlertBar" Grid.Row="1" IsVisible="{Binding HasAlert}" Margin="24,14,24,0" Padding="16,10,10,10" CornerRadius="12"
+              BorderThickness="1" BorderBrush="#6F3631">
+        <Border.Background>
+          <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+            <GradientStop Offset="0" Color="#3B2423" />
+            <GradientStop Offset="1" Color="#331F1F" />
+          </LinearGradientBrush>
+        </Border.Background>
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+          <c:StrokeIcon Data="{StaticResource IconAlert}" Width="24" Height="24" StrokeThickness="2" Foreground="{StaticResource DangerBrush}" VerticalAlignment="Center" />
+          <SelectableTextBlock Name="AlertText" Grid.Column="1" Text="{Binding AlertText}" TextWrapping="Wrap" FontSize="15" Foreground="#FFDCD6" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+            <Button Theme="{StaticResource GearButton}" Classes="quiet" Content="Choose another file" Foreground="#FFE9E5"
+                    IsVisible="{Binding AlertOffersFile}" Command="{Binding ChooseFileCommand}" />
+            <Button Theme="{StaticResource IconButton}" Command="{Binding DismissAlertCommand}" AutomationProperties.Name="Dismiss message">
+              <c:StrokeIcon Data="{StaticResource IconClose}" />
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- ============================== Stage ============================== -->
+      <Grid Grid.Row="2">
+
+        <!-- Empty: a recessed bay waiting for a song. -->
+        <ScrollViewer Name="EmptyView" IsVisible="{Binding IsEmptyView}" VerticalScrollBarVisibility="Auto">
+          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="28" Margin="24,32">
+            <Panel Width="700" HorizontalAlignment="Center">
+              <Border Name="Bay" CornerRadius="22" Padding="48,52,48,48" BoxShadow="inset 0 2 14 0 #8C000000, 0 1 0 0 #0AFFFFFF">
+                <Border.Background>
+                  <RadialGradientBrush Center="50%,0%" GradientOrigin="50%,0%" RadiusX="90%" RadiusY="80%">
+                    <GradientStop Offset="0" Color="#1C1F23" />
+                    <GradientStop Offset="1" Color="#141619" />
+                  </RadialGradientBrush>
+                </Border.Background>
+                <StackPanel Spacing="16" HorizontalAlignment="Center">
+                  <!-- One line in, four stems out. -->
+                  <Canvas Width="240" Height="84" HorizontalAlignment="Center" Margin="0,0,0,8">
+                    <Path Data="M8 42H80" Stroke="#82858A" StrokeThickness="4" StrokeLineCap="Round" />
+                    <Path Data="M80 42C110 42 114 12 144 12H232" Stroke="#F4A63A" StrokeThickness="4" StrokeLineCap="Round" />
+                    <Path Data="M80 42C110 42 114 32 144 32H232" Stroke="#4AA8FF" StrokeThickness="4" StrokeLineCap="Round" />
+                    <Path Data="M80 42C110 42 114 52 144 52H232" Stroke="#7FCF6B" StrokeThickness="4" StrokeLineCap="Round" />
+                    <Path Data="M80 42C110 42 114 72 144 72H232" Stroke="#EA7BC9" StrokeThickness="4" StrokeLineCap="Round" />
+                    <Ellipse Canvas.Left="75" Canvas.Top="37" Width="10" Height="10" Fill="{StaticResource InkBrush}" />
+                  </Canvas>
+                  <TextBlock Text="Drop a song anywhere" Classes="gear" FontSize="42" FontWeight="Bold" HorizontalAlignment="Center" />
+                  <TextBlock MaxWidth="440" TextWrapping="Wrap" TextAlignment="Center" FontSize="16.5" LineHeight="25" Foreground="{StaticResource Ink2Brush}"
+                             Text="It starts playing in a few seconds while the stems keep separating ahead of you. MP3, WAV, FLAC, M4A, AIFF and OGG all work." />
+                  <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center" Margin="0,10,0,0" IsVisible="{Binding !IsOpening}">
+                    <Button Name="ChooseFileButton" Theme="{StaticResource GearButton}" Classes="primary large" Content="Choose a file" Command="{Binding ChooseFileCommand}" />
+                    <Button Theme="{StaticResource GearButton}" Classes="large" Command="{Binding ToggleSourcePickerCommand}">
+                      <StackPanel Orientation="Horizontal" Spacing="9">
+                        <c:StrokeIcon Data="{StaticResource IconLive}" Width="20" Height="20" />
+                        <TextBlock Text="Listen live instead" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </Button>
+                  </StackPanel>
+                  <StackPanel Spacing="12" Width="380" Margin="0,10,0,0" IsVisible="{Binding IsOpening}">
+                    <TextBlock Text="{Binding OpeningName, StringFormat='Opening {0}'}" Classes="gear" FontSize="16" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <ProgressBar IsIndeterminate="True" Height="6" MinHeight="6" CornerRadius="3" Foreground="{StaticResource InkBrush}" Background="#24282D" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+              <Rectangle Name="BayEdge" RadiusX="22" RadiusY="22" Stroke="#3E444B" StrokeThickness="2" StrokeDashArray="5,4" IsHitTestVisible="False" />
+            </Panel>
+
+            <StackPanel Width="700" Spacing="10" IsVisible="{Binding Library.HasRecent}">
+              <TextBlock Text="Open again" FontSize="14" FontWeight="Medium" Foreground="{StaticResource Ink3Brush}" Margin="4,0,0,0" />
+              <ItemsControl ItemsSource="{Binding Library.Recent}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Columns="2" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:LibraryItemViewModel">
+                    <Button Theme="{StaticResource GearButton}" Height="68" Margin="0,0,8,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                            Command="{Binding LoadCommand}" CornerRadius="12" BorderBrush="{StaticResource LineSoftBrush}">
+                      <StackPanel Spacing="3" Margin="0,0,0,0">
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                          <TextBlock Text="{Binding Length}" FontSize="13" Foreground="{StaticResource Ink3Brush}" />
+                          <TextBlock Text="{Binding Age}" FontSize="13" Foreground="{StaticResource Ink4Brush}" />
+                        </StackPanel>
+                      </StackPanel>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- Deck: transport over the mixer. -->
+        <Grid Name="Deck" IsVisible="{Binding IsDeckView}" RowDefinitions="Auto,*" RowSpacing="16" Margin="24,18,24,16">
+
+          <!-- File transport. -->
+          <Border Name="Transport" Classes="panel" Padding="18,14,20,14" IsVisible="{Binding IsFileDeck}">
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="26">
+              <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                <StackPanel Spacing="7" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,13,0,0">
+                  <Button Name="BackButton" Theme="{StaticResource TransportButton}" Command="{Binding SeekBackCommand}" AutomationProperties.Name="Back 5 seconds">
+                    <c:StrokeIcon Data="{StaticResource IconBack}" Width="26" Height="26" StrokeThickness="2" />
+                  </Button>
+                  <ContentControl Theme="{StaticResource KeyCap}" Content="&#x2190;" HorizontalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Spacing="7" HorizontalAlignment="Center">
+                  <Panel>
+                    <Arc Name="BusyRing" Width="98" Height="98" StartAngle="-90" SweepAngle="100" Stroke="{StaticResource WarnBrush}" StrokeThickness="3"
+                         StrokeLineCap="Round" IsVisible="{Binding IsWaiting}" Classes="spin" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         RenderTransformOrigin="50%,50%">
+                      <Arc.RenderTransform>
+                        <RotateTransform />
+                      </Arc.RenderTransform>
+                    </Arc>
+                    <Button Name="PlayButton" Theme="{StaticResource PlayButton}" Command="{Binding TogglePlayCommand}" Margin="7"
+                            Classes.blocked="{Binding PlayBlockedReason, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            AutomationProperties.Name="Play or pause" ToolTip.Tip="{Binding PlayBlockedReason}">
+                      <Panel>
+                        <c:StrokeIcon Name="PlayIcon" Classes="playicon" Classes.off="{Binding IsRolling}" Data="{StaticResource IconPlay}" Filled="True" Width="38" Height="38" />
+                        <c:StrokeIcon Name="PauseIcon" Classes="playicon" Classes.off="{Binding !IsRolling}" Data="{StaticResource IconPause}" Filled="True" Width="38" Height="38" />
+                      </Panel>
+                    </Button>
+                  </Panel>
+                  <ContentControl Theme="{StaticResource KeyCap}" Content="Space" HorizontalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Spacing="7" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,13,0,0">
+                  <Button Name="ForwardButton" Theme="{StaticResource TransportButton}" Command="{Binding SeekForwardCommand}" AutomationProperties.Name="Forward 5 seconds">
+                    <c:StrokeIcon Data="{StaticResource IconForward}" Width="26" Height="26" StrokeThickness="2" />
+                  </Button>
+                  <ContentControl Theme="{StaticResource KeyCap}" Content="&#x2192;" HorizontalAlignment="Center" />
+                </StackPanel>
+              </StackPanel>
+
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" MinWidth="118">
+                <TextBlock Name="ClockNow" Text="{Binding PositionText}" Classes="gear" FontSize="46" FontWeight="Bold" />
+                <TextBlock Text="{Binding DurationText}" Classes="gear" FontSize="16" FontWeight="Medium" Foreground="{StaticResource Ink3Brush}" Margin="0,4,0,0" />
+              </StackPanel>
+
+              <Border Name="WaveWell" Grid.Column="2" Classes="well" Height="104" ClipToBounds="True" VerticalAlignment="Center">
+                <Grid>
+                  <c:WaveformControl Name="Waveform" Peaks="{Binding Peaks}" ChunksReady="{Binding ChunksReady}" ChunkSeconds="{Binding ChunkSeconds}"
+                                     Duration="{Binding Duration}" Position="{Binding Position}"
+                                     IsBuffering="{Binding IsWaiting}" AutomationProperties.Name="Seek" />
+                </Grid>
+              </Border>
+
+              <v:RecorderView Grid.Column="3" DataContext="{Binding Recorder}" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+
+          <!-- Live transport: what is captured, how far behind, whether it is kept. -->
+          <Border Name="LiveTransport" Classes="panel" Padding="22,16,20,16" IsVisible="{Binding IsLiveView}">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="26">
+              <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                <Panel Width="46" Height="46">
+                  <Ellipse Width="46" Height="46" Fill="#2A1513" Stroke="#4D221E" StrokeThickness="1" />
+                  <Ellipse Name="TallyLamp" Classes="lamp tally slow" Width="18" Height="18" />
+                </Panel>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Text="Listening to" FontSize="13" Foreground="{StaticResource Ink3Brush}" />
+                  <TextBlock Name="LiveSource" Text="{Binding Live.SourceName}" Classes="gear" FontSize="30" FontWeight="Bold" MaxWidth="320" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </StackPanel>
+
+              <!-- The delay readout: an LCD, because it is the one number a karaoke host needs. -->
+              <Border Grid.Column="1" Classes="well" Padding="22,12" Height="104" VerticalAlignment="Center">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="22">
+                  <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <TextBlock Name="DelayNumber" Text="{Binding Live.DelayNumber}" Classes="gear" FontSize="52" FontWeight="Bold" Foreground="{StaticResource InkBrush}" />
+                    <TextBlock Text="s" Classes="gear" FontSize="22" Foreground="{StaticResource Ink3Brush}" VerticalAlignment="Bottom" Margin="0,0,0,9" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="6">
+                    <TextBlock Text="{Binding Live.DelayText}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="The original is silenced while Stem Splitter plays it back, separated. The delay is fixed for the session."
+                               FontSize="13" Foreground="{StaticResource Ink3Brush}" TextWrapping="Wrap" MaxWidth="460" HorizontalAlignment="Left"
+                               IsVisible="{Binding !Live.IsFilling}" />
+                    <StackPanel Spacing="6" IsVisible="{Binding Live.IsFilling}">
+                      <TextBlock Text="{Binding Live.FillText}" FontSize="13" Foreground="{StaticResource WarnBrush}" />
+                      <ProgressBar Minimum="0" Maximum="1" Value="{Binding Live.FillProgress}" Height="4" MinHeight="4" CornerRadius="2" MaxWidth="460" HorizontalAlignment="Stretch"
+                                   Foreground="{StaticResource WarnBrush}" Background="#24282D" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                      <StackPanel Orientation="Horizontal" Spacing="7">
+                        <Ellipse Width="8" Height="8" Fill="{StaticResource OkBrush}" IsVisible="{Binding Live.KeepingStems}" VerticalAlignment="Center" />
+                        <Ellipse Width="8" Height="8" Fill="{StaticResource Ink4Brush}" IsVisible="{Binding !Live.KeepingStems}" VerticalAlignment="Center" />
+                        <TextBlock Name="KeepStemsText" Text="{Binding Live.KeepStemsText}" FontSize="13" Foreground="{StaticResource Ink2Brush}" />
+                      </StackPanel>
+                      <TextBlock Text="{Binding Live.ElapsedText, StringFormat='{}{0} played'}" FontSize="13" Foreground="{StaticResource Ink3Brush}" Classes="gear" />
+                    </StackPanel>
+                  </StackPanel>
+                </Grid>
+              </Border>
+
+              <Button Grid.Column="2" Theme="{StaticResource GearButton}" Classes="large" Command="{Binding Live.StopCommand}" VerticalAlignment="Center"
+                      AutomationProperties.Name="Stop listening" ToolTip.Tip="Stop, and let the original play again">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Border Width="14" Height="14" CornerRadius="2" Background="{StaticResource InkBrush}" VerticalAlignment="Center" />
+                  <TextBlock Text="Stop listening" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+
+              <v:RecorderView Grid.Column="3" DataContext="{Binding Recorder}" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+
+          <!-- Mixer: one strip per stem, then the input, then the master. -->
+          <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto">
+            <ItemsControl Name="Strips" ItemsSource="{Binding Strips}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <c:StripPanel Name="StripPanel" MinItemWidth="116" MaxItemWidth="{DynamicResource StripMaxWidth}" Spacing="14" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:StripViewModel">
+                  <v:StripView />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Grid.Column="1" Margin="18,0,0,0" Padding="18,0,0,0" BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="1,0,0,0">
+              <v:InputStripView Name="InputStrip" Width="{DynamicResource SideStripWidth}" DataContext="{Binding Input}" />
+            </Border>
+            <Border Grid.Column="2" Margin="14,0,0,0">
+              <v:MasterStripView Name="MasterStrip" Width="{DynamicResource SideStripWidth}" DataContext="{Binding Master}" />
+            </Border>
+          </Grid>
+        </Grid>
+      </Grid>
+
+      <!-- ============================== Legend ============================== -->
+      <Border Grid.Row="3" BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="0,1,0,0" Padding="24,10,24,13">
+        <WrapPanel HorizontalAlignment="Center" ItemSpacing="26" LineSpacing="8">
+          <ItemsControl ItemsSource="{Binding Shortcuts}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel ItemSpacing="26" LineSpacing="8" HorizontalAlignment="Center" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ShortcutHint">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                  <ItemsControl ItemsSource="{Binding Lead}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="3" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="x:String">
+                        <ContentControl Theme="{StaticResource KeyCap}" Content="{Binding}" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock Text="{Binding Joiner}" IsVisible="{Binding Joiner, Converter={x:Static ObjectConverters.IsNotNull}}" FontSize="13" Foreground="{StaticResource Ink3Brush}" VerticalAlignment="Center" />
+                  <ContentControl Theme="{StaticResource KeyCap}" Content="{Binding Last}" IsVisible="{Binding Last, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <TextBlock Text="{Binding Text}" FontSize="13" Foreground="{StaticResource Ink3Brush}" VerticalAlignment="Center" Margin="3,0,0,0" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="wide" Text="Double-click a fader to reset it to 0 dB" FontSize="13" Foreground="{StaticResource Ink4Brush}" VerticalAlignment="Center" />
+        </WrapPanel>
+      </Border>
+    </Grid>
+
+    <!-- ============================== Overlays ============================== -->
+    <Border Name="Scrim" Classes="scrim" Classes.open="{Binding IsOverlayOpen}" PointerPressed="OnScrimPressed" />
+
+    <v:LibraryDrawer Name="LibraryDrawer" HorizontalAlignment="Right" />
+    <v:SourcePicker Name="SourcePicker" HorizontalAlignment="Right" />
+    <v:SettingsSheet Name="SettingsSheet" IsVisible="{Binding Settings.IsOpen}" />
+
+    <Border Name="DropOverlay" Background="#BD101215" IsVisible="{Binding !IsEmptyView}">
+      <Grid>
+        <Border Margin="14" CornerRadius="24" BorderThickness="2" BorderBrush="#D9ECE7DD" BoxShadow="inset 0 0 80 0 #1AECE7DD, 0 0 0 6 #0FECE7DD" />
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+          <TextBlock Text="Drop to open" Classes="gear" FontSize="48" FontWeight="Bold" HorizontalAlignment="Center" />
+          <TextBlock Text="Playback starts in a few seconds" FontSize="16" Foreground="{StaticResource Ink2Brush}" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
 </Window>

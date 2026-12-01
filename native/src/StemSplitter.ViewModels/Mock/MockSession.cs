@@ -1,0 +1,736 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.Json;
+using StemSplitter.Core.Commands;
+using StemSplitter.ViewModels.Commands;
+using StemSplitter.ViewModels.State;
+
+namespace StemSplitter.ViewModels.Mock;
+
+/// <summary>
+/// A pretend player for <c>--mock</c> and the view-model tests: an <see cref="ICommandBus"/> and an
+/// <see cref="IPlayerStateFeed"/> over a small simulation with separation progress, a moving position, fake levels,
+/// a library, devices, permissions and a fake live session. No audio, no files, no model.
+/// Time moves only through <see cref="Advance"/>; <see cref="StartTicking"/> calls it from a timer for the app.
+/// </summary>
+public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
+{
+    private static readonly string[] DefaultSources = ["drums", "bass", "other", "vocals"];
+
+    private readonly object _gate = new();
+    private readonly List<TrackInfo> _library = [];
+    private readonly Dictionary<string, (double Db, bool Mute, bool Solo)> _mixer = new(StringComparer.Ordinal);
+    private readonly Func<DateTimeOffset> _now;
+    private Timer? _timer;
+    private Stopwatch? _tickWatch;
+    private double _lastTick;
+
+    // simulation state, guarded by _gate
+    private TrackInfo? _track;
+    private bool[] _ready = [];
+    private int _priority;
+    private double _sepCredit;
+    private double _openLeft;
+    private double _position;
+    private PlayerStatus _status = PlayerStatus.Empty;
+    private bool _wantPlay;
+    private string? _error;
+    private double _masterDb;
+    private LiveSnapshot? _live;
+    private double _liveElapsed;
+    private TrackInfo? _trackBeforeLive;
+    private MonitorSnapshot _monitor = MonitorSnapshot.Off;
+    private RecordingSnapshot _recording = RecordingSnapshot.Idle;
+    private UiSettings _settings = new();
+    private PlayerSnapshot _current = PlayerSnapshot.Empty;
+
+    public MockSession(MockScenario? scenario = null, Func<DateTimeOffset>? now = null)
+    {
+        Scenario = scenario ?? new MockScenario();
+        _now = now ?? (() => DateTimeOffset.UtcNow);
+        _settings = _settings with { FirstRunDone = !Scenario.FirstRun };
+        SeedLibrary();
+        Publish(raise: false);
+    }
+
+    /// <summary>The knobs of the mock world.</summary>
+    public MockScenario Scenario { get; }
+
+    /// <summary>Every command <see cref="ExecuteAsync"/> answers, for <see cref="Catalog"/> and the tests.</summary>
+    public IReadOnlyList<CommandSpec> Catalog { get; } = BuildCatalog();
+
+    /// <summary>The library as it is now (tests).</summary>
+    public IReadOnlyList<TrackInfo> Library
+    {
+        get { lock (_gate) return _library.ToList(); }
+    }
+
+    /// <summary>Every command name run so far, in order (tests).</summary>
+    public List<string> Log { get; } = [];
+
+    /// <inheritdoc />
+    public PlayerSnapshot Current => Volatile.Read(ref _current);
+
+    /// <inheritdoc />
+    public event Action<PlayerSnapshot>? Changed;
+
+    // ------------------------------------------------------------------ time
+
+    /// <summary>Moves the simulation forward.</summary>
+    public void Advance(double seconds)
+    {
+        if (seconds <= 0) return;
+        bool changed;
+        lock (_gate) changed = Step(seconds);
+        Publish(raise: changed);
+    }
+
+    /// <summary>Runs the simulation in real time from a timer (about 60 steps a second) until disposed.</summary>
+    public void StartTicking()
+    {
+        if (_timer is not null) return;
+        _tickWatch = Stopwatch.StartNew();
+        _lastTick = 0;
+        _timer = new Timer(_ =>
+        {
+            var t = _tickWatch!.Elapsed.TotalSeconds;
+            var dt = Math.Min(0.1, t - _lastTick);
+            _lastTick = t;
+            Advance(dt);
+        }, null, 16, 16);
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _timer?.Dispose();
+        _timer = null;
+    }
+
+    private bool Step(double dt)
+    {
+        var changed = false;
+
+        if (_live is not null)
+        {
+            _liveElapsed += dt;
+            var next = _liveElapsed < _live.DelaySeconds ? PlayerStatus.Buffering : PlayerStatus.Playing;
+            if (next != _status) { _status = next; changed = true; }
+            _position = Math.Max(0, _liveElapsed - _live.DelaySeconds);
+        }
+        else if (_track is not null && _status != PlayerStatus.Error)
+        {
+            if (_openLeft > 0)
+            {
+                _openLeft -= dt;
+                if (_openLeft > 0) return changed;
+            }
+
+            // Separation: whole chunks at the scenario's speed, from the priority chunk onward, wrapping round.
+            var speed = Scenario.Tier == HardwareTier.Cpu ? Math.Min(Scenario.SeparationSpeed, 6) : Scenario.SeparationSpeed;
+            _sepCredit += dt * speed / _track.ChunkSeconds;
+            while (_sepCredit >= 1 && Array.IndexOf(_ready, false) >= 0)
+            {
+                _sepCredit -= 1;
+                var i = NextToSeparate();
+                _ready[i] = true;
+                changed = true;
+            }
+            if (Array.IndexOf(_ready, false) < 0) _sepCredit = 0;
+            var complete = _ready.All(r => r);
+
+            var before = _status;
+            if (Scenario.Tier == HardwareTier.Cpu && !complete)
+            {
+                _status = PlayerStatus.Splitting;
+            }
+            else if (_status is PlayerStatus.Loading or PlayerStatus.Splitting)
+            {
+                if (ChunkReadyAt(_position)) _status = _wantPlay ? PlayerStatus.Playing : PlayerStatus.Ready;
+            }
+            else if (_status == PlayerStatus.Buffering && ChunkReadyAt(_position))
+            {
+                _status = PlayerStatus.Playing;
+            }
+
+            if (_status == PlayerStatus.Playing)
+            {
+                _position += dt;
+                if (_position >= _track.Duration)
+                {
+                    _position = _track.Duration;
+                    _status = PlayerStatus.Ended;
+                    _wantPlay = false;
+                }
+                else if (!ChunkReadyAt(_position))
+                {
+                    _status = PlayerStatus.Buffering;
+                    _priority = ChunkAt(_position);
+                }
+            }
+            changed |= before != _status;
+
+            if (complete && !_track.Complete)
+            {
+                _track = _track with { Complete = true, ChunksReady = _ready.ToArray() };
+                ReplaceInLibrary(_track);
+            }
+        }
+
+        if (_recording.Active)
+        {
+            _recording = _recording with { Seconds = _recording.Seconds + dt };
+        }
+        return changed;
+    }
+
+    private int NextToSeparate()
+    {
+        for (var k = 0; k < _ready.Length; k++)
+        {
+            var i = (_priority + k) % _ready.Length;
+            if (!_ready[i]) return i;
+        }
+        return 0;
+    }
+
+    private int ChunkAt(double seconds) =>
+        _track is null || _ready.Length == 0 ? 0 : Math.Clamp((int)(seconds / _track.ChunkSeconds), 0, _ready.Length - 1);
+
+    private bool ChunkReadyAt(double seconds) => _ready.Length > 0 && _ready[ChunkAt(seconds)];
+
+    // ------------------------------------------------------------------ levels
+
+    /// <inheritdoc />
+    public void ReadLevels(Span<float> stemPeaks, out float monitorPeak, out float masterPeak)
+    {
+        stemPeaks.Clear();
+        monitorPeak = 0;
+        masterPeak = 0;
+        var s = Current;
+        if (s.Monitor.On) monitorPeak = (float)(Envelope("monitor", _liveElapsed + s.Position * 1.37 + Environment.TickCount64 / 1000.0) * DbToLinear(s.Monitor.GainDb));
+        if (s.Status != PlayerStatus.Playing) return;
+
+        var anySolo = s.Stems.Any(x => x.Solo);
+        double sum = 0;
+        for (var i = 0; i < s.Stems.Count && i < stemPeaks.Length; i++)
+        {
+            var st = s.Stems[i];
+            var audible = !st.Mute && (!anySolo || st.Solo);
+            if (!audible) continue;
+            var level = Envelope(st.Name, s.Position) * DbToLinear(st.GainDb);
+            stemPeaks[i] = (float)level;
+            sum += level * level;
+        }
+        masterPeak = (float)(Math.Sqrt(sum) * 0.82 * DbToLinear(s.MasterDb));
+    }
+
+    private static double DbToLinear(double db) => db <= -60 ? 0 : Math.Pow(10, db / 20);
+
+    /// <summary>A plausible peak envelope per stem: a kick-and-snare pulse, a moving bass line, sung phrases.</summary>
+    private static double Envelope(string stem, double t)
+    {
+        var jitter = Noise(stem, Math.Floor(t * 24)) * 0.12;
+        double v = stem switch
+        {
+            "drums" => 0.28 + 0.62 * Math.Exp(-(t * 2 % 1) * 7) + 0.18 * Math.Exp(-((t * 2 + 0.5) % 1) * 12),
+            "bass" => 0.42 + 0.18 * Math.Sin(t * 3.1) + 0.12 * Math.Exp(-(t * 2 % 1) * 4),
+            "other" => 0.3 + 0.14 * Math.Sin(t * 0.9 + 1.2),
+            "vocals" => Math.Sin(t * 0.45) > -0.35 ? 0.5 + 0.22 * Math.Sin(t * 5.3) : 0.04,
+            "monitor" => 0.35 + 0.3 * Math.Abs(Math.Sin(t * 1.7)),
+            _ => 0.3 + 0.12 * Math.Sin(t * 1.4 + stem.Length),
+        };
+        return Math.Clamp(v + jitter, 0, 1.2);
+    }
+
+    private static double Noise(string key, double n)
+    {
+        var h = (uint)(StableHash(key) ^ (int)n * 374761393);
+        h = (h ^ (h >> 13)) * 1274126177;
+        return ((h ^ (h >> 16)) & 0xffff) / 65535.0 - 0.5;
+    }
+
+    // ------------------------------------------------------------------ commands
+
+    /// <inheritdoc />
+    public Task<JsonElement> ExecuteAsync(string name, JsonElement args, IProgress<CommandProgress>? progress, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        object? result;
+        bool changed;
+        lock (_gate)
+        {
+            Log.Add(name);
+            try
+            {
+                (result, changed) = Handle(name, args);
+            }
+            catch (MockCommandException ex)
+            {
+                result = new { error = new { message = ex.Message } };
+                changed = false;
+            }
+        }
+        if (changed) Publish(raise: true);
+        return Task.FromResult(JsonSerializer.SerializeToElement(result ?? new { }, BusClient.Json));
+    }
+
+    private sealed class MockCommandException(string message) : Exception(message);
+
+    private (object? Result, bool Changed) Handle(string name, JsonElement a)
+    {
+        switch (name)
+        {
+            case UiCommandNames.Load:
+                return (Load(Str(a, "path"), Str(a, "id")), true);
+
+            case UiCommandNames.Play:
+                RequireTrack();
+                if (Scenario.Tier == HardwareTier.Cpu && _status == PlayerStatus.Splitting)
+                    throw new MockCommandException("This Mac splits the whole song before it plays. Playback starts when splitting finishes.");
+                if (_status == PlayerStatus.Error) throw new MockCommandException(_error ?? "The player stopped because of an error.");
+                if (_status == PlayerStatus.Ended) _position = 0;
+                _wantPlay = true;
+                if (_status is PlayerStatus.Ready or PlayerStatus.Paused or PlayerStatus.Ended)
+                    _status = ChunkReadyAt(_position) ? PlayerStatus.Playing : PlayerStatus.Buffering;
+                return (null, true);
+
+            case UiCommandNames.Pause:
+                RequireTrack();
+                _wantPlay = false;
+                if (_status is PlayerStatus.Playing or PlayerStatus.Buffering) _status = PlayerStatus.Paused;
+                return (null, true);
+
+            case UiCommandNames.Seek:
+            {
+                RequireTrack();
+                if (_live is not null) throw new MockCommandException("A live session plays at a fixed delay and cannot seek.");
+                _position = Math.Clamp(Num(a, "seconds") ?? 0, 0, _track!.Duration);
+                _priority = ChunkAt(_position);
+                if (_status == PlayerStatus.Ended) _status = PlayerStatus.Paused;
+                if (_status == PlayerStatus.Playing && !ChunkReadyAt(_position)) _status = PlayerStatus.Buffering;
+                return (null, true);
+            }
+
+            case UiCommandNames.StemGain:
+                SetMixer(Str(a, "stem"), m => m with { Db = Math.Clamp(Num(a, "db") ?? 0, -60, 6) });
+                return (null, true);
+            case UiCommandNames.StemMute:
+                SetMixer(Str(a, "stem"), m => m with { Mute = Bool(a, "on") ?? !m.Mute });
+                return (null, true);
+            case UiCommandNames.StemSolo:
+                SetMixer(Str(a, "stem"), m => m with { Solo = Bool(a, "on") ?? !m.Solo });
+                return (null, true);
+            case UiCommandNames.MasterGain:
+                _masterDb = Math.Clamp(Num(a, "db") ?? 0, -60, 6);
+                return (null, true);
+
+            case UiCommandNames.LibraryList:
+                return (new LibraryListResult(_library.OrderByDescending(t => t.LastUsed).ToList()), false);
+
+            case UiCommandNames.LibraryInfo:
+            {
+                var id = Str(a, "id") ?? throw new MockCommandException("Say which track.");
+                var t = _track?.Id == id ? _track : _library.FirstOrDefault(x => x.Id == id)
+                    ?? throw new MockCommandException("That track is no longer in the library.");
+                return (new LibraryInfoResult(t, Bool(a, "peaks") == false ? null : MakePeaks(t)), false);
+            }
+
+            case UiCommandNames.LibraryDelete:
+            {
+                var id = Str(a, "id") ?? throw new MockCommandException("Say which track.");
+                if (_track?.Id == id) throw new MockCommandException("That track is open. Open another one first, then delete it.");
+                _library.RemoveAll(t => t.Id == id);
+                return (null, false);
+            }
+
+            case UiCommandNames.ModelsInstall:
+                Scenario.ModelMissing = false;
+                return (null, true);
+
+            case UiCommandNames.Doctor:
+                return (Doctor(), false);
+
+            case UiCommandNames.DevicesList:
+                return (new DevicesResult(Str(a, "kind") == "input" ? Inputs : Outputs), false);
+
+            case UiCommandNames.CaptureSources:
+                return (CaptureSources(), false);
+
+            case UiCommandNames.CaptureStart:
+                return (StartCapture(Str(a, "kind") ?? "system", Str(a, "id") ?? "system"), true);
+
+            case UiCommandNames.CaptureStop:
+                StopCapture();
+                return (null, true);
+
+            case UiCommandNames.MonitorSet:
+                _monitor = _monitor with
+                {
+                    Device = Str(a, "device") ?? _monitor.Device,
+                    On = Bool(a, "on") ?? _monitor.On,
+                    GainDb = Num(a, "gainDb") is { } g ? Math.Clamp(g, -60, 6) : _monitor.GainDb,
+                };
+                if (_monitor.On && _monitor.Device is null) _monitor = _monitor with { Device = Inputs[0].Name };
+                if (_monitor.On && Scenario.MicrophonePermission != "granted")
+                {
+                    _monitor = _monitor with { On = false };
+                    throw new MockCommandException(MicrophoneSentence());
+                }
+                return (null, true);
+
+            case UiCommandNames.RecordStart:
+            {
+                if (_recording.Active) return (new RecordResult(_recording.Path), false);
+                var label = _live?.Source ?? _track?.Title ?? "Input";
+                var stamp = _now().ToLocalTime().ToString("yyyy-MM-dd HH.mm.ss", CultureInfo.InvariantCulture);
+                var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Music", "Stem Splitter", $"{stamp} {label}.wav");
+                _recording = new RecordingSnapshot(true, path, 0);
+                return (new RecordResult(path), true);
+            }
+
+            case UiCommandNames.RecordStop:
+                _recording = _recording with { Active = false };
+                return (new RecordResult(_recording.Path), true);
+
+            case UiCommandNames.SettingsGet:
+                return (_settings, false);
+
+            case UiCommandNames.SettingsSet:
+                _settings = _settings with
+                {
+                    KeepLiveStems = Bool(a, "keepLiveStems") ?? _settings.KeepLiveStems,
+                    OutputDevice = Str(a, "outputDevice") ?? _settings.OutputDevice,
+                    InputDevice = Str(a, "inputDevice") ?? _settings.InputDevice,
+                    FirstRunDone = Bool(a, "firstRunDone") ?? _settings.FirstRunDone,
+                };
+                return (_settings, false);
+
+            case UiCommandNames.ShellReveal:
+                return (null, false);
+
+            case UiCommandNames.PermissionsRequest:
+                if (Str(a, "kind") == "microphone")
+                {
+                    if (Scenario.MicrophonePermission == "notDetermined") Scenario.MicrophonePermission = "granted";
+                }
+                else if (Scenario.SystemAudioPermission == "notDetermined")
+                {
+                    Scenario.SystemAudioPermission = "granted";
+                }
+                return (null, false);
+
+            default:
+                throw new MockCommandException($"The mock does not know the command \"{name}\".");
+        }
+    }
+
+    private void RequireTrack()
+    {
+        if (_track is null && _live is null) throw new MockCommandException("Open a song first.");
+    }
+
+    private object? Load(string? path, string? id)
+    {
+        if (_live is not null) StopCapture();
+        TrackInfo track;
+        if (id is not null)
+        {
+            track = _library.FirstOrDefault(t => t.Id == id) ?? throw new MockCommandException("That track is no longer in the library.");
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(path)) throw new MockCommandException("Say which file to open.");
+            var file = Path.GetFileName(path);
+            if (Scenario.FFmpegMissing)
+                throw new MockCommandException("ffmpeg is not installed, so the song cannot be decoded. Install it with: brew install ffmpeg");
+            if (Scenario.ModelMissing)
+                throw new MockCommandException("The separation model is not installed yet. Open Settings and install it.");
+            var ext = Path.GetExtension(path).ToLowerInvariant();
+            if (Scenario.FailNextLoad || ext is ".txt" or ".pdf" or ".png" or ".jpg" or ".zip" or ".doc" or ".docx")
+            {
+                Scenario.FailNextLoad = false;
+                _track = null;
+                _ready = [];
+                _status = PlayerStatus.Error;
+                _error = $"“{file}” is not an audio file Stem Splitter can read. Try an MP3, WAV, FLAC, M4A, AIFF or OGG file.";
+                return null;
+            }
+            var hash = (uint)StableHash(path);
+            var duration = 150 + hash % 150 + (hash % 10) / 10.0;
+            track = NewTrack($"{hash:x8}{hash:x8}-htdemucs", Path.GetFileNameWithoutExtension(path), duration, readyFraction: 0);
+            _library.RemoveAll(t => t.Id == track.Id);
+            _library.Insert(0, track);
+        }
+
+        track = track with { LastUsed = _now() };
+        ReplaceInLibrary(track);
+        _track = track;
+        _ready = track.ChunksReady.Count == track.NumChunks ? track.ChunksReady.ToArray() : new bool[track.NumChunks];
+        _priority = 0;
+        _sepCredit = 0;
+        _position = 0;
+        _wantPlay = false;
+        _error = null;
+        _openLeft = track.Complete ? 0.15 : 0.9;
+        _status = Scenario.Tier == HardwareTier.Cpu && !track.Complete ? PlayerStatus.Splitting : PlayerStatus.Loading;
+        if (track.Complete) _status = PlayerStatus.Ready;
+        return track;
+    }
+
+    private void SetMixer(string? stem, Func<(double Db, bool Mute, bool Solo), (double Db, bool Mute, bool Solo)> change)
+    {
+        if (stem is null) throw new MockCommandException("Say which stem.");
+        var sources = CurrentSources();
+        if (!sources.Contains(stem)) throw new MockCommandException($"There is no stem called \"{stem}\".");
+        _mixer[stem] = change(_mixer.GetValueOrDefault(stem));
+    }
+
+    private IReadOnlyList<string> CurrentSources() => _track?.Sources ?? (_live is not null ? DefaultSources : []);
+
+    private DoctorResult Doctor() => new(
+        Scenario.Tier,
+        Scenario.Tier == HardwareTier.Gpu
+            ? "This Mac separates about 24 times faster than it plays, so songs start in a few seconds and live capture is available."
+            : "This Mac separates slower than a song plays, so each song splits first and then plays, and live capture is not available.",
+        "python",
+        Scenario.ModelMissing
+            ? new DoctorCheck(false, "The htdemucs model is not installed.", "Install it once; it stays on this Mac.", "stem-splitter models install htdemucs")
+            : new DoctorCheck(true, "The htdemucs model is installed."),
+        "htdemucs",
+        Scenario.FFmpegMissing
+            ? new DoctorCheck(false, "ffmpeg was not found.", "Stem Splitter uses ffmpeg to read songs. Install it with Homebrew, then reopen the app.", "brew install ffmpeg")
+            : new DoctorCheck(true, "ffmpeg 8.1 found in /usr/local/bin."),
+        new DoctorCheck(true, "Playing through " + (_settings.OutputDevice ?? Outputs[0].Name) + "."));
+
+    private static readonly DeviceInfo[] Outputs =
+    [
+        new("builtin-out", "Mac Studio Speakers", true),
+        new("usb-iface-out", "USB Audio Interface", false),
+        new("headphones", "External Headphones", false),
+    ];
+
+    private static readonly DeviceInfo[] Inputs =
+    [
+        new("usb-iface-in", "USB Audio Interface", true),
+        new("ext-mic", "External Microphone", false),
+    ];
+
+    private CaptureSourcesResult CaptureSources()
+    {
+        var unsupported = Scenario.CaptureUnsupportedReason;
+        var sources = new List<CaptureSourceInfo>
+        {
+            new("system", "system", "System"),
+            new("app", "com.apple.Safari", "Safari"),
+            new("app", "com.apple.QuickTimePlayerX", "QuickTime Player"),
+            new("app", "org.videolan.vlc", "VLC"),
+        };
+        sources.AddRange(Inputs.Select(d => new CaptureSourceInfo("input", d.Id, d.Name)));
+        return new CaptureSourcesResult(
+            sources,
+            unsupported is null ? new CapabilityInfo(true) : new CapabilityInfo(false, unsupported),
+            unsupported is null ? new CapabilityInfo(true) : new CapabilityInfo(false, unsupported),
+            new CapabilityInfo(true),
+            Scenario.SystemAudioPermission,
+            Scenario.MicrophonePermission,
+            Scenario.Tier == HardwareTier.Cpu
+                ? "This Mac separates slower than realtime, so it cannot keep up with live audio. Songs from files still work."
+                : null);
+    }
+
+    private object? StartCapture(string kind, string id)
+    {
+        var sources = CaptureSources();
+        if (sources.TierRefusal is { } refusal) throw new MockCommandException(refusal);
+        var target = sources.Sources.FirstOrDefault(s => s.Id == id && s.Kind == kind)
+            ?? throw new MockCommandException("That source is not available any more.");
+        if (kind != "input" && Scenario.CaptureUnsupportedReason is { } reason) throw new MockCommandException(reason);
+        if (kind != "input" && Scenario.SystemAudioPermission != "granted") throw new MockCommandException(SystemAudioSentence());
+        if (kind == "input" && Scenario.MicrophonePermission != "granted") throw new MockCommandException(MicrophoneSentence());
+
+        if (_live is null) _trackBeforeLive = _track;
+        _live = new LiveSnapshot(target.Name, Scenario.LiveDelaySeconds, _settings.KeepLiveStems);
+        _liveElapsed = 0;
+        _track = null;
+        _ready = [];
+        _position = 0;
+        _status = PlayerStatus.Buffering;
+        _error = null;
+        return null;
+    }
+
+    private void StopCapture()
+    {
+        if (_live is null) return;
+        if (_live.KeepingStems)
+        {
+            var kept = NewTrack("live" + ((uint)StableHash(_live.Source + _liveElapsed)).ToString("x8", CultureInfo.InvariantCulture) + "0000-htdemucs",
+                $"Live: {_live.Source}", Math.Max(1, _liveElapsed - _live.DelaySeconds), readyFraction: 1) with { Kind = "capture", LastUsed = _now() };
+            _library.Insert(0, kept);
+        }
+        _live = null;
+        _liveElapsed = 0;
+        _track = null;
+        _status = PlayerStatus.Empty;
+        _position = 0;
+        if (_trackBeforeLive is { } back)
+        {
+            Load(null, back.Id);
+            if (_library.All(t => t.Id != back.Id)) { _track = null; _status = PlayerStatus.Empty; }
+        }
+        _trackBeforeLive = null;
+    }
+
+    private static string SystemAudioSentence() =>
+        "Stem Splitter is not allowed to capture audio. Turn it on in System Settings, Privacy & Security, Screen & System Audio Recording.";
+
+    private static string MicrophoneSentence() =>
+        "Stem Splitter is not allowed to use the microphone. Turn it on in System Settings, Privacy & Security, Microphone.";
+
+    // ------------------------------------------------------------------ snapshot
+
+    private void Publish(bool raise)
+    {
+        PlayerSnapshot snap;
+        lock (_gate)
+        {
+            var sources = CurrentSources();
+            snap = new PlayerSnapshot
+            {
+                Mode = _live is null ? PlayerMode.File : PlayerMode.Live,
+                Status = _status,
+                Position = _position,
+                Duration = _track?.Duration ?? 0,
+                Track = _track,
+                ChunksReady = _ready.ToArray(),
+                Stems = sources.Select(n =>
+                {
+                    var m = _mixer.GetValueOrDefault(n);
+                    return new StemSnapshot(n, m.Db, m.Mute, m.Solo);
+                }).ToList(),
+                MasterDb = _masterDb,
+                Tier = Scenario.Tier,
+                Live = _live,
+                Monitor = _monitor,
+                Recording = _recording,
+                Error = _status == PlayerStatus.Error ? _error : null,
+            };
+            Volatile.Write(ref _current, snap);
+        }
+        if (raise) Changed?.Invoke(snap);
+    }
+
+    private void ReplaceInLibrary(TrackInfo track)
+    {
+        var i = _library.FindIndex(t => t.Id == track.Id);
+        if (i >= 0) _library[i] = track;
+    }
+
+    // ------------------------------------------------------------------ seed data
+
+    private void SeedLibrary()
+    {
+        var now = _now();
+        _library.Add(NewTrack("3fa1c2d4e5b60718-htdemucs", "The Meters - Cissy Strut", 185.4, 1) with { LastUsed = now.AddMinutes(-14) });
+        _library.Add(NewTrack("9b2e7c11a0d4f388-htdemucs", "Vulfpeck - Dean Town", 213.0, 1) with { LastUsed = now.AddHours(-3) });
+        _library.Add(NewTrack("live5c0a77e2b913-htdemucs", "Live: Safari", 1342.0, 1) with { Kind = "capture", LastUsed = now.AddDays(-1).AddHours(-2) });
+        _library.Add(NewTrack("1c0ffee2d3e4f5a6-htdemucs", "James Jamerson practice loop", 96.2, 0.4) with { LastUsed = now.AddDays(-2) });
+        _library.Add(NewTrack("70b5aa9e2c3d4e1f-htdemucs", "Stevie Wonder - I Wish", 252.7, 1) with { LastUsed = now.AddDays(-6) });
+        _library.Add(NewTrack("e4d3c2b1a0f9e8d7-htdemucs", "Rehearsal take 3 (set opener)", 301.9, 1) with { LastUsed = now.AddDays(-19) });
+    }
+
+    private static TrackInfo NewTrack(string id, string title, double duration, double readyFraction)
+    {
+        const int chunk = 441000;
+        var samples = (long)(duration * 44100);
+        var chunks = (int)((samples + chunk - 1) / chunk);
+        var readyCount = (int)Math.Round(chunks * readyFraction);
+        var ready = Enumerable.Range(0, chunks).Select(i => i < readyCount).ToArray();
+        return new TrackInfo
+        {
+            Id = id,
+            Title = title,
+            Sources = DefaultSources,
+            NumSamples = samples,
+            Duration = duration,
+            ChunkSamples = chunk,
+            NumChunks = chunks,
+            ChunksReady = ready,
+            Complete = readyCount == chunks,
+        };
+    }
+
+    /// <summary>A plausible song-shaped overview: intro, verses, a louder chorus, a breakdown, an outro.</summary>
+    private static PeaksData MakePeaks(TrackInfo t)
+    {
+        const int buckets = 1200;
+        var seed = StableHash(t.Id);
+        var min = new float[buckets];
+        var max = new float[buckets];
+        for (var i = 0; i < buckets; i++)
+        {
+            var x = (double)i / buckets;
+            var section = x < 0.06 ? 0.35 : x < 0.3 ? 0.62 : x < 0.42 ? 0.9 : x < 0.6 ? 0.66 : x < 0.68 ? 0.3 : x < 0.88 ? 0.95 : 0.5 * (1 - (x - 0.88) / 0.12) + 0.1;
+            var beat = 0.75 + 0.25 * Math.Abs(Math.Sin(i * 0.9 + seed % 7));
+            var n = Noise(t.Id, i) + 0.5;
+            var hi = section * beat * (0.7 + 0.3 * n);
+            max[i] = (float)Math.Clamp(hi, 0.02, 1);
+            min[i] = (float)-Math.Clamp(hi * (0.85 + 0.2 * (Noise(t.Id, i + 9999) + 0.5)), 0.02, 1);
+        }
+        return new PeaksData(buckets, min, max);
+    }
+
+    private static int StableHash(string s)
+    {
+        unchecked
+        {
+            var h = (int)2166136261;
+            foreach (var c in s) h = (h ^ c) * 16777619;
+            return h & 0x7fffffff;
+        }
+    }
+
+    // ------------------------------------------------------------------ arguments and catalog
+
+    private static string? Str(JsonElement a, string name) =>
+        a.ValueKind == JsonValueKind.Object && a.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+    private static double? Num(JsonElement a, string name) =>
+        a.ValueKind == JsonValueKind.Object && a.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : null;
+
+    private static bool? Bool(JsonElement a, string name) =>
+        a.ValueKind == JsonValueKind.Object && a.TryGetProperty(name, out var v) && v.ValueKind is JsonValueKind.True or JsonValueKind.False ? v.GetBoolean() : null;
+
+    private static IReadOnlyList<CommandSpec> BuildCatalog()
+    {
+        (string Name, string Summary, CommandScope Scope)[] specs =
+        [
+            (UiCommandNames.Load, "Open a song file or a library track.", CommandScope.Remote),
+            (UiCommandNames.Play, "Play.", CommandScope.Remote),
+            (UiCommandNames.Pause, "Pause.", CommandScope.Remote),
+            (UiCommandNames.Seek, "Jump to a position in seconds.", CommandScope.Remote),
+            (UiCommandNames.StemGain, "Set a stem's gain in dB.", CommandScope.Remote),
+            (UiCommandNames.StemMute, "Mute or unmute a stem.", CommandScope.Remote),
+            (UiCommandNames.StemSolo, "Solo or unsolo a stem.", CommandScope.Remote),
+            (UiCommandNames.MasterGain, "Set the master gain in dB.", CommandScope.Remote),
+            (UiCommandNames.LibraryList, "List the library.", CommandScope.Batch),
+            (UiCommandNames.LibraryInfo, "Describe one library track.", CommandScope.Batch),
+            (UiCommandNames.LibraryDelete, "Delete a track from the library.", CommandScope.Batch),
+            (UiCommandNames.ModelsInstall, "Install a model.", CommandScope.Batch),
+            (UiCommandNames.Doctor, "Check this machine.", CommandScope.Batch),
+            (UiCommandNames.DevicesList, "List audio devices.", CommandScope.Remote),
+            (UiCommandNames.CaptureSources, "List what can be captured.", CommandScope.Remote),
+            (UiCommandNames.CaptureStart, "Start a live capture.", CommandScope.Remote),
+            (UiCommandNames.CaptureStop, "Stop the live capture.", CommandScope.Remote),
+            (UiCommandNames.MonitorSet, "Set input monitoring.", CommandScope.Remote),
+            (UiCommandNames.RecordStart, "Start recording the output.", CommandScope.Remote),
+            (UiCommandNames.RecordStop, "Stop recording.", CommandScope.Remote),
+            (UiCommandNames.SettingsGet, "Read the settings.", CommandScope.Remote),
+            (UiCommandNames.SettingsSet, "Change the settings.", CommandScope.Remote),
+            (UiCommandNames.ShellReveal, "Show a file in the file manager.", CommandScope.Remote),
+            (UiCommandNames.PermissionsRequest, "Ask the OS for a permission.", CommandScope.Remote),
+        ];
+        return specs.Select(s => new CommandSpec(s.Name, s.Summary, s.Scope, typeof(JsonElement), typeof(JsonElement))).ToList();
+    }
+}

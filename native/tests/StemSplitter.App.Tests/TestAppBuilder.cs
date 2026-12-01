@@ -6,7 +6,10 @@ using StemSplitter.Hosting;
 
 namespace StemSplitter.App.Tests;
 
-/// <summary>Starts the real <c>App</c> on Avalonia's headless platform, with a test host (fakes, temp folders).</summary>
+/// <summary>
+/// Starts the real <c>App</c> on Avalonia's headless platform, with a test host (fakes, temp folders). Skia draws real
+/// pixels (headless drawing off) so the screenshot tests render what a user would see.
+/// </summary>
 public static class TestAppBuilder
 {
     public static AppBuilder BuildAvaloniaApp()
@@ -14,6 +17,8 @@ public static class TestAppBuilder
         var temp = Directory.CreateTempSubdirectory("stem-app-tests").FullName;
         var host = StemSplitterHost.Create(HostOptions.ForTests(temp));
         return AppBuilder.Configure(() => new global::StemSplitter.App.App(host))
-            .UseHeadless(new AvaloniaHeadlessPlatformOptions());
+            .UseSkia()
+            .WithInterFont()
+            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false, UseSharedMouseDevice = true });
     }
 }

@@ -1,0 +1,77 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:StemSplitter.ViewModels"
+             xmlns:c="using:StemSplitter.App.Controls"
+             x:Class="StemSplitter.App.Views.LibraryDrawer"
+             x:DataType="vm:MainWindowViewModel">
+  <Border Name="Drawer" Classes="drawer" Classes.open="{Binding Library.IsOpen}" Width="440"
+          Background="{StaticResource DrawerBackground}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1,0,0,0"
+          BoxShadow="-24 0 50 0 #73000000" IsHitTestVisible="{Binding Library.IsOpen}">
+    <Grid RowDefinitions="Auto,Auto,*">
+      <Grid ColumnDefinitions="*,Auto" Margin="24,18,14,6">
+        <TextBlock Text="Library" Classes="gear" FontSize="24" FontWeight="Bold" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Theme="{StaticResource IconButton}" Command="{Binding Library.CloseCommand}" AutomationProperties.Name="Close library">
+          <c:StrokeIcon Data="{StaticResource IconClose}" />
+        </Button>
+      </Grid>
+      <Border Grid.Row="1" BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="0,0,0,1" Padding="24,0,24,16">
+        <TextBlock TextWrapping="Wrap" FontSize="14" Foreground="{StaticResource Ink3Brush}"
+                   Text="Songs you've opened and live sessions you kept. Their stems stay on this computer, so they open instantly." />
+      </Border>
+
+      <Grid Grid.Row="2">
+        <TextBlock Text="Nothing here yet. Songs you open are kept here." IsVisible="{Binding Library.IsEmpty}"
+                   Foreground="{StaticResource Ink3Brush}" HorizontalAlignment="Center" Margin="14,32" />
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <ItemsControl Name="LibraryList" ItemsSource="{Binding Library.Items}" Margin="12,10,12,24">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:LibraryItemViewModel">
+                <Border Classes="libitem" Classes.active="{Binding IsActive}">
+                  <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto">
+                    <Button Classes="row" Command="{Binding LoadCommand}" Padding="16,12,8,12" MinHeight="70"
+                            AutomationProperties.Name="{Binding Title, StringFormat='Open {0}'}">
+                      <StackPanel Spacing="6">
+                        <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                          <Border Padding="7,2" CornerRadius="999" Background="#2B1714" BorderBrush="#6E2A24" BorderThickness="1" IsVisible="{Binding IsCapture}">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                              <Ellipse Width="6" Height="6" Fill="{StaticResource TallyBrush}" VerticalAlignment="Center" />
+                              <TextBlock Text="Live session" FontSize="11.5" FontWeight="SemiBold" Foreground="#FFB3AA" />
+                            </StackPanel>
+                          </Border>
+                          <TextBlock Text="{Binding Length}" Classes="gear" FontSize="13" Foreground="{StaticResource Ink3Brush}" VerticalAlignment="Center" />
+                          <TextBlock Text="{Binding Age}" FontSize="13" Foreground="{StaticResource Ink4Brush}" VerticalAlignment="Center" />
+                          <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding !IsComplete}" VerticalAlignment="Center">
+                            <ProgressBar Width="54" MinWidth="0" Height="4" MinHeight="4" CornerRadius="2" Minimum="0" Maximum="1" Value="{Binding Progress}"
+                                         Foreground="{StaticResource OkBrush}" Background="#3A3F46" />
+                            <TextBlock Text="part separated" FontSize="12" Foreground="{StaticResource Ink4Brush}" />
+                          </StackPanel>
+                        </StackPanel>
+                      </StackPanel>
+                    </Button>
+                    <Button Grid.Column="1" Theme="{StaticResource IconButton}" Classes="delete" Margin="0,0,8,0" Command="{Binding AskDeleteCommand}"
+                            AutomationProperties.Name="{Binding Title, StringFormat='Delete {0}'}" ToolTip.Tip="Delete from the library">
+                      <c:StrokeIcon Data="{StaticResource IconTrash}" />
+                    </Button>
+
+                    <!-- Confirmation, in the row, so nothing pops over the desk. -->
+                    <Border Grid.Row="1" Grid.ColumnSpan="2" IsVisible="{Binding IsConfirmingDelete}" Margin="8,0,8,8" Padding="14" CornerRadius="10"
+                            BorderThickness="1" BorderBrush="#6F3631" Background="#2F1F1F">
+                      <StackPanel Spacing="12">
+                        <TextBlock Text="{Binding DeletePrompt}" TextWrapping="Wrap" FontSize="14" Foreground="#FFDCD6" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                          <Button Theme="{StaticResource GearButton}" Classes="danger" Height="48" HorizontalAlignment="Stretch" Content="Delete" Command="{Binding ConfirmDeleteCommand}" />
+                          <Button Grid.Column="1" Theme="{StaticResource GearButton}" Classes="quiet" Height="48" HorizontalAlignment="Stretch" Content="Keep it" Command="{Binding CancelDeleteCommand}" />
+                        </Grid>
+                      </StackPanel>
+                    </Border>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Grid>
+    </Grid>
+  </Border>
+</UserControl>

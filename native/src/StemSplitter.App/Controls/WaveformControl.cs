@@ -1,0 +1,329 @@
+using System.Globalization;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Media;
+using StemSplitter.ViewModels.Commands;
+using StemSplitter.ViewModels.Display;
+
+namespace StemSplitter.App.Controls;
+
+/// <summary>
+/// The seek bar: the mix's waveform peaks, with the separated regions shown over it. Regions still separating are dim
+/// and hatched, separated ones are bright, played ones are full ink; a ribbon underneath shows every chunk. The bar
+/// geometry and the hatch are built once per track and size and reused on every frame; only the playhead, the clip
+/// regions and the ribbon change. Click or drag to seek; the hover readout says when a spot is not separated yet.
+/// </summary>
+public sealed class WaveformControl : Control
+{
+    public static readonly StyledProperty<PeaksData?> PeaksProperty =
+        AvaloniaProperty.Register<WaveformControl, PeaksData?>(nameof(Peaks));
+
+    public static readonly StyledProperty<IReadOnlyList<bool>?> ChunksReadyProperty =
+        AvaloniaProperty.Register<WaveformControl, IReadOnlyList<bool>?>(nameof(ChunksReady));
+
+    public static readonly StyledProperty<double> ChunkSecondsProperty =
+        AvaloniaProperty.Register<WaveformControl, double>(nameof(ChunkSeconds), 10);
+
+    public static readonly StyledProperty<double> DurationProperty =
+        AvaloniaProperty.Register<WaveformControl, double>(nameof(Duration));
+
+    public static readonly StyledProperty<double> PositionProperty =
+        AvaloniaProperty.Register<WaveformControl, double>(nameof(Position));
+
+    public static readonly StyledProperty<bool> IsBufferingProperty =
+        AvaloniaProperty.Register<WaveformControl, bool>(nameof(IsBuffering));
+
+    private static readonly Color Ink = Color.Parse("#ece7dd");
+    private static readonly IBrush Played = new SolidColorBrush(Ink).ToImmutable();
+    private static readonly IBrush Unplayed = new SolidColorBrush(Color.FromArgb(110, 236, 231, 221)).ToImmutable();
+    private static readonly IBrush Pending = new SolidColorBrush(Color.FromArgb(34, 236, 231, 221)).ToImmutable();
+    private static readonly IPen HatchPen = new Pen(new SolidColorBrush(Color.FromArgb(20, 236, 231, 221)), 2).ToImmutable();
+    private static readonly IBrush RibbonOn = new SolidColorBrush(Color.Parse("#8fdcae")).ToImmutable();
+    private static readonly IBrush RibbonOff = new SolidColorBrush(Color.Parse("#2b3036")).ToImmutable();
+    private static readonly IBrush Warn = new SolidColorBrush(Color.Parse("#f2c65c")).ToImmutable();
+    private static readonly IBrush HoverBack = new SolidColorBrush(Color.FromArgb(224, 10, 11, 13)).ToImmutable();
+
+    private StreamGeometry? _bars;
+    private StreamGeometry? _hatch;
+    private Size _builtFor;
+    private PeaksData? _builtFrom;
+    private double? _scrub;
+    private double? _hover;
+    private TopLevel? _pulseHost;
+
+    static WaveformControl()
+    {
+        AffectsRender<WaveformControl>(PeaksProperty, ChunksReadyProperty, ChunkSecondsProperty, DurationProperty, PositionProperty, IsBufferingProperty);
+        FocusableProperty.OverrideDefaultValue<WaveformControl>(true);
+        CursorProperty.OverrideDefaultValue<WaveformControl>(new Cursor(StandardCursorType.Hand));
+    }
+
+    public PeaksData? Peaks { get => GetValue(PeaksProperty); set => SetValue(PeaksProperty, value); }
+    public IReadOnlyList<bool>? ChunksReady { get => GetValue(ChunksReadyProperty); set => SetValue(ChunksReadyProperty, value); }
+    public double ChunkSeconds { get => GetValue(ChunkSecondsProperty); set => SetValue(ChunkSecondsProperty, value); }
+    public double Duration { get => GetValue(DurationProperty); set => SetValue(DurationProperty, value); }
+    public double Position { get => GetValue(PositionProperty); set => SetValue(PositionProperty, value); }
+    public bool IsBuffering { get => GetValue(IsBufferingProperty); set => SetValue(IsBufferingProperty, value); }
+
+    /// <summary>Raised with a time in seconds when the user clicks or finishes dragging.</summary>
+    public event EventHandler<double>? SeekRequested;
+
+    /// <summary>How many times the bar geometry has been built (tests: only on load and resize).</summary>
+    public int GeometryBuilds { get; private set; }
+
+    private const double Bar = 3;
+    private const double RibbonH = 5;
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == IsBufferingProperty) StartPulse();
+    }
+
+    // ------------------------------------------------------------------ input
+
+    private double TimeAt(double x) => Bounds.Width <= 0 ? 0 : Math.Clamp(x / Bounds.Width, 0, 1) * Duration;
+
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+        if (Duration <= 0 || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        _scrub = TimeAt(e.GetPosition(this).X);
+        _hover = _scrub;
+        e.Pointer.Capture(this);
+        e.Handled = true;
+        InvalidateVisual();
+    }
+
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        if (Duration <= 0) return;
+        var t = TimeAt(e.GetPosition(this).X);
+        _hover = t;
+        if (_scrub is not null) _scrub = t;
+        InvalidateVisual();
+    }
+
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        base.OnPointerReleased(e);
+        if (_scrub is not { } t) return;
+        _scrub = null;
+        e.Pointer.Capture(null);
+        SeekRequested?.Invoke(this, t);
+        InvalidateVisual();
+    }
+
+    protected override void OnPointerExited(PointerEventArgs e)
+    {
+        base.OnPointerExited(e);
+        if (_scrub is null) { _hover = null; InvalidateVisual(); }
+    }
+
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        _scrub = null;
+        InvalidateVisual();
+    }
+
+    // ------------------------------------------------------------------ geometry cache
+
+    private (double Top, double Bottom, double RibbonY) Layout(double h)
+    {
+        var ribbonY = h - RibbonH - 7;
+        return (12, ribbonY - 9, ribbonY);
+    }
+
+    private void EnsureGeometry()
+    {
+        var size = Bounds.Size;
+        if (_bars is not null && _builtFor == size && ReferenceEquals(_builtFrom, Peaks)) return;
+        _builtFor = size;
+        _builtFrom = Peaks;
+        GeometryBuilds++;
+
+        var (top, bottom, _) = Layout(size.Height);
+        var mid = (top + bottom) / 2;
+        var amp = (bottom - top) / 2;
+        var cols = Math.Max(1, (int)(size.Width / Bar));
+        var (lo, hi) = Columns(cols);
+
+        var bars = new StreamGeometry();
+        using (var g = bars.Open())
+        {
+            for (var c = 0; c < cols; c++)
+            {
+                var y = mid - hi[c] * amp;
+                var hgt = Math.Max(1.5, (hi[c] - lo[c]) * amp);
+                var x = c * Bar;
+                g.BeginFigure(new Point(x, y), true);
+                g.LineTo(new Point(x + Bar - 1, y));
+                g.LineTo(new Point(x + Bar - 1, y + hgt));
+                g.LineTo(new Point(x, y + hgt));
+                g.EndFigure(true);
+            }
+        }
+        _bars = bars;
+
+        var hatch = new StreamGeometry();
+        using (var g = hatch.Open())
+        {
+            for (var x = -size.Height; x < size.Width + size.Height; x += 8)
+            {
+                g.BeginFigure(new Point(x, size.Height), false);
+                g.LineTo(new Point(x + size.Height, 0));
+                g.EndFigure(false);
+            }
+        }
+        _hatch = hatch;
+    }
+
+    private (float[] Lo, float[] Hi) Columns(int cols)
+    {
+        var lo = new float[cols];
+        var hi = new float[cols];
+        if (Peaks is not { } p || p.Max.Count == 0)
+        {
+            Array.Fill(lo, -0.03f);
+            Array.Fill(hi, 0.03f);
+            return (lo, hi);
+        }
+        var n = p.Max.Count;
+        var loudest = 0.001f;
+        for (var c = 0; c < cols; c++)
+        {
+            var a = (int)((long)c * n / cols);
+            var b = Math.Max(a + 1, (int)((long)(c + 1) * n / cols));
+            float mn = 0, mx = 0;
+            for (var i = a; i < b && i < n; i++)
+            {
+                mn = Math.Min(mn, p.Min[i]);
+                mx = Math.Max(mx, p.Max[i]);
+            }
+            lo[c] = mn;
+            hi[c] = mx;
+            loudest = Math.Max(loudest, Math.Max(mx, -mn));
+        }
+        var k = 0.96f / loudest;
+        for (var c = 0; c < cols; c++) { lo[c] *= k; hi[c] *= k; }
+        return (lo, hi);
+    }
+
+    // ------------------------------------------------------------------ drawing
+
+    public override void Render(DrawingContext ctx)
+    {
+        var w = Bounds.Width;
+        var h = Bounds.Height;
+        if (w <= 0 || h <= 0 || Duration <= 0) return;
+        EnsureGeometry();
+
+        var ready = ChunksReady ?? [];
+        var chunkSec = ChunkSeconds > 0 ? ChunkSeconds : 10;
+        var pos = _scrub ?? Position;
+        var (top, bottom, ribbonY) = Layout(h);
+        double XOf(double t) => Math.Clamp(t / Duration * w, 0, w);
+
+        // Everything dim first, then the separated runs bright, then the played part of those runs in full ink.
+        ctx.DrawGeometry(Pending, null, _bars!);
+        foreach (var (start, end) in Runs(ready, true))
+        {
+            var x0 = XOf(start * chunkSec);
+            var x1 = XOf(end * chunkSec);
+            using (ctx.PushClip(new Rect(x0, 0, x1 - x0, h))) ctx.DrawGeometry(Unplayed, null, _bars!);
+            var px = Math.Min(x1, XOf(pos));
+            if (px > x0)
+            {
+                using (ctx.PushClip(new Rect(x0, 0, px - x0, h))) ctx.DrawGeometry(Played, null, _bars!);
+            }
+        }
+
+        // Hatch over what is still separating.
+        foreach (var (start, end) in Runs(ready, false))
+        {
+            var x0 = XOf(start * chunkSec);
+            var x1 = XOf(end * chunkSec);
+            using (ctx.PushClip(new Rect(x0, top - 6, x1 - x0, bottom - top + 12))) ctx.DrawGeometry(null, HatchPen, _hatch!);
+        }
+
+        // Ribbon: one segment per chunk.
+        for (var i = 0; i < ready.Count; i++)
+        {
+            var x0 = XOf(i * chunkSec);
+            var x1 = XOf((i + 1) * chunkSec);
+            ctx.DrawRectangle(ready[i] ? RibbonOn : RibbonOff, null, new RoundedRect(new Rect(x0 + 0.5, ribbonY, Math.Max(1, x1 - x0 - 1.5), RibbonH), 1));
+        }
+
+        // The chunk the player waits on breathes while buffering.
+        if (IsBuffering && ready.Count > 0)
+        {
+            var i = Math.Clamp((int)(pos / chunkSec), 0, ready.Count - 1);
+            var x0 = XOf(i * chunkSec);
+            var x1 = XOf((i + 1) * chunkSec);
+            var a = 0.08 + 0.07 * Math.Sin(Environment.TickCount64 / 160.0);
+            ctx.DrawRectangle(new SolidColorBrush(Color.FromArgb((byte)(a * 255), 242, 198, 92)), null, new Rect(x0, 0, x1 - x0, h));
+        }
+
+        // Playhead.
+        var phx = Math.Clamp(XOf(pos), 1, w - 1);
+        var head = IsBuffering ? Warn : Played;
+        ctx.DrawRectangle(head, null, new Rect(phx - 1, 5, 2, ribbonY - 3));
+        var tri = new StreamGeometry();
+        using (var g = tri.Open())
+        {
+            g.BeginFigure(new Point(phx - 6, 0), true);
+            g.LineTo(new Point(phx + 6, 0));
+            g.LineTo(new Point(phx, 7));
+            g.EndFigure(true);
+        }
+        ctx.DrawGeometry(head, null, tri);
+
+        if (_hover is { } hover) DrawHover(ctx, hover, ready, chunkSec, w);
+    }
+
+    private void DrawHover(DrawingContext ctx, double t, IReadOnlyList<bool> ready, double chunkSec, double w)
+    {
+        var chunk = ready.Count == 0 ? 0 : Math.Clamp((int)(t / chunkSec), 0, ready.Count - 1);
+        var separated = ready.Count == 0 || ready[chunk];
+        var face = new Typeface(this.TryFindResource("GearFont", out var f) && f is FontFamily ff ? ff : FontFamily.Default, FontStyle.Normal, FontWeight.Medium);
+        var text = new FormattedText(Format.Time(t), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, face, 13, Played);
+        FormattedText? note = separated ? null
+            : new FormattedText("not separated yet", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, face, 13, Warn);
+        var width = text.Width + (note is null ? 0 : note.Width + 8) + 16;
+        var x = Math.Clamp(t / Duration * w - width / 2, 4, w - width - 4);
+        var box = new Rect(x, 7, width, text.Height + 8);
+        ctx.DrawRectangle(HoverBack, null, new RoundedRect(box, 6));
+        ctx.DrawText(text, new Point(box.X + 8, box.Y + 4));
+        if (note is not null) ctx.DrawText(note, new Point(box.X + 16 + text.Width, box.Y + 4));
+    }
+
+    private static IEnumerable<(int Start, int End)> Runs(IReadOnlyList<bool> ready, bool value)
+    {
+        var start = -1;
+        for (var i = 0; i <= ready.Count; i++)
+        {
+            var match = i < ready.Count && ready[i] == value;
+            if (match && start < 0) start = i;
+            if (!match && start >= 0) { yield return (start, i); start = -1; }
+        }
+    }
+
+    // ------------------------------------------------------------------ buffering pulse
+
+    private void StartPulse()
+    {
+        if (!IsBuffering || _pulseHost is not null) return;
+        _pulseHost = TopLevel.GetTopLevel(this);
+        _pulseHost?.RequestAnimationFrame(Pulse);
+    }
+
+    private void Pulse(TimeSpan _)
+    {
+        InvalidateVisual();
+        if (IsBuffering && _pulseHost is not null) _pulseHost.RequestAnimationFrame(Pulse);
+        else _pulseHost = null;
+    }
+}

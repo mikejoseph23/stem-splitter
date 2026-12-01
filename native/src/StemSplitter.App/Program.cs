@@ -12,7 +12,7 @@ internal static class Program
         var host = StemSplitterHost.Create(HostOptions.Production);
         try
         {
-            return BuildAvaloniaApp(host).StartWithClassicDesktopLifetime(args);
+            return BuildAvaloniaApp(host, AppLaunchOptions.Parse(args)).StartWithClassicDesktopLifetime(args);
         }
         finally
         {
@@ -20,8 +20,8 @@ internal static class Program
         }
     }
 
-    public static AppBuilder BuildAvaloniaApp(StemSplitterHost host) =>
-        AppBuilder.Configure(() => new App(host))
+    public static AppBuilder BuildAvaloniaApp(StemSplitterHost host, AppLaunchOptions? options = null) =>
+        AppBuilder.Configure(() => new App(host, options))
             .UsePlatformDetect()
             .WithInterFont()
             .LogToTrace();

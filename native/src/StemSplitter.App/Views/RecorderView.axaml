@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:StemSplitter.ViewModels"
+             x:Class="StemSplitter.App.Views.RecorderView"
+             x:DataType="vm:RecorderViewModel">
+  <UserControl.Styles>
+    <Style Selector="Ellipse#Lamp">
+      <Setter Property="Fill" Value="#7A2A24" />
+    </Style>
+    <Style Selector="Button.recording Ellipse#Lamp">
+      <Setter Property="Fill" Value="{StaticResource TallyBrush}" />
+      <Setter Property="Effect">
+        <DropShadowEffect BlurRadius="14" OffsetX="0" OffsetY="0" Color="#FF4A3D" Opacity="1" />
+      </Setter>
+    </Style>
+    <Style Selector="Button:pointerover Ellipse#Lamp">
+      <Setter Property="Fill" Value="#C2392F" />
+    </Style>
+    <Style Selector="Button.recording:pointerover Ellipse#Lamp">
+      <Setter Property="Fill" Value="{StaticResource TallyBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="14" VerticalAlignment="Center">
+    <Button Name="RecordButton" Theme="{StaticResource RecordButton}" Classes.recording="{Binding IsRecording}"
+            Command="{Binding ToggleCommand}"
+            AutomationProperties.Name="Record or stop recording"
+            ToolTip.Tip="Record what you hear, your input included, to a file">
+      <Ellipse Name="Lamp" Width="20" Height="20" Classes.recording="{Binding IsRecording}" />
+    </Button>
+    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" MinWidth="128">
+      <TextBlock Text="Recording" FontSize="13" Foreground="{StaticResource TallyBrush}" FontWeight="SemiBold" IsVisible="{Binding IsRecording}" />
+      <TextBlock Text="Record" FontSize="13" Foreground="{StaticResource Ink3Brush}" IsVisible="{Binding !IsRecording}" />
+      <TextBlock Text="{Binding ElapsedText}" Classes="gear" FontSize="22" FontWeight="Bold" />
+      <Button Classes="link" Command="{Binding RevealCommand}" IsVisible="{Binding HasLastFile}"
+              ToolTip.Tip="{Binding LastFile}">
+        <StackPanel Orientation="Horizontal" Spacing="5">
+          <TextBlock Text="{Binding RevealLabel}" />
+        </StackPanel>
+      </Button>
+      <TextBlock Text="{Binding Problem}" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}"
+                 Foreground="{StaticResource DangerBrush}" FontSize="12" TextWrapping="Wrap" MaxWidth="220" />
+    </StackPanel>
+  </Grid>
+</UserControl>

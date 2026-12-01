@@ -1,0 +1,335 @@
+using System.Text.Json;
+using StemSplitter.Core.Commands;
+using StemSplitter.ViewModels.Mock;
+using StemSplitter.ViewModels.State;
+
+namespace StemSplitter.ViewModels.Tests;
+
+/// <summary>
+/// The main window's view model against <see cref="MockSession"/>. Each test builds its own session: a session is a
+/// few objects in memory with no files, threads or devices, and every test changes its state.
+/// </summary>
+public class MainWindowViewModelTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 1, 17, 0, 0, TimeSpan.Zero);
+
+    private static (MockSession Mock, MainWindowViewModel Vm) Make(MockScenario? scenario = null)
+    {
+        var mock = new MockSession(scenario, () => Now);
+        var vm = new MainWindowViewModel(mock, mock, new ImmediateDispatcher(), mock.Scenario, () => Now);
+        return (mock, vm);
+    }
+
+    private static async Task<(MockSession, MainWindowViewModel)> Loaded(MockScenario? scenario = null)
+    {
+        var (mock, vm) = Make(scenario);
+        await vm.OpenPath("/music/Some Song.mp3");
+        mock.Advance(1.5);
+        return (mock, vm);
+    }
+
+    [Fact]
+    public void Starts_empty_and_inviting_a_drop()
+    {
+        var (_, vm) = Make();
+        Assert.True(vm.IsEmptyView);
+        Assert.False(vm.IsDeckView);
+        Assert.Empty(vm.Strips);
+        Assert.Equal(StatusKind.Idle, vm.Status.Kind);
+        Assert.Equal("Drop a file anywhere", vm.Status.Sub);
+        Assert.Equal("Stem Splitter", vm.WindowTitle);
+    }
+
+    [Fact]
+    public async Task Opening_a_file_builds_one_strip_per_source_and_stays_paused()
+    {
+        var (mock, vm) = await Loaded();
+
+        Assert.True(vm.IsDeckView);
+        Assert.Equal(mock.Current.Track!.Sources, vm.Strips.Select(s => s.Name));
+        Assert.Equal(new[] { "1", "2", "3", "4" }, vm.Strips.Select(s => s.KeyHint));
+        Assert.Equal("Some Song", vm.Title);
+        Assert.Equal(PlayerStatus.Ready, mock.Current.Status);
+        Assert.False(vm.IsRolling);
+        Assert.NotNull(vm.Peaks);
+        Assert.Equal(StatusKind.Separating, vm.Status.Kind);
+    }
+
+    [Fact]
+    public void Strips_follow_whatever_sources_the_state_has()
+    {
+        var feed = new StubFeed();
+        var vm = new MainWindowViewModel(new StubBus(), feed, new ImmediateDispatcher());
+        string[] six = ["drums", "bass", "other", "vocals", "guitar", "piano"];
+        feed.Push(new PlayerSnapshot
+        {
+            Status = PlayerStatus.Ready,
+            Duration = 30,
+            Track = new TrackInfo { Id = "t", Title = "Six", Sources = six, Duration = 30, NumChunks = 3, ChunksReady = [true, true, true], Complete = true },
+            Stems = six.Select(n => new StemSnapshot(n, 0, false, false)).ToList(),
+        });
+        Assert.Equal(six, vm.Strips.Select(s => s.Name));
+
+        string[] two = ["vocals", "accompaniment"];
+        feed.Push(feed.Current with
+        {
+            Track = feed.Current.Track! with { Sources = two },
+            Stems = two.Select(n => new StemSnapshot(n, 0, false, false)).ToList(),
+        });
+        Assert.Equal(two, vm.Strips.Select(s => s.Name));
+    }
+
+    [Fact]
+    public async Task Play_moves_the_position_and_pause_stops_it()
+    {
+        var (mock, vm) = await Loaded();
+        await vm.TogglePlay();
+        Assert.True(vm.IsRolling);
+        mock.Advance(2);
+        vm.OnFrame(0.016);
+        Assert.InRange(vm.Position, 1.9, 2.1);
+        Assert.Equal("0:02", vm.PositionText);
+
+        await vm.TogglePlay();
+        Assert.False(vm.IsRolling);
+        var at = vm.Position;
+        mock.Advance(2);
+        vm.OnFrame(0.016);
+        Assert.Equal(at, vm.Position);
+    }
+
+    [Fact]
+    public async Task Number_keys_mute_shift_solos_and_zero_clears()
+    {
+        var (mock, vm) = await Loaded();
+
+        Assert.True(vm.HandleShortcut(Shortcut.Mute, 2));
+        Assert.True(mock.Current.Stems.Single(s => s.Name == "bass").Mute);
+        Assert.True(vm.Strips[1].IsMuted);
+        Assert.Equal("Muted", vm.Strips[1].Tag);
+
+        Assert.True(vm.HandleShortcut(Shortcut.Solo, 4));
+        Assert.True(vm.Strips[3].IsSoloed);
+        Assert.True(vm.Strips[0].IsImplied);
+        Assert.False(vm.Strips[1].IsImplied); // muted wins: it says muted, not implied
+        Assert.True(vm.Master.CanClear);
+
+        Assert.True(vm.HandleShortcut(Shortcut.ClearMutesAndSolos));
+        Assert.All(mock.Current.Stems, s => Assert.False(s.Mute || s.Solo));
+        Assert.False(vm.Master.CanClear);
+
+        Assert.False(vm.HandleShortcut(Shortcut.Mute, 9)); // no ninth strip
+    }
+
+    [Fact]
+    public async Task Space_plays_and_arrows_seek()
+    {
+        var (mock, vm) = await Loaded();
+        Assert.True(vm.HandleShortcut(Shortcut.PlayPause));
+        Assert.Equal(PlayerStatus.Playing, mock.Current.Status);
+
+        Assert.True(vm.HandleShortcut(Shortcut.SeekForward));
+        Assert.Equal(5, mock.Current.Position, 3);
+        Assert.True(vm.HandleShortcut(Shortcut.SeekBack));
+        Assert.Equal(0, mock.Current.Position, 3);
+    }
+
+    [Fact]
+    public void Space_is_always_taken_so_a_focused_button_never_gets_it()
+    {
+        var (_, vm) = Make();
+        Assert.True(vm.HandleShortcut(Shortcut.PlayPause));
+    }
+
+    [Fact]
+    public async Task Fader_moves_send_the_gain_and_reset_returns_to_zero()
+    {
+        var (mock, vm) = await Loaded();
+        vm.Strips[0].GainDb = -12.34;
+        Assert.Equal(-12.3, mock.Current.Stems[0].GainDb, 6);
+        Assert.Equal("−12.3", vm.Strips[0].GainText);
+
+        vm.Strips[0].ResetGain();
+        Assert.Equal(0, mock.Current.Stems[0].GainDb);
+
+        vm.Master.GainDb = 3;
+        Assert.Equal(3, mock.Current.MasterDb);
+    }
+
+    [Fact]
+    public async Task Seeking_into_an_unseparated_region_buffers_then_resumes()
+    {
+        var (mock, vm) = await Loaded(new MockScenario { SeparationSpeed = 0.6 });
+        mock.Advance(20); // a few chunks
+        await vm.TogglePlay();
+        await vm.SeekTo(100);
+        Assert.Equal(PlayerStatus.Buffering, mock.Current.Status);
+        Assert.True(vm.IsWaiting);
+        Assert.Equal(StatusKind.Buffering, vm.Status.Kind);
+        Assert.StartsWith("Separating from 1:40", vm.Status.Sub);
+
+        for (var i = 0; i < 400 && mock.Current.Status == PlayerStatus.Buffering; i++) mock.Advance(0.1);
+        Assert.Equal(PlayerStatus.Playing, mock.Current.Status);
+        Assert.False(vm.IsWaiting);
+    }
+
+    [Fact]
+    public async Task Cpu_tier_splits_first_and_says_why_play_waits()
+    {
+        var (mock, vm) = await Loaded(new MockScenario { Tier = HardwareTier.Cpu });
+        Assert.Equal(PlayerStatus.Splitting, mock.Current.Status);
+        Assert.Equal(StatusKind.Splitting, vm.Status.Kind);
+        Assert.True(vm.Status.ShowProgress);
+        Assert.NotNull(vm.PlayBlockedReason);
+
+        await vm.TogglePlay();
+        Assert.Equal(vm.PlayBlockedReason, vm.AlertText);
+        Assert.NotEqual(PlayerStatus.Playing, mock.Current.Status);
+
+        var before = vm.Status.Progress;
+        mock.Advance(10);
+        Assert.True(vm.Status.Progress > before);
+
+        mock.Advance(400);
+        Assert.Equal(PlayerStatus.Ready, mock.Current.Status);
+        Assert.Null(vm.PlayBlockedReason);
+        Assert.Equal(StatusKind.Done, vm.Status.Kind);
+    }
+
+    [Fact]
+    public async Task An_unreadable_file_shows_a_readable_error_and_offers_another()
+    {
+        var (mock, vm) = Make();
+        await vm.OpenPaths(["/docs/notes.txt"]);
+        Assert.Equal(PlayerStatus.Error, mock.Current.Status);
+        Assert.Contains("not an audio file", vm.AlertText);
+        Assert.True(vm.AlertOffersFile);
+        Assert.Equal(StatusKind.Error, vm.Status.Kind);
+
+        // And the app is still usable.
+        await vm.OpenPath("/music/Fine.wav");
+        Assert.Null(vm.AlertText);
+        Assert.True(vm.IsDeckView);
+    }
+
+    [Fact]
+    public async Task A_drop_prefers_the_audio_file_among_several()
+    {
+        var (mock, vm) = Make();
+        await vm.OpenPaths(["/a/cover.jpg", "/a/Track 01.flac"]);
+        Assert.Equal("Track 01", mock.Current.Track?.Title);
+    }
+
+    [Fact]
+    public async Task Missing_ffmpeg_blocks_opening_with_the_fix()
+    {
+        var (_, vm) = Make(new MockScenario { FFmpegMissing = true });
+        await vm.OpenPath("/music/a.mp3");
+        Assert.Contains("brew install ffmpeg", vm.AlertText);
+        Assert.True(vm.IsEmptyView);
+    }
+
+    [Fact]
+    public async Task Escape_closes_the_top_overlay_first()
+    {
+        var (_, vm) = await Loaded();
+        await vm.Library.Open();
+        vm.Library.Items[1].AskDeleteCommand.Execute(null);
+        Assert.True(vm.HandleShortcut(Shortcut.Close));
+        Assert.True(vm.Library.IsOpen);          // first Esc cancels the confirmation
+        Assert.False(vm.Library.Items[1].IsConfirmingDelete);
+        Assert.True(vm.HandleShortcut(Shortcut.Close));
+        Assert.False(vm.Library.IsOpen);
+        Assert.False(vm.HandleShortcut(Shortcut.Close)); // nothing left: not handled
+    }
+
+    [Fact]
+    public async Task Keys_do_not_reach_the_mixer_under_the_settings_sheet()
+    {
+        var (mock, vm) = await Loaded();
+        await vm.Settings.Open();
+        Assert.False(vm.HandleShortcut(Shortcut.Mute, 1));
+        Assert.False(mock.Current.Stems[0].Mute);
+    }
+
+    [Fact]
+    public async Task Recording_counts_up_and_offers_the_file_when_stopped()
+    {
+        var (mock, vm) = await Loaded();
+        await vm.Recorder.Toggle();
+        Assert.True(vm.Recorder.IsRecording);
+        mock.Advance(7.4);
+        vm.OnFrame(0.016);
+        Assert.Equal("0:07.4", vm.Recorder.ElapsedText);
+        Assert.False(vm.Recorder.HasLastFile);
+
+        await vm.Recorder.Toggle();
+        Assert.False(vm.Recorder.IsRecording);
+        Assert.True(vm.Recorder.HasLastFile);
+        Assert.EndsWith("Some Song.wav", vm.Recorder.LastFile);
+        Assert.StartsWith("2026-", vm.Recorder.LastFileName);
+
+        vm.Recorder.RevealCommand.Execute(null);
+        Assert.Equal(Commands.UiCommandNames.ShellReveal, mock.Log[^1]);
+    }
+
+    [Fact]
+    public async Task Monitoring_turns_on_and_reports_a_missing_permission()
+    {
+        var (mock, vm) = Make();
+        await vm.InitializeAsync();
+        Assert.Contains("USB Audio Interface", vm.Input.Devices);
+        await vm.Input.ToggleMonitor();
+        Assert.True(mock.Current.Monitor.On);
+        Assert.True(vm.Input.IsMonitoring);
+        vm.Input.GainDb = -6;
+        Assert.Equal(-6, mock.Current.Monitor.GainDb);
+
+        await vm.Input.ToggleMonitor();
+        mock.Scenario.MicrophonePermission = "denied";
+        await vm.Input.ToggleMonitor();
+        Assert.False(mock.Current.Monitor.On);
+        Assert.Contains("Microphone", vm.AlertText);
+    }
+
+    [Fact]
+    public async Task Levels_reach_the_meters_on_each_frame()
+    {
+        var (mock, vm) = await Loaded();
+        await vm.TogglePlay();
+        mock.Advance(0.5);
+        vm.OnFrame(0.016);
+        Assert.All(vm.Strips, s => Assert.True(s.Level > 0));
+        Assert.True(vm.Master.Level > 0);
+
+        vm.HandleShortcut(Shortcut.Mute, 2);
+        vm.OnFrame(0.016);
+        Assert.Equal(0, vm.Strips[1].Level);
+    }
+
+    [Fact]
+    public async Task The_offline_session_says_plainly_that_no_player_is_connected()
+    {
+        var offline = new OfflineSession();
+        var vm = new MainWindowViewModel(offline, offline, new ImmediateDispatcher());
+        await vm.InitializeAsync();
+        Assert.Equal(OfflineSession.Message, vm.AlertText);
+    }
+
+    // ---------------------------------------------------------------- stubs
+
+    private sealed class StubFeed : IPlayerStateFeed
+    {
+        public PlayerSnapshot Current { get; private set; } = PlayerSnapshot.Empty;
+        public event Action<PlayerSnapshot>? Changed;
+        public void Push(PlayerSnapshot s) { Current = s; Changed?.Invoke(s); }
+        public void ReadLevels(Span<float> stemPeaks, out float monitorPeak, out float masterPeak) { stemPeaks.Clear(); monitorPeak = 0; masterPeak = 0; }
+    }
+
+    private sealed class StubBus : ICommandBus
+    {
+        public IReadOnlyList<CommandSpec> Catalog { get; } = [];
+        public Task<JsonElement> ExecuteAsync(string name, JsonElement args, IProgress<CommandProgress>? progress, CancellationToken ct) =>
+            Task.FromResult(JsonSerializer.SerializeToElement(new { }));
+    }
+}

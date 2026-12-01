@@ -1,0 +1,64 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- The web version's approved palette (stem_splitter/web/styles.css), carried over value for value.
+       Graphite chassis, recessed bays, warm ink. Stem colors live in StemPalette.cs. -->
+  <Color x:Key="ChassisColor">#1E2125</Color>
+  <Color x:Key="ChassisLoColor">#191B1F</Color>
+  <Color x:Key="PanelTopColor">#30353B</Color>
+  <Color x:Key="PanelBotColor">#272B30</Color>
+  <Color x:Key="PanelHiColor">#383E45</Color>
+  <Color x:Key="RecessColor">#141619</Color>
+  <Color x:Key="LineColor">#3B4148</Color>
+  <Color x:Key="LineSoftColor">#2D3237</Color>
+  <Color x:Key="InkColor">#ECE7DD</Color>
+  <Color x:Key="Ink2Color">#B6B4AE</Color>
+  <Color x:Key="Ink3Color">#82858A</Color>
+  <Color x:Key="Ink4Color">#585D63</Color>
+  <Color x:Key="OkColor">#8FDCAE</Color>
+  <Color x:Key="WarnColor">#F2C65C</Color>
+  <Color x:Key="DangerColor">#FF6B5E</Color>
+  <Color x:Key="FocusColor">#A9D2FF</Color>
+  <!-- The on-air tally: a live session. Hotter than the error red so the two never read alike. -->
+  <Color x:Key="TallyColor">#FF4A3D</Color>
+
+  <SolidColorBrush x:Key="ChassisBrush" Color="{StaticResource ChassisColor}" />
+  <SolidColorBrush x:Key="RecessBrush" Color="{StaticResource RecessColor}" />
+  <SolidColorBrush x:Key="LineBrush" Color="{StaticResource LineColor}" />
+  <SolidColorBrush x:Key="LineSoftBrush" Color="{StaticResource LineSoftColor}" />
+  <SolidColorBrush x:Key="InkBrush" Color="{StaticResource InkColor}" />
+  <SolidColorBrush x:Key="Ink2Brush" Color="{StaticResource Ink2Color}" />
+  <SolidColorBrush x:Key="Ink3Brush" Color="{StaticResource Ink3Color}" />
+  <SolidColorBrush x:Key="Ink4Brush" Color="{StaticResource Ink4Color}" />
+  <SolidColorBrush x:Key="OkBrush" Color="{StaticResource OkColor}" />
+  <SolidColorBrush x:Key="WarnBrush" Color="{StaticResource WarnColor}" />
+  <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
+  <SolidColorBrush x:Key="FocusBrush" Color="{StaticResource FocusColor}" />
+  <SolidColorBrush x:Key="TallyBrush" Color="{StaticResource TallyColor}" />
+
+  <LinearGradientBrush x:Key="WindowBackground" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#23272C" />
+    <GradientStop Offset="0.25" Color="{StaticResource ChassisColor}" />
+    <GradientStop Offset="1" Color="{StaticResource ChassisLoColor}" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="PanelBackground" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="{StaticResource PanelTopColor}" />
+    <GradientStop Offset="1" Color="{StaticResource PanelBotColor}" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="TopBarBackground" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#252930" />
+    <GradientStop Offset="1" Color="#202328" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="DrawerBackground" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#282C32" />
+    <GradientStop Offset="1" Color="#212429" />
+  </LinearGradientBrush>
+
+  <!-- Type: DIN for gear readouts, Avenir Next for words; both ship with macOS. Inter (bundled) is the fallback
+       everywhere else, so Windows and Linux builds still read cleanly. -->
+  <FontFamily x:Key="UiFont">Avenir Next, Segoe UI, Inter</FontFamily>
+  <FontFamily x:Key="GearFont">DIN Alternate, Bahnschrift, Avenir Next, Inter</FontFamily>
+  <FontFamily x:Key="StripFont">DIN Condensed, Bahnschrift Condensed, Avenir Next Condensed, Inter</FontFamily>
+</ResourceDictionary>

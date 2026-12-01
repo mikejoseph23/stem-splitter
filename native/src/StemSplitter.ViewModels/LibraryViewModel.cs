@@ -1,0 +1,179 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using StemSplitter.ViewModels.Commands;
+using StemSplitter.ViewModels.Display;
+using StemSplitter.ViewModels.State;
+
+namespace StemSplitter.ViewModels;
+
+/// <summary>The library drawer: recent tracks, click to open, delete with an in-window confirmation.</summary>
+public sealed partial class LibraryViewModel : ObservableObject
+{
+    private readonly BusClient _bus;
+    private readonly Action<string> _onError;
+    private readonly Func<TrackInfo, Task> _open;
+    private readonly Func<DateTimeOffset> _now;
+
+    public LibraryViewModel(BusClient bus, Action<string> onError, Func<TrackInfo, Task> open, Func<DateTimeOffset> now)
+    {
+        _bus = bus;
+        _onError = onError;
+        _open = open;
+        _now = now;
+    }
+
+    /// <summary>Every track, most recently used first.</summary>
+    public ObservableCollection<LibraryItemViewModel> Items { get; } = [];
+
+    /// <summary>The first few, for the empty screen's "Open again" row.</summary>
+    public ObservableCollection<LibraryItemViewModel> Recent { get; } = [];
+
+    [ObservableProperty]
+    private bool _isOpen;
+
+    [ObservableProperty]
+    private bool _isEmpty = true;
+
+    /// <summary>There is something for the empty screen's "Open again" row.</summary>
+    [ObservableProperty]
+    private bool _hasRecent;
+
+    /// <summary>The id of the track that is open now, so the drawer can mark it.</summary>
+    public string? ActiveId { get; private set; }
+
+    /// <summary>Opens the drawer and refreshes the list.</summary>
+    [RelayCommand]
+    public async Task Open()
+    {
+        IsOpen = true;
+        await Refresh();
+    }
+
+    /// <summary>Closes the drawer.</summary>
+    [RelayCommand]
+    public void Close()
+    {
+        IsOpen = false;
+        foreach (var item in Items) item.IsConfirmingDelete = false;
+    }
+
+    /// <summary>Opens or closes the drawer (the <c>L</c> key).</summary>
+    public Task Toggle()
+    {
+        if (!IsOpen) return Open();
+        Close();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Reads the library again.</summary>
+    [RelayCommand]
+    public async Task Refresh()
+    {
+        var result = await _bus.RunAsync<LibraryListResult>(UiCommandNames.LibraryList);
+        if (!result.Ok) { _onError(result.Error!); return; }
+        var now = _now();
+        Items.Clear();
+        foreach (var t in result.Value!.Tracks) Items.Add(new LibraryItemViewModel(t, now, this));
+        Recent.Clear();
+        foreach (var item in Items.Where(i => i.Track.Id != ActiveId).Take(4)) Recent.Add(item);
+        MarkActive(ActiveId);
+        IsEmpty = Items.Count == 0;
+        HasRecent = Recent.Count > 0;
+    }
+
+    /// <summary>Marks the open track.</summary>
+    public void MarkActive(string? id)
+    {
+        ActiveId = id;
+        foreach (var item in Items) item.IsActive = item.Track.Id == id;
+    }
+
+    internal async Task Load(LibraryItemViewModel item)
+    {
+        IsOpen = false;
+        await _open(item.Track);
+    }
+
+    internal async Task Delete(LibraryItemViewModel item)
+    {
+        var error = await _bus.RunAsync(UiCommandNames.LibraryDelete, new { id = item.Track.Id });
+        if (error is not null)
+        {
+            item.IsConfirmingDelete = false;
+            _onError(error);
+            return;
+        }
+        Items.Remove(item);
+        Recent.Remove(item);
+        IsEmpty = Items.Count == 0;
+        HasRecent = Recent.Count > 0;
+    }
+
+    internal void AskDelete(LibraryItemViewModel item)
+    {
+        foreach (var other in Items) other.IsConfirmingDelete = ReferenceEquals(other, item);
+    }
+}
+
+/// <summary>One row in the library drawer.</summary>
+public sealed partial class LibraryItemViewModel : ObservableObject
+{
+    private readonly LibraryViewModel _owner;
+
+    public LibraryItemViewModel(TrackInfo track, DateTimeOffset now, LibraryViewModel owner)
+    {
+        Track = track;
+        _owner = owner;
+        var ready = track.ChunksReady.Count(r => r);
+        Progress = track.Complete || track.NumChunks == 0 ? 1 : (double)ready / track.NumChunks;
+        Age = track.LastUsed is { } used ? Format.Ago(used, now) : string.Empty;
+    }
+
+    public TrackInfo Track { get; }
+
+    /// <summary>The title from the file's tags, or the file name.</summary>
+    public string Title => Track.Title;
+
+    /// <summary>Length, as "3:05".</summary>
+    public string Length => Format.Time(Track.Duration);
+
+    /// <summary>When it was last opened, as "14 minutes ago".</summary>
+    public string Age { get; }
+
+    /// <summary>A kept live session rather than a file.</summary>
+    public bool IsCapture => Track.IsCapture;
+
+    /// <summary>Every chunk separated.</summary>
+    public bool IsComplete => Track.Complete;
+
+    /// <summary>Fraction separated, for an unfinished track's small bar.</summary>
+    public double Progress { get; }
+
+    /// <summary>What the delete confirmation says.</summary>
+    public string DeletePrompt => IsCapture
+        ? $"Delete the recorded session “{Title}”? Its stems are the only copy."
+        : $"Delete the stems of “{Title}”? The original file is not touched, and opening it again separates it again.";
+
+    [ObservableProperty]
+    private bool _isActive;
+
+    [ObservableProperty]
+    private bool _isConfirmingDelete;
+
+    /// <summary>Opens this track.</summary>
+    [RelayCommand]
+    private Task Load() => _owner.Load(this);
+
+    /// <summary>Asks for confirmation in the row.</summary>
+    [RelayCommand]
+    private void AskDelete() => _owner.AskDelete(this);
+
+    /// <summary>Deletes after the confirmation.</summary>
+    [RelayCommand]
+    private Task ConfirmDelete() => _owner.Delete(this);
+
+    /// <summary>Keeps the track.</summary>
+    [RelayCommand]
+    private void CancelDelete() => IsConfirmingDelete = false;
+}

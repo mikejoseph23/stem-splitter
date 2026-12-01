@@ -1,0 +1,104 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:StemSplitter.ViewModels"
+             xmlns:cmd="using:StemSplitter.ViewModels.Commands"
+             xmlns:c="using:StemSplitter.App.Controls"
+             x:Class="StemSplitter.App.Views.SettingsSheet"
+             x:DataType="vm:MainWindowViewModel">
+  <UserControl.Resources>
+    <!-- One check: a mark, what was found, and what to do when something is missing. -->
+    <DataTemplate x:Key="CheckRow" x:DataType="cmd:DoctorCheck">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="0,0,0,12">
+        <Panel Width="26" Height="26" VerticalAlignment="Top">
+          <Ellipse Fill="#1E3A2A" IsVisible="{Binding Ok}" />
+          <c:StrokeIcon Data="{StaticResource IconCheck}" Width="16" Height="16" StrokeThickness="2.4" Foreground="{StaticResource OkBrush}" IsVisible="{Binding Ok}" />
+          <Ellipse Fill="#3A3019" IsVisible="{Binding !Ok}" />
+          <c:StrokeIcon Data="{StaticResource IconWarning}" Width="16" Height="16" StrokeThickness="2" Foreground="{StaticResource WarnBrush}" IsVisible="{Binding !Ok}" />
+        </Panel>
+        <StackPanel Grid.Column="1" Spacing="6">
+          <TextBlock Text="{Binding Summary}" FontSize="15" TextWrapping="Wrap" Margin="0,3,0,0" />
+          <TextBlock Text="{Binding Fix}" FontSize="14" TextWrapping="Wrap" Foreground="{StaticResource Ink2Brush}"
+                     IsVisible="{Binding Fix, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <Border IsVisible="{Binding FixCommand, Converter={x:Static ObjectConverters.IsNotNull}}" Classes="well" CornerRadius="8" Padding="12,8" HorizontalAlignment="Left">
+            <SelectableTextBlock Text="{Binding FixCommand}" FontFamily="Menlo, Consolas, monospace" FontSize="13" Foreground="{StaticResource InkBrush}" />
+          </Border>
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Panel>
+    <Border Name="Sheet" Width="620" MaxHeight="760" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center"
+            CornerRadius="18" Background="{StaticResource DrawerBackground}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+            BoxShadow="0 30 80 0 #99000000, inset 0 1 0 0 #0DFFFFFF">
+      <Grid RowDefinitions="Auto,*,Auto">
+        <Grid ColumnDefinitions="*,Auto" Margin="28,22,16,8">
+          <TextBlock Text="{Binding Settings.Heading}" Classes="gear" FontSize="28" FontWeight="Bold" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Theme="{StaticResource IconButton}" Command="{Binding Settings.CloseCommand}" AutomationProperties.Name="Close settings"
+                  IsVisible="{Binding !Settings.IsFirstRun}">
+            <c:StrokeIcon Data="{StaticResource IconClose}" />
+          </Button>
+        </Grid>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+          <StackPanel Margin="28,6,28,20" Spacing="22">
+
+            <!-- The tier, measured, in one sentence. -->
+            <Border Classes="well" Padding="18,16" CornerRadius="12">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <Ellipse Classes="lamp green" IsVisible="{Binding Settings.IsGpuTier}" VerticalAlignment="Top" Margin="0,6,0,0" />
+                <Ellipse Classes="lamp amber" IsVisible="{Binding Settings.IsCpuTier}" VerticalAlignment="Top" Margin="0,6,0,0" />
+                <StackPanel Grid.Column="1" Spacing="4">
+                  <TextBlock Text="Checking this computer" FontSize="15" IsVisible="{Binding Settings.IsChecking}" Foreground="{StaticResource Ink3Brush}" />
+                  <TextBlock Name="TierSentence" Text="{Binding Settings.TierSentence}" FontSize="16.5" LineHeight="24" TextWrapping="Wrap" />
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <StackPanel Spacing="6">
+              <TextBlock Classes="section" Text="What Stem Splitter needs" />
+              <ContentControl Content="{Binding Settings.Model}" ContentTemplate="{StaticResource CheckRow}" />
+              <Button Theme="{StaticResource GearButton}" Classes="primary" Margin="38,0,0,12" HorizontalAlignment="Left"
+                      Content="Install the model" Command="{Binding Settings.InstallModelCommand}"
+                      IsVisible="{Binding Settings.ModelMissing}" />
+              <ContentControl Content="{Binding Settings.Ffmpeg}" ContentTemplate="{StaticResource CheckRow}" />
+              <ContentControl Content="{Binding Settings.Audio}" ContentTemplate="{StaticResource CheckRow}" />
+            </StackPanel>
+
+            <StackPanel Spacing="10">
+              <TextBlock Classes="section" Text="Live sessions" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Keep live stems" FontSize="15" FontWeight="SemiBold" />
+                  <TextBlock TextWrapping="Wrap" FontSize="14" Foreground="{StaticResource Ink3Brush}"
+                             Text="Save each live session's stems to the library, so you can rewind while it runs and replay it later. Off by default; kept sessions use disk space until you delete them." />
+                </StackPanel>
+                <ToggleSwitch Name="KeepStemsSwitch" Grid.Column="1" IsChecked="{Binding Settings.KeepLiveStems}" OnContent="" OffContent=""
+                              VerticalAlignment="Center" AutomationProperties.Name="Keep live stems" />
+              </Grid>
+            </StackPanel>
+
+            <StackPanel Spacing="10">
+              <TextBlock Classes="section" Text="Devices" />
+              <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto" RowSpacing="10" ColumnSpacing="12">
+                <TextBlock Text="Output" VerticalAlignment="Center" Foreground="{StaticResource Ink2Brush}" />
+                <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Settings.OutputDevices}" SelectedItem="{Binding Settings.OutputDevice}"
+                          AutomationProperties.Name="Output device" />
+                <TextBlock Grid.Row="1" Text="Input" VerticalAlignment="Center" Foreground="{StaticResource Ink2Brush}" />
+                <ComboBox Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Settings.InputDevices}" SelectedItem="{Binding Settings.InputDevice}"
+                          AutomationProperties.Name="Input device" />
+              </Grid>
+              <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource Ink4Brush}"
+                         Text="The live delay and this computer's speed are measured, not set, so there is nothing to tune here." />
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="2" BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="0,1,0,0" Padding="28,14">
+          <Button Name="SettingsDone" Theme="{StaticResource GearButton}" Classes="primary large" HorizontalAlignment="Right"
+                  Content="{Binding Settings.DoneText}" Command="{Binding Settings.CloseCommand}" />
+        </Border>
+      </Grid>
+    </Border>
+  </Panel>
+</UserControl>

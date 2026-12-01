@@ -1,0 +1,308 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Control themes for the gear look: raised keys that travel when pressed, recessed wells, key caps.
+       Each one owns its template, so nothing generic from the Fluent theme shows through. -->
+
+  <LinearGradientBrush x:Key="KeyFace" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#3A4047" />
+    <GradientStop Offset="1" Color="#30353B" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="KeyFaceHover" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#434950" />
+    <GradientStop Offset="1" Color="#363B42" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="CreamFace" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#F6F1E7" />
+    <GradientStop Offset="1" Color="#DDD7CB" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="CreamFaceHover" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#FFFAF0" />
+    <GradientStop Offset="1" Color="#E6E0D4" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="DangerFace" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#C9483D" />
+    <GradientStop Offset="1" Color="#A8382F" />
+  </LinearGradientBrush>
+  <RadialGradientBrush x:Key="PlayFace" Center="50%,30%" GradientOrigin="50%,30%" RadiusX="70%" RadiusY="70%">
+    <GradientStop Offset="0" Color="#FBF7EE" />
+    <GradientStop Offset="0.6" Color="#E4DED2" />
+    <GradientStop Offset="1" Color="#CFC8BB" />
+  </RadialGradientBrush>
+  <RadialGradientBrush x:Key="RecordFace" Center="50%,32%" GradientOrigin="50%,32%" RadiusX="70%" RadiusY="70%">
+    <GradientStop Offset="0" Color="#3A3F46" />
+    <GradientStop Offset="1" Color="#2A2E33" />
+  </RadialGradientBrush>
+
+  <FocusAdornerTemplate x:Key="KeyFocus">
+    <Border Margin="-3" BorderThickness="2" BorderBrush="{StaticResource FocusBrush}" CornerRadius="12" />
+  </FocusAdornerTemplate>
+
+  <!-- A raised key: the default button. Variants: primary (cream), large, quiet, danger. -->
+  <ControlTheme x:Key="GearButton" TargetType="Button">
+    <Setter Property="Background" Value="{StaticResource KeyFace}" />
+    <Setter Property="BorderBrush" Value="#434950" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="9" />
+    <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+    <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+    <Setter Property="FontSize" Value="14.5" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Height" Value="46" />
+    <Setter Property="Padding" Value="16,0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusAdorner" Value="{StaticResource KeyFocus}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_Body"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                BoxShadow="inset 0 1 0 0 #12FFFFFF, 0 2 0 0 #15171A">
+          <Border.Transitions>
+            <Transitions>
+              <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.08" />
+            </Transitions>
+          </Border.Transitions>
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Padding="{TemplateBinding Padding}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover /template/ Border#PART_Body">
+      <Setter Property="Background" Value="{StaticResource KeyFaceHover}" />
+    </Style>
+    <Style Selector="^:pressed /template/ Border#PART_Body">
+      <Setter Property="RenderTransform" Value="translateY(2px)" />
+      <Setter Property="BoxShadow" Value="inset 0 1 0 0 #0DFFFFFF" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.45" />
+    </Style>
+
+    <Style Selector="^.primary">
+      <Setter Property="Background" Value="{StaticResource CreamFace}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="#1C1F23" />
+    </Style>
+    <Style Selector="^.primary /template/ Border#PART_Body">
+      <Setter Property="BoxShadow" Value="inset 0 1 0 0 #FFFFFFFF, 0 2 0 0 #0F1012, 0 8 22 0 #59000000" />
+    </Style>
+    <Style Selector="^.primary:pointerover /template/ Border#PART_Body">
+      <Setter Property="Background" Value="{StaticResource CreamFaceHover}" />
+    </Style>
+    <Style Selector="^.large">
+      <Setter Property="Height" Value="58" />
+      <Setter Property="Padding" Value="30,0" />
+      <Setter Property="FontSize" Value="16.5" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="CornerRadius" Value="12" />
+    </Style>
+    <Style Selector="^.quiet">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="#2EFFFFFF" />
+      <Setter Property="Height" Value="40" />
+    </Style>
+    <Style Selector="^.quiet /template/ Border#PART_Body">
+      <Setter Property="BoxShadow" Value="0 0 0 0 Transparent" />
+    </Style>
+    <Style Selector="^.quiet:pointerover /template/ Border#PART_Body">
+      <Setter Property="Background" Value="#0FFFFFFF" />
+    </Style>
+    <Style Selector="^.danger">
+      <Setter Property="Background" Value="{StaticResource DangerFace}" />
+      <Setter Property="BorderBrush" Value="#8A3A33" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="^.danger:pointerover /template/ Border#PART_Body">
+      <Setter Property="Background" Value="#D9544A" />
+    </Style>
+    <Style Selector="^.active /template/ Border#PART_Body">
+      <Setter Property="BorderBrush" Value="{StaticResource Ink3Brush}" />
+    </Style>
+  </ControlTheme>
+
+  <!-- A flat icon button (close, delete). -->
+  <ControlTheme x:Key="IconButton" TargetType="Button">
+    <Setter Property="Width" Value="44" />
+    <Setter Property="Height" Value="44" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource Ink3Brush}" />
+    <Setter Property="CornerRadius" Value="9" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="FocusAdorner" Value="{StaticResource KeyFocus}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_Body" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+          <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                            HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover">
+      <Setter Property="Background" Value="#12FFFFFF" />
+      <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+    </Style>
+    <Style Selector="^.delete:pointerover">
+      <Setter Property="Background" Value="#1AFF6B5E" />
+      <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+    </Style>
+  </ControlTheme>
+
+  <!-- A big square transport key (back, forward). -->
+  <ControlTheme x:Key="TransportButton" TargetType="Button" BasedOn="{StaticResource GearButton}">
+    <Setter Property="Width" Value="58" />
+    <Setter Property="Height" Value="58" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="BorderBrush" Value="#454B53" />
+  </ControlTheme>
+
+  <!-- The mute and solo keys: 64 px tall, readable at arm's length. "on" lights them. -->
+  <ControlTheme x:Key="MixButton" TargetType="Button">
+    <Setter Property="Height" Value="64" />
+    <Setter Property="Background" Value="{StaticResource KeyFace}" />
+    <Setter Property="BorderBrush" Value="#474E56" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="11" />
+    <Setter Property="Foreground" Value="{StaticResource Ink2Brush}" />
+    <Setter Property="FontFamily" Value="{StaticResource GearFont}" />
+    <Setter Property="FontSize" Value="17" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="FocusAdorner" Value="{StaticResource KeyFocus}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_Body"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                BoxShadow="inset 0 1 0 0 #14FFFFFF, 0 3 0 0 #131518, 0 4 10 0 #4D000000">
+          <Border.Transitions>
+            <Transitions>
+              <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.08" />
+            </Transitions>
+          </Border.Transitions>
+          <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                            HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover">
+      <Setter Property="Background" Value="{StaticResource KeyFaceHover}" />
+      <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+    </Style>
+    <Style Selector="^:pressed /template/ Border#PART_Body">
+      <Setter Property="RenderTransform" Value="translateY(3px)" />
+      <Setter Property="BoxShadow" Value="inset 0 1 0 0 #0DFFFFFF" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.4" />
+    </Style>
+    <!-- Mute lit: the strip's own color, glowing. The strip view supplies the Stem* resources. -->
+    <Style Selector="^.mute.on">
+      <Setter Property="Background" Value="{DynamicResource StemKeyFace}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StemKeyEdge}" />
+      <Setter Property="Foreground" Value="#121417" />
+    </Style>
+    <Style Selector="^.mute.on /template/ Border#PART_Body">
+      <Setter Property="BoxShadow" Value="{DynamicResource StemKeyGlow}" />
+    </Style>
+    <!-- Solo lit: cream, like a lit key cap on a desk. -->
+    <Style Selector="^.solo.on">
+      <Setter Property="Background" Value="{StaticResource CreamFace}" />
+      <Setter Property="BorderBrush" Value="White" />
+      <Setter Property="Foreground" Value="#121417" />
+    </Style>
+    <Style Selector="^.solo.on /template/ Border#PART_Body">
+      <Setter Property="BoxShadow" Value="inset 0 1 0 0 #FFFFFFFF, 0 3 0 0 #6D6A63, 0 0 22 0 #73ECE7DD" />
+    </Style>
+    <!-- Monitor lit: the input strip's cyan. -->
+    <Style Selector="^.monitor.on">
+      <Setter Property="Background" Value="{DynamicResource StemKeyFace}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StemKeyEdge}" />
+      <Setter Property="Foreground" Value="#121417" />
+    </Style>
+    <Style Selector="^.monitor.on /template/ Border#PART_Body">
+      <Setter Property="BoxShadow" Value="{DynamicResource StemKeyGlow}" />
+    </Style>
+  </ControlTheme>
+
+  <!-- A key cap label: "Space", "L", "⇧1". -->
+  <ControlTheme x:Key="KeyCap" TargetType="ContentControl">
+    <Setter Property="MinWidth" Value="22" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="Padding" Value="6,0" />
+    <Setter Property="FontFamily" Value="{StaticResource GearFont}" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Foreground" Value="{StaticResource Ink2Brush}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="#24282D" BorderBrush="{StaticResource LineBrush}" BorderThickness="1,1,1,2" CornerRadius="5"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                            HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^.small">
+      <Setter Property="Height" Value="18" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Padding" Value="5,0" />
+      <Setter Property="FontSize" Value="11" />
+    </Style>
+  </ControlTheme>
+  <!-- The play key: a big cream disc that sinks when pressed. -->
+  <ControlTheme x:Key="PlayButton" TargetType="Button">
+    <Setter Property="Width" Value="84" />
+    <Setter Property="Height" Value="84" />
+    <Setter Property="CornerRadius" Value="42" />
+    <Setter Property="Background" Value="{StaticResource PlayFace}" />
+    <Setter Property="Foreground" Value="#1B1E22" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border Margin="-4" BorderThickness="2" BorderBrush="{StaticResource FocusBrush}" CornerRadius="999" />
+      </FocusAdornerTemplate>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_Body" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"
+                BoxShadow="0 3 0 0 #0D0E10, 0 10 24 0 #73000000, inset 0 -3 0 0 #1F000000">
+          <Border.Transitions>
+            <Transitions>
+              <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.08" />
+            </Transitions>
+          </Border.Transitions>
+          <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                            HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pressed /template/ Border#PART_Body">
+      <Setter Property="RenderTransform" Value="translateY(3px)" />
+      <Setter Property="BoxShadow" Value="0 0 0 0 #0D0E10, 0 5 12 0 #66000000, inset 0 -2 0 0 #1F000000" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.45" />
+    </Style>
+  </ControlTheme>
+
+  <!-- The record key: a dark disc with a red lamp in it. -->
+  <ControlTheme x:Key="RecordButton" TargetType="Button" BasedOn="{StaticResource PlayButton}">
+    <Setter Property="Width" Value="58" />
+    <Setter Property="Height" Value="58" />
+    <Setter Property="CornerRadius" Value="29" />
+    <Setter Property="Background" Value="{StaticResource RecordFace}" />
+  </ControlTheme>
+</ResourceDictionary>

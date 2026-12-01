@@ -1,0 +1,134 @@
+using System.Text.Json.Serialization;
+
+namespace StemSplitter.ViewModels.State;
+
+// The player state snapshot as the view models need it. M10 owns the real one in the core (Player State and Mixer
+// Rules in the plan); until it lands, these types are the UI's side of that contract. They mirror the JSON snapshot
+// field for field, so M10 can either produce these records or map its own type onto them in one place.
+
+/// <summary>File playback or a live capture.</summary>
+public enum PlayerMode
+{
+    /// <summary>Playing a track from the library.</summary>
+    File,
+
+    /// <summary>Playing a live capture, delayed by the session's fixed delay.</summary>
+    Live,
+}
+
+/// <summary>What the player is doing. Mirrors <c>status</c> in the snapshot.</summary>
+public enum PlayerStatus
+{
+    /// <summary>No track open.</summary>
+    Empty,
+
+    /// <summary>A track is opening or its first chunk is separating.</summary>
+    Loading,
+
+    /// <summary>CPU tier: the whole track separates before it can play.</summary>
+    Splitting,
+
+    /// <summary>Loaded and ready to play.</summary>
+    Ready,
+
+    /// <summary>Playing.</summary>
+    Playing,
+
+    /// <summary>Paused.</summary>
+    Paused,
+
+    /// <summary>Waiting for the chunk under the playhead to separate.</summary>
+    Buffering,
+
+    /// <summary>Played to the end. Play starts again from the top.</summary>
+    Ended,
+
+    /// <summary>Stopped by an error; <see cref="PlayerSnapshot.Error"/> says why.</summary>
+    Error,
+}
+
+/// <summary>The hardware tier the first-run calibration measured.</summary>
+public enum HardwareTier
+{
+    /// <summary>Separates faster than realtime: plays while it splits, live capture offered.</summary>
+    Gpu,
+
+    /// <summary>Too slow to play while splitting: split first, then play. No live capture.</summary>
+    Cpu,
+}
+
+/// <summary>A track as the web contract's <c>TrackInfo</c> describes it, plus the library's <c>kind</c>.</summary>
+public sealed record TrackInfo
+{
+    [JsonPropertyName("id")] public required string Id { get; init; }
+    [JsonPropertyName("title")] public required string Title { get; init; }
+    [JsonPropertyName("model")] public string Model { get; init; } = "htdemucs";
+    [JsonPropertyName("sources")] public required IReadOnlyList<string> Sources { get; init; }
+    [JsonPropertyName("samplerate")] public int SampleRate { get; init; } = 44100;
+    [JsonPropertyName("num_samples")] public long NumSamples { get; init; }
+    [JsonPropertyName("duration")] public double Duration { get; init; }
+    [JsonPropertyName("chunk_samples")] public int ChunkSamples { get; init; } = 441000;
+    [JsonPropertyName("num_chunks")] public int NumChunks { get; init; }
+    [JsonPropertyName("chunks_ready")] public IReadOnlyList<bool> ChunksReady { get; init; } = [];
+    [JsonPropertyName("complete")] public bool Complete { get; init; }
+
+    /// <summary><c>"file"</c> or <c>"capture"</c> (a kept live session). Missing means a file.</summary>
+    [JsonPropertyName("kind")] public string Kind { get; init; } = "file";
+
+    /// <summary>Last-used time (UTC), for the library drawer's order and its "2 days ago".</summary>
+    [JsonPropertyName("used")] public DateTimeOffset? LastUsed { get; init; }
+
+    /// <summary>Seconds of audio per chunk.</summary>
+    [JsonIgnore] public double ChunkSeconds => SampleRate > 0 ? (double)ChunkSamples / SampleRate : 10;
+
+    /// <summary>True for a captured live session kept in the library.</summary>
+    [JsonIgnore] public bool IsCapture => string.Equals(Kind, "capture", StringComparison.Ordinal);
+}
+
+/// <summary>One stem's mixer settings.</summary>
+public sealed record StemSnapshot(string Name, double GainDb, bool Mute, bool Solo);
+
+/// <summary>The live session, or null in file mode.</summary>
+/// <param name="Source">What is captured, by its display name ("System", an app, a device).</param>
+/// <param name="DelaySeconds">The session's fixed delay, decided when it started.</param>
+/// <param name="KeepingStems">True when the session's stems are being written to the library.</param>
+public sealed record LiveSnapshot(string Source, double DelaySeconds, bool KeepingStems);
+
+/// <summary>Input monitoring.</summary>
+public sealed record MonitorSnapshot(string? Device, bool On, double GainDb)
+{
+    /// <summary>No device chosen, monitoring off, unity gain.</summary>
+    public static MonitorSnapshot Off { get; } = new(null, false, 0);
+}
+
+/// <summary>Recording of the output mix.</summary>
+/// <param name="Active">True while recording.</param>
+/// <param name="Path">The file being written, or the last one written once stopped.</param>
+/// <param name="Seconds">Elapsed seconds of the current (or last) recording.</param>
+/// <param name="Error">Why a recording stopped by itself (disk full, device gone), or null.</param>
+public sealed record RecordingSnapshot(bool Active, string? Path, double Seconds, string? Error = null)
+{
+    /// <summary>Not recording and nothing recorded.</summary>
+    public static RecordingSnapshot Idle { get; } = new(false, null, 0);
+}
+
+/// <summary>The whole player state, mirroring the snapshot JSON in the plan.</summary>
+public sealed record PlayerSnapshot
+{
+    public PlayerMode Mode { get; init; } = PlayerMode.File;
+    public PlayerStatus Status { get; init; } = PlayerStatus.Empty;
+    public double Position { get; init; }
+    public double Duration { get; init; }
+    public TrackInfo? Track { get; init; }
+    public IReadOnlyList<bool> ChunksReady { get; init; } = [];
+    public IReadOnlyList<StemSnapshot> Stems { get; init; } = [];
+    public double MasterDb { get; init; }
+    public HardwareTier Tier { get; init; } = HardwareTier.Gpu;
+    public LiveSnapshot? Live { get; init; }
+    public MonitorSnapshot Monitor { get; init; } = MonitorSnapshot.Off;
+    public RecordingSnapshot Recording { get; init; } = RecordingSnapshot.Idle;
+    public string? Error { get; init; }
+
+    /// <summary>The empty player.</summary>
+    public static PlayerSnapshot Empty { get; } = new();
+}

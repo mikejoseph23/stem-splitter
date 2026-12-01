@@ -1,0 +1,181 @@
+using Avalonia.Headless.XUnit;
+using StemSplitter.ViewModels;
+using StemSplitter.ViewModels.Mock;
+using StemSplitter.ViewModels.State;
+
+namespace StemSplitter.App.Tests;
+
+/// <summary>
+/// Every surface, rendered for a design review. Each state is reached through the mock like a user would reach it.
+/// Images are written only when <c>STEM_GALLERY_DIR</c> is set; otherwise each state is still built, laid out and
+/// rendered, which catches binding and layout failures on every surface in the fast lane.
+/// </summary>
+public class GalleryTests
+{
+    private static void Shot(UiHarness ui, string name)
+    {
+        if (Environment.GetEnvironmentVariable("STEM_GALLERY_DIR") is { Length: > 0 } dir) ui.Save(Path.Combine(dir, name + ".png"));
+        else ui.Pump();
+    }
+
+    [AvaloniaFact]
+    public async Task Empty_with_recent_tracks_and_a_file_held_over_it()
+    {
+        var ui = new UiHarness();
+        await ui.Vm.InitializeAsync();
+        ui.Pump();
+        Assert.True(ui.Find<Avalonia.Controls.Control>("EmptyView").IsVisible);
+        Shot(ui, "empty");
+        ui.Vm.IsDragOver = true;
+        ui.Advance(0.3);
+        Shot(ui, "empty-drag-over");
+    }
+
+    [AvaloniaFact]
+    public async Task Drag_over_a_loaded_deck()
+    {
+        var ui = new UiHarness();
+        await ui.Vm.OpenPath("/m/a.mp3");
+        ui.Advance(2);
+        ui.Vm.IsDragOver = true;
+        ui.Advance(0.3);
+        Shot(ui, "deck-drag-over");
+    }
+
+    [AvaloniaFact]
+    public async Task Cpu_tier_split_first()
+    {
+        var ui = new UiHarness(scenario: new MockScenario { Tier = HardwareTier.Cpu });
+        await ui.Vm.OpenPath("/m/Long Song.flac");
+        ui.Advance(14);
+        Assert.Equal(StatusKind.Splitting, ui.Vm.Status.Kind);
+        Shot(ui, "cpu-splitting");
+    }
+
+    [AvaloniaFact]
+    public async Task Buffering_after_a_seek_ahead()
+    {
+        var ui = new UiHarness(scenario: new MockScenario { SeparationSpeed = 0.6 });
+        await ui.Vm.OpenPath("/m/Song.mp3");
+        ui.Advance(25);
+        await ui.Vm.TogglePlay();
+        await ui.Vm.SeekTo(120);
+        ui.Advance(0.2);
+        Assert.Equal(StatusKind.Buffering, ui.Vm.Status.Kind);
+        Shot(ui, "buffering");
+    }
+
+    [AvaloniaFact]
+    public async Task Error_from_a_non_audio_file()
+    {
+        var ui = new UiHarness();
+        await ui.Vm.OpenPaths(["/Users/me/Documents/setlist.pdf"]);
+        ui.Pump();
+        Assert.True(ui.Vm.HasAlert);
+        Shot(ui, "error");
+    }
+
+    [AvaloniaFact]
+    public async Task Solo_steps_the_other_strips_back()
+    {
+        var ui = new UiHarness();
+        await ui.Vm.OpenPath("/m/Song.mp3");
+        ui.Advance(3);
+        await ui.Vm.TogglePlay();
+        ui.Advance(6, 0.1);
+        ui.Vm.HandleShortcut(Shortcut.Solo, 2);
+        ui.Vm.HandleShortcut(Shortcut.Mute, 1);
+        ui.Advance(0.3, 0.1);
+        ui.PushMeters();
+        Shot(ui, "solo");
+    }
+
+    [AvaloniaFact]
+    public async Task Source_picker_states()
+    {
+        var ui = new UiHarness(scenario: new MockScenario { SystemAudioPermission = "notDetermined", MicrophonePermission = "denied" });
+        await ui.Vm.Live.OpenPicker();
+        ui.Advance(0.6, 0.1);
+        Shot(ui, "picker-permission");
+
+        ui.Mock.Scenario.SystemAudioPermission = "granted";
+        ui.Mock.Scenario.MicrophonePermission = "granted";
+        await ui.Vm.Live.RefreshSources();
+        ui.Advance(0.1);
+        Shot(ui, "picker");
+
+        ui.Mock.Scenario.CaptureUnsupportedReason = "Capturing another app's sound needs macOS 14.2 or later; this Mac runs an older version.";
+        await ui.Vm.Live.RefreshSources();
+        ui.Advance(0.1);
+        Shot(ui, "picker-unsupported");
+
+        ui.Mock.Scenario.Tier = HardwareTier.Cpu;
+        await ui.Vm.Live.RefreshSources();
+        ui.Advance(0.1);
+        Shot(ui, "picker-cpu");
+    }
+
+    [AvaloniaFact]
+    public async Task Live_while_the_delay_fills()
+    {
+        var ui = new UiHarness();
+        await ui.Vm.Live.OpenPicker();
+        await ui.Vm.Live.SystemSources[0].StartCommand.ExecuteAsync(null);
+        for (var i = 0; i < 30; i++) { ui.Mock.Advance(0.1); ui.Vm.OnFrame(0.1); }
+        ui.Advance(0.6, 0.1);
+        Assert.True(ui.Vm.Live.IsFilling);
+        Shot(ui, "live-filling");
+    }
+
+    [AvaloniaFact]
+    public async Task First_run_and_settings()
+    {
+        var ui = new UiHarness(scenario: new MockScenario { FirstRun = true, FFmpegMissing = true, ModelMissing = true });
+        await ui.Vm.InitializeAsync();
+        ui.Advance(0.3);
+        Assert.True(ui.Vm.Settings.IsOpen);
+        Shot(ui, "first-run-missing");
+
+        ui.Mock.Scenario.FFmpegMissing = false;
+        await ui.Vm.Settings.InstallModelCommand.ExecuteAsync(null);
+        ui.Advance(0.1);
+        Shot(ui, "first-run-ok");
+        await ui.Vm.Settings.Close();
+
+        ui.Mock.Scenario.Tier = HardwareTier.Cpu;
+        await ui.Vm.Settings.Open();
+        ui.Advance(0.1);
+        Shot(ui, "settings-cpu");
+    }
+
+    [AvaloniaFact]
+    public async Task Recorded_file_offers_the_reveal_link()
+    {
+        var ui = new UiHarness();
+        await ui.Vm.OpenPath("/m/Song.mp3");
+        ui.Advance(3);
+        await ui.Vm.TogglePlay();
+        await ui.Vm.Recorder.Toggle();
+        ui.Advance(4.2, 0.1);
+        await ui.Vm.Recorder.Toggle();
+        ui.Advance(0.1);
+        Assert.True(ui.Find<Avalonia.Controls.Control>("Transport").IsVisible);
+        Shot(ui, "recorded");
+    }
+
+    [AvaloniaTheory]
+    [InlineData(1024, 680, "laptop-small")]
+    [InlineData(1280, 800, "laptop")]
+    [InlineData(1920, 1080, "display-1080")]
+    [InlineData(2560, 1440, "display-1440")]
+    public async Task Sizes(double w, double h, string name)
+    {
+        var ui = new UiHarness(w, h);
+        await ui.Vm.OpenPath("/m/Some Song With A Fairly Long Title (Live at the Fillmore).mp3");
+        ui.Advance(3);
+        await ui.Vm.TogglePlay();
+        ui.Advance(8, 0.1);
+        ui.PushMeters();
+        Shot(ui, "size-" + name);
+    }
+}

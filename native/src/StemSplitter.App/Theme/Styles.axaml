@@ -1,0 +1,202 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <Style Selector="Window">
+    <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+    <Setter Property="Background" Value="{StaticResource WindowBackground}" />
+  </Style>
+
+  <!-- Type roles -->
+  <Style Selector="TextBlock.gear">
+    <Setter Property="FontFamily" Value="{StaticResource GearFont}" />
+  </Style>
+  <Style Selector="TextBlock.muted">
+    <Setter Property="Foreground" Value="{StaticResource Ink3Brush}" />
+  </Style>
+  <Style Selector="TextBlock.faint">
+    <Setter Property="Foreground" Value="{StaticResource Ink4Brush}" />
+  </Style>
+  <Style Selector="TextBlock.section">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{StaticResource Ink3Brush}" />
+    <Setter Property="Margin" Value="4,0,0,8" />
+  </Style>
+
+  <!-- Surfaces -->
+  <Style Selector="Border.panel">
+    <Setter Property="Background" Value="{StaticResource PanelBackground}" />
+    <Setter Property="BorderBrush" Value="{StaticResource LineSoftBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="16" />
+    <Setter Property="BoxShadow" Value="inset 0 1 0 0 #0DFFFFFF, 0 10 30 0 #40000000" />
+  </Style>
+  <Style Selector="Border.well">
+    <Setter Property="Background" Value="{StaticResource RecessBrush}" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="BoxShadow" Value="inset 0 2 6 0 #A6000000, 0 1 0 0 #0AFFFFFF" />
+  </Style>
+
+  <!-- The status lamp. Color says what kind of state; motion says how urgent. -->
+  <Style Selector="Ellipse.lamp">
+    <Setter Property="Width" Value="11" />
+    <Setter Property="Height" Value="11" />
+    <Setter Property="Fill" Value="{StaticResource Ink4Brush}" />
+    <Setter Property="Stroke" Value="#80000000" />
+    <Setter Property="StrokeThickness" Value="2" />
+  </Style>
+  <Style Selector="Ellipse.lamp.amber">
+    <Setter Property="Fill" Value="{StaticResource WarnBrush}" />
+    <Setter Property="Effect">
+      <DropShadowEffect BlurRadius="10" OffsetX="0" OffsetY="0" Color="#F2C65C" Opacity="0.9" />
+    </Setter>
+  </Style>
+  <Style Selector="Ellipse.lamp.green">
+    <Setter Property="Fill" Value="{StaticResource OkBrush}" />
+    <Setter Property="Effect">
+      <DropShadowEffect BlurRadius="10" OffsetX="0" OffsetY="0" Color="#8FDCAE" Opacity="0.9" />
+    </Setter>
+  </Style>
+  <Style Selector="Ellipse.lamp.red">
+    <Setter Property="Fill" Value="{StaticResource DangerBrush}" />
+    <Setter Property="Effect">
+      <DropShadowEffect BlurRadius="10" OffsetX="0" OffsetY="0" Color="#FF6B5E" Opacity="0.9" />
+    </Setter>
+  </Style>
+  <Style Selector="Ellipse.lamp.tally">
+    <Setter Property="Fill" Value="{StaticResource TallyBrush}" />
+    <Setter Property="Effect">
+      <DropShadowEffect BlurRadius="14" OffsetX="0" OffsetY="0" Color="#FF4A3D" Opacity="1" />
+    </Setter>
+  </Style>
+  <Style Selector="Ellipse.lamp.slow">
+    <Style.Animations>
+      <Animation Duration="0:0:2.2" IterationCount="Infinite" Easing="SineEaseInOut">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0.6" /></KeyFrame>
+        <KeyFrame Cue="50%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="0.6" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector="Ellipse.lamp.quick">
+    <Style.Animations>
+      <Animation Duration="0:0:1.1" IterationCount="Infinite" Easing="SineEaseInOut">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0.55" /></KeyFrame>
+        <KeyFrame Cue="50%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="0.55" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector="Ellipse.lamp.fast">
+    <Style.Animations>
+      <Animation Duration="0:0:0.55" IterationCount="Infinite" Easing="SineEaseInOut">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0.5" /></KeyFrame>
+        <KeyFrame Cue="50%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="0.5" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
+  <!-- The play button's busy ring. -->
+  <Style Selector="Arc.spin">
+    <Style.Animations>
+      <Animation Duration="0:0:0.9" IterationCount="Infinite">
+        <KeyFrame Cue="0%"><Setter Property="RotateTransform.Angle" Value="0" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="RotateTransform.Angle" Value="360" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
+  <!-- The record lamp breathes while recording. -->
+  <Style Selector="Ellipse.recording">
+    <Style.Animations>
+      <Animation Duration="0:0:1.4" IterationCount="Infinite" Easing="SineEaseInOut">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+        <KeyFrame Cue="50%"><Setter Property="Opacity" Value="0.45" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
+  <!-- Combo boxes sit in the panels like the other keys. -->
+  <Style Selector="ComboBox">
+    <Setter Property="MinHeight" Value="44" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="CornerRadius" Value="9" />
+    <Setter Property="Background" Value="#24282D" />
+    <Setter Property="BorderBrush" Value="#434950" />
+  </Style>
+
+  <!-- Link-styled button: "Show in Finder". -->
+  <Style Selector="Button.link">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Foreground" Value="{StaticResource FocusBrush}" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="FontSize" Value="13" />
+  </Style>
+  <Style Selector="Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+
+  <!-- Drawers slide; the scrim fades. -->
+  <Style Selector="Border.drawer">
+    <Setter Property="Transitions">
+      <Transitions>
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.3" Easing="CubicEaseOut" />
+      </Transitions>
+    </Setter>
+    <Setter Property="RenderTransform" Value="translateX(500px)" />
+  </Style>
+  <Style Selector="Border.drawer.open">
+    <Setter Property="RenderTransform" Value="none" />
+  </Style>
+  <Style Selector="Border.scrim">
+    <Setter Property="Background" Value="#80080A0B" />
+    <Setter Property="Opacity" Value="0" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <DoubleTransition Property="Opacity" Duration="0:0:0.2" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Border.scrim.open">
+    <Setter Property="Opacity" Value="1" />
+    <Setter Property="IsHitTestVisible" Value="True" />
+  </Style>
+
+  <!-- Key hints printed on the mix keys. -->
+  <Style Selector="Border.hint">
+    <Setter Property="Height" Value="18" />
+    <Setter Property="Padding" Value="5,0" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="Background" Value="#40000000" />
+    <Setter Property="BorderBrush" Value="#1AFFFFFF" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="Border.hint > TextBlock">
+    <Setter Property="FontFamily" Value="{StaticResource GearFont}" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Opacity" Value="0.8" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.on Border.hint">
+    <Setter Property="Background" Value="#1F000000" />
+    <Setter Property="BorderBrush" Value="#40000000" />
+  </Style>
+
+  <!-- Strips that are silenced step back. -->
+  <Style Selector="Border.stripbody">
+    <Setter Property="Transitions">
+      <Transitions>
+        <DoubleTransition Property="Opacity" Duration="0:0:0.2" />
+      </Transitions>
+    </Setter>
+  </Style>
+</Styles>

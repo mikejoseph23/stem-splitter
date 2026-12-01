@@ -1,8 +1,23 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="StemSplitter.App.App"
-             RequestedThemeVariant="Default">
+             Name="Stem Splitter"
+             RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://StemSplitter.App/Theme/Palette.axaml" />
+        <ResourceInclude Source="avares://StemSplitter.App/Theme/Controls.axaml" />
+        <ResourceInclude Source="avares://StemSplitter.App/Theme/Icons.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <!-- Fluent's accent (switches, focus, combo selection) in the desk's own green and ink. -->
+      <Color x:Key="SystemAccentColor">#8FDCAE</Color>
+      <Color x:Key="SystemAccentColorLight1">#A6E5BF</Color>
+      <Color x:Key="SystemAccentColorDark1">#76C796</Color>
+    </ResourceDictionary>
+  </Application.Resources>
   <Application.Styles>
     <FluentTheme />
+    <StyleInclude Source="avares://StemSplitter.App/Theme/Styles.axaml" />
   </Application.Styles>
 </Application>

@@ -1,10 +1,504 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using StemSplitter.Core.Commands;
+using StemSplitter.ViewModels.Commands;
+using StemSplitter.ViewModels.Display;
+using StemSplitter.ViewModels.Mock;
+using StemSplitter.ViewModels.State;
 
 namespace StemSplitter.ViewModels;
 
-/// <summary>The main window's view model. Empty in the scaffold; M10 and M13 fill it in.</summary>
-public sealed partial class MainWindowViewModel : ObservableObject
+/// <summary>
+/// The main window: transport, strips, status, library, live, input, recording, settings and the shortcuts. Talks
+/// only to <see cref="ICommandBus"/>, <see cref="IPlayerStateFeed"/> and <see cref="IUiDispatcher"/>. It maps state
+/// to properties and user actions to commands; the player's rules live in the core.
+/// </summary>
+public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 {
+    /// <summary>File types the picker and the drop accept (the web version's list).</summary>
+    public static IReadOnlyList<string> AudioExtensions { get; } =
+        [".mp3", ".wav", ".flac", ".m4a", ".aac", ".aif", ".aiff", ".ogg", ".opus"];
+
+    private const double SeekStep = 5;
+
+    private readonly BusClient _bus;
+    private readonly IPlayerStateFeed _feed;
+    private readonly IUiDispatcher _dispatcher;
+    private readonly Func<DateTimeOffset> _now;
+    private PlayerSnapshot _state = PlayerSnapshot.Empty;
+    private string _stripKey = string.Empty;
+    private string? _trackId;
+    private bool _playIntent;
+    private string? _shownError;
+    private float[] _levels = new float[8];
+
+    public MainWindowViewModel(
+        ICommandBus bus,
+        IPlayerStateFeed feed,
+        IUiDispatcher dispatcher,
+        MockScenario? mock = null,
+        Func<DateTimeOffset>? now = null)
+    {
+        _bus = new BusClient(bus);
+        _feed = feed;
+        _dispatcher = dispatcher;
+        _now = now ?? (() => DateTimeOffset.UtcNow);
+
+        Status = new StatusViewModel();
+        Master = new MasterStripViewModel(_bus, ShowError, ClearMutesAndSolos);
+        Library = new LibraryViewModel(_bus, ShowError, LoadTrack, _now);
+        Live = new LiveViewModel(_bus, ShowError);
+        Input = new InputStripViewModel(_bus, ShowError);
+        Recorder = new RecorderViewModel(_bus, ShowError);
+        Settings = new SettingsViewModel(_bus, ShowError);
+        if (mock is not null) MockControls = new MockControlsViewModel(mock, Settings.Check);
+
+        Library.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(LibraryViewModel.IsOpen)) OnPropertyChanged(nameof(IsOverlayOpen)); };
+        Live.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(LiveViewModel.IsPickerOpen)) OnPropertyChanged(nameof(IsOverlayOpen)); };
+        Settings.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(SettingsViewModel.IsOpen)) OnPropertyChanged(nameof(IsOverlayOpen)); };
+
+        _feed.Changed += OnFeedChanged;
+        Apply(_feed.Current);
+    }
+
+    // ---------------------------------------------------------------- parts
+
+    public StatusViewModel Status { get; }
+    public ObservableCollection<StripViewModel> Strips { get; } = [];
+    public MasterStripViewModel Master { get; }
+    public LibraryViewModel Library { get; }
+    public LiveViewModel Live { get; }
+    public InputStripViewModel Input { get; }
+    public RecorderViewModel Recorder { get; }
+    public SettingsViewModel Settings { get; }
+
+    /// <summary>The mock's switches, or null when running against the real player.</summary>
+    public MockControlsViewModel? MockControls { get; }
+
+    /// <summary>True with <c>--mock</c>.</summary>
+    public bool IsMock => MockControls is not null;
+
+    /// <summary>The keyboard legend.</summary>
+    public IReadOnlyList<ShortcutHint> Shortcuts => ShortcutHint.All;
+
+    /// <summary>The latest state (tests, and views that draw from it).</summary>
+    public PlayerSnapshot State => _state;
+
+    /// <summary>Set by the view: shows the OS file picker and returns a path, or null if cancelled.</summary>
+    public Func<Task<string?>>? PickFile { get; set; }
+
+    // ---------------------------------------------------------------- what is on screen
+
     [ObservableProperty]
-    private string _title = "Stem Splitter";
+    [NotifyPropertyChangedFor(nameof(WindowTitle))]
+    private string _title = "No song open";
+
+    /// <summary>A short second line under the title.</summary>
+    [ObservableProperty]
+    private string _meta = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsDeckView), nameof(IsFileDeck))]
+    private bool _isEmptyView = true;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsFileDeck))]
+    private bool _isLiveView;
+
+    /// <summary>Transport and strips are on screen.</summary>
+    public bool IsDeckView => !IsEmptyView;
+
+    /// <summary>The file transport (seek bar) rather than the live status.</summary>
+    public bool IsFileDeck => !IsEmptyView && !IsLiveView;
+
+    /// <summary>A file is being dragged over the window.</summary>
+    [ObservableProperty]
+    private bool _isDragOver;
+
+    /// <summary>The name of a file being opened, or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOpening))]
+    private string? _openingName;
+
+    public bool IsOpening => OpeningName is not null;
+
+    public string WindowTitle => _trackId is null && !IsLiveView ? "Stem Splitter" : $"{Title} — Stem Splitter";
+
+    /// <summary>A drawer or sheet is open (the scrim shows, Esc closes it).</summary>
+    public bool IsOverlayOpen => Library.IsOpen || Live.IsPickerOpen || Settings.IsOpen;
+
+    // ---------------------------------------------------------------- transport
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PositionText))]
+    private double _position;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DurationText))]
+    private double _duration;
+
+    public string PositionText => Format.Time(Position);
+
+    public string DurationText => "of " + Format.Time(Duration);
+
+    /// <summary>Per-chunk separated flags for the seek bar's overlay.</summary>
+    [ObservableProperty]
+    private IReadOnlyList<bool> _chunksReady = [];
+
+    /// <summary>Seconds per chunk, for the overlay.</summary>
+    [ObservableProperty]
+    private double _chunkSeconds = 10;
+
+    /// <summary>The waveform overview of the open track; null until it arrives.</summary>
+    [ObservableProperty]
+    private PeaksData? _peaks;
+
+    /// <summary>The play button shows pause.</summary>
+    [ObservableProperty]
+    private bool _isRolling;
+
+    /// <summary>The play button's busy ring turns (buffering, or play pressed while the first chunk separates).</summary>
+    [ObservableProperty]
+    private bool _isWaiting;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(TogglePlayCommand), nameof(SeekBackCommand), nameof(SeekForwardCommand))]
+    private bool _canPlay;
+
+    /// <summary>When play is refused (CPU tier splitting first), why; otherwise null.</summary>
+    [ObservableProperty]
+    private string? _playBlockedReason;
+
+    /// <summary>The player status, for the waveform's buffering treatment.</summary>
+    [ObservableProperty]
+    private PlayerStatus _playerStatus;
+
+    // ---------------------------------------------------------------- alert
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasAlert))]
+    private string? _alertText;
+
+    /// <summary>The alert offers to choose another file.</summary>
+    [ObservableProperty]
+    private bool _alertOffersFile;
+
+    public bool HasAlert => AlertText is not null;
+
+    [RelayCommand]
+    public void DismissAlert()
+    {
+        AlertText = null;
+        AlertOffersFile = false;
+    }
+
+    /// <summary>Shows a sentence in the alert bar.</summary>
+    public void ShowError(string message)
+    {
+        AlertText = message;
+        AlertOffersFile = false;
+    }
+
+    // ---------------------------------------------------------------- start up
+
+    /// <summary>Reads the library and settings; opens the first-run sheet the first time.</summary>
+    public async Task InitializeAsync()
+    {
+        await Library.Refresh();
+        await Input.RefreshDevices();
+        var settings = await _bus.RunAsync<UiSettings>(UiCommandNames.SettingsGet);
+        if (settings.Ok && !settings.Value!.FirstRunDone) await Settings.OpenFirstRun();
+    }
+
+    // ---------------------------------------------------------------- actions
+
+    /// <summary>Play or pause (Space).</summary>
+    [RelayCommand(CanExecute = nameof(CanPlay))]
+    public async Task TogglePlay()
+    {
+        if (_state.Track is null || _state.Status == PlayerStatus.Error) return;
+        if (PlayBlockedReason is not null) { ShowError(PlayBlockedReason); return; }
+        var pause = IsRolling;
+        _playIntent = !pause;
+        if (await _bus.RunAsync(pause ? UiCommandNames.Pause : UiCommandNames.Play) is { } error)
+        {
+            _playIntent = false;
+            ShowError(error);
+        }
+        Apply(_feed.Current);
+    }
+
+    /// <summary>Back 5 seconds.</summary>
+    [RelayCommand(CanExecute = nameof(CanPlay))]
+    public Task SeekBack() => SeekTo(_feed.Current.Position - SeekStep);
+
+    /// <summary>Forward 5 seconds.</summary>
+    [RelayCommand(CanExecute = nameof(CanPlay))]
+    public Task SeekForward() => SeekTo(_feed.Current.Position + SeekStep);
+
+    /// <summary>Seek to a time (the seek bar).</summary>
+    public async Task SeekTo(double seconds)
+    {
+        if (_state.Track is null || IsLiveView) return;
+        var t = Math.Clamp(seconds, 0, _state.Duration);
+        if (await _bus.RunAsync(UiCommandNames.Seek, new { seconds = t }) is { } error) ShowError(error);
+        Apply(_feed.Current);
+    }
+
+    /// <summary>Shows the file picker, then opens the file.</summary>
+    [RelayCommand]
+    public async Task ChooseFile()
+    {
+        if (PickFile is null) return;
+        var path = await PickFile();
+        if (path is not null) await OpenPath(path);
+    }
+
+    /// <summary>Opens the first file of a drop. Anything is passed on; the player says when it is not audio.</summary>
+    public Task OpenPaths(IEnumerable<string> paths)
+    {
+        var list = paths.ToList();
+        if (list.Count == 0) return Task.CompletedTask;
+        var audio = list.FirstOrDefault(p => AudioExtensions.Contains(Path.GetExtension(p).ToLowerInvariant()));
+        return OpenPath(audio ?? list[0]);
+    }
+
+    /// <summary>Opens a song file.</summary>
+    public async Task OpenPath(string path)
+    {
+        IsDragOver = false;
+        DismissAlert();
+        _shownError = null;
+        _playIntent = false;
+        OpeningName = Path.GetFileName(path);
+        Status.Apply(_state, OpeningName);
+        try
+        {
+            var result = await _bus.RunAsync(UiCommandNames.Load, new { path });
+            if (result is not null)
+            {
+                AlertText = result;
+                AlertOffersFile = true;
+            }
+        }
+        finally
+        {
+            OpeningName = null;
+        }
+        Apply(_feed.Current);
+        await Library.Refresh();
+    }
+
+    /// <summary>Opens a library track.</summary>
+    public async Task LoadTrack(TrackInfo track)
+    {
+        DismissAlert();
+        _shownError = null;
+        _playIntent = false;
+        if (await _bus.RunAsync(UiCommandNames.Load, new { id = track.Id }) is { } error) ShowError(error);
+        Apply(_feed.Current);
+        await Library.Refresh();
+    }
+
+    /// <summary>Clears every mute and solo (0, or the master strip's Clear).</summary>
+    public async Task ClearMutesAndSolos()
+    {
+        foreach (var s in _state.Stems)
+        {
+            if (s.Mute && await _bus.RunAsync(UiCommandNames.StemMute, new { stem = s.Name, on = false }) is { } e1) { ShowError(e1); return; }
+            if (s.Solo && await _bus.RunAsync(UiCommandNames.StemSolo, new { stem = s.Name, on = false }) is { } e2) { ShowError(e2); return; }
+        }
+        Apply(_feed.Current);
+    }
+
+    /// <summary>Shows the first-run sheet again (the mock menu).</summary>
+    [RelayCommand]
+    private Task ShowFirstRun() => Settings.OpenFirstRun();
+
+    /// <summary>Opens the settings sheet.</summary>
+    [RelayCommand]
+    private Task OpenSettings() => Settings.Open();
+
+    /// <summary>Opens or closes the source picker.</summary>
+    [RelayCommand]
+    private Task ToggleSourcePicker()
+    {
+        if (!Live.IsPickerOpen) return Live.OpenPicker();
+        Live.ClosePicker();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Closes whatever overlay is open (the scrim, Esc).</summary>
+    [RelayCommand]
+    public void CloseOverlays()
+    {
+        var confirming = Library.Items.FirstOrDefault(i => i.IsConfirmingDelete);
+        if (confirming is not null) { confirming.IsConfirmingDelete = false; return; }
+        if (Library.IsOpen) { Library.Close(); return; }
+        if (Live.IsPickerOpen) { Live.ClosePicker(); return; }
+        if (Settings.IsOpen) { _ = Settings.Close(); return; }
+        if (HasAlert) DismissAlert();
+    }
+
+    /// <summary>
+    /// Runs a keyboard shortcut. Returns true when it did something, so the view marks the key handled (which is what
+    /// stops a focused button from also taking Space).
+    /// </summary>
+    public bool HandleShortcut(Shortcut shortcut, int digit = 0)
+    {
+        switch (shortcut)
+        {
+            case Shortcut.Close:
+                if (!IsOverlayOpen && !HasAlert) return false;
+                CloseOverlays();
+                return true;
+            case Shortcut.Library:
+                _ = Library.Toggle();
+                return true;
+        }
+
+        // Transport and mixer keys do nothing under a sheet, so they cannot act on something hidden.
+        if (Settings.IsOpen) return false;
+
+        switch (shortcut)
+        {
+            case Shortcut.PlayPause:
+                // Always handled, so a focused button never also takes Space.
+                if (_state.Track is not null && !IsLiveView) _ = TogglePlay();
+                return true;
+            case Shortcut.SeekBack:
+            case Shortcut.SeekForward:
+                if (_state.Track is null || IsLiveView) return false;
+                _ = SeekTo(_feed.Current.Position + (shortcut == Shortcut.SeekBack ? -SeekStep : SeekStep));
+                return true;
+            case Shortcut.Mute:
+            case Shortcut.Solo:
+            {
+                var strip = digit >= 1 && digit <= Strips.Count ? Strips[digit - 1] : null;
+                if (strip is null) return false;
+                _ = shortcut == Shortcut.Mute ? strip.ToggleMute() : strip.ToggleSolo();
+                return true;
+            }
+            case Shortcut.ClearMutesAndSolos:
+                if (Strips.Count == 0) return false;
+                _ = ClearMutesAndSolos();
+                return true;
+        }
+        return false;
+    }
+
+    // ---------------------------------------------------------------- state
+
+    private void OnFeedChanged(PlayerSnapshot snapshot)
+    {
+        if (_dispatcher.CheckAccess()) Apply(snapshot);
+        else _dispatcher.Post(() => Apply(_feed.Current));
+    }
+
+    /// <summary>Called by the view once per frame: position, clocks, and levels for the meters.</summary>
+    public void OnFrame(double dt)
+    {
+        var s = _feed.Current;
+        if (!ReferenceEquals(s.Track, _state.Track) || s.Status != _state.Status || s.Mode != _state.Mode) Apply(s);
+        Position = s.Position;
+        Recorder.Apply(s.Recording);
+        Live.OnFrame(s, dt);
+
+        if (_levels.Length < Strips.Count) _levels = new float[Strips.Count];
+        _feed.ReadLevels(_levels.AsSpan(0, Strips.Count), out var monitor, out var master);
+        for (var i = 0; i < Strips.Count; i++) Strips[i].Level = _levels[i];
+        Master.Level = master;
+        Input.Level = monitor;
+    }
+
+    /// <summary>Maps a snapshot onto every bindable property.</summary>
+    public void Apply(PlayerSnapshot s)
+    {
+        _state = s;
+        var live = s.Mode == PlayerMode.Live && s.Live is not null;
+        IsLiveView = live;
+        IsEmptyView = s.Track is null && !live;
+        PlayerStatus = s.Status;
+
+        // Strips: one per stem, in order; rebuilt only when the stem list changes.
+        var names = s.Stems.Count > 0 ? s.Stems.Select(x => x.Name).ToList() : s.Track?.Sources.ToList() ?? [];
+        var key = string.Join('|', names);
+        if (key != _stripKey)
+        {
+            _stripKey = key;
+            Strips.Clear();
+            for (var i = 0; i < names.Count; i++) Strips.Add(new StripViewModel(names[i], i, _bus, ShowError));
+        }
+        var anySolo = s.Stems.Any(x => x.Solo);
+        foreach (var strip in Strips)
+        {
+            var st = s.Stems.FirstOrDefault(x => x.Name == strip.Name) ?? new StemSnapshot(strip.Name, 0, false, false);
+            strip.Apply(st, anySolo);
+        }
+        Master.Apply(s.MasterDb, s.Stems.Any(x => x.Mute || x.Solo));
+        Input.Apply(s.Monitor);
+        Recorder.Apply(s.Recording);
+        Live.Apply(s);
+        Status.Apply(s, OpeningName);
+
+        // Track and transport.
+        var track = s.Track;
+        if (track?.Id != _trackId)
+        {
+            _trackId = track?.Id;
+            Peaks = null;
+            Library.MarkActive(_trackId);
+            if (track is not null) _ = FetchPeaks(track.Id);
+            OnPropertyChanged(nameof(WindowTitle));
+        }
+        if (live)
+        {
+            Title = $"Live: {s.Live!.Source}";
+            Meta = $"{names.Count} stems, separated as it plays";
+        }
+        else if (track is not null)
+        {
+            Title = track.Title;
+            Meta = track.IsCapture
+                ? $"Recorded live session, {Format.Time(track.Duration)}"
+                : $"{track.Sources.Count} stems, separated by {track.Model}";
+        }
+        else
+        {
+            Title = "No song open";
+            Meta = string.Empty;
+        }
+
+        Duration = s.Duration;
+        Position = s.Position;
+        ChunksReady = s.ChunksReady;
+        ChunkSeconds = track?.ChunkSeconds ?? 10;
+
+        if (s.Status is PlayerStatus.Paused or PlayerStatus.Ready or PlayerStatus.Ended or PlayerStatus.Error or PlayerStatus.Empty)
+            _playIntent = false;
+        if (s.Status == PlayerStatus.Playing) _playIntent = true;
+        IsRolling = s.Status is PlayerStatus.Playing or PlayerStatus.Buffering || (s.Status == PlayerStatus.Loading && _playIntent);
+        IsWaiting = s.Status == PlayerStatus.Buffering || (s.Status == PlayerStatus.Loading && _playIntent);
+        CanPlay = track is not null && s.Status != PlayerStatus.Error;
+        PlayBlockedReason = s.Status == PlayerStatus.Splitting
+            ? "This Mac splits the whole song before it plays. Playback starts when splitting finishes."
+            : null;
+
+        if (s.Status == PlayerStatus.Error && s.Error is { } error && error != _shownError)
+        {
+            _shownError = error;
+            AlertText = error;
+            AlertOffersFile = s.Mode == PlayerMode.File;
+        }
+    }
+
+    private async Task FetchPeaks(string id)
+    {
+        var result = await _bus.RunAsync<LibraryInfoResult>(UiCommandNames.LibraryInfo, new { id, peaks = true });
+        if (result.Ok && _trackId == id) Peaks = result.Value!.Peaks;
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => _feed.Changed -= OnFeedChanged;
 }
