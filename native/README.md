@@ -58,7 +58,7 @@ Cli ──► Hosting
 
 ## Where a milestone puts its files
 
-Each later milestone owns its own folders, so parallel workers do not edit the same file: Core code under `Core/<area>/`, a seam's macOS implementation in its own file under `Platform/Mac/`, a head's views under `App/`. Shared files are few and settled in M2: `Directory.Packages.props` already pins every package the plan names, `Hosting/StemSplitterHost.cs` is the one registration file (add your lines, keep them grouped by area), and `tests/TestSupport` holds the lane tags.
+Each later milestone owns its own folders, so parallel workers do not edit the same file: Core code under `Core/<area>/`, a seam's macOS implementation in its own file under `Platform/Mac/`, a head's views under `App/`. Shared files are few and settled in M2: `Directory.Packages.props` already pins every package the plan names, registrations go in the per-area partial files `Hosting/StemSplitterHost.<Engines|Library|Player|Commands|Live>.cs` (still the one composition root), each macOS seam has its own file under `Platform/Mac/`, and `tests/TestSupport` holds the lane tags.
 
 ## The gate
 

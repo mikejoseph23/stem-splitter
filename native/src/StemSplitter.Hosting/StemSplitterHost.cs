@@ -14,7 +14,7 @@ namespace StemSplitter.Hosting;
 /// call <see cref="Create"/>. Nothing else in the solution touches an <see cref="IServiceCollection"/>, and there is
 /// no static service locator: types receive what they need through their constructors.
 /// </summary>
-public sealed class StemSplitterHost : IAsyncDisposable
+public sealed partial class StemSplitterHost : IAsyncDisposable
 {
     private readonly ServiceProvider _provider;
 
@@ -76,6 +76,14 @@ public sealed class StemSplitterHost : IAsyncDisposable
 
         if (options.UseFakes) RegisterFakes(services);
         else RegisterPlatform(services, os);
+
+        // One method per area, each in its own file (StemSplitterHost.<Area>.cs), so parallel milestones add their
+        // registrations without editing the same file. All of them still live here, in the composition root.
+        RegisterEngines(services, options, os);
+        RegisterLibrary(services, options, os);
+        RegisterPlayer(services, options, os);
+        RegisterCommands(services, options, os);
+        RegisterLive(services, options, os);
     }
 
     private static void RegisterFakes(IServiceCollection services)
