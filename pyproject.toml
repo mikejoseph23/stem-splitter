@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "stem-splitter"
-version = "0.1.0"
-description = "Audio stem splitter using Demucs with Apple Silicon acceleration"
+version = "0.2.0"
+description = "Audio stem splitter and local stem player using Demucs with Apple Silicon acceleration"
 license = "MIT"
 requires-python = ">=3.11"
 dependencies = [
