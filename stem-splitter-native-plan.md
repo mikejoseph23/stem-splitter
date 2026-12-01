@@ -53,15 +53,15 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M8 Testing: engine and library | Sonnet | ✅ Complete | 31 | `a420dfc`; native end to end 33x to 35x Release (first chunk 1.1 s) beside Python 25x, under load |
 | M9 Audio I/O shim | Opus (realtime lock-free C) | ✅ Complete | 41 | `536a312`, `ddb70c3`, `5543e33`; 60 s with 0 underruns, 17.3 ms latency |
 | M10 Player core and host | Sonnet | ✅ Complete | 26 | `fa498a8`; `StemPlayer`, `MixerLogic` with golden files, `SettingsStore`, `AppHost` |
-| M11 Commands, CLI and control channel | Sonnet | 🔄 In Progress | — | Plus M13's commands and a host that starts without a model |
-| M12 Testing: player, CLI and control | Sonnet | ⬜ Not Started | — | |
+| M11 Commands, CLI and control channel | Sonnet | ✅ Complete | 29 | `6f0f22c`; catalog, control socket, `stem-splitter` CLI and `host`; starts without a model |
+| M12 Testing: player, CLI and control | Sonnet | 🔄 In Progress | — | |
 | M13 UI design and shell | Opus (new screens, look is the deliverable) | ✅ Complete | 40 | `ff91d65`; 3 screenshots; meters on the render thread |
 | M14 File player integration and hands-on sign-off | Sonnet | ⬜ Not Started | — | Owner pause |
 | M15 Capture spike | Opus (unknown OS API behavior, go/no-go) | ⬜ Not Started | — | Owner present for a permission prompt |
 | M16 Live pipeline in the core | Opus (streaming and clock alignment) | 🔄 In Progress | — | Started before M14 (owner gates auto-approved) |
 | M17 Capture sources and live sessions | Sonnet | ⬜ Not Started | — | |
-| M18 Input monitoring and recording | Sonnet | ⬜ Not Started | — | |
-| M19 MCP server | Sonnet | ⬜ Not Started | — | |
+| M18 Input monitoring and recording | Sonnet | 🔄 In Progress | — | |
+| M19 MCP server | Sonnet | 🔄 In Progress | — | |
 | M20 Testing: live, monitor and record | Sonnet | ⬜ Not Started | — | Measures the live delay |
 | M21 Live integration and hands-on sign-off | Sonnet | ⬜ Not Started | — | Owner pause |
 | M22 Docs, blueprint and wrap-up | Sonnet | ⬜ Not Started | — | |
@@ -439,6 +439,8 @@ public interface ICommandBus
 - The state feed the UI reads is `ViewModels/State/IPlayerStateFeed.cs` and `PlayerSnapshot.cs`: `Current` (never blocks), `Changed` (any thread, everything but position) and `ReadLevels(stemPeaks, out monitorPeak, out masterPeak)` polled per frame. The snapshot adds `status: "ended"`, `recording.error`, and optional `kind` and `used` on a track. Hosting cannot reference ViewModels, so M10 exposes a core snapshot and M14 adapts it in the App head. `StemSplitter.Core.Library.TrackInfo` and the UI's `TrackInfo` share a name; M14 maps one to the other in one place.
 - If M16 can report seconds captured, it goes in the snapshot's `live` block; the view model counts it itself until then.
 
+**Done in M11.** The four commands above are in the catalog as Remote commands. The control channel's `execute` takes `(name, args = {}, progress?)`; progress arrives as StreamJsonRpc `$/progress` notifications; `subscribe()` returns the current snapshot and then `stateChanged(snapshot)` notifications. `status` returns the core snapshot with the track in the web contract's shape (`num_samples`, `chunks_ready`, …) plus `positionSamples`. A result is an error only when `error` is its only member, because the snapshot has its own `error` field; the UI reads the snapshot from the state feed, not through `status`. Argument and result records live in `StemSplitter.Core.Commands.Shapes`. A new command is one catalog entry, one handler class and one registration line in `StemSplitterHost.Commands.cs`; CLI verbs follow by themselves.
+
 ### Other Seams
 
 Declared in `StemSplitter.Core/Platform/` in M2, constructor-injected, each with a `Capability` where it can be missing: `IAppPaths`, `IClock`, `IProcessRunner`, `IToolLocator` (finds `ffmpeg` and `ffprobe`), `IAudioEngine`, `ICaptureProvider`, `IPermissions`, `IShellIntegration` (reveal a file, open a URL), `ILicenseService`, `IUpdateService`. The last two ship only as no-ops in v1 (`AlwaysLicensed`, `NoUpdates`). `IUiDispatcher` lives in `StemSplitter.ViewModels` and is implemented by the head.
@@ -712,15 +714,15 @@ The player logic the web version has in `player.js` and `mixer-logic.js`, in the
 
 Implement the [Command Catalog and Control Channel](#command-catalog-and-control-channel) contract for every command that exists so far, and the CLI on top of it. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] The catalog and one handler per command for: `split`, `export`, `library.list`, `library.info`, `library.delete`, `models.list`, `models.install`, `bench`, `doctor`, `status`, `levels`, `load`, `play`, `pause`, `seek`, `stem.gain`, `stem.mute`, `stem.solo`, `master.gain`, `mixer.reset`, `devices.list`. Argument and result types are plain records with JSON names. The capture, monitor and record commands are added by M17 and M18.
-- [ ] `LocalCommandBus` (in-process), with progress for long commands and the single place exceptions become error results.
-- [ ] Control server in Hosting: StreamJsonRpc over the control socket, newline-delimited JSON-RPC, `execute` and `subscribe`, socket mode 0600, single-instance check, stale socket cleanup, length check with the fallback path.
-- [ ] `RemoteCommandBus` and the routing rule (Remote needs a host; Batch prefers a running host, else runs in-process).
-- [ ] `stem-splitter` on System.CommandLine: one verb per catalog command with the CLI spelling, `--json` on each, human-readable output otherwise, non-zero exit codes on failure, progress on stderr. `split` accepts `-o`, `-m` and `--mp3` like `stem-split`.
-- [ ] `stem-splitter host`: the headless host in the foreground (player, jobs, control server, no window), for scripting and tests. `stem-splitter doctor` reports `ffmpeg`, engine kind, model state, tier, the audio library and the socket in plain sentences.
-- [ ] `bench` writes its JSON report to a given path or to `<data>/bench/` and prints a short table.
-- [ ] `native/build/install-cli.sh`: publish the CLI for `osx-arm64` into `native/artifacts/cli/` and link `~/.local/bin/stem-splitter` to it. No admin rights.
-- [ ] Tests: every catalog command has a CLI verb and the reverse; argument binding and `--json` shapes; routing in all four cases; a Remote command with no host fails with the documented sentence; two clients at once; a client that disconnects mid-command; socket permissions.
+- [x] The catalog and one handler per command for: `split`, `export`, `library.list`, `library.info`, `library.delete`, `models.list`, `models.install`, `bench`, `doctor`, `status`, `levels`, `load`, `play`, `pause`, `seek`, `stem.gain`, `stem.mute`, `stem.solo`, `master.gain`, `mixer.reset`, `devices.list`. Argument and result types are plain records with JSON names. The capture, monitor and record commands are added by M17 and M18.
+- [x] `LocalCommandBus` (in-process), with progress for long commands and the single place exceptions become error results.
+- [x] Control server in Hosting: StreamJsonRpc over the control socket, newline-delimited JSON-RPC, `execute` and `subscribe`, socket mode 0600, single-instance check, stale socket cleanup, length check with the fallback path.
+- [x] `RemoteCommandBus` and the routing rule (Remote needs a host; Batch prefers a running host, else runs in-process).
+- [x] `stem-splitter` on System.CommandLine: one verb per catalog command with the CLI spelling, `--json` on each, human-readable output otherwise, non-zero exit codes on failure, progress on stderr. `split` accepts `-o`, `-m` and `--mp3` like `stem-split`.
+- [x] `stem-splitter host`: the headless host in the foreground (player, jobs, control server, no window), for scripting and tests. `stem-splitter doctor` reports `ffmpeg`, engine kind, model state, tier, the audio library and the socket in plain sentences.
+- [x] `bench` writes its JSON report to a given path or to `<data>/bench/` and prints a short table.
+- [x] `native/build/install-cli.sh`: publish the CLI for `osx-arm64` into `native/artifacts/cli/` and link `~/.local/bin/stem-splitter` to it. No admin rights.
+- [x] Tests: every catalog command has a CLI verb and the reverse; argument binding and `--json` shapes; routing in all four cases; a Remote command with no host fails with the documented sentence; two clients at once; a client that disconnects mid-command; socket permissions.
 
 **Done when:** `native/gate.sh fast` is green, and by hand `stem-splitter host` in one terminal answers `stem-splitter status --json` from another.
 
@@ -1089,6 +1091,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 19:00** - [M11](#m11-commands-cli-and-control-channel) complete in 29 min (`6f0f22c`). Command catalog with handlers, `LocalCommandBus`, `RoutingCommandBus`, the JSON-RPC control server on a 0600 socket with the single-instance check, the `stem-splitter` CLI (one verb per command, `--json`), `host`, `doctor`, `bench`, `install-cli.sh`, plus M13's four commands and fields. The host now starts without a model (lazy separator; `ModelProblem` holds the reason; `models.install` readies the engine with no restart), and M7's ffmpeg re-run workaround is gone. Fast gate green in 29 s (788 .NET tests). By hand: `stem-splitter host` in one terminal answered `stem-splitter status --json` from another, and a real split ran through it. `~/.local/bin/stem-splitter` now links into `native/artifacts/cli/` (it must stay inside the checkout so the Python engine finds `.venv`, or set `STEM_PYTHON`). Dispatched [M12](#m12-testing-player-cli-and-control), [M18](#m18-input-monitoring-and-recording) and [M19](#m19-mcp-server) (all Sonnet); M16 still running.
 
 **2026-12-01 18:55** - [M8](#m8-testing-engine-and-library) complete in 31 min (`a420dfc`). `LibraryProbe` and `library_peer.py` mirror each other; cross-language conformance both ways, Python writer with C# follower and the reverse, resume across languages (Python engine: 0 int16 steps from an all-Python run; native: worst stem 91.6 dB), C# end to end on the three test tracks with an instant second run. `native-benchmark-results.md`: on `1.m4a`, native end to end (decode, chunked separation, storage) 33.1x to 34.8x in Release with the first chunk in 1.1 s, against about 25x for Python, all under heavy load (load average 17 to 21). End to end is lower than M6's 68x whole file because chunking runs 101 model windows against 58 for one pass. Slow gate green in 233 s, of which 88 s is `gate.sh` running the .NET slow tests twice; [M12](#m12-testing-player-cli-and-control) gains an item to fix it. Fast gate was red at commit only on M11's and M16's in-progress tests. The tests assume the owner's `test-tracks/` and fail with the reason if it is missing.
 
