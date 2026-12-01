@@ -37,7 +37,7 @@
 | M7 UI design and shell | Opus (new screen, look is the deliverable) | ✅ Done | 20 | Commit `0b55da3`; `mock-api.js` defines the `api.js` interface |
 | M8 Browser playback engine | Sonnet | ✅ Done | 13 | Commit `231d6e4`; gapless verified at 0 sample error, no AudioWorklet needed |
 | M9 Integration and hands-on sign-off | Sonnet | ✅ Done | 8 | Commits `38d1ed1`, `6b3c086`; about 25x realtime; owner signed off 2026-12-01 |
-| M10 Docs and wrap-up | Haiku | 🔄 In Progress | — | |
+| M10 Docs and wrap-up | Haiku | ✅ Done | 2 | Commit `79f6017`; README, CLAUDE.md, `BACKLOG.md`, version 0.2.0 |
 
 ## Table of Contents
 
@@ -421,12 +421,12 @@ Start: `cd ~/git/stem-splitter && source .venv/bin/activate && stem-player`. The
 
 Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] `README.md`: what the player is, `stem-player` usage and flags, supported formats, the `ffmpeg` requirement, cache location and size cap, keyboard shortcuts, the two test lanes, the device the model runs on and the pinned torch version (from `benchmark-results.md`).
-- [ ] `CLAUDE.md`: add the `stem-player` command, the test commands, the module layout, the device and the torch pin.
-- [ ] If M1 chose CPU, remove or correct the MPS claims in `README.md` and `CLAUDE.md` (the "MPS (Metal) acceleration" overview line in both, and the "PyTorch with MPS backend" stack line in `CLAUDE.md`).
-- [ ] Bump the version in `pyproject.toml` to `0.2.0` and update the description (drop "with Apple Silicon acceleration" if CPU was chosen).
-- [ ] Create `BACKLOG.md` in the repo root from [Later Phases](#later-phases) plus anything deferred during the build.
-- [ ] Fill in the Duration column and final notes in the tracker; add a closing Progress Log entry.
+- [x] `README.md`: what the player is, `stem-player` usage and flags, supported formats, the `ffmpeg` requirement, cache location and size cap, keyboard shortcuts, the two test lanes, the device the model runs on and the pinned torch version (from `benchmark-results.md`).
+- [x] `CLAUDE.md`: add the `stem-player` command, the test commands, the module layout, the device and the torch pin.
+- [x] If M1 chose CPU, remove or correct the MPS claims in `README.md` and `CLAUDE.md` (the "MPS (Metal) acceleration" overview line in both, and the "PyTorch with MPS backend" stack line in `CLAUDE.md`).
+- [x] Bump the version in `pyproject.toml` to `0.2.0` and update the description (drop "with Apple Silicon acceleration" if CPU was chosen).
+- [x] Create `BACKLOG.md` in the repo root from [Later Phases](#later-phases) plus anything deferred during the build.
+- [x] Fill in the Duration column and final notes in the tracker; add a closing Progress Log entry.
 
 [Return to Top](#top)
 
@@ -502,6 +502,8 @@ All follow ups below were answered by the owner on 2026-12-01. FU8 is settled by
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 14:11** - M10 done (commit `79f6017`, 2 min): README and CLAUDE.md document `stem-player`, flags, shortcuts, cache, device and the torch pin; version 0.2.0; `BACKLOG.md` created from Later Phases (A/B loop first) plus deferred build notes. **Plan complete.** All ten milestones done in one afternoon (orchestration started 11:40, owner sign-off about 14:05). Final state: fast lane 202 Python plus 46 JS tests in about 20 s, slow lane 17 tests in about 35 s; `htdemucs` on MPS separates about 25x realtime with first audio about 1 s after a drop. Nothing pushed; `develop` awaits the owner's go-ahead to push and merge to `main`.
 
 **2026-12-01 14:09** - Owner signed off the M9 hands-on pass with the real model on MPS ("Works great"). M10 dispatched.
 
