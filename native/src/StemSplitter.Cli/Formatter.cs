@@ -1,0 +1,177 @@
+using System.Globalization;
+using System.Text.Json;
+using StemSplitter.Core.Commands;
+using StemSplitter.Core.Commands.Shapes;
+using StemSplitter.Core.Hardware;
+
+namespace StemSplitter.Cli;
+
+/// <summary>Plain-text output for each command's result; a command without a formatter prints its JSON.</summary>
+internal static class Formatter
+{
+    public static void Write(string command, JsonElement result, TextWriter output)
+    {
+        switch (command)
+        {
+            case CommandNames.Split or CommandNames.Export: Split(Read<SplitResult>(result), output); break;
+            case CommandNames.LibraryList: LibraryList(Read<LibraryListResult>(result), output); break;
+            case CommandNames.LibraryInfo: LibraryInfo(Read<LibraryInfoResult>(result), output); break;
+            case CommandNames.LibraryDelete: output.WriteLine($"Removed {Read<DeleteResult>(result).Id}."); break;
+            case CommandNames.ModelsList: Models(Read<ModelsListResult>(result), output); break;
+            case CommandNames.ModelsInstall: output.WriteLine(Read<ModelsInstallResult>(result).Message); break;
+            case CommandNames.Bench: Bench(Read<BenchResult>(result), output); break;
+            case CommandNames.Doctor: Doctor(Read<DoctorResult>(result), output); break;
+            case CommandNames.Status: Status(Read<PlayerSnapshotWire>(result), output); break;
+            case CommandNames.Levels: Levels(Read<LevelsResult>(result), output); break;
+            case CommandNames.Load: Load(Read<LoadResult>(result), output); break;
+            case CommandNames.Play or CommandNames.Pause or CommandNames.Seek: Transport(Read<TransportResult>(result), output); break;
+            case CommandNames.StemGain or CommandNames.StemMute or CommandNames.StemSolo or CommandNames.MasterGain or CommandNames.MixerReset:
+                Mixer(Read<MixerResult>(result), output); break;
+            case CommandNames.DevicesList: Devices(Read<DevicesResult>(result), output); break;
+            case CommandNames.SettingsGet or CommandNames.SettingsSet: Settings(Read<SettingsResult>(result), output); break;
+            case CommandNames.ShellReveal: output.WriteLine("Shown in the file manager."); break;
+            case CommandNames.PermissionsRequest: output.WriteLine($"Permission: {Read<PermissionsResult>(result).State}."); break;
+            default: output.WriteLine(Pretty(result)); break;
+        }
+    }
+
+    public static string Pretty(JsonElement element) =>
+        JsonSerializer.Serialize(element, new JsonSerializerOptions { WriteIndented = true });
+
+    private static T Read<T>(JsonElement result) =>
+        result.Deserialize<T>(CommandJson.Options) ?? throw new InvalidOperationException("The reply was empty.");
+
+    private static void Split(SplitResult r, TextWriter o)
+    {
+        foreach (var file in r.Files) o.WriteLine($"  Saved: {file}");
+        o.WriteLine();
+        o.WriteLine($"Done! Stems saved to {r.OutputDir}{Path.DirectorySeparatorChar}");
+    }
+
+    private static void LibraryList(LibraryListResult r, TextWriter o)
+    {
+        if (r.Tracks.Count == 0) { o.WriteLine("The library is empty."); return; }
+        o.WriteLine($"{"ID",-24} {"Length",-8} {"Parts",-9} Title");
+        foreach (var t in r.Tracks)
+            o.WriteLine($"{t.Id,-24} {Clock(t.Duration),-8} {t.ChunksReady.Count(x => x) + "/" + t.NumChunks,-9} {t.Title}");
+    }
+
+    private static void LibraryInfo(LibraryInfoResult r, TextWriter o)
+    {
+        var t = r.Track;
+        o.WriteLine($"{t.Title}");
+        o.WriteLine($"  id        {t.Id}");
+        o.WriteLine($"  model     {t.Model}");
+        o.WriteLine($"  stems     {string.Join(", ", t.Sources)}");
+        o.WriteLine($"  length    {Clock(t.Duration)}");
+        o.WriteLine($"  separated {t.ChunksReady.Count(x => x)} of {t.NumChunks} parts{(t.Complete ? " (complete)" : "")}");
+        if (t.Used is { } used) o.WriteLine($"  last used {used.ToLocalTime():yyyy-MM-dd HH:mm}");
+        if (r.Peaks is { } p) o.WriteLine($"  waveform  {p.Buckets} buckets");
+    }
+
+    private static void Models(ModelsListResult r, TextWriter o)
+    {
+        o.WriteLine($"Models from {r.ManifestSource}");
+        if (r.Warning is not null) o.WriteLine($"  Note: {r.Warning}");
+        foreach (var m in r.Models)
+        {
+            string state = m.Installed ? "installed" : m.PartialBytes > 0 ? "partly downloaded" : "not installed";
+            o.WriteLine($"  {m.Id}{(m.IsDefault ? " (default)" : "")}: {state}, {m.Engine} engine, stems {string.Join(", ", m.Sources)}");
+            if (!m.Installed && m.Reason is not null) o.WriteLine($"    {m.Reason}");
+            if (!m.Installed && m.DownloadBytes > 0) o.WriteLine($"    Download size: {Megabytes(m.DownloadBytes)}");
+        }
+    }
+
+    private static void Bench(BenchResult r, TextWriter o)
+    {
+        var b = r.Report;
+        o.WriteLine($"{b.Model} on {b.Engine}, {b.Machine.Cpu}");
+        o.WriteLine($"  {"load",-22} {b.LoadSeconds,8:0.00} s");
+        o.WriteLine($"  {"cold 10 s chunk",-22} {b.ColdChunkSeconds,8:0.00} s");
+        o.WriteLine($"  {"warm 10 s chunk",-22} {b.WarmChunkSeconds,8:0.00} s");
+        o.WriteLine($"  {"realtime factor",-22} {b.RealtimeFactor,8:0.0} x   ({b.ClipSeconds:0} s clip in {b.ClipProcessSeconds:0.0} s)");
+        o.WriteLine($"  {"window p50 / p99",-22} {b.WindowP50Seconds,8:0.000} / {b.WindowP99Seconds:0.000} s");
+        o.WriteLine($"  {"peak memory",-22} {Megabytes(b.PeakMemoryBytes),10}");
+        o.WriteLine($"  {"tier",-22} {b.Tier.ToString().ToLowerInvariant(),10}");
+        o.WriteLine($"Report written to {r.Path}");
+    }
+
+    private static void Doctor(DoctorResult r, TextWriter o)
+    {
+        Check(o, "ffmpeg", r.FFmpeg);
+        Check(o, $"model ({r.ModelId}, {r.Engine} engine)", r.Model);
+        o.WriteLine($"[info] tier ({r.Tier.ToString().ToLowerInvariant()}): {r.TierSentence}");
+        Check(o, "audio", r.Audio);
+        Check(o, "library", r.Library);
+        Check(o, "socket", r.Socket);
+    }
+
+    private static void Check(TextWriter o, string name, DoctorCheck c)
+    {
+        o.WriteLine($"[{(c.Ok ? " ok " : "FIX!")}] {name}: {c.Summary}");
+        if (!c.Ok && c.Fix is not null) o.WriteLine($"       {c.Fix}");
+        if (!c.Ok && c.FixCommand is not null) o.WriteLine($"       Run: {c.FixCommand}");
+    }
+
+    private static void Status(PlayerSnapshotWire s, TextWriter o)
+    {
+        o.WriteLine($"Status: {s.Status.ToString().ToLowerInvariant()}{(s.Mode == StemSplitter.Core.Player.PlayerMode.Live ? " (live)" : "")}");
+        if (s.Track is null) { o.WriteLine("No track is open."); }
+        else
+        {
+            o.WriteLine($"Track:  {s.Track.Title} ({s.Track.Id})");
+            o.WriteLine($"Time:   {Clock(s.Position)} of {Clock(s.Duration)}");
+            o.WriteLine($"Parts:  {s.ChunksReady.Count(x => x)} of {s.ChunksReady.Count} separated");
+            foreach (var stem in s.Stems)
+                o.WriteLine($"  {stem.Name,-8} {Db(stem.GainDb),9}{(stem.Mute ? "  muted" : "")}{(stem.Solo ? "  solo" : "")}");
+            o.WriteLine($"  {"master",-8} {Db(s.MasterDb),9}");
+        }
+        o.WriteLine($"Tier:   {s.Tier.ToString().ToLowerInvariant()}");
+        if (s.Error is not null) o.WriteLine($"Problem: {s.Error}");
+    }
+
+    private static void Levels(LevelsResult r, TextWriter o)
+    {
+        foreach (var s in r.Stems) o.WriteLine($"  {s.Name,-8} {Peak(s.Peak)}");
+        o.WriteLine($"  {"master",-8} {Peak(r.Master)}");
+    }
+
+    private static void Load(LoadResult r, TextWriter o) =>
+        o.WriteLine($"Opened {r.Track.Title} ({Clock(r.Track.Duration)}), {r.Track.ChunksReady.Count(x => x)} of {r.Track.NumChunks} parts separated.");
+
+    private static void Transport(TransportResult r, TextWriter o) =>
+        o.WriteLine($"{r.Status.ToString().ToLowerInvariant()} at {Clock(r.Position)}");
+
+    private static void Mixer(MixerResult r, TextWriter o)
+    {
+        foreach (var s in r.Stems)
+            o.WriteLine($"  {s.Name,-8} {Db(s.GainDb),9}{(s.Mute ? "  muted" : "")}{(s.Solo ? "  solo" : "")}");
+        o.WriteLine($"  {"master",-8} {Db(r.MasterDb),9}");
+    }
+
+    private static void Devices(DevicesResult r, TextWriter o)
+    {
+        if (r.Devices.Count == 0) { o.WriteLine("No devices."); return; }
+        foreach (var d in r.Devices) o.WriteLine($"  {d.Id,-40} {d.Name}{(d.IsDefault ? " (default)" : "")}");
+    }
+
+    private static void Settings(SettingsResult r, TextWriter o)
+    {
+        o.WriteLine($"  keep live stems  {(r.KeepLiveStems ? "yes" : "no")}");
+        o.WriteLine($"  output device    {r.OutputDevice ?? "(system default)"}");
+        o.WriteLine($"  input device     {r.InputDevice ?? "(none)"}");
+        o.WriteLine($"  first run done   {(r.FirstRunDone ? "yes" : "no")}");
+    }
+
+    internal static string Clock(double seconds)
+    {
+        var t = TimeSpan.FromSeconds(Math.Max(0, seconds));
+        return t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{t.Minutes}:{t.Seconds:00}";
+    }
+
+    private static string Db(double db) => db <= -60 ? "-inf dB" : $"{db.ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture)} dB";
+
+    private static string Peak(float linear) => linear <= 0 ? "-inf dB" : $"{20 * Math.Log10(linear):0.0} dB";
+
+    private static string Megabytes(long bytes) => $"{bytes / 1048576.0:0} MB";
+}

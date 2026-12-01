@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Collections.Concurrent;
+using System.Runtime.ExceptionServices;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using StemSplitter.Core.Audio;
@@ -33,7 +34,9 @@ namespace StemSplitter.Core.Jobs;
 public sealed partial class JobManager : IJobManager, IDisposable
 {
     private readonly StemLibrary _library;
-    private readonly ISeparator _separator;
+    private readonly Func<ISeparator> _separatorSource;
+    private readonly object _separatorGate = new();
+    private ISeparator? _separator; // resolved on first use; a failed attempt is not remembered, so installing a model later works
     private readonly IAudioDecoder _decoder;
     private readonly JobManagerOptions _options;
     private readonly ILogger _log;
@@ -49,11 +52,23 @@ public sealed partial class JobManager : IJobManager, IDisposable
     private bool _stop;
     private bool _busy;
 
-    /// <summary>Builds a manager. Call <see cref="Start"/> to begin working.</summary>
+    /// <summary>Builds a manager over a separator that already exists. Call <see cref="Start"/> to begin working.</summary>
     public JobManager(StemLibrary library, ISeparator separator, IAudioDecoder decoder, JobManagerOptions? options = null, ILogger<JobManager>? logger = null)
+        : this(library, () => separator, decoder, options, logger)
+    {
+        _separator = separator;
+    }
+
+    /// <summary>
+    /// Builds a manager whose separator is created the first time a job needs it, so a host with no model installed can
+    /// still list, open and play tracks that are already separated. <paramref name="separatorSource"/> may throw
+    /// (<see cref="EngineException"/> with a readable reason); that fails the job that needed it, not the manager, and
+    /// it is called again for the next one. Call <see cref="Start"/> to begin working.
+    /// </summary>
+    public JobManager(StemLibrary library, Func<ISeparator> separatorSource, IAudioDecoder decoder, JobManagerOptions? options = null, ILogger<JobManager>? logger = null)
     {
         _library = library;
-        _separator = separator;
+        _separatorSource = separatorSource;
         _decoder = decoder;
         _options = options ?? new JobManagerOptions();
         _log = logger ?? NullLogger<JobManager>.Instance;
@@ -164,18 +179,46 @@ public sealed partial class JobManager : IJobManager, IDisposable
     public TrackInfo Submit(string sourcePath, string? title = null, string? trackId = null)
     {
         sourcePath = Path.GetFullPath(sourcePath);
-        trackId ??= StemLibrary.TrackIdForFile(sourcePath, _separator.Name);
+        ISeparator? separator = null;
+        Exception? unavailable = null;
+        if (trackId is null)
+        {
+            // The id carries the model's name. Without a model the name of the one the app would load stands in, so a
+            // track that is already separated is still found and opened.
+            try { separator = Separator(); }
+            catch (Exception ex) when (ex is not OperationCanceledException && _options.FallbackModelId is not null) { unavailable = ex; }
+            trackId = StemLibrary.TrackIdForFile(sourcePath, separator?.Name ?? _options.FallbackModelId!);
+        }
         lock (_gate)
         {
             if (KnownLocked(trackId)) return ActivateLocked(trackId);
         }
+        if (unavailable is not null)
+        {
+            Fail(trackId, unavailable);
+            ExceptionDispatchInfo.Capture(unavailable).Throw();
+        }
+        try { separator ??= Separator(); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Fail(trackId, ex);
+            throw;
+        }
         var wav = DecodeOrReport(trackId, sourcePath);
         var info = _library.CreateTrack(new NewTrack(
-            trackId, title ?? FileNames.Stem(sourcePath), _separator.Name, _separator.Sources.ToArray(),
+            trackId, title ?? FileNames.Stem(sourcePath), separator.Name, separator.Sources.ToArray(),
             wav.Length, sourcePath, _options.ChunkSamples));
         wav = FitLength(wav, info.NumSamples); // an existing track keeps its stored length
         _library.EnsurePeaks(trackId, wav);
         return Register(trackId, wav, info);
+    }
+
+    private ISeparator Separator()
+    {
+        lock (_separatorGate)
+        {
+            return _separator ??= _separatorSource();
+        }
     }
 
     /// <summary>Like <see cref="Submit"/> but decodes off the caller's thread.</summary>
@@ -429,17 +472,18 @@ public sealed partial class JobManager : IJobManager, IDisposable
                 StartFollowing(job); // another process is separating it
                 return;
             }
+            var separator = Separator(); // the first job after start loads the model; no model fails this track with the reason
             if (job.Prepared is null)
             {
-                job.Prepared = _separator.Prepare(job.Wav ?? throw new InvalidOperationException("the decoded audio was released"));
+                job.Prepared = separator.Prepare(job.Wav ?? throw new InvalidOperationException("the decoded audio was released"));
                 job.Wav = null; // the normalized mix is what the separator reads from now on
             }
             var (start, end) = job.Plan.Bounds(index);
-            int size = checked(_separator.Sources.Count * 2 * (int)(end - start));
+            int size = checked(separator.Sources.Count * 2 * (int)(end - start));
             var stems = ArrayPool<float>.Shared.Rent(size);
             try
             {
-                _separator.SeparateChunk(job.Prepared, job.Plan, index, stems.AsSpan(0, size));
+                separator.SeparateChunk(job.Prepared, job.Plan, index, stems.AsSpan(0, size));
                 lock (_gate)
                 {
                     if (!_jobs.TryGetValue(id, out var current) || current != job) return; // deleted or replaced while computing

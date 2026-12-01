@@ -150,14 +150,12 @@ public class FfmpegDecoderTests : IDisposable
     }
 
     [Fact]
-    public void When_the_error_line_slipped_past_the_reader_ffmpeg_is_asked_again_for_the_reason()
+    public void A_failing_ffmpeg_that_printed_nothing_says_so_and_is_not_run_again()
     {
-        _runner.ExitCode = 1;
-        _runner.Diagnostic = new(1, "", "bad.mp3: Invalid data found when processing input\n");
+        _runner.ExitCode = 1; // no error lines at all
         var ex = Assert.Throws<AudioDecodeException>(() => Decoder().Decode(Input("bad.mp3"), TestContext.Current.CancellationToken));
-        Assert.Equal("could not decode bad.mp3: bad.mp3: Invalid data found when processing input", ex.Message);
-        var diagnostic = _runner.Runs.Last();
-        Assert.Contains("null", diagnostic.Arguments);
+        Assert.Equal("could not decode bad.mp3: ffmpeg exited with an error", ex.Message);
+        Assert.Single(_runner.Runs); // only the probe: the process runner hands early stderr lines to the decoder, so no second run to find them
     }
 
     [Fact]

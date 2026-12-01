@@ -1,0 +1,305 @@
+using StemSplitter.Core.Commands.Shapes;
+using StemSplitter.Core.Platform;
+using StemSplitter.Core.Player;
+using StemSplitter.Core.Settings;
+
+namespace StemSplitter.Core.Commands.Handlers;
+
+// The player commands. Each takes the player lazily, so a process that only runs batch commands never builds it.
+
+/// <summary><c>status</c>.</summary>
+public sealed class StatusHandler : CommandHandler<NoArgs, PlayerSnapshotWire>
+{
+    private readonly Lazy<IPlayer> _player;
+
+    public StatusHandler(Lazy<IPlayer> player) : base(CommandNames.Status) => _player = player;
+
+    protected override Task<PlayerSnapshotWire> RunAsync(NoArgs args, CommandContext context) =>
+        Task.FromResult(CommandWire.Snapshot(_player.Value.Current));
+}
+
+/// <summary><c>levels</c>. Each reading resets the peaks, so one reader at a time makes sense.</summary>
+public sealed class LevelsHandler : CommandHandler<NoArgs, LevelsResult>
+{
+    private readonly Lazy<IPlayer> _player;
+
+    public LevelsHandler(Lazy<IPlayer> player) : base(CommandNames.Levels) => _player = player;
+
+    protected override Task<LevelsResult> RunAsync(NoArgs args, CommandContext context)
+    {
+        var player = _player.Value;
+        var stems = player.Current.Stems;
+        var peaks = new float[stems.Count];
+        player.ReadLevels(peaks, out float monitor, out float master);
+        var levels = stems.Select((s, i) => new StemLevel(s.Name, peaks[i])).ToList();
+        return Task.FromResult(new LevelsResult(levels, monitor, master));
+    }
+}
+
+/// <summary><c>load</c>.</summary>
+public sealed class LoadHandler : CommandHandler<LoadArgs, LoadResult>
+{
+    private readonly Lazy<IPlayer> _player;
+
+    public LoadHandler(Lazy<IPlayer> player) : base(CommandNames.Load) => _player = player;
+
+    protected override async Task<LoadResult> RunAsync(LoadArgs args, CommandContext context)
+    {
+        PlayerTrack? track;
+        if (!string.IsNullOrWhiteSpace(args.Path))
+        {
+            if (!File.Exists(args.Path)) throw new CommandException($"There is no file at {args.Path}.");
+            track = await _player.Value.LoadFileAsync(args.Path, ct: context.Ct).ConfigureAwait(false);
+        }
+        else if (!string.IsNullOrWhiteSpace(args.Id))
+        {
+            track = await _player.Value.LoadTrackAsync(args.Id, context.Ct).ConfigureAwait(false);
+        }
+        else throw new CommandException("Give a file to open, or the id of a track in the library.");
+        return new LoadResult(CommandWire.Track(track ?? throw new CommandException("Another track was opened first, so this one was not opened.")));
+    }
+}
+
+/// <summary><c>play</c>.</summary>
+public sealed class PlayHandler : CommandHandler<NoArgs, TransportResult>
+{
+    private readonly Lazy<IPlayer> _player;
+
+    public PlayHandler(Lazy<IPlayer> player) : base(CommandNames.Play) => _player = player;
+
+    protected override Task<TransportResult> RunAsync(NoArgs args, CommandContext context)
+    {
+        _player.Value.Play();
+        return Task.FromResult(Transport(_player.Value));
+    }
+
+    internal static TransportResult Transport(IPlayer player) => new(player.Current.Status, player.Current.Position);
+}
+
+/// <summary><c>pause</c>.</summary>
+public sealed class PauseHandler : CommandHandler<NoArgs, TransportResult>
+{
+    private readonly Lazy<IPlayer> _player;
+
+    public PauseHandler(Lazy<IPlayer> player) : base(CommandNames.Pause) => _player = player;
+
+    protected override Task<TransportResult> RunAsync(NoArgs args, CommandContext context)
+    {
+        _player.Value.Pause();
+        return Task.FromResult(PlayHandler.Transport(_player.Value));
+    }
+}
+
+/// <summary><c>seek</c>.</summary>
+public sealed class SeekHandler : CommandHandler<SeekArgs, TransportResult>
+{
+    private readonly Lazy<IPlayer> _player;
+
+    public SeekHandler(Lazy<IPlayer> player) : base(CommandNames.Seek) => _player = player;
+
+    protected override Task<TransportResult> RunAsync(SeekArgs args, CommandContext context)
+    {
+        double seconds = Need(args.Seconds, "A position in seconds");
+        if (_player.Value.Current.Track is null) throw new PlayerRefusedException("Open a track first.");
+        _player.Value.Seek(seconds);
+        return Task.FromResult(PlayHandler.Transport(_player.Value));
+    }
+}
+
+/// <summary>The mixer commands share one shape of result.</summary>
+internal static class MixerResults
+{
+    public static MixerResult Of(IPlayer player) => new(player.Current.Stems, player.Current.MasterDb);
+
+    /// <summary>Stems are looked up by name case-insensitively; a typo gets the list of real names.</summary>
+    public static string Stem(IPlayer player, string name)
+    {
+        var stems = player.Current.Stems;
+        if (stems.Count == 0) throw new PlayerRefusedException("Open a track first.");
+        var match = stems.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
+        return match?.Name ?? throw new PlayerRefusedException($"This track has no stem called \"{name}\". Its stems are {string.Join(", ", stems.Select(s => s.Name))}.");
+    }
+}
+
+/// <summary><c>stem.gain</c>.</summary>
+public sealed class StemGainHandler : CommandHandler<StemGainArgs, MixerResult>
+{
+    private readonly Lazy<IPlayer> _player;
+
+    public StemGainHandler(Lazy<IPlayer> player) : base(CommandNames.StemGain) => _player = player;
+
+    protected override Task<MixerResult> RunAsync(StemGainArgs args, CommandContext context)
+    {
+        var player = _player.Value;
+        string stem = MixerResults.Stem(player, Need(args.Stem, "A stem name"));
+        player.SetStemGain(stem, Need(args.Db, "A level in dB"));
+        return Task.FromResult(MixerResults.Of(player));
+    }
+}
+
+/// <summary><c>stem.mute</c>.</summary>
+public sealed class StemMuteHandler : CommandHandler<StemSwitchArgs, MixerResult>
+{
+    private readonly Lazy<IPlayer> _player;
+
+    public StemMuteHandler(Lazy<IPlayer> player) : base(CommandNames.StemMute) => _player = player;
+
+    protected override Task<MixerResult> RunAsync(StemSwitchArgs args, CommandContext context)
+    {
+        var player = _player.Value;
+        string stem = MixerResults.Stem(player, Need(args.Stem, "A stem name"));
+        player.SetStemMute(stem, Need(args.On, "on or off"));
+        return Task.FromResult(MixerResults.Of(player));
+    }
+}
+
+/// <summary><c>stem.solo</c>.</summary>
+public sealed class StemSoloHandler : CommandHandler<StemSwitchArgs, MixerResult>
+{
+    private readonly Lazy<IPlayer> _player;
+
+    public StemSoloHandler(Lazy<IPlayer> player) : base(CommandNames.StemSolo) => _player = player;
+
+    protected override Task<MixerResult> RunAsync(StemSwitchArgs args, CommandContext context)
+    {
+        var player = _player.Value;
+        string stem = MixerResults.Stem(player, Need(args.Stem, "A stem name"));
+        player.SetStemSolo(stem, Need(args.On, "on or off"));
+        return Task.FromResult(MixerResults.Of(player));
+    }
+}
+
+/// <summary><c>master.gain</c>.</summary>
+public sealed class MasterGainHandler : CommandHandler<MasterGainArgs, MixerResult>
+{
+    private readonly Lazy<IPlayer> _player;
+
+    public MasterGainHandler(Lazy<IPlayer> player) : base(CommandNames.MasterGain) => _player = player;
+
+    protected override Task<MixerResult> RunAsync(MasterGainArgs args, CommandContext context)
+    {
+        _player.Value.SetMasterGain(Need(args.Db, "A level in dB"));
+        return Task.FromResult(MixerResults.Of(_player.Value));
+    }
+}
+
+/// <summary><c>mixer.reset</c>.</summary>
+public sealed class MixerResetHandler : CommandHandler<NoArgs, MixerResult>
+{
+    private readonly Lazy<IPlayer> _player;
+
+    public MixerResetHandler(Lazy<IPlayer> player) : base(CommandNames.MixerReset) => _player = player;
+
+    protected override Task<MixerResult> RunAsync(NoArgs args, CommandContext context)
+    {
+        _player.Value.ResetMixer();
+        return Task.FromResult(MixerResults.Of(_player.Value));
+    }
+}
+
+/// <summary><c>devices.list</c>.</summary>
+public sealed class DevicesListHandler : CommandHandler<DevicesArgs, DevicesResult>
+{
+    private readonly Lazy<IAudioEngine> _audio;
+
+    public DevicesListHandler(Lazy<IAudioEngine> audio) : base(CommandNames.DevicesList) => _audio = audio;
+
+    protected override Task<DevicesResult> RunAsync(DevicesArgs args, CommandContext context)
+    {
+        var kind = (args.Kind ?? "output").ToLowerInvariant() switch
+        {
+            "output" => DeviceKind.Output,
+            "input" => DeviceKind.Input,
+            var other => throw new CommandException($"\"{other}\" is not a kind of device. Use output or input."),
+        };
+        var audio = _audio.Value;
+        var support = kind == DeviceKind.Output ? audio.Output : audio.Monitoring;
+        if (!support.Supported) throw new CommandException(support.Reason ?? "Audio devices are not available here.");
+        var devices = audio.Devices(kind).Select(d => new DeviceInfo(d.Id, d.Name, d.IsDefault)).ToList();
+        return Task.FromResult(new DevicesResult(devices));
+    }
+}
+
+/// <summary><c>settings.get</c>.</summary>
+public sealed class SettingsGetHandler : CommandHandler<NoArgs, SettingsResult>
+{
+    private readonly SettingsStore _settings;
+
+    public SettingsGetHandler(SettingsStore settings) : base(CommandNames.SettingsGet) => _settings = settings;
+
+    protected override Task<SettingsResult> RunAsync(NoArgs args, CommandContext context) =>
+        Task.FromResult(Read(_settings));
+
+    internal static SettingsResult Read(SettingsStore s) => new(s.KeepLiveStems, s.OutputDevice, s.InputDevice, s.FirstRunDone);
+}
+
+/// <summary>
+/// <c>settings.set</c>. The output device goes through the player, which checks that it can be opened and saves it;
+/// the rest are saved directly. A device given as an empty string clears the choice.
+/// </summary>
+public sealed class SettingsSetHandler : CommandHandler<SettingsSetArgs, SettingsResult>
+{
+    private readonly SettingsStore _settings;
+    private readonly Lazy<IPlayer> _player;
+
+    public SettingsSetHandler(SettingsStore settings, Lazy<IPlayer> player) : base(CommandNames.SettingsSet)
+    {
+        _settings = settings;
+        _player = player;
+    }
+
+    protected override Task<SettingsResult> RunAsync(SettingsSetArgs args, CommandContext context)
+    {
+        if (args.OutputDevice is not null) _player.Value.SetOutputDevice(args.OutputDevice.Length == 0 ? null : args.OutputDevice);
+        if (args.InputDevice is not null) _settings.InputDevice = args.InputDevice;
+        if (args.KeepLiveStems is { } keep) _settings.KeepLiveStems = keep;
+        if (args.FirstRunDone is { } done) _settings.FirstRunDone = done;
+        return Task.FromResult(SettingsGetHandler.Read(_settings));
+    }
+}
+
+/// <summary><c>shell.reveal</c>.</summary>
+public sealed class ShellRevealHandler : CommandHandler<ShellRevealArgs, EmptyResult>
+{
+    private readonly IShellIntegration _shell;
+
+    public ShellRevealHandler(IShellIntegration shell) : base(CommandNames.ShellReveal) => _shell = shell;
+
+    protected override async Task<EmptyResult> RunAsync(ShellRevealArgs args, CommandContext context)
+    {
+        string path = Need(args.Path, "A file");
+        if (!_shell.Availability.Supported) throw new CommandException(_shell.Availability.Reason ?? "The file manager is not available here.");
+        if (!File.Exists(path) && !Directory.Exists(path)) throw new CommandException($"There is nothing at {path} to show.");
+        await _shell.RevealFileAsync(path, context.Ct).ConfigureAwait(false);
+        return new EmptyResult();
+    }
+}
+
+/// <summary><c>permissions.request</c>. Where the OS cannot be asked, the reason is the error.</summary>
+public sealed class PermissionsRequestHandler : CommandHandler<PermissionsRequestArgs, PermissionsResult>
+{
+    private readonly IPermissions _permissions;
+
+    public PermissionsRequestHandler(IPermissions permissions) : base(CommandNames.PermissionsRequest) => _permissions = permissions;
+
+    protected override async Task<PermissionsResult> RunAsync(PermissionsRequestArgs args, CommandContext context)
+    {
+        var kind = Need(args.Kind, "A permission").ToLowerInvariant() switch
+        {
+            "systemaudio" => PermissionKind.SystemAudio,
+            "microphone" => PermissionKind.Microphone,
+            var other => throw new CommandException($"\"{other}\" is not a permission this app asks for. Use systemAudio or microphone."),
+        };
+        var support = _permissions.Supports(kind);
+        if (!support.Supported) throw new CommandException(support.Reason ?? "This permission cannot be requested here.");
+        var state = await _permissions.RequestAsync(kind).ConfigureAwait(false);
+        return new PermissionsResult(state switch
+        {
+            PermissionState.Granted => "granted",
+            PermissionState.Denied => "denied",
+            PermissionState.NotDetermined => "notDetermined",
+            PermissionState.Unsupported => "unsupported",
+            _ => "unknown",
+        });
+    }
+}

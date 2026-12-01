@@ -1,11 +1,13 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using StemSplitter.Core.Commands;
 using StemSplitter.Core.Engine;
 using StemSplitter.Core.Hardware;
 using StemSplitter.Core.Jobs;
 using StemSplitter.Core.Library;
 using StemSplitter.Core.Player;
 using StemSplitter.Core.Settings;
+using StemSplitter.Hosting.Control;
 
 namespace StemSplitter.Hosting;
 
@@ -28,10 +30,12 @@ public sealed record AppHostOptions
 /// tests start from here; the container itself has no lifecycle.
 /// </summary>
 /// <remarks>
-/// <para><b>Start.</b> Resolving the job manager loads the model (the registry picks the engine; Core ML on macOS with
-/// a Python fallback), which throws an <see cref="EngineException"/> with a readable reason when no model is installed.
-/// The tier is then read from the saved calibration or measured (a few seconds, once per machine, engine and model), the
-/// job worker starts and the player's feeder thread starts. The audio device is not opened until a track is played.</para>
+/// <para><b>Start.</b> The model is loaded (the registry picks the engine; Core ML on macOS with a Python fallback) and
+/// the tier is read from the saved calibration or measured (a few seconds, once per machine, engine and model); then the
+/// job worker and the player's feeder thread start. A host with no model installed still starts: it lists, opens and
+/// plays tracks that are already separated, answers <c>doctor</c> and <c>models.install</c>, and a job that needs the
+/// model fails as an error event for that track with the readable reason (<see cref="ModelProblem"/> has it). The audio
+/// device is not opened until a track is played.</para>
 /// <para><b>Stop.</b> The player pauses and closes the device, the job worker finishes the chunk it is on (every chunk is
 /// either fully committed or not flagged, so <c>meta.json</c> is consistent) and stops, writer locks are released,
 /// and settings waiting for their delayed write are flushed. Safe to call more than once.</para>
@@ -69,6 +73,12 @@ public sealed class AppHost : IAsyncDisposable
     /// <summary>The user's settings.</summary>
     public SettingsStore Settings => Host.Get<SettingsStore>();
 
+    /// <summary>The command bus: every command, in-process.</summary>
+    public ICommandBus Commands => Host.Get<ICommandBus>();
+
+    /// <summary>The control server. <see cref="ControlServer.StartAsync"/> opens the socket; the host (not <see cref="StartAsync"/>) decides when.</summary>
+    public ControlServer Control => Host.Get<ControlServer>();
+
     /// <summary>What the machine's tier allows; <see cref="TierPolicy.Unmeasured"/> until <see cref="StartAsync"/> has run.</summary>
     public TierPolicy Tier => Host.Get<ITierPolicySource>().Current;
 
@@ -78,7 +88,13 @@ public sealed class AppHost : IAsyncDisposable
         get { lock (_gate) return _started && !_stopped; }
     }
 
-    /// <summary>Starts everything. Idempotent. Throws <see cref="EngineException"/> with a readable reason when the model engine cannot start.</summary>
+    /// <summary>
+    /// Why the model could not be loaded at startup (one sentence), or null when it loaded. Installing a model with
+    /// <c>models.install</c> loads it and clears this.
+    /// </summary>
+    public string? ModelProblem => Host.Get<EngineReadiness>().Problem;
+
+    /// <summary>Starts everything. Idempotent.</summary>
     public async Task StartAsync(CancellationToken ct = default)
     {
         lock (_gate)
@@ -90,8 +106,6 @@ public sealed class AppHost : IAsyncDisposable
 
         try
         {
-            // Resolving these builds the library, the separator (which loads the model) and the job manager, off this
-            // thread: loading takes a fraction of a second with a compiled Core ML cache and a few seconds otherwise.
             var jobs = await Task.Run(() => Host.Get<JobManager>(), ct).ConfigureAwait(false);
             _ = Host.Get<StemLibrary>();
 
@@ -108,20 +122,25 @@ public sealed class AppHost : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// Loads the model and sets the tier: loading takes a fraction of a second with a compiled Core ML cache and a few
+    /// seconds otherwise, and the measurement runs with the job worker idle. No model is not an error here.
+    /// </summary>
     private async Task ApplyTierAsync(CancellationToken ct)
     {
-        var holder = Host.Get<TierPolicyHolder>();
-        var fixedPolicy = _options.TierPolicy ?? (Host.Options.UseFakes ? TierPolicyHolder.Gpu : null);
-        if (fixedPolicy is not null)
+        if (_options.TierPolicy is not null)
         {
-            holder.Set(fixedPolicy);
+            Host.Get<TierPolicyHolder>().Set(_options.TierPolicy);
             return;
         }
-
-        // Measured with the job worker idle: the engine runs one window at a time.
-        var model = Host.Get<IWindowModel>();
-        var calibration = await Host.Get<TierCalibrator>().EnsureAsync(model, ct).ConfigureAwait(false);
-        holder.Set(TierPolicy.From(calibration));
+        try
+        {
+            await Host.Get<IEngineReadiness>().EnsureAsync(ct).ConfigureAwait(false);
+        }
+        catch (EngineException ex)
+        {
+            Host.Get<ILogger<AppHost>>().LogWarning("Starting without a model: {Reason}", ex.Message);
+        }
     }
 
     /// <summary>Shuts down in order (player, job worker, settings). Idempotent; the container stays alive until <see cref="DisposeAsync"/>.</summary>
@@ -141,6 +160,7 @@ public sealed class AppHost : IAsyncDisposable
             // A host that never started has nothing running, and resolving the player would load the model.
             if (started)
             {
+                Host.Get<ControlServer>().DisposeAsync().AsTask().GetAwaiter().GetResult(); // no new commands while shutting down
                 Host.Get<StemPlayer>().Dispose();
                 Host.Get<JobManager>().Stop(_options.ShutdownTimeout);
             }

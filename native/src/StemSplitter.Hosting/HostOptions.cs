@@ -13,6 +13,12 @@ public sealed record HostOptions
     /// </summary>
     public bool UseFakes { get; init; }
 
+    /// <summary>
+    /// With <see cref="UseFakes"/>: no model can be loaded (the fake engine reports it is not installed), so tests can
+    /// check what a host does before the first model install. Ignored without <see cref="UseFakes"/>.
+    /// </summary>
+    public bool FakeModelMissing { get; init; }
+
     /// <summary>Overrides the OS detection (tests of the per-OS choices).</summary>
     public PlatformKind? Platform { get; init; }
 

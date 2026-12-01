@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The composition root. StreamJsonRpc (control server) is added by M11. -->
+  <!-- The composition root and the control server (JSON-RPC over the control socket). -->
   <ItemGroup>
     <ProjectReference Include="..\StemSplitter.Core\StemSplitter.Core.csproj" />
     <ProjectReference Include="..\StemSplitter.Platform\StemSplitter.Platform.csproj" />
@@ -9,5 +9,6 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.Extensions.Logging" />
+    <PackageReference Include="StreamJsonRpc" />
   </ItemGroup>
 </Project>

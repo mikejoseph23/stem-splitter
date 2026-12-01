@@ -1,0 +1,83 @@
+using StemSplitter.Core.Commands.Shapes;
+
+namespace StemSplitter.Core.Commands;
+
+/// <summary>Command names, exactly as in the catalog. The CLI spells a dot as a space (<c>stem mute</c>), MCP as an underscore.</summary>
+public static class CommandNames
+{
+    public const string Split = "split";
+    public const string Export = "export";
+    public const string LibraryList = "library.list";
+    public const string LibraryInfo = "library.info";
+    public const string LibraryDelete = "library.delete";
+    public const string ModelsList = "models.list";
+    public const string ModelsInstall = "models.install";
+    public const string Bench = "bench";
+    public const string Doctor = "doctor";
+
+    public const string Status = "status";
+    public const string Levels = "levels";
+    public const string Load = "load";
+    public const string Play = "play";
+    public const string Pause = "pause";
+    public const string Seek = "seek";
+    public const string StemGain = "stem.gain";
+    public const string StemMute = "stem.mute";
+    public const string StemSolo = "stem.solo";
+    public const string MasterGain = "master.gain";
+    public const string MixerReset = "mixer.reset";
+    public const string DevicesList = "devices.list";
+    public const string SettingsGet = "settings.get";
+    public const string SettingsSet = "settings.set";
+    public const string ShellReveal = "shell.reveal";
+    public const string PermissionsRequest = "permissions.request";
+}
+
+/// <summary>
+/// The one list of things the app can do. It is plain data, so the CLI can build its verbs and a client can show help
+/// before any host exists. Capture, monitor and record commands are added to this list by the milestones that build them.
+/// </summary>
+public static class CommandCatalog
+{
+    /// <summary>Every command, batch commands first.</summary>
+    public static readonly IReadOnlyList<CommandSpec> All = new CommandSpec[]
+    {
+        new(CommandNames.Split, "Separate an audio file and write one file per stem.", CommandScope.Batch, typeof(SplitArgs), typeof(SplitResult)),
+        new(CommandNames.Export, "Write the stems of a track in the library to files.", CommandScope.Batch, typeof(ExportArgs), typeof(SplitResult)),
+        new(CommandNames.LibraryList, "List the tracks in the library, most recently used first.", CommandScope.Batch, typeof(NoArgs), typeof(LibraryListResult)),
+        new(CommandNames.LibraryInfo, "Show one track in the library.", CommandScope.Batch, typeof(LibraryInfoArgs), typeof(LibraryInfoResult)),
+        new(CommandNames.LibraryDelete, "Remove a track from the library.", CommandScope.Batch, typeof(IdArgs), typeof(DeleteResult)),
+        new(CommandNames.ModelsList, "List the models and whether each is installed.", CommandScope.Batch, typeof(NoArgs), typeof(ModelsListResult)),
+        new(CommandNames.ModelsInstall, "Download and verify a model.", CommandScope.Batch, typeof(IdArgs), typeof(ModelsInstallResult)),
+        new(CommandNames.Bench, "Measure how fast this machine separates and write a JSON report.", CommandScope.Batch, typeof(BenchArgs), typeof(BenchResult)),
+        new(CommandNames.Doctor, "Check ffmpeg, the model, the audio output and the control socket, in plain sentences.", CommandScope.Batch, typeof(NoArgs), typeof(DoctorResult)),
+
+        new(CommandNames.Status, "Show what the player is doing.", CommandScope.Remote, typeof(NoArgs), typeof(PlayerSnapshotWire)),
+        new(CommandNames.Levels, "Read the latest peak levels of every stem and the master.", CommandScope.Remote, typeof(NoArgs), typeof(LevelsResult)),
+        new(CommandNames.Load, "Open an audio file or a track from the library, paused at the start.", CommandScope.Remote, typeof(LoadArgs), typeof(LoadResult)),
+        new(CommandNames.Play, "Start playing.", CommandScope.Remote, typeof(NoArgs), typeof(TransportResult)),
+        new(CommandNames.Pause, "Pause.", CommandScope.Remote, typeof(NoArgs), typeof(TransportResult)),
+        new(CommandNames.Seek, "Move the playhead.", CommandScope.Remote, typeof(SeekArgs), typeof(TransportResult)),
+        new(CommandNames.StemGain, "Set a stem's fader.", CommandScope.Remote, typeof(StemGainArgs), typeof(MixerResult)),
+        new(CommandNames.StemMute, "Mute or unmute a stem.", CommandScope.Remote, typeof(StemSwitchArgs), typeof(MixerResult)),
+        new(CommandNames.StemSolo, "Solo or unsolo a stem.", CommandScope.Remote, typeof(StemSwitchArgs), typeof(MixerResult)),
+        new(CommandNames.MasterGain, "Set the master fader.", CommandScope.Remote, typeof(MasterGainArgs), typeof(MixerResult)),
+        new(CommandNames.MixerReset, "Put every fader at 0 dB and clear every mute and solo.", CommandScope.Remote, typeof(NoArgs), typeof(MixerResult)),
+        new(CommandNames.DevicesList, "List the audio devices.", CommandScope.Remote, typeof(DevicesArgs), typeof(DevicesResult)),
+        new(CommandNames.SettingsGet, "Show the user settings.", CommandScope.Remote, typeof(NoArgs), typeof(SettingsResult)),
+        new(CommandNames.SettingsSet, "Change user settings (only the ones given).", CommandScope.Remote, typeof(SettingsSetArgs), typeof(SettingsResult)),
+        new(CommandNames.ShellReveal, "Show a file in the file manager.", CommandScope.Remote, typeof(ShellRevealArgs), typeof(EmptyResult)),
+        new(CommandNames.PermissionsRequest, "Show the system prompt for system audio or microphone access.", CommandScope.Remote, typeof(PermissionsRequestArgs), typeof(PermissionsResult)),
+    };
+
+    /// <summary>The spec for a command name, or null.</summary>
+    public static CommandSpec? Find(string name) => All.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.Ordinal));
+
+    /// <summary>The spec for a command name that must exist.</summary>
+    public static CommandSpec Get(string name) =>
+        Find(name) ?? throw new KeyNotFoundException($"{name} is not in the command catalog.");
+
+    /// <summary>The sentence a Remote command fails with when no app or host is running.</summary>
+    public const string NoHostSentence =
+        "This command needs the Stem Splitter app or a host to be running. Open the app, or start one with `stem-splitter host`, then try again.";
+}

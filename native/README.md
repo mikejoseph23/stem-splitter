@@ -25,15 +25,15 @@ native/
   src/StemSplitter.Engine.Python/   IWindowModel over the Python sidecar (M4)
   src/StemSplitter.Engine.Native/   IWindowModel on the route the engine spike picks (M6)
   src/StemSplitter.Platform/        per-OS seam implementations (macOS real, Windows and Linux stubs)
-  src/StemSplitter.Hosting/         the composition root (StemSplitterHost), the AppHost that starts and stops the app, and, later, the control server
+  src/StemSplitter.Hosting/         the composition root (StemSplitterHost), the AppHost that starts and stops the app, and the control server (Control/)
   src/StemSplitter.ViewModels/      CommunityToolkit.Mvvm view models, no Avalonia
   src/StemSplitter.App/             the Avalonia head: views, controls, converters, theme
-  src/StemSplitter.Cli/             the `stem-splitter` executable
+  src/StemSplitter.Cli/             the `stem-splitter` executable: one verb per catalog command, plus `host`
   tests/                            one xUnit v3 project per src project, plus tests/TestSupport (shared)
   shim/                             C and Swift shims (M9, M15); gate.sh runs shim/*/build.sh
   golden/                           language-neutral golden files (golden/generated/ is gitignored)
   spikes/                           engine and capture spikes, outside the solution, with their own build props
-  build/                            make-app.sh, install-cli.sh, package.sh (stubs until M11 and M14)
+  build/                            install-cli.sh (works), make-app.sh and package.sh (stubs until M14)
   artifacts/                        build output, gitignored (ArtifactsPath in Directory.Build.props)
 ```
 
@@ -55,6 +55,20 @@ Cli ──► Hosting
 - Constructor injection only. No static mutable state, no service locator, no `.Install()` seams. A seam that cannot work on this OS reports `Capability(false, "a sentence a user can read")`.
 
 `StemSplitter.Core.Tests/ArchitectureTests.cs` fails the build when any of this breaks.
+
+## The command line
+
+`stem-splitter` is generated from the command catalog (`Core/Commands/CommandCatalog.cs`): one verb per command, `.` in a name is a space (`stem mute bass on`, `library list`), every verb takes `--json`, failures exit non-zero with one sentence on stderr, progress goes to stderr.
+
+```bash
+native/build/install-cli.sh          # publishes to native/artifacts/cli/ and links ~/.local/bin/stem-splitter (no admin)
+stem-splitter doctor                 # ffmpeg, model, tier, audio, library, socket
+stem-splitter split song.mp3 -o stems [--mp3] [-m htdemucs]
+stem-splitter host                   # headless host in the foreground; other terminals then control it
+stem-splitter status --json          # answered by the running host (or the app)
+```
+
+Batch commands (`split`, `export`, `library ...`, `models ...`, `bench`, `doctor`) go to a running host or app when there is one and run in this process when there is not. Remote commands (`status`, `load`, `play`, the mixer, `devices list`, `settings`, ...) need a host, and say how to start one when there is none. The wire is newline-delimited JSON-RPC 2.0 on `<data>/ctl.sock` (mode 0600): `execute(name, args)` and `subscribe()`; a client that is not the CLI can speak it with `nc -U`.
 
 ## Where a milestone puts its files
 

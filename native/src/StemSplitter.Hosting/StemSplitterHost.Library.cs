@@ -1,8 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using StemSplitter.Core.Audio;
+using StemSplitter.Core.Engine;
 using StemSplitter.Core.Jobs;
 using StemSplitter.Core.Library;
+using StemSplitter.Core.Models;
 using StemSplitter.Core.Platform;
 
 namespace StemSplitter.Hosting;
@@ -26,9 +28,16 @@ public sealed partial class StemSplitterHost
         services.AddSingleton<FfmpegProbe>();
         services.AddSingleton<FfmpegEncoder>();
 
-        // One worker. It does not start until something calls JobManager.Start(), so resolving it is cheap.
-        services.AddSingleton(new JobManagerOptions());
-        services.AddSingleton<JobManager>();
+        // One worker. It does not start until something calls JobManager.Start(), so resolving it is cheap. The
+        // separator (and with it the model) is resolved by the first job that needs it, so a host with no model installed
+        // still lists, opens and plays tracks that are already separated; a job that needs the model fails with the reason.
+        services.AddSingleton(new JobManagerOptions { FallbackModelId = DefaultManifest.DefaultModelId });
+        services.AddSingleton(sp => new JobManager(
+            sp.GetRequiredService<StemLibrary>(),
+            () => sp.GetRequiredService<ISeparator>(),
+            sp.GetRequiredService<IAudioDecoder>(),
+            sp.GetRequiredService<JobManagerOptions>(),
+            sp.GetRequiredService<ILogger<JobManager>>()));
         services.AddSingleton<IJobManager>(sp => sp.GetRequiredService<JobManager>());
     }
 }

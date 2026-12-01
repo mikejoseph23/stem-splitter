@@ -53,6 +53,12 @@ public sealed record JobManagerOptions
     /// <summary>Samples per chunk for tracks this manager creates (10 seconds).</summary>
     public int ChunkSamples { get; init; } = StemLibraryOptions.DefaultChunkSamples;
 
+    /// <summary>
+    /// The model id used in a track's id when the separator cannot be created (no model installed), so a track that was
+    /// separated earlier is still found. Null means a submit with no model fails at once.
+    /// </summary>
+    public string? FallbackModelId { get; init; }
+
     /// <summary>How often a followed track's <c>meta.json</c> is re-read (about twice a second).</summary>
     public TimeSpan FollowPoll { get; init; } = TimeSpan.FromMilliseconds(500);
 }

@@ -1,6 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- `stem-splitter`: batch, remote control, mcp, host. System.CommandLine, StreamJsonRpc and
-       ModelContextProtocol are added by M11 and M19. -->
+  <!-- `stem-splitter`: batch, remote control, host. ModelContextProtocol (`mcp`) is added by M19. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>stem-splitter</AssemblyName>
@@ -8,5 +7,11 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\StemSplitter.Hosting\StemSplitter.Hosting.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="StemSplitter.Cli.Tests" />
   </ItemGroup>
 </Project>

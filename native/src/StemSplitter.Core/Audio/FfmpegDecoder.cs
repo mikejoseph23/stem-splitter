@@ -90,7 +90,7 @@ public sealed class FfmpegDecoder : IAudioDecoder
 
         if (exit != 0)
         {
-            string reason = string.IsNullOrEmpty(lastError) ? Diagnose(paths.FFmpeg, path, ct) : lastError;
+            string reason = string.IsNullOrEmpty(lastError) ? "ffmpeg exited with an error" : lastError;
             throw new AudioDecodeException($"could not decode {name}: {reason}");
         }
         if (planar.Frames == 0) throw new AudioDecodeException($"could not decode {name}: no audio in file");
@@ -111,25 +111,6 @@ public sealed class FfmpegDecoder : IAudioDecoder
         if (!int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int channels))
             throw new AudioDecodeException($"could not decode {name}: unexpected ffprobe output '{text}'");
         return channels;
-    }
-
-    /// <summary>
-    /// ffmpeg failed and the error line was not captured (the stderr reader starts when the process does, so a very
-    /// early message can slip past a late subscriber). Run the same input to a null output to read the message.
-    /// </summary>
-    private string Diagnose(string ffmpeg, string path, CancellationToken ct)
-    {
-        try
-        {
-            var spec = new ProcessSpec(ffmpeg, new[] { "-nostdin", "-v", "error", "-i", path, "-map", "0:a:0", "-f", "null", "-" });
-            var result = _runner.RunAsync(spec, ct).GetAwaiter().GetResult();
-            var line = FfmpegTools.LastLine(result.StandardError);
-            return line == "no error output" ? $"ffmpeg exited with an error" : line;
-        }
-        catch (Exception) when (!ct.IsCancellationRequested)
-        {
-            return "ffmpeg exited with an error";
-        }
     }
 
     /// <summary>Collects interleaved float32 frames as planar blocks, then joins them into one buffer.</summary>

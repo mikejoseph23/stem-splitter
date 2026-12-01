@@ -2,5 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\StemSplitter.Core\StemSplitter.Core.csproj" />
     <ProjectReference Include="..\..\src\StemSplitter.Hosting\StemSplitter.Hosting.csproj" />
+    <!-- Only for the test that checks the commands answer in the shapes the view models read. -->
+    <ProjectReference Include="..\..\src\StemSplitter.ViewModels\StemSplitter.ViewModels.csproj" />
   </ItemGroup>
 </Project>
