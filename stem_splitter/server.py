@@ -51,7 +51,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from python_multipart.multipart import MultipartParser, parse_options_header
 
-from stem_splitter.audio import AudioDecodeError, AudioError, FFmpegNotFoundError
+from stem_splitter.audio import AudioDecodeError, AudioError, FFmpegNotFoundError, track_label
 from stem_splitter.cache import (
     DEFAULT_CHUNK_SAMPLES,
     ChunkNotReady,
@@ -372,7 +372,7 @@ def create_app(
             if upload.size == 0:
                 raise HTTPException(422, "the uploaded file is empty")
             filename = Path(upload.filename or "").name or "untitled"
-            title = Path(filename).stem or "untitled"
+            title = await run_in_threadpool(track_label, upload.path, filename)
             track_id = make_track_id(upload.sha.hexdigest(), state.jobs.separator.name)
             try:
                 return await run_in_threadpool(state.jobs.submit, upload.path, title, track_id)

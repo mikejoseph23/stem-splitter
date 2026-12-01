@@ -198,3 +198,73 @@ class TestEncode:
     def test_encode_rejects_wrong_shape(self, tmp_path):
         with pytest.raises(ValueError):
             encode_wav(tmp_path / "x.wav", np.zeros(10, dtype=np.float32))
+
+
+def _tagged(tmp_path, name="tagged.m4a", **tags):
+    """A 1 s tone with ``-metadata`` tags, encoded by ffmpeg."""
+    import shutil
+
+    if shutil.which("ffmpeg") is None:
+        pytest.skip("ffmpeg is not installed")
+    src = tmp_path / "src.wav"
+    wavfile.write(src, 44100, _tone(1.0, 44100))
+    out = tmp_path / name
+    cmd = ["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(src)]
+    for key, value in tags.items():
+        cmd += ["-metadata", f"{key}={value}"]
+    subprocess.run([*cmd, str(out)], check=True)
+    return out
+
+
+class TestTrackTags:
+    def test_title_and_artist(self, tmp_path):
+        f = _tagged(tmp_path, title="Roundabout", artist="Yes")
+        assert audio.probe_tags(f) == {"title": "Roundabout", "artist": "Yes"}
+        assert audio.track_label(f, "whatever.m4a") == "Yes - Roundabout"
+
+    def test_title_only_uses_the_tag_title_alone(self, tmp_path):
+        f = _tagged(tmp_path, title="Roundabout")
+        assert audio.probe_tags(f) == {"title": "Roundabout"}
+        assert audio.track_label(f, "whatever.m4a") == "Roundabout"
+
+    def test_artist_without_title_falls_back_to_filename(self, tmp_path):
+        f = _tagged(tmp_path, artist="Yes")
+        assert audio.track_label(f, "My Song.m4a") == "My Song"
+
+    def test_no_tags_falls_back_to_filename_without_extension(self, tmp_path):
+        f = _tagged(tmp_path)
+        assert audio.probe_tags(f) == {}
+        assert audio.track_label(f, "My Song.v2.m4a") == "My Song.v2"
+
+    def test_album_artist_is_the_fallback_artist(self, tmp_path):
+        f = _tagged(tmp_path, title="Song", album_artist="Band")
+        assert audio.track_label(f, "x.m4a") == "Band - Song"
+
+    def test_keys_are_case_insensitive_and_values_are_trimmed(self, tmp_path):
+        f = _tagged(tmp_path, name="t.mp3", TITLE="  Song  ", ARTIST="  Band ")
+        assert audio.track_label(f, "x.mp3") == "Band - Song"
+
+    def test_blank_tags_count_as_missing(self, tmp_path):
+        f = _tagged(tmp_path, title="   ", artist="Band")
+        assert audio.track_label(f, "Real Name.m4a") == "Real Name"
+
+    def test_ffprobe_failure_falls_back_to_filename(self, tmp_path):
+        junk = tmp_path / "junk.m4a"
+        junk.write_bytes(b"not audio at all")
+        assert audio.probe_tags(junk) == {}
+        assert audio.track_label(junk, "junk.m4a") == "junk"
+        assert audio.track_label(tmp_path / "missing.m4a", "missing.m4a") == "missing"
+
+    def test_missing_ffprobe_falls_back_to_filename(self, tmp_path, monkeypatch):
+        f = _tagged(tmp_path, title="Song", artist="Band")
+        monkeypatch.setattr(audio, "_find_ffprobe", lambda ffmpeg="ffmpeg": None)
+        assert audio.track_label(f, "plain.m4a") == "plain"
+
+    def test_unexpected_probe_output_never_raises(self, tmp_path, monkeypatch):
+        f = _tagged(tmp_path, title="Song")
+
+        class Proc:
+            returncode, stdout = 0, "not json"
+
+        monkeypatch.setattr(audio.subprocess, "run", lambda *a, **k: Proc())
+        assert audio.probe_tags(f) == {}

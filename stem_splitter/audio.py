@@ -10,6 +10,7 @@ test lane and the fake separator path stay light.
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -73,6 +74,69 @@ def _probe_channels(ffmpeg_exe: str, path: Path) -> int:
         return int(text)
     except ValueError:
         raise AudioDecodeError(f"could not decode {path.name}: unexpected ffprobe output {text!r}")
+
+
+def _find_ffprobe(ffmpeg: str = "ffmpeg") -> str | None:
+    exe = shutil.which(ffmpeg)
+    if exe is not None:
+        sibling = Path(exe).with_name("ffprobe")
+        if sibling.is_file():
+            return str(sibling)
+    return shutil.which("ffprobe")
+
+
+def probe_tags(path: str | Path, *, ffmpeg: str = "ffmpeg") -> dict[str, str]:
+    """Return the ``title`` and ``artist`` tags of a media file, where present.
+
+    Reads format-level and stream-level tags (case-insensitive keys, format
+    level wins), falls back to ``album_artist`` for the artist, trims
+    whitespace and drops empty values. Never raises: any ffprobe failure
+    yields an empty dict so a bad tag read can't fail an upload.
+    """
+    try:
+        probe = _find_ffprobe(ffmpeg)
+        if probe is None:
+            return {}
+        proc = subprocess.run(
+            [probe, "-v", "error", "-show_entries", "format_tags:stream_tags",
+             "-of", "json", str(path)],
+            capture_output=True, text=True, timeout=30,
+        )
+        if proc.returncode != 0:
+            return {}
+        data = json.loads(proc.stdout or "{}")
+        sources = [data.get("format", {}).get("tags")]
+        sources += [s.get("tags") for s in data.get("streams", [])]
+        merged: dict[str, str] = {}
+        for tags in sources:
+            if not isinstance(tags, dict):
+                continue
+            for key, value in tags.items():
+                if not isinstance(value, str):
+                    continue
+                value = value.strip()
+                k = str(key).lower()
+                if value and k not in merged:
+                    merged[k] = value
+        out: dict[str, str] = {}
+        if "title" in merged:
+            out["title"] = merged["title"]
+        artist = merged.get("artist") or merged.get("album_artist")
+        if artist:
+            out["artist"] = artist
+        return out
+    except Exception:
+        return {}
+
+
+def track_label(path: str | Path, filename: str, *, ffmpeg: str = "ffmpeg") -> str:
+    """Display title: ``Artist - Title``, the tag title alone, or the filename stem."""
+    tags = probe_tags(path, ffmpeg=ffmpeg)
+    title = tags.get("title")
+    if title:
+        artist = tags.get("artist")
+        return f"{artist} - {title}" if artist else title
+    return Path(filename).stem or "untitled"
 
 
 def decode(path: str | Path, *, ffmpeg: str = "ffmpeg") -> np.ndarray:

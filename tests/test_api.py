@@ -289,6 +289,25 @@ def test_upload_filename_cannot_escape_the_title(free_client, audio):
     assert info["title"] == "evil name"
 
 
+def test_upload_title_comes_from_tags_when_present(free_client, tmp_path):
+    import shutil
+    import subprocess
+
+    if shutil.which("ffmpeg") is None:
+        pytest.skip("ffmpeg is not installed")
+    src = tmp_path / "plain.wav"
+    src.write_bytes(wav_bytes(tmp_path, name="plain.wav"))
+    tagged = tmp_path / "tagged.flac"
+    subprocess.run(
+        ["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(src),
+         "-metadata", "title=Real Title", "-metadata", "artist=Real Band", str(tagged)],
+        check=True,
+    )
+    res = upload(free_client, tagged.read_bytes(), "ignored-filename.flac")
+    assert res.status_code == 200
+    assert res.json()["title"] == "Real Band - Real Title"
+
+
 def test_same_bytes_again_is_a_cache_hit_with_no_recompute(free_client, audio):
     first = upload(free_client, audio).json()
     wait_complete(free_client, first["id"])
