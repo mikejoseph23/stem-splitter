@@ -55,7 +55,7 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M10 Player core and host | Sonnet | ⬜ Not Started | — | |
 | M11 Commands, CLI and control channel | Sonnet | ⬜ Not Started | — | |
 | M12 Testing: player, CLI and control | Sonnet | ⬜ Not Started | — | |
-| M13 UI design and shell | Opus (new screens, look is the deliverable) | 🔄 In Progress | — | Builds against mocks |
+| M13 UI design and shell | Opus (new screens, look is the deliverable) | ✅ Complete | 40 | `ff91d65`; 3 screenshots; meters on the render thread |
 | M14 File player integration and hands-on sign-off | Sonnet | ⬜ Not Started | — | Owner pause |
 | M15 Capture spike | Opus (unknown OS API behavior, go/no-go) | ⬜ Not Started | — | Owner present for a permission prompt |
 | M16 Live pipeline in the core | Opus (streaming and clock alignment) | ⬜ Not Started | — | |
@@ -425,6 +425,14 @@ public interface ICommandBus
 - Control channel: JSON-RPC 2.0, newline-delimited, over the control socket. Two methods: `execute(name, args)` and `subscribe()` for state-change notifications. The socket file is mode 0600. A host that finds a live socket at startup exits with a message (single instance); a dead socket file is removed.
 - Handlers let exceptions bubble. The bus turns them into error results in one place.
 
+**Additions from M13 (additive).** The view models need these, so M10 and M11 build them:
+
+- New Remote commands: `settings.get` and `settings.set` (`keepLiveStems`, `outputDevice`, `inputDevice`, `firstRunDone`), `shell.reveal {path}` through `IShellIntegration`, `permissions.request {kind: "systemAudio" | "microphone"}`.
+- `library.info {id, peaks: true}` also returns `peaks: {buckets, min, max}` for the seek bar. `capture.sources` returns capabilities and permission states with the targets (`CaptureSourcesResult`). `doctor` returns the tier, a one-sentence tier text, and model, ffmpeg and audio checks, each with `ok`, `summary`, `fix` and `fixCommand`.
+- Argument and result shapes as the UI sends and reads them are in `native/src/StemSplitter.ViewModels/Commands/UiCommandShapes.cs` (camelCase on the wire; errors are `{ "error": "…" }` or `{ "error": { "message": "…" } }`). M11 matches them or changes both sides in one commit.
+- The state feed the UI reads is `ViewModels/State/IPlayerStateFeed.cs` and `PlayerSnapshot.cs`: `Current` (never blocks), `Changed` (any thread, everything but position) and `ReadLevels(stemPeaks, out monitorPeak, out masterPeak)` polled per frame. The snapshot adds `status: "ended"`, `recording.error`, and optional `kind` and `used` on a track. Hosting cannot reference ViewModels, so M10 exposes a core snapshot and M14 adapts it in the App head. `StemSplitter.Core.Library.TrackInfo` and the UI's `TrackInfo` share a name; M14 maps one to the other in one place.
+- If M16 can report seconds captured, it goes in the snapshot's `live` block; the view model counts it itself until then.
+
 ### Other Seams
 
 Declared in `StemSplitter.Core/Platform/` in M2, constructor-injected, each with a `Capability` where it can be missing: `IAppPaths`, `IClock`, `IProcessRunner`, `IToolLocator` (finds `ffmpeg` and `ffprobe`), `IAudioEngine`, `ICaptureProvider`, `IPermissions`, `IShellIntegration` (reveal a file, open a URL), `ILicenseService`, `IUpdateService`. The last two ship only as no-ops in v1 (`AlwaysLicensed`, `NoUpdates`). `IUiDispatcher` lives in `StemSplitter.ViewModels` and is implemented by the head.
@@ -738,21 +746,21 @@ Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)
 
 Read first: [Sources](#sources) S20 (Avalonia 12 specifics: drag and drop through `DragEventArgs.DataTransfer`, the Space key being swallowed by a focused button, render-thread visuals).
 
-- [ ] View models in `StemSplitter.ViewModels` for every surface below, talking only to `ICommandBus`, the state feed and `IUiDispatcher`. No Avalonia types. No logic beyond mapping state to bindable properties and user actions to commands.
-- [ ] `MockSession`: an `ICommandBus` and state feed with simulated separation progress, a moving position, fake levels and a fake live session, selected with `--mock`. Every surface is reachable in it.
-- [ ] Empty state: the whole window is the drop target with a clear invitation and a visible drag-over state, and a file picker button.
-- [ ] Transport: large play and pause, elapsed and total time, a seek bar drawn over the waveform peaks with an overlay showing which regions are separated.
-- [ ] One channel strip per entry in `sources` (never hard-code four): name, vertical fader in dB with double-click reset, large mute and solo, level meter. A master strip.
-- [ ] Meters as a render-thread visual (`CompositionCustomVisualHandler`); if that proves unworkable, one `Render` control driven by `RequestAnimationFrame`. Say which in the summary. Waveform as a `Render` control with cached geometry, redrawn only on load and resize.
-- [ ] Status treatment for each player state, including the CPU tier's split-first progress and a readable error.
-- [ ] Library drawer: recent tracks, click to load, delete with in-window confirmation, captured sessions marked as such.
-- [ ] Live surfaces: a source picker (apps, System, input devices, with a permission-needed state and a not-supported state that prints the capability's reason), a live status showing the source and the fixed delay, a keep-stems indicator.
-- [ ] Input strip: device picker, monitor on or off, gain, meter. A record button with elapsed time and a reveal-in-Finder link when it stops.
-- [ ] First-run and settings surfaces: tier result in one sentence, model and `ffmpeg` checks with what to do when one is missing, the keep-live-stems switch, device choices. No delay setting and no tier setting.
-- [ ] All keyboard shortcuts from the contract, shown in the UI. Space works whatever control has focus (tunnel handler on the window).
-- [ ] Hit targets sized for arm's length; layout holds from a laptop-width window up to a large display.
-- [ ] Tests: view models with plain xUnit against `MockSession`; a small headless suite for fader drag, double-click reset, the shortcuts and file drop.
-- [ ] Render three images from the headless suite into `.orchestrator/stem-splitter-native-plan/screenshots/`: `player-playing.png`, `player-live.png`, `library-open.png`. If a state cannot be reached legitimately, skip that file and report it; never fake one. The orchestrator lists the absolute paths for the owner and does **not** pause; the look is signed off in M14's hands-on pass.
+- [x] View models in `StemSplitter.ViewModels` for every surface below, talking only to `ICommandBus`, the state feed and `IUiDispatcher`. No Avalonia types. No logic beyond mapping state to bindable properties and user actions to commands.
+- [x] `MockSession`: an `ICommandBus` and state feed with simulated separation progress, a moving position, fake levels and a fake live session, selected with `--mock`. Every surface is reachable in it.
+- [x] Empty state: the whole window is the drop target with a clear invitation and a visible drag-over state, and a file picker button.
+- [x] Transport: large play and pause, elapsed and total time, a seek bar drawn over the waveform peaks with an overlay showing which regions are separated.
+- [x] One channel strip per entry in `sources` (never hard-code four): name, vertical fader in dB with double-click reset, large mute and solo, level meter. A master strip.
+- [x] Meters as a render-thread visual (`CompositionCustomVisualHandler`); if that proves unworkable, one `Render` control driven by `RequestAnimationFrame`. Say which in the summary. Waveform as a `Render` control with cached geometry, redrawn only on load and resize.
+- [x] Status treatment for each player state, including the CPU tier's split-first progress and a readable error.
+- [x] Library drawer: recent tracks, click to load, delete with in-window confirmation, captured sessions marked as such.
+- [x] Live surfaces: a source picker (apps, System, input devices, with a permission-needed state and a not-supported state that prints the capability's reason), a live status showing the source and the fixed delay, a keep-stems indicator.
+- [x] Input strip: device picker, monitor on or off, gain, meter. A record button with elapsed time and a reveal-in-Finder link when it stops.
+- [x] First-run and settings surfaces: tier result in one sentence, model and `ffmpeg` checks with what to do when one is missing, the keep-live-stems switch, device choices. No delay setting and no tier setting.
+- [x] All keyboard shortcuts from the contract, shown in the UI. Space works whatever control has focus (tunnel handler on the window).
+- [x] Hit targets sized for arm's length; layout holds from a laptop-width window up to a large display.
+- [x] Tests: view models with plain xUnit against `MockSession`; a small headless suite for fader drag, double-click reset, the shortcuts and file drop.
+- [x] Render three images from the headless suite into `.orchestrator/stem-splitter-native-plan/screenshots/`: `player-playing.png`, `player-live.png`, `library-open.png`. If a state cannot be reached legitimately, skip that file and report it; never fake one. The orchestrator lists the absolute paths for the owner and does **not** pause; the look is signed off in M14's hands-on pass.
 
 **Done when:** `native/gate.sh fast` is green and `native/dotnet.sh run --project native/src/StemSplitter.App -- --mock` shows every surface working on mock data.
 
@@ -1074,6 +1082,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 18:10** - [M13](#m13-ui-design-and-shell) complete in 40 min (`ff91d65`). Every surface is built on `MockSession` (`--mock`, plus `--first-run`, `--cpu` and a "Mock data" menu for the other states): empty state and drop, transport with the separated-region seek bar, one strip per stem with hand-drawn faders, 64 px mute and solo and render-thread LED meters, master, input strip and record key, library drawer, live source picker and live deck, first-run and settings sheet, all shortcuts. 61 view-model and 26 headless tests; `native/gate.sh fast` green in 26 s with 508 .NET tests. Three screenshots in `.orchestrator/stem-splitter-native-plan/screenshots/` (`player-playing.png`, `player-live.png`, `library-open.png`), not paused on per the owner's instruction; the orchestrator looked at `player-playing.png` and it reads as audio gear, not a web page. M13 needs four catalog commands and some result fields the plan did not list; they are recorded under [Command Catalog and Control Channel](#command-catalog-and-control-channel) for M10, M11 and M14.
 
 **2026-12-01 17:58** - M5 follow-up committed (`352dd20`): directory models (`"unpack": "zip"`) in the manifest parser and `ModelStore`, zip-slip rejection before anything is written, staging then move, tree hash written last, verify by tree hash; 13 new tests. `native/gate.sh fast` green under the merge lock: 447 tests in 40 s. The [Model Manifest](#model-manifest) note records the zip layout choice.
 
