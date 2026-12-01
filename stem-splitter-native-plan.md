@@ -52,13 +52,13 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M7 Library, decode and jobs in the core | Sonnet | ✅ Complete | 23 | `f37411b`; golden library round-trips byte for byte |
 | M8 Testing: engine and library | Sonnet | ⬜ Not Started | — | |
 | M9 Audio I/O shim | Opus (realtime lock-free C) | ✅ Complete | 41 | `536a312`, `ddb70c3`, `5543e33`; 60 s with 0 underruns, 17.3 ms latency |
-| M10 Player core and host | Sonnet | 🔄 In Progress | — | Also promotes the audio seam additions |
-| M11 Commands, CLI and control channel | Sonnet | ⬜ Not Started | — | |
+| M10 Player core and host | Sonnet | ✅ Complete | 26 | `fa498a8`; `StemPlayer`, `MixerLogic` with golden files, `SettingsStore`, `AppHost` |
+| M11 Commands, CLI and control channel | Sonnet | 🔄 In Progress | — | Plus M13's commands and a host that starts without a model |
 | M12 Testing: player, CLI and control | Sonnet | ⬜ Not Started | — | |
 | M13 UI design and shell | Opus (new screens, look is the deliverable) | ✅ Complete | 40 | `ff91d65`; 3 screenshots; meters on the render thread |
 | M14 File player integration and hands-on sign-off | Sonnet | ⬜ Not Started | — | Owner pause |
 | M15 Capture spike | Opus (unknown OS API behavior, go/no-go) | ⬜ Not Started | — | Owner present for a permission prompt |
-| M16 Live pipeline in the core | Opus (streaming and clock alignment) | ⬜ Not Started | — | |
+| M16 Live pipeline in the core | Opus (streaming and clock alignment) | 🔄 In Progress | — | Started before M14 (owner gates auto-approved) |
 | M17 Capture sources and live sessions | Sonnet | ⬜ Not Started | — | |
 | M18 Input monitoring and recording | Sonnet | ⬜ Not Started | — | |
 | M19 MCP server | Sonnet | ⬜ Not Started | — | |
@@ -355,6 +355,8 @@ public interface IAudioEngine : IAsyncDisposable
 
 **Additions decided after M9 (additive).** `IAudioEngine` gains `AudioEngineStatus Status { get; }` (`Closed`, `Stopped`, `Running`, `Lost`), `event Action<AudioEngineStatus>? StatusChanged`, `void ResetTaps()` (clear the record and input taps; call before a recording) and `void Close()`. `MiniAudioEngine` already has `Status`, `ResetTaps` and `Close`; M10 promotes them to the interface, adds the event, and implements them in `FakeAudioEngine` and the Windows and Linux stubs. A lost device makes `Output` `Capability(false, "The audio device was disconnected. Choose another output device.")` and `Start` throw that sentence. Semantics for M10: `Clock.Underruns` counts episodes; after `Flush`, `Clock` reports 0 frames of the new generation at once; `ReadInput` and the record tap are stereo 44.1 kHz; taps are enabled at `Open`; `SetStemGain` needs `Open`. About one second queued is enough for app-like heaps; a very large managed heap can pause the feeder for seconds.
 
+Done in M10: `AudioEngineStatus` lives in `StemSplitter.Core.Platform` (the Platform enum `AudioDeviceStatus` was renamed). `MiniAudioEngine` raises `StatusChanged` from a 200 ms timer while a device is open and after every managed state change.
+
 All stems travel in one interleaved frame, so they can never drift apart. Stem meters are post-fader, pre-master, as in the web version. `FakeAudioEngine` in the core consumes frames against a manual clock for tests.
 
 ### Capture Seam
@@ -400,6 +402,8 @@ The state snapshot mirrors the web player's `getState()` so both UIs behave alik
 ```
 
 Mixer rules, identical to `stem_splitter/web/mixer-logic.js`: gain from +6 to −60 dB, −60 is silence; any solo silences every non-solo stem; mute wins over solo on the same stem; gain changes ramp over about 15 ms; mixer settings are global and last-used, restored by stem name. Keyboard: Space play or pause, Left and Right seek 5 s, `1` to `9` mute that strip, Shift + number solo, `0` clear mutes and solos, `L` library, Esc close. Double-click a fader to reset to 0 dB.
+
+**Core types (from M10).** `StemSplitter.Core.Player`: `IPlayer`, `StemPlayer`, `PlayerSnapshot` (plus `PositionSamples`), `PlayerRefusedException`. A command that cannot be carried out throws `PlayerRefusedException` with a sentence a user can read. File playback never opens an input device (that would raise the microphone prompt); monitoring opens it (M18).
 
 ### Command Catalog and Control Channel
 
@@ -687,16 +691,16 @@ Read first: `~/git/lymescribe/src/LymeScribe.Linux/native/lymescribe-audio/READM
 
 The player logic the web version has in `player.js` and `mixer-logic.js`, in the core, with no UI. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] `MixerLogic` as pure functions with the same results as `stem_splitter/web/mixer-logic.js`: dB clamp, dB to gain, mute and solo resolution, restore and merge of saved mixer state by stem name.
-- [ ] `scripts/make_golden_mixer.mjs`: run the JS module over a table of cases and write `native/golden/mixer/*.json`; commit the output. The C# tests read the same files, so the two implementations cannot drift.
-- [ ] `Player`: load a track, play, pause, seek, and a feeder thread that reads chunks from the library and keeps about one second queued in `IAudioEngine`. Position comes from the audio clock, minus the reported output latency.
-- [ ] Buffering: when the next chunk is not ready, enter `buffering`, ask `JobManager` to prioritize it, and resume by itself when it arrives. Seeking into an unseparated region does the same.
-- [ ] Behavior matches the web version where `BACKLOG.md` records it: playback does not start by itself after a drop; loading a second track stops the first and leaves the second paused; `ended` at the end, and play after the end restarts.
-- [ ] State snapshot per [Player State and Mixer Rules](#player-state-and-mixer-rules), change events, and a level reader the UI can poll at 60 fps.
-- [ ] `Settings`: `settings.json` under the data root, written atomically; mixer state global and last-used; device choices; `live.keepStems` (default false).
-- [ ] Tier policy: on the CPU tier, status is `splitting` with progress and play is refused until the track is complete.
-- [ ] `AppHost` in Hosting: builds the container, starts the library, jobs, engine and player, and shuts down cleanly (worker stops after its current chunk, locks released, settings flushed).
-- [ ] Tests with `FakeAudioEngine`, `FakeWindowModel` and the manual clock: every golden mixer case; play, pause and seek positions exact in samples; buffering and resume; stems never out of step; state transitions; settings restore with a different stem list; CPU-tier refusal; clean shutdown.
+- [x] `MixerLogic` as pure functions with the same results as `stem_splitter/web/mixer-logic.js`: dB clamp, dB to gain, mute and solo resolution, restore and merge of saved mixer state by stem name.
+- [x] `scripts/make_golden_mixer.mjs`: run the JS module over a table of cases and write `native/golden/mixer/*.json`; commit the output. The C# tests read the same files, so the two implementations cannot drift.
+- [x] `Player`: load a track, play, pause, seek, and a feeder thread that reads chunks from the library and keeps about one second queued in `IAudioEngine`. Position comes from the audio clock, minus the reported output latency.
+- [x] Buffering: when the next chunk is not ready, enter `buffering`, ask `JobManager` to prioritize it, and resume by itself when it arrives. Seeking into an unseparated region does the same.
+- [x] Behavior matches the web version where `BACKLOG.md` records it: playback does not start by itself after a drop; loading a second track stops the first and leaves the second paused; `ended` at the end, and play after the end restarts.
+- [x] State snapshot per [Player State and Mixer Rules](#player-state-and-mixer-rules), change events, and a level reader the UI can poll at 60 fps.
+- [x] `Settings`: `settings.json` under the data root, written atomically; mixer state global and last-used; device choices; `live.keepStems` (default false).
+- [x] Tier policy: on the CPU tier, status is `splitting` with progress and play is refused until the track is complete.
+- [x] `AppHost` in Hosting: builds the container, starts the library, jobs, engine and player, and shuts down cleanly (worker stops after its current chunk, locks released, settings flushed).
+- [x] Tests with `FakeAudioEngine`, `FakeWindowModel` and the manual clock: every golden mixer case; play, pause and seek positions exact in samples; buffering and resume; stems never out of step; state transitions; settings restore with a different stem list; CPU-tier refusal; clean shutdown.
 
 **Done when:** `native/gate.sh fast` is green and a test plays a whole fake track from load to `ended` with sample-exact positions.
 
@@ -1084,6 +1088,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 18:40** - [M10](#m10-player-core-and-host) complete in 26 min (`fa498a8`): `MixerLogic` checked against the JS module through golden files, `StemPlayer` (feeder thread, buffering with job priority, sample-exact positions, CPU-tier refusal, device-lost handling), `SettingsStore` (absorbs M5's calibration and the parked keys), `AppHost`, the audio seam additions, and the `SystemProcessRunner` stderr fix. Fast gate green in 29 s (643 tests); a fake track plays from load to `ended` with exact positions; the end-to-end `AppHost` test is slow-lane (needs ffmpeg). Found: the host refuses to start without a model because the job manager takes its separator eagerly, so M11 makes it lazy. M10's two edits to `StemSplitterHost.Engines.cs` (feed `engine.python.path` in, delete the leftover `SettingsJsonFile`) were sent to M6, which owns that file. Dispatched [M11](#m11-commands-cli-and-control-channel) (Sonnet) and [M16](#m16-live-pipeline-in-the-core) (Opus); M16 starts before M14 because the owner's gates are auto-approved and it is pure core.
 
 **2026-12-01 18:30** - [M7](#m7-library-decode-and-jobs-in-the-core) complete in 23 min (`f37411b`): `StemLibrary`, `FfmpegDecoder`/probe/encoder, `JobManager` and per-track events, all following `library-format.md`. The golden library round-trips byte for byte; C# and Python's `StemCache` share one root in cross-language tests; C# decode matches `audio.decode` byte for byte on four fixtures. Fast gate green in 27 s (520 tests); 22 slow tests green. `library-format.md` now says a writer may add keys to `writer.lock` (C# adds `token`, its lock identity) and that a moved live lock may be renamed back where hard links are unavailable. `SystemProcessRunner` can drop early stderr lines; M10 fixes it. [M10](#m10-player-core-and-host) dispatched (Sonnet) with four extra items: promote the audio seam additions, match the UI's snapshot, fold the parked settings into the store, and fix the stderr race.
 
