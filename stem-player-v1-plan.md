@@ -28,7 +28,7 @@
 
 | Milestone | Model | Status | Duration (min) | Notes |
 |---|---|---|---|---|
-| M1 Benchmark spike | Sonnet | ⬜ Not Started | — | Go/no-go gate on speed; also decides the device (MPS or CPU) and torch pin |
+| M1 Benchmark spike | Sonnet | ✅ Done | 24 | Gate passed: MPS on torch 2.6.0, `htdemucs` 51x realtime, 0.35 s warm chunk. 10 s chunks, 0.5 s margin |
 | M2 Streaming engine | Opus (seam correctness, core risk) | ⬜ Not Started | — | |
 | M3 Stem cache and job manager | Sonnet | ⬜ Not Started | — | |
 | M4 Testing: engine and cache | Sonnet | ⬜ Not Started | — | Unit + integration |
@@ -81,7 +81,7 @@
 | Decode | `ffmpeg` subprocess to float32, stereo, 44.1 kHz | Any format; replaces the linear-interpolation resampler. `ffmpeg` is already at `/usr/local/bin/ffmpeg`. |
 | Player model | `htdemucs` (FU1) | `htdemucs_ft` is a bag of four models, roughly four times slower. CLI default stays `htdemucs_ft`. |
 | Stems | 4: drums, bass, other, vocals (FU2) | UI is driven by the model's source list, so 6-stem works later. |
-| Device | MPS if Demucs runs there and beats CPU, otherwise CPU; decided in M1 (FU8) | Demucs failed on MPS with torch 2.5.1 in a quick test; CPU ran about 5x realtime. |
+| Device | MPS, with `torch==2.6.0` and `torchaudio==2.6.0` pinned (decided in M1, FU8) | Torch 2.5.1 fails on MPS; 2.6.0 runs `htdemucs` at 51x realtime vs 3.3x on CPU. See `benchmark-results.md`. |
 | Chunking | Stateless `separate_chunk(index)` with context margin | Makes out-of-order work, resume and seek-priority trivial. |
 | Normalization | Whole-track mean and std, computed once after decode | Same as today's CLI; keeps chunks consistent with each other. |
 | Cache | `~/Library/Caches/stem-splitter/`, int16 memmap per track, 20 GB LRU cap (FU4) | About 170 MB per 4-minute track. |
@@ -217,17 +217,17 @@ Prove the premise before building on it: separation on this machine runs comfort
 
 **Before dispatch:** the orchestrator asks the owner to place one or two songs he knows well in `test-tracks/` (FU7), and waits for a yes or a "go without" before dispatching M1.
 
-- [ ] Confirm the environment still matches the one recorded in [Architecture and Decisions](#architecture-and-decisions) (`.venv` on Python 3.12.13, demucs, torch, MPS reported available, `ffmpeg` on PATH).
-- [ ] Reconcile `.python-version` (3.11) with the venv's Python (3.12.13) so they name the same version. Note the change in the summary.
-- [ ] Add `test-tracks/` to `.gitignore` and create the folder if missing. The owner's real songs are expected there (FU7); use them for every measurement. Fall back to synthetic audio only if the folder is empty, and say so in the results.
-- [ ] Download the weights for `htdemucs`, `htdemucs_ft` and `htdemucs_6s` before measuring (network needed; none are cached on this machine). Download time does not count toward load time.
-- [ ] Write `scripts/benchmark.py`. Input: an audio file path, default the first file in `test-tracks/`, otherwise a generated 4-minute synthetic signal. Takes a `--device` flag (`cpu` or `mps`).
-- [ ] Confirm whether the real pretrained `htdemucs` runs on MPS with the current torch (2.5.1), with and without `PYTORCH_ENABLE_MPS_FALLBACK=1`. If it fails, try a newer torch in a scratch venv outside the repo's `.venv` and repeat. Record the torch version, the result and any error text.
-- [ ] For each of `htdemucs`, `htdemucs_ft`, `htdemucs_6s`, on CPU and on MPS wherever MPS works, measure: model load time, whole-file separation wall time, realtime factor (audio seconds per wall second), time to separate one 10-second chunk cold and warm, peak memory.
-- [ ] Record the model's native segment length and whether `PYTORCH_ENABLE_MPS_FALLBACK=1` is needed on the recommended setup.
-- [ ] Try chunk lengths of about 5, 10 and 20 seconds with context margins of 0.5, 1 and 2 seconds on the fastest device. Report cost overhead for each.
-- [ ] Write results to `benchmark-results.md` in the repo root, ending with a recommended device, torch version to pin (or "keep 2.5.1"), chunk length, context margin and player default model. Recommend MPS only if it works and beats CPU on realtime factor and warm first chunk.
-- [ ] **Gate:** on the recommended device, the recommended model must hold a realtime factor of at least 3 and return a warm first chunk in 3 seconds or less. If it does not, stop, say so at the top of the summary, and the orchestrator pauses for the user before any other milestone starts.
+- [x] Confirm the environment still matches the one recorded in [Architecture and Decisions](#architecture-and-decisions) (`.venv` on Python 3.12.13, demucs, torch, MPS reported available, `ffmpeg` on PATH).
+- [x] Reconcile `.python-version` (3.11) with the venv's Python (3.12.13) so they name the same version. Note the change in the summary.
+- [x] Add `test-tracks/` to `.gitignore` and create the folder if missing. The owner's real songs are expected there (FU7); use them for every measurement. Fall back to synthetic audio only if the folder is empty, and say so in the results.
+- [x] Download the weights for `htdemucs`, `htdemucs_ft` and `htdemucs_6s` before measuring (network needed; none are cached on this machine). Download time does not count toward load time.
+- [x] Write `scripts/benchmark.py`. Input: an audio file path, default the first file in `test-tracks/`, otherwise a generated 4-minute synthetic signal. Takes a `--device` flag (`cpu` or `mps`).
+- [x] Confirm whether the real pretrained `htdemucs` runs on MPS with the current torch (2.5.1), with and without `PYTORCH_ENABLE_MPS_FALLBACK=1`. If it fails, try a newer torch in a scratch venv outside the repo's `.venv` and repeat. Record the torch version, the result and any error text.
+- [x] For each of `htdemucs`, `htdemucs_ft`, `htdemucs_6s`, on CPU and on MPS wherever MPS works, measure: model load time, whole-file separation wall time, realtime factor (audio seconds per wall second), time to separate one 10-second chunk cold and warm, peak memory.
+- [x] Record the model's native segment length and whether `PYTORCH_ENABLE_MPS_FALLBACK=1` is needed on the recommended setup.
+- [x] Try chunk lengths of about 5, 10 and 20 seconds with context margins of 0.5, 1 and 2 seconds on the fastest device. Report cost overhead for each.
+- [x] Write results to `benchmark-results.md` in the repo root, ending with a recommended device, torch version to pin (or "keep 2.5.1"), chunk length, context margin and player default model. Recommend MPS only if it works and beats CPU on realtime factor and warm first chunk.
+- [x] **Gate:** on the recommended device, the recommended model must hold a realtime factor of at least 3 and return a warm first chunk in 3 seconds or less. If it does not, stop, say so at the top of the summary, and the orchestrator pauses for the user before any other milestone starts.
 
 [Return to Top](#top)
 
@@ -497,6 +497,8 @@ All follow ups below were answered by the owner on 2026-12-01. FU8 is settled by
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 12:30** - M1 done (commit `d75ebaf`, 24 min). Gate passed on `1.m4a` (339 s): MPS on torch 2.6.0 runs `htdemucs` at 51x realtime with a 0.35 s warm 10 s chunk; CPU only reaches 3.3x and 5.4 s, so MPS is required. Torch 2.5.1 fails on MPS with real weights; 2.6.0 to 2.15.0 work, fallback flag not needed. Recommended: pin `torch==2.6.0` plus `torchaudio==2.6.0`, 10 s chunks, 0.5 s margin, `htdemucs`, `shifts=0` for the player. `.python-version` now 3.12.13; `test-tracks/` ignored. Results in `benchmark-results.md`.
 
 **2026-12-01 11:36** - Second pass done with the owner's answers to the [Follow Ups](#follow-ups). FU1 to FU4 and FU6 kept their defaults. Three answers changed the plan: FU5 (A/B loop is now the first item in [Later Phases](#later-phases)), FU7 (real songs in `test-tracks/` before M1, synthetic as fallback) and new FU8 (device decided by measurement in M1, after a quick test showed Demucs failing on MPS with torch 2.5.1). Edited [Summary](#summary), [Architecture and Decisions](#architecture-and-decisions) (diagram, Device row, environment line), the `DemucsSeparator` comment in [Contracts](#contracts), [M1](#m1-benchmark-spike), [M2](#m2-streaming-engine), [M3](#m3-stem-cache-and-job-manager), [M4](#m4-testing-engine-and-cache), [M10](#m10-docs-and-wrap-up) and [Parallel Development Recommendations](#parallel-development-recommendations).
 
