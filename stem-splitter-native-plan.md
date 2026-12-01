@@ -51,7 +51,7 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M6 Native window model | Opus (numerics parity on an accelerator) | 🔄 In Progress | — | Outcome A: Core ML through a Swift shim |
 | M7 Library, decode and jobs in the core | Sonnet | 🔄 In Progress | — | |
 | M8 Testing: engine and library | Sonnet | ⬜ Not Started | — | |
-| M9 Audio I/O shim | Opus (realtime lock-free C) | ✅ Complete | 41 | `536a312`, `ddb70c3`; 60 s with 0 underruns, 17.3 ms latency |
+| M9 Audio I/O shim | Opus (realtime lock-free C) | ✅ Complete | 41 | `536a312`, `ddb70c3`, `5543e33`; 60 s with 0 underruns, 17.3 ms latency |
 | M10 Player core and host | Sonnet | ⬜ Not Started | — | |
 | M11 Commands, CLI and control channel | Sonnet | ⬜ Not Started | — | |
 | M12 Testing: player, CLI and control | Sonnet | ⬜ Not Started | — | |
