@@ -29,7 +29,7 @@
 | Milestone | Model | Status | Duration (min) | Notes |
 |---|---|---|---|---|
 | M1 Benchmark spike | Sonnet | ✅ Done | 24 | Gate passed: MPS on torch 2.6.0, `htdemucs` 51x realtime, 0.35 s warm chunk. 10 s chunks, 0.5 s margin |
-| M2 Streaming engine | Opus (seam correctness, core risk) | 🔄 In Progress | — | |
+| M2 Streaming engine | Opus (seam correctness, core risk) | ✅ Done | 13 | Margin seams failed; shipped a crossfade on Demucs' own window grid, chunks bit-identical to whole file |
 | M3 Stem cache and job manager | Sonnet | ✅ Done | 7 | Commit `d06ff83`; 51 tests, no flakes over 15 runs |
 | M4 Testing: engine and cache | Sonnet | ⬜ Not Started | — | Unit + integration |
 | M5 Local server API | Sonnet | ⬜ Not Started | — | |
@@ -82,7 +82,7 @@
 | Player model | `htdemucs` (FU1) | `htdemucs_ft` is a bag of four models, roughly four times slower. CLI default stays `htdemucs_ft`. |
 | Stems | 4: drums, bass, other, vocals (FU2) | UI is driven by the model's source list, so 6-stem works later. |
 | Device | MPS, with `torch==2.6.0` and `torchaudio==2.6.0` pinned (decided in M1, FU8) | Torch 2.5.1 fails on MPS; 2.6.0 runs `htdemucs` at 51x realtime vs 3.3x on CPU. See `benchmark-results.md`. |
-| Chunking | Stateless `separate_chunk(index)` with context margin | Makes out-of-order work, resume and seek-priority trivial. |
+| Chunking | Stateless `separate_chunk(index)`; each chunk runs the Demucs windows that touch it on a grid fixed from sample 0 and blends them with Demucs' own weights (M2) | Makes out-of-order work, resume and seek-priority trivial, and chunked output is bit-identical to a whole-file pass. A plain context margin left audible bass seams. |
 | Normalization | Whole-track mean and std, computed once after decode | Same as today's CLI; keeps chunks consistent with each other. |
 | Cache | `~/Library/Caches/stem-splitter/`, int16 memmap per track, 20 GB LRU cap (FU4) | About 170 MB per 4-minute track. |
 | Track identity | SHA-256 of file bytes + model name | Same file dropped twice is an instant cache hit. |
@@ -237,18 +237,18 @@ Prove the premise before building on it: separation on this machine runs comfort
 
 Split the monolithic CLI into a reusable engine that implements the [Engine contract](#engine-python). Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] `audio.decode(path)`: `ffmpeg` to float32 `[2, N]` at 44.1 kHz. Mono is duplicated, more than two channels are downmixed by `ffmpeg`. Clear errors for a missing `ffmpeg` binary and for unreadable or non-audio files.
-- [ ] `audio.encode_wav` and `audio.encode_mp3` (MP3 through `ffmpeg`). Remove the undeclared `lameenc` import.
-- [ ] `ChunkPlan` with bounds math, short final chunk, and tracks shorter than one chunk.
-- [ ] `DemucsSeparator`: load the model once, move it to the device recommended in `benchmark-results.md` (not hard-coded MPS), set `PYTORCH_ENABLE_MPS_FALLBACK=1` before torch is used only if M1 says it is needed, run under `torch.inference_mode()`, and warm up with one dummy pass so the first real chunk is not the cold one.
-- [ ] `prepare(wav)`: whole-track normalization, matching today's CLI.
-- [ ] `separate_chunk(track, plan, index)`: stateless, with the context margin recommended in `benchmark-results.md`, trimmed back to exact chunk bounds. Order-independent: chunk 7 computed first equals chunk 7 computed last.
-- [ ] Seam quality, on a `test-tracks/` file when one is present, synthetic audio otherwise. Reassemble a track from chunks and compare with a whole-file `apply_model` reference. Report per-stem SNR. Measure sample-to-sample discontinuity at seams and require it to sit within 1.5 times the track's median discontinuity at non-seam positions. If seams fail, add a short crossfade tail to the chunk scheme (inside the engine, the contract's output shape does not change) and re-measure.
-- [ ] `FakeSeparator` per the contract, with an optional per-chunk delay.
-- [ ] Rebuild `cli.py` on the engine. Same flags and output layout as today, now accepting any `ffmpeg`-readable input. `get_device`, `MODELS` and `DEFAULT_MODEL` stay importable from `stem_splitter.cli`. `get_device` returns the device M1 recommends (today it picks MPS whenever MPS is available); update `test_mps_on_apple_silicon` to match if CPU was chosen.
-- [ ] Add `numpy` as an explicit dependency in `pyproject.toml`.
-- [ ] If `benchmark-results.md` pins a torch version, apply the pin in `pyproject.toml` and reinstall the repo `.venv` with it.
-- [ ] Keep the existing test suite green, updating tests the refactor touches.
+- [x] `audio.decode(path)`: `ffmpeg` to float32 `[2, N]` at 44.1 kHz. Mono is duplicated, more than two channels are downmixed by `ffmpeg`. Clear errors for a missing `ffmpeg` binary and for unreadable or non-audio files.
+- [x] `audio.encode_wav` and `audio.encode_mp3` (MP3 through `ffmpeg`). Remove the undeclared `lameenc` import.
+- [x] `ChunkPlan` with bounds math, short final chunk, and tracks shorter than one chunk.
+- [x] `DemucsSeparator`: load the model once, move it to the device recommended in `benchmark-results.md` (not hard-coded MPS), set `PYTORCH_ENABLE_MPS_FALLBACK=1` before torch is used only if M1 says it is needed, run under `torch.inference_mode()`, and warm up with one dummy pass so the first real chunk is not the cold one.
+- [x] `prepare(wav)`: whole-track normalization, matching today's CLI.
+- [x] `separate_chunk(track, plan, index)`: stateless, with the context margin recommended in `benchmark-results.md`, trimmed back to exact chunk bounds. Order-independent: chunk 7 computed first equals chunk 7 computed last.
+- [x] Seam quality, on a `test-tracks/` file when one is present, synthetic audio otherwise. Reassemble a track from chunks and compare with a whole-file `apply_model` reference. Report per-stem SNR. Measure sample-to-sample discontinuity at seams and require it to sit within 1.5 times the track's median discontinuity at non-seam positions. If seams fail, add a short crossfade tail to the chunk scheme (inside the engine, the contract's output shape does not change) and re-measure.
+- [x] `FakeSeparator` per the contract, with an optional per-chunk delay.
+- [x] Rebuild `cli.py` on the engine. Same flags and output layout as today, now accepting any `ffmpeg`-readable input. `get_device`, `MODELS` and `DEFAULT_MODEL` stay importable from `stem_splitter.cli`. `get_device` returns the device M1 recommends (today it picks MPS whenever MPS is available); update `test_mps_on_apple_silicon` to match if CPU was chosen.
+- [x] Add `numpy` as an explicit dependency in `pyproject.toml`.
+- [x] If `benchmark-results.md` pins a torch version, apply the pin in `pyproject.toml` and reinstall the repo `.venv` with it.
+- [x] Keep the existing test suite green, updating tests the refactor touches.
 
 [Return to Top](#top)
 
@@ -497,6 +497,8 @@ All follow ups below were answered by the owner on 2026-12-01. FU8 is settled by
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 12:45** - M2 done (commits `a9dfa8b`, `d434cf8`, `e8628b9`; 13 min). Engine, ffmpeg audio I/O and the CLI rebuild landed; `torch==2.6.0` and `torchaudio==2.6.0` pinned and the venv reinstalled (with `uv`; the venv has no pip). The 0.5 s and 1 s context margins failed the seam check (bass seam steps 5 to 15x), so `separate_chunk` now runs Demucs' own 7.8 s windows on a grid fixed from sample 0 and blends them with Demucs' weights: chunked output is bit-identical to the whole-file pass, at 0.35 s per 10 s chunk. The plan's literal seam criterion also fails on the whole-file reference, so it is now judged against the reference (`seam-quality.md`). Engine contract gained additions only (`PreparedTrack` fields, `ChunkPlan.for_track` and `chunk_at`, `get_device`, `PLAYER_MODEL`). Player separator uses `shifts=0`; the CLI keeps `shifts=1` and `htdemucs_ft`. Fast lane 113 passed in 3.4 s, slow lane 12 passed in 28 s.
 
 **2026-12-01 12:36** - M3 done (commit `d06ff83`, about 7 min). `stem_splitter/cache.py` and `jobs.py` built on M2's real `engine.py` and `audio.py` (already committed, so no local fake was needed). 27 cache and 24 job tests pass in about 1 s, with no flakes over 15 repeats. Notes for M5: call `JobManager.start()` explicitly; `submit` decodes on the calling thread (run it in a threadpool); use `jobs.delete_track` for DELETE; check `complete` before streaming a stem WAV. Paused tracks resume most recent first.
 
