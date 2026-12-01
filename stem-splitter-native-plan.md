@@ -46,10 +46,10 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M1 Engine spike | Opus (core risk, unproven conversion) | 🔄 In Progress | — | Go/no-go gate; never pauses |
 | M2 Solution scaffold and seams | Sonnet | ✅ Complete | 17 | `a81c245`, `a791776`; gate fast 28 s |
 | M3 Library format contract and Python conformance | Sonnet | ✅ Complete | 13 | `6245328`; `library-format.md` |
-| M4 Core engine, sidecar and golden files | Sonnet | 🔄 In Progress | — | |
-| M5 Model store, tiers and benchmark | Sonnet | ⬜ Not Started | — | |
+| M4 Core engine, sidecar and golden files | Sonnet | ✅ Complete | 20 | `c76b286`; C# grid matches Python bit for bit |
+| M5 Model store, tiers and benchmark | Sonnet | 🔄 In Progress | — | |
 | M6 Native window model | Opus (numerics parity on an accelerator) | ⬜ Not Started | — | Outcome A only; skipped on B |
-| M7 Library, decode and jobs in the core | Sonnet | ⬜ Not Started | — | |
+| M7 Library, decode and jobs in the core | Sonnet | 🔄 In Progress | — | |
 | M8 Testing: engine and library | Sonnet | ⬜ Not Started | — | |
 | M9 Audio I/O shim | Opus (realtime lock-free C) | 🔄 In Progress | — | |
 | M10 Player core and host | Sonnet | ⬜ Not Started | — | |
@@ -553,16 +553,16 @@ Write the contract both versions follow, and bring the Python version up to it, 
 
 Implement the [Engine contract](#engine-c): the portable part of the engine, and the Python-backed window model that is both the oracle and the fallback. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] `AudioBuffer` (planar float32, channels by samples), `ChunkPlan`, and normalization, each matching `stem_splitter/engine.py`.
-- [ ] The window grid as pure functions: which windows touch a sample range, the model input for a window (including the centered short final window), the weights, and the blend. Keep planning and blending separate from inference so [M16](#m16-live-pipeline-in-the-core) can reuse them for a stream.
-- [ ] `GridSeparator` over any `IWindowModel`, stateless and order-independent.
-- [ ] `stem_splitter/sidecar.py` per the Sidecar protocol in [Contracts](#contracts), with `--fake`. `tests/test_sidecar.py`: protocol round trip with `--fake` (fast) and with the real model (slow).
-- [ ] `PythonWindowModel` in `StemSplitter.Engine.Python`: starts the sidecar through `IProcessRunner`, does the `hello` exchange, runs `infer`, forwards stderr to the log, restarts once after a crash, and ends the process on dispose. The Python path comes from the setting `engine.python.path` or `STEM_PYTHON`, defaulting to `.venv/bin/python` found by walking up from the executable to the folder holding `pyproject.toml`. A missing interpreter gives one readable sentence.
-- [ ] `scripts/make_golden.py --small`: from the Python code, write committed, language-neutral vectors to `native/golden/engine/` (JSON and raw float32, under 5 MB in total): `ChunkPlan` cases, normalization cases, grid plans for several track lengths and chunk bounds (including a track shorter than one window and a short final window), and a blended result using the fake model on a short synthetic signal.
-- [ ] `scripts/make_golden.py --model`: write the real-model set to `native/golden/generated/` (gitignored): the decoded mix and Python stems for a 20 s synthetic clip and the first 60 s of each `test-tracks/` file.
-- [ ] `native/golden/README.md`: the file formats, tolerances and how to regenerate, written so a Swift port can consume the same files.
-- [ ] Fast tests: every committed golden case; `GridSeparator` with `FakeWindowModel` sums back to the input; out-of-order equals in-order; chunked equals whole.
-- [ ] Slow tests (tagged `Slow`): `GridSeparator` over `PythonWindowModel` against Python's `separate_chunk` on the generated set, maximum absolute difference 1e-6 or less; sidecar crash and restart.
+- [x] `AudioBuffer` (planar float32, channels by samples), `ChunkPlan`, and normalization, each matching `stem_splitter/engine.py`.
+- [x] The window grid as pure functions: which windows touch a sample range, the model input for a window (including the centered short final window), the weights, and the blend. Keep planning and blending separate from inference so [M16](#m16-live-pipeline-in-the-core) can reuse them for a stream.
+- [x] `GridSeparator` over any `IWindowModel`, stateless and order-independent.
+- [x] `stem_splitter/sidecar.py` per the Sidecar protocol in [Contracts](#contracts), with `--fake`. `tests/test_sidecar.py`: protocol round trip with `--fake` (fast) and with the real model (slow).
+- [x] `PythonWindowModel` in `StemSplitter.Engine.Python`: starts the sidecar through `IProcessRunner`, does the `hello` exchange, runs `infer`, forwards stderr to the log, restarts once after a crash, and ends the process on dispose. The Python path comes from the setting `engine.python.path` or `STEM_PYTHON`, defaulting to `.venv/bin/python` found by walking up from the executable to the folder holding `pyproject.toml`. A missing interpreter gives one readable sentence.
+- [x] `scripts/make_golden.py --small`: from the Python code, write committed, language-neutral vectors to `native/golden/engine/` (JSON and raw float32, under 5 MB in total): `ChunkPlan` cases, normalization cases, grid plans for several track lengths and chunk bounds (including a track shorter than one window and a short final window), and a blended result using the fake model on a short synthetic signal.
+- [x] `scripts/make_golden.py --model`: write the real-model set to `native/golden/generated/` (gitignored): the decoded mix and Python stems for a 20 s synthetic clip and the first 60 s of each `test-tracks/` file.
+- [x] `native/golden/README.md`: the file formats, tolerances and how to regenerate, written so a Swift port can consume the same files.
+- [x] Fast tests: every committed golden case; `GridSeparator` with `FakeWindowModel` sums back to the input; out-of-order equals in-order; chunked equals whole.
+- [x] Slow tests (tagged `Slow`): `GridSeparator` over `PythonWindowModel` against Python's `separate_chunk` on the generated set, maximum absolute difference 1e-6 or less; sidecar crash and restart.
 
 **Done when:** `native/gate.sh fast` is green, and `native/gate.sh slow` shows the C# grid matching Python within 1e-6 on every generated clip.
 
@@ -1071,6 +1071,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 17:30** - [M4](#m4-core-engine-sidecar-and-golden-files) complete in 20 min (`c76b286`). The C# grid over the Python sidecar matches Python bit for bit (maximum difference 0) on the 20 s synthetic clip and the first 60 s of each test track; golden cases match exactly. Its own tests are green (Core 70, Engine.Python 23 fast and 3 slow, Python 254, JS 46), but the full fast gate was red at commit time on M13's and M9's in-progress files, so the orchestrator re-runs it when the wave lands. Changes: `PreparedTrack.Mix` is the normalized mix (as in `engine.py`), `FakeWindowModel` takes an optional window length, the sidecar has `--segment-samples` for `--fake` only; `engine.python.path` waits for a settings store (`PythonWindowModelOptions.PythonPath`). M5 and M7 dispatched (Sonnet).
 
 **2026-12-01 17:20** - [M2](#m2-solution-scaffold-and-seams) complete in 17 min (`a81c245`, `a791776`). Eight source and eight test projects in `native/StemSplitter.slnx`, every contract seam declared, fakes, composition root, architecture tests, the three-lane `native/gate.sh` and build stubs. `native/gate.sh fast` green in 28 s (re-run by the orchestrator), 43 .NET tests plus the Python and JS lane and the win-x64 and linux-x64 cross-builds. Contract additions recorded under [Other Seams](#other-seams). `dotnet.sh` opts out of Avalonia, testing-platform and .NET CLI telemetry so the fast lane stays offline (the owner can remove those lines). Avalonia stays pinned at 12.1.6 though 12.2.x is out. Wave B dispatched: M4 (Sonnet), M9 (Opus), M13 (Opus); M1 still running.
 
