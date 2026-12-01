@@ -45,7 +45,7 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 |---|---|---|---|---|
 | M1 Engine spike | Opus (core risk, unproven conversion) | 🔄 In Progress | — | Go/no-go gate; never pauses |
 | M2 Solution scaffold and seams | Sonnet | 🔄 In Progress | — | |
-| M3 Library format contract and Python conformance | Sonnet | 🔄 In Progress | — | |
+| M3 Library format contract and Python conformance | Sonnet | ✅ Complete | 13 | `6245328`; `library-format.md` |
 | M4 Core engine, sidecar and golden files | Sonnet | ⬜ Not Started | — | |
 | M5 Model store, tiers and benchmark | Sonnet | ⬜ Not Started | — | |
 | M6 Native window model | Opus (numerics parity on an accelerator) | ⬜ Not Started | — | Outcome A only; skipped on B |
@@ -525,15 +525,15 @@ Create the solution exactly as laid out in [Architecture and Decisions](#archite
 
 Write the contract both versions follow, and bring the Python version up to it, so the native app can share the library the moment it exists. The owner should never have to think about this. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] Write `library-format.md` from the Library on Disk text in [Contracts](#contracts) and the current behavior of `stem_splitter/cache.py`: every file, every `meta.json` key with type and meaning, the int16 conversion, the peaks algorithm (bucket edges exactly as `compute_peaks` produces them), the atomic write order, `used`, the `writer.lock` protocol with its timings, discovery, the pinned decode command and the trim-or-pad rule, eviction, per-OS roots, and the version rule (`format` 1 and 2 are both readable; additions only).
-- [ ] `cache.py`: `touch` updates the `used` file's modification time instead of rewriting `meta.json`; listing order and eviction read it (falling back to `last_used` in `meta.json` when the file is missing).
-- [ ] `cache.py`: rescan the root in `list_tracks`, and on a miss in `has` and `info`, so tracks created by another process appear without a restart. Re-read `meta.json` for a track this process is not writing.
-- [ ] `cache.py`: acquire, refresh and release `writer.lock` around writing; only the holder replaces `meta.json`. Stale-lock takeover per the contract.
-- [ ] `jobs.py`: if another process holds a track's writer lock, follow it instead of computing: poll `meta.json` about twice a second and emit `chunk_ready` and `done` as flags appear. If the lock goes stale, take it over and continue.
-- [ ] `cache.py`: `default_cache_root` returns the per-OS roots in the contract; `kind` and `pinned` are honored (pinned tracks are never evicted); resume trims or zero-pads a fresh decode to `num_samples`.
-- [ ] `scripts/make_golden_library.py`: build a tiny deterministic library from synthetic audio (one complete track, one partial track, one `kind: "capture"` pinned track; about half a second each with a small `chunk_samples` so flags are exercised) into `native/golden/library/`, with an `expected.json` listing each track's TrackInfo and a SHA-256 of each chunk's samples. Commit the output; keep it under 2 MB.
-- [ ] Tests: two `StemCache` instances on one root see each other's tracks; a reader touching a track does not disturb the writer's flags; lock exclusion, refresh and stale takeover; follower mode event order; a subprocess writer with an in-process follower; the golden library loads and matches `expected.json`; existing tests still pass.
-- [ ] The web version behaves as before for a single process: run it by hand with `stem-player --fake` and load a track.
+- [x] Write `library-format.md` from the Library on Disk text in [Contracts](#contracts) and the current behavior of `stem_splitter/cache.py`: every file, every `meta.json` key with type and meaning, the int16 conversion, the peaks algorithm (bucket edges exactly as `compute_peaks` produces them), the atomic write order, `used`, the `writer.lock` protocol with its timings, discovery, the pinned decode command and the trim-or-pad rule, eviction, per-OS roots, and the version rule (`format` 1 and 2 are both readable; additions only).
+- [x] `cache.py`: `touch` updates the `used` file's modification time instead of rewriting `meta.json`; listing order and eviction read it (falling back to `last_used` in `meta.json` when the file is missing).
+- [x] `cache.py`: rescan the root in `list_tracks`, and on a miss in `has` and `info`, so tracks created by another process appear without a restart. Re-read `meta.json` for a track this process is not writing.
+- [x] `cache.py`: acquire, refresh and release `writer.lock` around writing; only the holder replaces `meta.json`. Stale-lock takeover per the contract.
+- [x] `jobs.py`: if another process holds a track's writer lock, follow it instead of computing: poll `meta.json` about twice a second and emit `chunk_ready` and `done` as flags appear. If the lock goes stale, take it over and continue.
+- [x] `cache.py`: `default_cache_root` returns the per-OS roots in the contract; `kind` and `pinned` are honored (pinned tracks are never evicted); resume trims or zero-pads a fresh decode to `num_samples`.
+- [x] `scripts/make_golden_library.py`: build a tiny deterministic library from synthetic audio (one complete track, one partial track, one `kind: "capture"` pinned track; about half a second each with a small `chunk_samples` so flags are exercised) into `native/golden/library/`, with an `expected.json` listing each track's TrackInfo and a SHA-256 of each chunk's samples. Commit the output; keep it under 2 MB.
+- [x] Tests: two `StemCache` instances on one root see each other's tracks; a reader touching a track does not disturb the writer's flags; lock exclusion, refresh and stale takeover; follower mode event order; a subprocess writer with an in-process follower; the golden library loads and matches `expected.json`; existing tests still pass.
+- [x] The web version behaves as before for a single process: run it by hand with `stem-player --fake` and load a track.
 
 **Done when:** `.venv/bin/pytest && node --test tests/js/*.test.js` is green and still under 60 seconds, `library-format.md` is complete enough that someone could implement a reader from it alone, and the golden library is committed.
 
@@ -1063,6 +1063,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 17:03** - [M3](#m3-library-format-contract-and-python-conformance) complete in 13 min (`6245328`). `library-format.md` pins the format; `cache.py` and `jobs.py` follow it (`used` file, rescan, `writer.lock`, follower mode, pinned tracks); golden library in `native/golden/library/`. Fast lane 244 Python and 46 JS tests green (re-run by the orchestrator), slow lane 17 green. Existing tracks read unchanged, no migration. Notes for M7: copy the golden library to a temp folder before opening it (opening touches `used`); `started` in `writer.lock` is Unix seconds as a float; the rules M7 must match are listed in `library-format.md`. A `stem-player` started before this commit ignores locks, so it must not write the same track as a newer process; restarting it picks up the new code.
 
 **2026-12-01 16:55** - Orchestrated build started. Owner instructions for this run: every human testing gate before the end is auto-approved (the [M14](#m14-file-player-integration-and-hands-on-sign-off) owner pause is passed automatically and its checklist is carried to the final sign-off), the [M21](#m21-live-integration-and-hands-on-sign-off) sign-off is a real pause, and the [Follow Ups](#follow-ups) proceed on their defaults. Wave A dispatched: M1 (Opus), M2 (Sonnet), M3 (Sonnet), in the shared tree with disjoint files. M1's export tooling goes in its own venv so `.venv` stays pinned.
 
