@@ -1,0 +1,218 @@
+using System.Text.Json;
+
+namespace StemSplitter.Core.Models;
+
+/// <summary>The manifest is not valid. The message is one sentence naming the model, the file and the rule.</summary>
+public sealed class ModelManifestException : Exception
+{
+    /// <summary>Builds the exception with a readable message.</summary>
+    public ModelManifestException(string message) : base(message) { }
+
+    /// <summary>Builds the exception with a readable message and the cause.</summary>
+    public ModelManifestException(string message, Exception inner) : base(message, inner) { }
+}
+
+/// <summary>
+/// Reads and writes the model manifest (see "Model Manifest" in the native plan's Contracts). Every rule is checked
+/// here, before the store fetches a single byte: a file entry without a 64 character SHA-256, a name that is a path
+/// or contains <c>..</c>, a URL that is not <c>file</c> or <c>https</c>, and so on.
+/// </summary>
+public static class ModelManifestParser
+{
+    private const string ReservedId = "manifest.json";
+
+    /// <summary>Parses and validates a manifest. Throws <see cref="ModelManifestException"/>.</summary>
+    public static ModelManifest Parse(string json)
+    {
+        JsonDocument doc;
+        try { doc = JsonDocument.Parse(json, new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip }); }
+        catch (JsonException ex) { throw new ModelManifestException($"The model manifest is not valid JSON: {ex.Message}", ex); }
+
+        using (doc)
+        {
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object) throw new ModelManifestException("The model manifest must be a JSON object.");
+
+            int format = RequiredInt(root, "format", "the manifest");
+            if (format < 1) throw new ModelManifestException($"The model manifest has format {format}; the first format is 1.");
+            if (format > ModelManifest.CurrentFormat)
+                throw new ModelManifestException($"The model manifest uses format {format}, which is newer than this app reads ({ModelManifest.CurrentFormat}). Update the app.");
+
+            if (!root.TryGetProperty("models", out var modelsEl) || modelsEl.ValueKind != JsonValueKind.Array)
+                throw new ModelManifestException("The model manifest has no \"models\" list.");
+
+            var models = new List<ModelEntry>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            int position = 0;
+            foreach (var m in modelsEl.EnumerateArray())
+            {
+                position++;
+                var entry = ParseModel(m, position);
+                if (!seen.Add(entry.Id)) throw new ModelManifestException($"The model id \"{entry.Id}\" appears twice in the manifest.");
+                models.Add(entry);
+            }
+            return new ModelManifest(format, models);
+        }
+    }
+
+    /// <summary>Parses a manifest, returning false and a readable error instead of throwing.</summary>
+    public static bool TryParse(string json, out ModelManifest? manifest, out string? error)
+    {
+        try { manifest = Parse(json); error = null; return true; }
+        catch (ModelManifestException ex) { manifest = null; error = ex.Message; return false; }
+    }
+
+    /// <summary>Writes a manifest in the contract's layout (snake_case keys, indented).</summary>
+    public static string ToJson(ModelManifest manifest)
+    {
+        using var stream = new MemoryStream();
+        using (var w = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
+        {
+            w.WriteStartObject();
+            w.WriteNumber("format", manifest.Format);
+            w.WriteStartArray("models");
+            foreach (var m in manifest.Models)
+            {
+                w.WriteStartObject();
+                w.WriteString("id", m.Id);
+                w.WriteString("engine", m.Engine);
+                w.WriteStartArray("sources");
+                foreach (var s in m.Sources) w.WriteStringValue(s);
+                w.WriteEndArray();
+                w.WriteNumber("samplerate", m.SampleRate);
+                w.WriteNumber("channels", m.Channels);
+                w.WriteNumber("segment_samples", m.SegmentSamples);
+                w.WriteStartArray("files");
+                foreach (var f in m.Files)
+                {
+                    w.WriteStartObject();
+                    w.WriteString("name", f.Name);
+                    w.WriteString("url", f.Url);
+                    w.WriteString("sha256", f.Sha256);
+                    w.WriteNumber("size", f.Size);
+                    w.WriteEndObject();
+                }
+                w.WriteEndArray();
+                if (m.LicenseNote is not null) w.WriteString("license_note", m.LicenseNote);
+                w.WriteEndObject();
+            }
+            w.WriteEndArray();
+            w.WriteEndObject();
+        }
+        return System.Text.Encoding.UTF8.GetString(stream.ToArray()) + "\n";
+    }
+
+    /// <summary>
+    /// True when <paramref name="name"/> is a plain file name: no separator of either kind, no <c>..</c>, no drive
+    /// colon, no control characters, and not a name the store uses for its own temp files.
+    /// </summary>
+    public static bool IsSafeFileName(string? name) =>
+        !string.IsNullOrWhiteSpace(name)
+        && name == name.Trim()
+        && name != "." && !name.Contains("..", StringComparison.Ordinal)
+        && name.IndexOfAny(new[] { '/', '\\', ':' }) < 0
+        && !name.Any(char.IsControl)
+        && !name.EndsWith(ModelStore.PartialSuffix, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>True when <paramref name="id"/> is usable as a folder name and a track-id suffix.</summary>
+    public static bool IsSafeModelId(string? id) =>
+        !string.IsNullOrEmpty(id)
+        && IsSafeFileName(id)
+        && !id.StartsWith('.')
+        && !string.Equals(id, ReservedId, StringComparison.OrdinalIgnoreCase)
+        && id.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-');
+
+    private static ModelEntry ParseModel(JsonElement m, int position)
+    {
+        if (m.ValueKind != JsonValueKind.Object) throw new ModelManifestException($"Model number {position} in the manifest is not an object.");
+
+        string id = RequiredString(m, "id", $"model number {position}");
+        if (!IsSafeModelId(id))
+            throw new ModelManifestException($"The model id \"{id}\" is not allowed: use letters, digits, dots, dashes and underscores only.");
+        string where = $"model \"{id}\"";
+
+        string engine = RequiredString(m, "engine", where);
+        var sources = new List<string>();
+        if (!m.TryGetProperty("sources", out var srcEl) || srcEl.ValueKind != JsonValueKind.Array || srcEl.GetArrayLength() == 0)
+            throw new ModelManifestException($"The {where} has no \"sources\" list.");
+        foreach (var s in srcEl.EnumerateArray())
+        {
+            if (s.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(s.GetString()))
+                throw new ModelManifestException($"The {where} has an empty or non-text stem name.");
+            sources.Add(s.GetString()!);
+        }
+        if (sources.Distinct(StringComparer.Ordinal).Count() != sources.Count)
+            throw new ModelManifestException($"The {where} lists a stem name twice.");
+
+        int rate = RequiredInt(m, "samplerate", where);
+        int channels = RequiredInt(m, "channels", where);
+        int segment = RequiredInt(m, "segment_samples", where);
+        if (rate <= 0 || channels <= 0 || segment <= 0)
+            throw new ModelManifestException($"The {where} needs a positive samplerate, channels and segment_samples.");
+
+        var files = new List<ModelFileEntry>();
+        if (m.TryGetProperty("files", out var filesEl))
+        {
+            if (filesEl.ValueKind != JsonValueKind.Array) throw new ModelManifestException($"The \"files\" of {where} must be a list.");
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var f in filesEl.EnumerateArray())
+            {
+                var file = ParseFile(f, where);
+                if (!names.Add(file.Name)) throw new ModelManifestException($"The {where} lists the file \"{file.Name}\" twice.");
+                files.Add(file);
+            }
+        }
+        if (files.Count == 0 && !string.Equals(engine, ModelManifest.PythonEngine, StringComparison.Ordinal))
+            throw new ModelManifestException($"The {where} uses the \"{engine}\" engine but lists no files; only the python engine runs without downloaded files.");
+
+        string? note = m.TryGetProperty("license_note", out var noteEl) && noteEl.ValueKind == JsonValueKind.String ? noteEl.GetString() : null;
+        return new ModelEntry(id, engine, sources, rate, channels, segment, files, note);
+    }
+
+    private static ModelFileEntry ParseFile(JsonElement f, string where)
+    {
+        if (f.ValueKind != JsonValueKind.Object) throw new ModelManifestException($"A file entry of {where} is not an object.");
+
+        string name = RequiredString(f, "name", $"a file of {where}");
+        if (!IsSafeFileName(name))
+            throw new ModelManifestException($"The file name \"{name}\" in {where} is not allowed: it must be a plain file name, not a path, and must not contain \"..\".");
+        string label = $"the file \"{name}\" of {where}";
+
+        string sha = RequiredString(f, "sha256", label);
+        if (sha.Length != 64 || !sha.All(Uri.IsHexDigit))
+            throw new ModelManifestException($"{Capitalize(label)} needs a SHA-256 of exactly 64 hex characters.");
+
+        string url = RequiredString(f, "url", label);
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            throw new ModelManifestException($"{Capitalize(label)} has a URL that is not absolute: {url}");
+        bool ok = uri.Scheme == Uri.UriSchemeHttps
+            || uri.Scheme == Uri.UriSchemeFile
+            || (uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback);
+        if (!ok)
+            throw new ModelManifestException($"{Capitalize(label)} has a URL that is not file:// or https://: {url}");
+
+        long size = 0;
+        if (f.TryGetProperty("size", out var sizeEl))
+        {
+            if (sizeEl.ValueKind != JsonValueKind.Number || !sizeEl.TryGetInt64(out size) || size < 0)
+                throw new ModelManifestException($"{Capitalize(label)} has a size that is not a whole number of bytes.");
+        }
+        return new ModelFileEntry(name, url, sha.ToLowerInvariant(), size);
+    }
+
+    private static string RequiredString(JsonElement o, string key, string where)
+    {
+        if (!o.TryGetProperty(key, out var el) || el.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(el.GetString()))
+            throw new ModelManifestException($"{Capitalize(where)} has no \"{key}\".");
+        return el.GetString()!;
+    }
+
+    private static int RequiredInt(JsonElement o, string key, string where)
+    {
+        if (!o.TryGetProperty(key, out var el) || el.ValueKind != JsonValueKind.Number || !el.TryGetInt32(out int v))
+            throw new ModelManifestException($"{Capitalize(where)} has no whole number \"{key}\".");
+        return v;
+    }
+
+    private static string Capitalize(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
+}
