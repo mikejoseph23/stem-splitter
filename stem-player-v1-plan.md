@@ -31,8 +31,8 @@
 | M1 Benchmark spike | Sonnet | ✅ Done | 24 | Gate passed: MPS on torch 2.6.0, `htdemucs` 51x realtime, 0.35 s warm chunk. 10 s chunks, 0.5 s margin |
 | M2 Streaming engine | Opus (seam correctness, core risk) | ✅ Done | 13 | Margin seams failed; shipped a crossfade on Demucs' own window grid, chunks bit-identical to whole file |
 | M3 Stem cache and job manager | Sonnet | ✅ Done | 7 | Commit `d06ff83`; 51 tests, no flakes over 15 runs |
-| M4 Testing: engine and cache | Sonnet | ⬜ Not Started | — | Unit + integration |
-| M5 Local server API | Sonnet | ⬜ Not Started | — | |
+| M4 Testing: engine and cache | Sonnet | ✅ Done | 3 | Commit `871d440`; fast 134 in 7 s, slow 16 in 30 s; no source bugs |
+| M5 Local server API | Sonnet | 🔄 In Progress | — | |
 | M6 Testing: API | Sonnet | ⬜ Not Started | — | Integration |
 | M7 UI design and shell | Opus (new screen, look is the deliverable) | 🔄 In Progress | — | Built against a mock player |
 | M8 Browser playback engine | Sonnet | ⬜ Not Started | — | |
@@ -283,24 +283,24 @@ Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)
 
 Fast lane (`FakeSeparator`, no model):
 
-- [ ] `ChunkPlan`: bounds, exact-multiple length, short final chunk, track shorter than one chunk.
-- [ ] Decode: WAV, MP3, FLAC, mono and 48 kHz fixtures, generated once per test session with `ffmpeg` and reused. Non-audio file raises the documented error.
-- [ ] Cache: miss then hit for the same bytes, different id for a different model, int16 round trip within tolerance, clamping.
-- [ ] Cache crash safety: a chunk written without its flag is recomputed on resume; a flagged chunk is never recomputed.
-- [ ] LRU eviction removes oldest first, respects the cap, and never removes the active track.
-- [ ] `JobManager`: default order, order after `set_priority`, wrap-around, switching active track and automatic resume of the paused one, event sequence, error isolation.
-- [ ] Peaks have the right bucket count and bound the signal.
+- [x] `ChunkPlan`: bounds, exact-multiple length, short final chunk, track shorter than one chunk.
+- [x] Decode: WAV, MP3, FLAC, mono and 48 kHz fixtures, generated once per test session with `ffmpeg` and reused. Non-audio file raises the documented error.
+- [x] Cache: miss then hit for the same bytes, different id for a different model, int16 round trip within tolerance, clamping.
+- [x] Cache crash safety: a chunk written without its flag is recomputed on resume; a flagged chunk is never recomputed.
+- [x] LRU eviction removes oldest first, respects the cap, and never removes the active track.
+- [x] `JobManager`: default order, order after `set_priority`, wrap-around, switching active track and automatic resume of the paused one, event sequence, error isolation.
+- [x] Peaks have the right bucket count and bound the signal.
 
 Slow lane (`@pytest.mark.slow`, real model):
 
-- [ ] Chunked reassembly against whole-file reference, on a `test-tracks/` file when present and synthetic audio otherwise: seam discontinuity criterion from M2 holds, and SNR is reported in the test output.
-- [ ] Out-of-order chunk computation gives the same samples as in-order, within float tolerance.
-- [ ] `stem-split` end to end on an MP3 input writes four stems of the right length.
+- [x] Chunked reassembly against whole-file reference, on a `test-tracks/` file when present and synthetic audio otherwise: seam discontinuity criterion from M2 holds, and SNR is reported in the test output.
+- [x] Out-of-order chunk computation gives the same samples as in-order, within float tolerance.
+- [x] `stem-split` end to end on an MP3 input writes four stems of the right length.
 
 Gate:
 
-- [ ] Fast lane is green and under 60 seconds. If it is over, fix that in this milestone.
-- [ ] Slow lane is green. Record its run time in the summary.
+- [x] Fast lane is green and under 60 seconds. If it is over, fix that in this milestone.
+- [x] Slow lane is green. Record its run time in the summary.
 
 [Return to Top](#top)
 
@@ -497,6 +497,8 @@ All follow ups below were answered by the owner on 2026-12-01. FU8 is settled by
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 12:46** - M4 done (commit `871d440`, about 3 min). Most checklist items were already covered by M2 and M3 tests; M4 mapped each one and added ffmpeg decode fixtures (WAV, MP3, FLAC, mono, 48 kHz), a decode-to-cache pipeline suite and slow chunked-quality tests on a 60 s excerpt of `1.m4a` (bit-identical to whole-file, seam ratio judged against the reference, out-of-order equals in-order, `stem-split` on MP3). Fast lane 134 passed in 7 s; slow lane 16 passed in 30 s. No source bugs found. `tests/test_chunked_quality.py` imports helpers from `scripts/seam_quality.py`.
 
 **2026-12-01 12:45** - M2 done (commits `a9dfa8b`, `d434cf8`, `e8628b9`; 13 min). Engine, ffmpeg audio I/O and the CLI rebuild landed; `torch==2.6.0` and `torchaudio==2.6.0` pinned and the venv reinstalled (with `uv`; the venv has no pip). The 0.5 s and 1 s context margins failed the seam check (bass seam steps 5 to 15x), so `separate_chunk` now runs Demucs' own 7.8 s windows on a grid fixed from sample 0 and blends them with Demucs' weights: chunked output is bit-identical to the whole-file pass, at 0.35 s per 10 s chunk. The plan's literal seam criterion also fails on the whole-file reference, so it is now judged against the reference (`seam-quality.md`). Engine contract gained additions only (`PreparedTrack` fields, `ChunkPlan.for_track` and `chunk_at`, `get_device`, `PLAYER_MODEL`). Player separator uses `shifts=0`; the CLI keeps `shifts=1` and `htdemucs_ft`. Fast lane 113 passed in 3.4 s, slow lane 12 passed in 28 s.
 
