@@ -15,7 +15,7 @@
 
 **Critical success factors:**
 
-- Time from drop to first audio is a few seconds on the Mac Studio (M3 Ultra, MPS), and separation never falls behind playback.
+- Time from drop to first audio is a few seconds on the Mac Studio (M3 Ultra), and separation never falls behind playback. The model runs on MPS if Demucs works there, otherwise on CPU, decided in [M1](#m1-benchmark-spike).
 - No audible seams or clicks at chunk boundaries; stems stay sample-aligned with each other.
 - Mute, solo and fader moves are instant and click-free.
 - Usable with a bass strapped on: big targets and keyboard shortcuts.
@@ -28,7 +28,7 @@
 
 | Milestone | Model | Status | Duration (min) | Notes |
 |---|---|---|---|---|
-| M1 Benchmark spike | Sonnet | ⬜ Not Started | — | Go/no-go gate on speed |
+| M1 Benchmark spike | Sonnet | ⬜ Not Started | — | Go/no-go gate on speed; also decides the device (MPS or CPU) and torch pin |
 | M2 Streaming engine | Opus (seam correctness, core risk) | ⬜ Not Started | — | |
 | M3 Stem cache and job manager | Sonnet | ⬜ Not Started | — | |
 | M4 Testing: engine and cache | Sonnet | ⬜ Not Started | — | Unit + integration |
@@ -66,21 +66,22 @@
  browser (Web Audio)                    Python process (stem-player)
 ┌──────────────────────┐   HTTP + SSE  ┌────────────────────────────────┐
 │ UI: drop, transport, │ ────────────► │ FastAPI server                 │
-│ mixer strips         │               │   └ JobManager (1 GPU worker)  │
-│ player.js: chunk     │ ◄──────────── │       └ DemucsSeparator (MPS)  │
+│ mixer strips         │               │   └ JobManager (1 worker)      │
+│ player.js: chunk     │ ◄──────────── │       └ DemucsSeparator        │
 │ scheduler + gains    │  stem chunks  │   └ StemCache (disk, memmap)   │
 └──────────────────────┘               └────────────────────────────────┘
 ```
 
 **How "real time" works.** The whole file is on disk the moment it is dropped, so only separation is progressive. The track is cut into fixed chunks (about 10 seconds, tuned in M1). Each chunk is separated on its own, with a margin of surrounding audio as context, and written to the cache. The browser plays chunks as they arrive. Mixing is just four gain nodes, so fader moves cost nothing. If you seek past what is separated, the server jumps to that chunk next.
 
-**Decisions baked in (override in [Follow Ups](#follow-ups) where noted):**
+**Decisions baked in (answers recorded in [Follow Ups](#follow-ups) where noted):**
 
 | Area | Decision | Why |
 |---|---|---|
 | Decode | `ffmpeg` subprocess to float32, stereo, 44.1 kHz | Any format; replaces the linear-interpolation resampler. `ffmpeg` is already at `/usr/local/bin/ffmpeg`. |
 | Player model | `htdemucs` (FU1) | `htdemucs_ft` is a bag of four models, roughly four times slower. CLI default stays `htdemucs_ft`. |
 | Stems | 4: drums, bass, other, vocals (FU2) | UI is driven by the model's source list, so 6-stem works later. |
+| Device | MPS if Demucs runs there and beats CPU, otherwise CPU; decided in M1 (FU8) | Demucs failed on MPS with torch 2.5.1 in a quick test; CPU ran about 5x realtime. |
 | Chunking | Stateless `separate_chunk(index)` with context margin | Makes out-of-order work, resume and seek-priority trivial. |
 | Normalization | Whole-track mean and std, computed once after decode | Same as today's CLI; keeps chunks consistent with each other. |
 | Cache | `~/Library/Caches/stem-splitter/`, int16 memmap per track, 20 GB LRU cap (FU4) | About 170 MB per 4-minute track. |
@@ -90,7 +91,7 @@
 | Playback | Web Audio, `AudioContext` at 44.1 kHz, one source node per stem per chunk, all started on the same context time | Sample-accurate stem sync without an AudioWorklet. |
 | Mixer memory | Last-used mixer state, global (FU6) | Bass stays muted from track to track. |
 
-**Environment observed 2026-12-01:** Mac Studio, Apple M3 Ultra, 512 GB RAM, Python 3.11 venv at `.venv/`, demucs 4.0.1, torch 2.5.1, MPS available, node v22.20.0 (Volta).
+**Environment observed 2026-12-01:** Mac Studio, Apple M3 Ultra, 512 GB RAM, Python 3.12.13 venv at `.venv/` (`.python-version` says 3.11, reconciled in M1), demucs 4.0.1, torch 2.5.1, MPS reported available but Demucs failed on it in a quick test (see FU8), no Demucs weights cached yet, node v22.20.0 (Volta).
 
 [Return to Top](#top)
 
@@ -122,7 +123,7 @@ class Separator(Protocol):
         # returns float32 [S, 2, n] for chunk `index`. Stateless, any order,
         # same result regardless of which chunks ran before.
 
-class DemucsSeparator(Separator): ...   # real model on MPS
+class DemucsSeparator(Separator): ...   # real model on the device M1 recommends
 class FakeSeparator(Separator): ...     # instant, deterministic; optional per-chunk delay
 ```
 
@@ -212,16 +213,21 @@ Every milestone prompt includes these.
 
 **Model:** Sonnet. **Depends on:** nothing. **Blocks:** everything.
 
-Prove the premise before building on it: separation on this machine runs comfortably faster than playback, and the first chunk comes back fast. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+Prove the premise before building on it: separation on this machine runs comfortably faster than playback, and the first chunk comes back fast. Also decide which device runs the model (FU8). Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] Confirm the environment still matches the one recorded in [Architecture and Decisions](#architecture-and-decisions) (`.venv`, demucs, torch, MPS available, `ffmpeg` on PATH).
-- [ ] Add `test-tracks/` to `.gitignore` and create the folder. Real songs placed there by the user are used when present (FU7).
-- [ ] Write `scripts/benchmark.py`. Input: an audio file path, default the first file in `test-tracks/`, otherwise a generated 4-minute synthetic signal.
-- [ ] For each of `htdemucs`, `htdemucs_ft`, `htdemucs_6s` on MPS, measure: model load time, whole-file separation wall time, realtime factor (audio seconds per wall second), time to separate one 10-second chunk cold and warm, peak memory.
-- [ ] Record the model's native segment length and confirm whether `PYTORCH_ENABLE_MPS_FALLBACK=1` is needed.
-- [ ] Try chunk lengths of about 5, 10 and 20 seconds with context margins of 0.5, 1 and 2 seconds. Report cost overhead for each.
-- [ ] Write results to `benchmark-results.md` in the repo root, ending with a recommended chunk length, context margin and player default model.
-- [ ] **Gate:** the recommended model must hold a realtime factor of at least 3 and return a warm first chunk in 3 seconds or less. If it does not, stop, say so at the top of the summary, and the orchestrator pauses for the user before any other milestone starts.
+**Before dispatch:** the orchestrator asks the owner to place one or two songs he knows well in `test-tracks/` (FU7), and waits for a yes or a "go without" before dispatching M1.
+
+- [ ] Confirm the environment still matches the one recorded in [Architecture and Decisions](#architecture-and-decisions) (`.venv` on Python 3.12.13, demucs, torch, MPS reported available, `ffmpeg` on PATH).
+- [ ] Reconcile `.python-version` (3.11) with the venv's Python (3.12.13) so they name the same version. Note the change in the summary.
+- [ ] Add `test-tracks/` to `.gitignore` and create the folder if missing. The owner's real songs are expected there (FU7); use them for every measurement. Fall back to synthetic audio only if the folder is empty, and say so in the results.
+- [ ] Download the weights for `htdemucs`, `htdemucs_ft` and `htdemucs_6s` before measuring (network needed; none are cached on this machine). Download time does not count toward load time.
+- [ ] Write `scripts/benchmark.py`. Input: an audio file path, default the first file in `test-tracks/`, otherwise a generated 4-minute synthetic signal. Takes a `--device` flag (`cpu` or `mps`).
+- [ ] Confirm whether the real pretrained `htdemucs` runs on MPS with the current torch (2.5.1), with and without `PYTORCH_ENABLE_MPS_FALLBACK=1`. If it fails, try a newer torch in a scratch venv outside the repo's `.venv` and repeat. Record the torch version, the result and any error text.
+- [ ] For each of `htdemucs`, `htdemucs_ft`, `htdemucs_6s`, on CPU and on MPS wherever MPS works, measure: model load time, whole-file separation wall time, realtime factor (audio seconds per wall second), time to separate one 10-second chunk cold and warm, peak memory.
+- [ ] Record the model's native segment length and whether `PYTORCH_ENABLE_MPS_FALLBACK=1` is needed on the recommended setup.
+- [ ] Try chunk lengths of about 5, 10 and 20 seconds with context margins of 0.5, 1 and 2 seconds on the fastest device. Report cost overhead for each.
+- [ ] Write results to `benchmark-results.md` in the repo root, ending with a recommended device, torch version to pin (or "keep 2.5.1"), chunk length, context margin and player default model. Recommend MPS only if it works and beats CPU on realtime factor and warm first chunk.
+- [ ] **Gate:** on the recommended device, the recommended model must hold a realtime factor of at least 3 and return a warm first chunk in 3 seconds or less. If it does not, stop, say so at the top of the summary, and the orchestrator pauses for the user before any other milestone starts.
 
 [Return to Top](#top)
 
@@ -234,13 +240,14 @@ Split the monolithic CLI into a reusable engine that implements the [Engine cont
 - [ ] `audio.decode(path)`: `ffmpeg` to float32 `[2, N]` at 44.1 kHz. Mono is duplicated, more than two channels are downmixed by `ffmpeg`. Clear errors for a missing `ffmpeg` binary and for unreadable or non-audio files.
 - [ ] `audio.encode_wav` and `audio.encode_mp3` (MP3 through `ffmpeg`). Remove the undeclared `lameenc` import.
 - [ ] `ChunkPlan` with bounds math, short final chunk, and tracks shorter than one chunk.
-- [ ] `DemucsSeparator`: load the model once, move to MPS, set `PYTORCH_ENABLE_MPS_FALLBACK=1` before torch is used, run under `torch.inference_mode()`, and warm up with one dummy pass so the first real chunk is not the cold one.
+- [ ] `DemucsSeparator`: load the model once, move it to the device recommended in `benchmark-results.md` (not hard-coded MPS), set `PYTORCH_ENABLE_MPS_FALLBACK=1` before torch is used only if M1 says it is needed, run under `torch.inference_mode()`, and warm up with one dummy pass so the first real chunk is not the cold one.
 - [ ] `prepare(wav)`: whole-track normalization, matching today's CLI.
 - [ ] `separate_chunk(track, plan, index)`: stateless, with the context margin recommended in `benchmark-results.md`, trimmed back to exact chunk bounds. Order-independent: chunk 7 computed first equals chunk 7 computed last.
-- [ ] Seam quality. Reassemble a track from chunks and compare with a whole-file `apply_model` reference. Report per-stem SNR. Measure sample-to-sample discontinuity at seams and require it to sit within 1.5 times the track's median discontinuity at non-seam positions. If seams fail, add a short crossfade tail to the chunk scheme (inside the engine, the contract's output shape does not change) and re-measure.
+- [ ] Seam quality, on a `test-tracks/` file when one is present, synthetic audio otherwise. Reassemble a track from chunks and compare with a whole-file `apply_model` reference. Report per-stem SNR. Measure sample-to-sample discontinuity at seams and require it to sit within 1.5 times the track's median discontinuity at non-seam positions. If seams fail, add a short crossfade tail to the chunk scheme (inside the engine, the contract's output shape does not change) and re-measure.
 - [ ] `FakeSeparator` per the contract, with an optional per-chunk delay.
-- [ ] Rebuild `cli.py` on the engine. Same flags and output layout as today, now accepting any `ffmpeg`-readable input. `get_device`, `MODELS` and `DEFAULT_MODEL` stay importable from `stem_splitter.cli`.
+- [ ] Rebuild `cli.py` on the engine. Same flags and output layout as today, now accepting any `ffmpeg`-readable input. `get_device`, `MODELS` and `DEFAULT_MODEL` stay importable from `stem_splitter.cli`. `get_device` returns the device M1 recommends (today it picks MPS whenever MPS is available); update `test_mps_on_apple_silicon` to match if CPU was chosen.
 - [ ] Add `numpy` as an explicit dependency in `pyproject.toml`.
+- [ ] If `benchmark-results.md` pins a torch version, apply the pin in `pyproject.toml` and reinstall the repo `.venv` with it.
 - [ ] Keep the existing test suite green, updating tests the refactor touches.
 
 [Return to Top](#top)
@@ -259,7 +266,7 @@ Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)
 - [ ] LRU eviction down to a size cap (default 20 GB), run after a track completes. Never evict the active track.
 - [ ] Peaks: min and max of the original mix in 2000 buckets, computed right after decode.
 - [ ] Full-stem WAV export from the memmap for a completed track.
-- [ ] `JobManager`: one worker thread that owns the `Separator` (one GPU job at a time).
+- [ ] `JobManager`: one worker thread that owns the `Separator` (one separation job at a time).
 - [ ] Chunk order for the active track: the first missing chunk at or after the priority index, wrapping to the start when it reaches the end.
 - [ ] `set_priority(track_id, chunk)` takes effect after the chunk currently being computed.
 - [ ] Loading or prioritizing a different track makes it active. The previous track pauses with its partial progress kept, and resumes automatically once the active track is complete.
@@ -286,7 +293,7 @@ Fast lane (`FakeSeparator`, no model):
 
 Slow lane (`@pytest.mark.slow`, real model):
 
-- [ ] Chunked reassembly against whole-file reference: seam discontinuity criterion from M2 holds, and SNR is reported in the test output.
+- [ ] Chunked reassembly against whole-file reference, on a `test-tracks/` file when present and synthetic audio otherwise: seam discontinuity criterion from M2 holds, and SNR is reported in the test output.
 - [ ] Out-of-order chunk computation gives the same samples as in-order, within float tolerance.
 - [ ] `stem-split` end to end on an MP3 input writes four stems of the right length.
 
@@ -409,9 +416,10 @@ Start: `cd ~/git/stem-splitter && source .venv/bin/activate && stem-player`. The
 
 Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] `README.md`: what the player is, `stem-player` usage and flags, supported formats, the `ffmpeg` requirement, cache location and size cap, keyboard shortcuts, the two test lanes.
-- [ ] `CLAUDE.md`: add the `stem-player` command, the test commands and the module layout.
-- [ ] Bump the version in `pyproject.toml` to `0.2.0` and update the description.
+- [ ] `README.md`: what the player is, `stem-player` usage and flags, supported formats, the `ffmpeg` requirement, cache location and size cap, keyboard shortcuts, the two test lanes, the device the model runs on and the pinned torch version (from `benchmark-results.md`).
+- [ ] `CLAUDE.md`: add the `stem-player` command, the test commands, the module layout, the device and the torch pin.
+- [ ] If M1 chose CPU, remove or correct the MPS claims in `README.md` and `CLAUDE.md` (the "MPS (Metal) acceleration" overview line in both, and the "PyTorch with MPS backend" stack line in `CLAUDE.md`).
+- [ ] Bump the version in `pyproject.toml` to `0.2.0` and update the description (drop "with Apple Silicon acceleration" if CPU was chosen).
 - [ ] Create `BACKLOG.md` in the repo root from [Later Phases](#later-phases) plus anything deferred during the build.
 - [ ] Fill in the Duration column and final notes in the tracker; add a closing Progress Log entry.
 
@@ -421,9 +429,10 @@ Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)
 
 Not part of v1. Recorded so v1 choices do not block them.
 
+- **A/B loop (first item after v1, FU5):** loop a section of the track for learning a part; a modest addition to the scheduler and seek bar.
 - **Live or system audio** (Spotify, YouTube): capture system output, separate with a few seconds of delay, play the delayed mix. The stateless chunk engine is the piece this would reuse.
 - **Native Mac app:** wrap or replace the browser UI once the workflow has proved itself.
-- **Practice tools:** A/B loop, slow down without pitch change, transpose, count-in.
+- **Other practice tools:** slow down without pitch change, transpose, count-in.
 - **6-stem model** polish (guitar and piano strips).
 - **Record yourself** over the mix and export.
 - **Use from another machine** on the LAN with proper access control.
@@ -434,7 +443,7 @@ Not part of v1. Recorded so v1 choices do not block them.
 
 **Sequential blockers:**
 
-- **M1** blocks everything (go/no-go gate, and it sets the chunk parameters).
+- **M1** blocks everything (go/no-go gate, and it sets the device, torch pin and chunk parameters).
 - **M9** needs M5, M7 and M8, and ends in a user pause.
 - **M10** runs last.
 
@@ -462,21 +471,34 @@ Not part of v1. Recorded so v1 choices do not block them.
 
 ## Follow Ups
 
-The plan is written on the defaults below and is usable as is.
+All follow ups below were answered by the owner on 2026-12-01. FU8 is settled by measurement in M1.
 
 - **FU1. Which model should the player default to?** Matters for M5 (default flag) and for how fast the first chunk arrives. **Default:** `htdemucs`. **Alternatives:** `htdemucs_ft` if M1 shows it still holds a realtime factor of 3 or more with a warm first chunk under 3 seconds; or a model picker in the UI.
+  - Answered: keep `htdemucs` (2026-12-01)
 - **FU2. Four stems or six?** Matters for M7 layout polish. **Default:** four (drums, bass, other, vocals); the UI is data-driven so `--model htdemucs_6s` runs, just unpolished. **Alternative:** make six-stem a first-class option in v1.
+  - Answered: keep four stems (2026-12-01)
 - **FU3. Will you ever open the UI from another machine (laptop to the Mac Studio)?** Matters for M5. **Default:** localhost only. `--host` exists, but there is no authentication, so anything else on the network could reach it. **Alternative:** add LAN access with a simple shared token.
+  - Answered: keep localhost only (2026-12-01)
 - **FU4. Cache location and size.** Matters for M3. **Default:** `~/Library/Caches/stem-splitter/`, 20 GB cap, int16 (about 170 MB per 4-minute track, so roughly 115 tracks). **Alternatives:** a different folder or cap; FLAC on completion to roughly halve the size at the cost of complexity.
+  - Answered: keep `~/Library/Caches/stem-splitter/`, 20 GB cap, int16, no FLAC; the disk has 917 GB free (2026-12-01)
 - **FU5. A/B loop in v1?** Matters for M7 and M8. **Default:** no, it is in Later Phases. **Alternative:** include it; it is a modest addition to the scheduler and seek bar and very useful for learning a part.
+  - Answered: stays out of v1, and is the first item after v1 in [Later Phases](#later-phases) (2026-12-01)
 - **FU6. Should the mixer remember settings globally or per track?** Matters for M8. **Default:** global last-used, so bass stays muted from song to song. **Alternative:** per track, with a global default for new tracks.
+  - Answered: keep global last-used (2026-12-01)
 - **FU7. Real songs for testing.** Matters for M1 numbers and M9. **Default:** automation uses synthetic audio and `FakeSeparator`; you use your own songs in the hands-on pass. **Alternative:** put one or two songs you know well in `test-tracks/` (gitignored) before M1 so the benchmark and seam checks run on real music.
+  - Answered: changed to the alternative. The owner puts one or two songs he knows well in `test-tracks/` before M1 starts; synthetic audio remains the fallback if the folder is empty (2026-12-01)
+- **FU8. Which device runs the model, MPS or CPU?** Matters for M1 (what to measure), M2 (`DemucsSeparator` device, torch pin) and M10 (docs). **Default:** decide in M1 by measurement. **Alternatives:** force CPU now and skip the MPS work; or force MPS and accept the fallback and version risk.
+  - Answered: M1 decides by measurement. It tries a newer torch in a scratch venv; if Demucs runs on MPS there and is faster than CPU, pin that torch version and use MPS; otherwise use CPU (2026-12-01)
+  - Evidence (quick test, 2026-12-01, torch 2.5.1): an HTDemucs built from the demucs class with random weights (26.9M params, 7.8 s segment) failed on MPS with `NotImplementedError: Output channels > 65536` in the first time-domain conv, even with `PYTORCH_ENABLE_MPS_FALLBACK=1`. On CPU it separated 10 s of audio in 2.05 s (4.9x realtime) and 60 s in 11.12 s (5.4x realtime).
+  - Limits: random weights, not the pretrained model; `htdemucs_ft` not measured; whether a newer torch fixes MPS is unknown. The repo's slow test (`tests/test_cli.py`, `TestStemSeparation`) already forces CPU "to avoid MPS compatibility issues".
 
 [Return to Top](#top)
 
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 11:36** - Second pass done with the owner's answers to the [Follow Ups](#follow-ups). FU1 to FU4 and FU6 kept their defaults. Three answers changed the plan: FU5 (A/B loop is now the first item in [Later Phases](#later-phases)), FU7 (real songs in `test-tracks/` before M1, synthetic as fallback) and new FU8 (device decided by measurement in M1, after a quick test showed Demucs failing on MPS with torch 2.5.1). Edited [Summary](#summary), [Architecture and Decisions](#architecture-and-decisions) (diagram, Device row, environment line), the `DemucsSeparator` comment in [Contracts](#contracts), [M1](#m1-benchmark-spike), [M2](#m2-streaming-engine), [M3](#m3-stem-cache-and-job-manager), [M4](#m4-testing-engine-and-cache), [M10](#m10-docs-and-wrap-up) and [Parallel Development Recommendations](#parallel-development-recommendations).
 
 **2026-12-01 11:24** - Plan created. Scope fixed at file drop only for v1; live audio and a native app deferred to [Later Phases](#later-phases). Environment checked on the Mac Studio (M3 Ultra, demucs 4.0.1, torch 2.5.1, MPS available, `ffmpeg` present). No code changed yet. Speed premise is unmeasured until [M1](#m1-benchmark-spike).
 
