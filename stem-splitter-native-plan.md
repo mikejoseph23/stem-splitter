@@ -50,7 +50,7 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M5 Model store, tiers and benchmark | Sonnet | ✅ Complete | 24 | `b8d7b88`, `352dd20` (zip models) |
 | M6 Native window model | Opus (numerics parity on an accelerator) | ✅ Complete | 40 | `ec7f48d`, `22001cb`; Core ML default when installed, 68x Release / 56x Debug, warm chunk 0.17 s; spectral on Accelerate |
 | M7 Library, decode and jobs in the core | Sonnet | ✅ Complete | 23 | `f37411b`; golden library round-trips byte for byte |
-| M8 Testing: engine and library | Sonnet | 🔄 In Progress | — | |
+| M8 Testing: engine and library | Sonnet | ✅ Complete | 31 | `a420dfc`; native end to end 33x to 35x Release (first chunk 1.1 s) beside Python 25x, under load |
 | M9 Audio I/O shim | Opus (realtime lock-free C) | ✅ Complete | 41 | `536a312`, `ddb70c3`, `5543e33`; 60 s with 0 underruns, 17.3 ms latency |
 | M10 Player core and host | Sonnet | ✅ Complete | 26 | `fa498a8`; `StemPlayer`, `MixerLogic` with golden files, `SettingsStore`, `AppHost` |
 | M11 Commands, CLI and control channel | Sonnet | 🔄 In Progress | — | Plus M13's commands and a host that starts without a model |
@@ -649,13 +649,13 @@ The C# counterpart of `cache.py`, `audio.py` and `jobs.py`, following `library-f
 
 Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] `LibraryProbe`, a small console tool for tests only: create a track, write chunks, list, dump TrackInfo and chunk hashes as JSON.
-- [ ] Cross-language conformance, both directions: Python creates and partly fills a track and C# reads identical TrackInfo and samples; C# creates one and Python's `StemCache` reads it. Driven from pytest and from xUnit, tagged `Slow`.
-- [ ] Two processes, one track: a Python writer with a C# follower, and the reverse. The follower sees every chunk and never recomputes one.
-- [ ] Resume across languages: Python splits half of `test-tracks/1.m4a` (first 60 s) and C# finishes it. With the Python engine the finished file equals an all-Python run within 1 int16 step; with the native engine every stem meets the M1 quality gate.
-- [ ] End to end in C#: decode, split and store the first 60 s of each `test-tracks/` file; stems sum to roughly the original; a second run is an instant cache hit.
-- [ ] Record in `native-benchmark-results.md`: end-to-end realtime factor and time to first chunk in C# for each installed engine, beside the Python figures from `benchmark-results.md`, with the date and machine.
-- [ ] Fast lane green and under 3 minutes; if it is over, fix that here. Slow lane green; record its run time.
+- [x] `LibraryProbe`, a small console tool for tests only: create a track, write chunks, list, dump TrackInfo and chunk hashes as JSON.
+- [x] Cross-language conformance, both directions: Python creates and partly fills a track and C# reads identical TrackInfo and samples; C# creates one and Python's `StemCache` reads it. Driven from pytest and from xUnit, tagged `Slow`.
+- [x] Two processes, one track: a Python writer with a C# follower, and the reverse. The follower sees every chunk and never recomputes one.
+- [x] Resume across languages: Python splits half of `test-tracks/1.m4a` (first 60 s) and C# finishes it. With the Python engine the finished file equals an all-Python run within 1 int16 step; with the native engine every stem meets the M1 quality gate.
+- [x] End to end in C#: decode, split and store the first 60 s of each `test-tracks/` file; stems sum to roughly the original; a second run is an instant cache hit.
+- [x] Record in `native-benchmark-results.md`: end-to-end realtime factor and time to first chunk in C# for each installed engine, beside the Python figures from `benchmark-results.md`, with the date and machine.
+- [x] Fast lane green and under 3 minutes; if it is over, fix that here. Slow lane green; record its run time.
 
 **Done when:** both gates are green and `native-benchmark-results.md` holds measured numbers.
 
@@ -732,6 +732,7 @@ Implement the [Command Catalog and Control Channel](#command-catalog-and-control
 
 Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
+- [ ] Fix `native/gate.sh slow` running the .NET slow tests twice (added after M8): `require_ran` runs the whole `Lane=Slow` set to check the filter matches, then `run_tests` runs it again, wasting about 88 s. Check the filter with `--list-tests` or count from the single run.
 - [ ] Fast, in-process host with fakes: load a fixture, play, mute and solo through the command bus, and check the rendered output of `FakeAudioEngine` sample by sample against the expected mix.
 - [ ] Fast: `subscribe` delivers every state change in order; a late subscriber gets the current state first.
 - [ ] Slow, real engine and real `ffmpeg`: `stem-splitter split test-tracks/1.m4a -o <temp>` writes four stems of the right length; `export` of a cached track matches the library samples; `library list --json` matches what the Python server's `GET /api/tracks` returns for the same root.
@@ -1088,6 +1089,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 18:55** - [M8](#m8-testing-engine-and-library) complete in 31 min (`a420dfc`). `LibraryProbe` and `library_peer.py` mirror each other; cross-language conformance both ways, Python writer with C# follower and the reverse, resume across languages (Python engine: 0 int16 steps from an all-Python run; native: worst stem 91.6 dB), C# end to end on the three test tracks with an instant second run. `native-benchmark-results.md`: on `1.m4a`, native end to end (decode, chunked separation, storage) 33.1x to 34.8x in Release with the first chunk in 1.1 s, against about 25x for Python, all under heavy load (load average 17 to 21). End to end is lower than M6's 68x whole file because chunking runs 101 model windows against 58 for one pass. Slow gate green in 233 s, of which 88 s is `gate.sh` running the .NET slow tests twice; [M12](#m12-testing-player-cli-and-control) gains an item to fix it. Fast gate was red at commit only on M11's and M16's in-progress tests. The tests assume the owner's `test-tracks/` and fail with the reason if it is missing.
 
 **2026-12-01 18:50** - [M6](#m6-native-window-model) complete in 40 min (`ec7f48d`). `NativeWindowModel` (engine kind `coreml`) over the Swift dylib `native/shim/stemmodel-mac/`, with a compile cache keyed by tree hash, warm-up at load and load progress. It is the default when installed; `STEM_ENGINE=python` forces the sidecar, and the registry falls back to Python by itself. Through `BenchmarkRunner`: 68x to 69x realtime in Release (56x in Debug) against a 41.2x floor, warm chunk 0.17 s, worst stem 91.6 dB, chunked equals whole-file exactly, bit-repeatable under GPU contention. The managed STFT was 31 percent of a window in Debug, so the spectral steps run on Accelerate in the same dylib (deviation: it lives in `Engine.Native`, not Platform, because engine projects reference only Core). `scripts/export_native_model.py` exports, checks against PyTorch, zips and installs in about 20 s. Fast gate green (643 tests), slow gate green in 143 s. The owner's own data root has no native model yet, so the app runs the Python sidecar until the export is run there (M14). M10's two `Engines.cs` edits landed as `22001cb` (fast gate green, 643 tests). [M8](#m8-testing-engine-and-library) dispatched (Sonnet).
 
