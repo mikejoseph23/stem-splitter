@@ -1,11 +1,10 @@
-import os
 import numpy as np
 import pytest
 from pathlib import Path
 from scipy.io import wavfile
 
-# Allow MPS fallback to CPU for unsupported ops (e.g. large conv1d in short audio)
-os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
+# PYTORCH_ENABLE_MPS_FALLBACK is deliberately not set: with torch 2.6.0 Demucs
+# runs fully on MPS (benchmark-results.md).
 
 
 @pytest.fixture

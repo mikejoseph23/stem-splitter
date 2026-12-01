@@ -15,9 +15,16 @@ class TestGetDevice:
         assert device in ("mps", "cuda", "cpu")
 
     def test_mps_on_apple_silicon(self):
-        """On this Mac Studio M3, MPS should be available."""
+        """On this Mac Studio M3 with torch 2.6+, MPS is the recommended device."""
         if torch.backends.mps.is_available():
             assert get_device() == "mps"
+
+    def test_old_torch_does_not_pick_mps(self):
+        """torch 2.5.1 reports MPS available but Demucs fails on it."""
+        with patch.object(torch.backends.mps, "is_available", return_value=True), \
+             patch.object(torch.cuda, "is_available", return_value=False), \
+             patch.object(torch, "__version__", "2.5.1"):
+            assert get_device() == "cpu"
 
     def test_fallback_to_cpu(self):
         with patch.object(torch.backends.mps, "is_available", return_value=False), \
@@ -49,6 +56,16 @@ class TestCLI:
             with pytest.raises(SystemExit) as exc_info:
                 main()
             assert exc_info.value.code == 1
+
+    def test_non_audio_file_exits(self, tmp_path, capsys):
+        bogus = tmp_path / "notes.txt"
+        bogus.write_text("not audio\n" * 20)
+        with patch("sys.argv", ["stem-split", str(bogus)]):
+            from stem_splitter.cli import main
+            with pytest.raises(SystemExit) as exc_info:
+                main()
+        assert exc_info.value.code == 1
+        assert "could not decode" in capsys.readouterr().err
 
     def test_help_flag(self):
         result = subprocess.run(
@@ -100,6 +117,23 @@ class TestStemSeparation:
         stem_dir = output_dir / synthetic_wav.stem
         for stem in ["drums", "bass", "other", "vocals"]:
             assert (stem_dir / f"{stem}.mp3").exists()
+
+    @pytest.mark.slow
+    def test_compressed_input(self, synthetic_wav, tmp_path):
+        m4a = tmp_path / "song.m4a"
+        subprocess.run(["ffmpeg", "-v", "error", "-i", str(synthetic_wav), "-c:a", "aac",
+                        str(m4a)], check=True)
+        output_dir = tmp_path / "output"
+        with patch("sys.argv", [
+            "stem-split", str(m4a),
+            "-o", str(output_dir),
+            "-m", "htdemucs",
+        ]), patch("stem_splitter.cli.get_device", return_value="cpu"):
+            from stem_splitter.cli import main
+            main()
+
+        for stem in ["drums", "bass", "other", "vocals"]:
+            assert (output_dir / "song" / f"{stem}.wav").exists()
 
     @pytest.mark.slow
     def test_mono_input_works(self, mono_wav, tmp_path):

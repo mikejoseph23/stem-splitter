@@ -210,18 +210,33 @@ def get_device() -> str:
     return "cpu"
 
 
+#: Seam modes for ``DemucsSeparator``. See the class docstring.
+SEAM_MODES = ("crossfade", "margin")
+
+
 @dataclass
 class DemucsSeparator:
     """The real model. Loads once, warms up, then separates chunks on demand.
 
     ``shifts=0`` is the player setting measured in M1 (the library default of
-    1 roughly doubles the cost). ``margin_seconds`` of real audio is fed on
-    each side of a chunk as context and trimmed off the result.
+    1 roughly doubles the cost).
+
+    Two ways to keep chunk seams clean, chosen by ``seam``:
+
+    * ``"margin"``: feed ``margin_seconds`` of real audio on each side of the
+      chunk as context and trim it off the result. Each chunk is then its own
+      estimate, so neighbouring chunks disagree slightly where they meet.
+    * ``"crossfade"``: lay Demucs' overlapping model windows on one grid for
+      the whole track, run only the windows that touch this chunk and blend
+      them with Demucs' own triangular crossfade weights. Neighbouring chunks
+      compute the shared windows identically, so the chunked track matches a
+      whole-file pass and there is no seam to hear. Still stateless.
     """
 
     name: str = PLAYER_MODEL
     device: str | None = None
     margin_seconds: float = DEFAULT_MARGIN_SECONDS
+    seam: str = "crossfade"
     shifts: int = 0
     overlap: float = 0.25
     warmup: bool = True
@@ -232,6 +247,10 @@ class DemucsSeparator:
         import torch  # noqa: F401  (fail early with a clear import error)
         from demucs.pretrained import get_model
 
+        if self.seam not in SEAM_MODES:
+            raise ValueError(f"seam must be one of {SEAM_MODES}, got {self.seam!r}")
+        if self.seam == "crossfade" and self.shifts:
+            raise ValueError("crossfade seams need shifts=0 (random shifts are not repeatable)")
         if self.device is None:
             self.device = get_device()
         model = get_model(self.name)
@@ -254,7 +273,8 @@ class DemucsSeparator:
         noise = np.random.default_rng(0).standard_normal((CHANNELS, n)).astype(np.float32)
         self._apply(noise * np.float32(0.1))
 
-    def _apply(self, mix: np.ndarray, progress: bool = False) -> np.ndarray:
+    def _apply(self, mix: np.ndarray, progress: bool = False, shifts: int | None = None
+               ) -> np.ndarray:
         """Run the model on normalized ``[2, n]``; returns normalized ``[S, 2, n]``."""
         import torch
         from demucs.apply import apply_model
@@ -262,7 +282,8 @@ class DemucsSeparator:
         x = torch.from_numpy(np.ascontiguousarray(mix, dtype=np.float32)).unsqueeze(0)
         with torch.inference_mode():
             out = apply_model(
-                self._model, x, device=self.device, shifts=self.shifts,
+                self._model, x, device=self.device,
+                shifts=self.shifts if shifts is None else shifts,
                 split=True, overlap=self.overlap, progress=progress,
             )
         return out[0].cpu().numpy()
@@ -274,15 +295,76 @@ class DemucsSeparator:
     def separate_chunk(self, track: PreparedTrack, plan: ChunkPlan, index: int) -> np.ndarray:
         _check_plan(track, plan)
         start, end = plan.bounds(index)
-        lo = max(0, start - self.margin_samples)
-        hi = min(track.num_samples, end + self.margin_samples)
-        out = self._apply(track.mix[:, lo:hi])
-        out = out[:, :, start - lo : end - lo]
+        if self.seam == "crossfade":
+            out = self._grid_chunk(track.mix, start, end)
+        else:
+            lo = max(0, start - self.margin_samples)
+            hi = min(track.num_samples, end + self.margin_samples)
+            out = self._apply(track.mix[:, lo:hi])[:, :, start - lo : end - lo]
         return _denormalize(out, track)
 
-    def separate_whole(self, track: PreparedTrack, progress: bool = False) -> np.ndarray:
-        """Whole-track separation in one call (CLI, and the seam reference)."""
-        return _denormalize(self._apply(track.mix, progress=progress), track)
+    def _grid_chunk(self, mix: np.ndarray, start: int, end: int) -> np.ndarray:
+        """Samples ``[start, end)`` of what a whole-file ``apply_model`` would return.
+
+        Mirrors ``demucs.apply.apply_model`` (bag weighting, then split into
+        overlapping windows at ``range(0, N, stride)``, triangular weights)
+        but only runs the windows that overlap the chunk.
+        """
+        import torch
+        from demucs.apply import BagOfModels
+
+        mix_t = torch.from_numpy(mix).unsqueeze(0)  # zero-copy view, [1, 2, N]
+        model = self._model
+        if not isinstance(model, BagOfModels):
+            return self._grid_one(model, mix_t, start, end)
+        est = None
+        totals = [0.0] * len(self.sources)
+        for sub, weights in zip(model.models, model.weights):
+            out = self._grid_one(sub, mix_t, start, end)
+            for k, w in enumerate(weights):
+                out[k] *= w
+                totals[k] += w
+            est = out if est is None else est + out
+        for k, total in enumerate(totals):
+            est[k] /= total
+        return est
+
+    def _grid_one(self, model, mix_t, start: int, end: int) -> np.ndarray:
+        import torch
+        from demucs.apply import TensorChunk, apply_model
+
+        seg = int(model.samplerate * model.segment)
+        stride = int((1 - self.overlap) * seg)
+        half = seg // 2
+        weight = torch.cat([torch.arange(1, half + 1), torch.arange(seg - half, 0, -1)])
+        weight = (weight / weight.max()).float()
+
+        n = end - start
+        out = torch.zeros(len(self.sources), CHANNELS, n)
+        sum_weight = torch.zeros(n)
+        # Global grid offsets are k * stride; keep those whose window reaches the chunk.
+        first = max(0, (start - seg) // stride + 1)
+        with torch.inference_mode():
+            for offset in range(first * stride, end, stride):
+                chunk = TensorChunk(mix_t, offset, seg)
+                win = apply_model(model, chunk, shifts=0, split=False, device=self.device)
+                win = win[0].cpu()
+                a, b = max(offset, start), min(offset + win.shape[-1], end)
+                if a >= b:
+                    continue
+                w = weight[a - offset : b - offset]
+                out[..., a - start : b - start] += w * win[..., a - offset : b - offset]
+                sum_weight[a - start : b - start] += w
+        return (out / sum_weight).numpy()
+
+    def separate_whole(self, track: PreparedTrack, progress: bool = False,
+                       shifts: int | None = None) -> np.ndarray:
+        """Whole-track separation in one call (CLI, and the seam reference).
+
+        ``shifts`` overrides the separator's setting for this call; the CLI
+        keeps the library default of 1.
+        """
+        return _denormalize(self._apply(track.mix, progress=progress, shifts=shifts), track)
 
 
 def _denormalize(out: np.ndarray, track: PreparedTrack) -> np.ndarray:

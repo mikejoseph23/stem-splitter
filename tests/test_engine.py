@@ -189,3 +189,123 @@ def test_fake_path_does_not_import_torch():
     )
     result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+
+def test_crossfade_rejects_random_shifts():
+    from stem_splitter.engine import DemucsSeparator
+
+    with pytest.raises(ValueError, match="shifts=0"):
+        DemucsSeparator(shifts=1)
+
+
+def test_unknown_seam_mode():
+    from stem_splitter.engine import DemucsSeparator
+
+    with pytest.raises(ValueError, match="seam"):
+        DemucsSeparator(seam="splice")
+
+
+# --------------------------------------------------------------------------
+# Real model (slow lane): loads htdemucs on the recommended device.
+# --------------------------------------------------------------------------
+
+
+def _music_like(seconds: float, seed: int = 1) -> np.ndarray:
+    rng = np.random.default_rng(seed)
+    n = int(seconds * SAMPLERATE)
+    t = np.arange(n) / SAMPLERATE
+    bass = 0.3 * np.sin(2 * np.pi * 55 * t)
+    lead = 0.2 * np.sin(2 * np.pi * (440 + 20 * np.sin(2 * np.pi * 0.2 * t)) * t)
+    kick = (np.sin(2 * np.pi * 2 * t) > 0.95) * rng.standard_normal(n) * 0.5
+    return np.stack([bass + lead + kick, bass + 0.8 * lead + kick]).astype(np.float32)
+
+
+@pytest.fixture(scope="module")
+def demucs():
+    from stem_splitter.engine import DemucsSeparator
+
+    return DemucsSeparator()
+
+
+@pytest.fixture(scope="module")
+def demucs_margin():
+    from stem_splitter.engine import DemucsSeparator
+
+    return DemucsSeparator(seam="margin")
+
+
+def _reassemble(sep, track, plan):
+    return np.concatenate(
+        [sep.separate_chunk(track, plan, i) for i in range(plan.num_chunks)], axis=2
+    )
+
+
+@pytest.mark.slow
+class TestDemucsSeparator:
+    def test_satisfies_protocol(self, demucs):
+        assert isinstance(demucs, Separator)
+        assert demucs.sources == DEMUCS_SOURCES
+        assert demucs.name == "htdemucs"
+
+    def test_crossfade_chunks_match_whole_file(self, demucs):
+        track = demucs.prepare(_music_like(27.0))
+        plan = ChunkPlan.for_track(track.num_samples)  # 10 s, 10 s, 7 s
+        chunked = _reassemble(demucs, track, plan)
+        whole = demucs.separate_whole(track)
+        assert chunked.shape == whole.shape == (4, 2, track.num_samples)
+        np.testing.assert_allclose(chunked, whole, rtol=0, atol=1e-5)
+
+    def test_order_independent(self, demucs):
+        track = demucs.prepare(_music_like(35.0))
+        plan = ChunkPlan.for_track(track.num_samples)
+        first = demucs.separate_chunk(track, plan, 2)
+        for i in range(plan.num_chunks):
+            demucs.separate_chunk(track, plan, i)
+        np.testing.assert_array_equal(first, demucs.separate_chunk(track, plan, 2))
+
+    @pytest.mark.parametrize("seconds", [3.0, 9.5])  # shorter than a model window / a chunk
+    def test_track_shorter_than_one_chunk(self, demucs, seconds):
+        track = demucs.prepare(_music_like(seconds))
+        plan = ChunkPlan.for_track(track.num_samples)
+        assert plan.num_chunks == 1
+        out = demucs.separate_chunk(track, plan, 0)
+        assert out.shape == (4, 2, track.num_samples)
+        assert out.dtype == np.float32
+        np.testing.assert_allclose(out, demucs.separate_whole(track), rtol=0, atol=1e-5)
+
+    def test_output_is_denormalized(self, demucs):
+        wav = _music_like(12.0)
+        plan = ChunkPlan.for_track(wav.shape[1])
+        quiet = demucs.separate_chunk(demucs.prepare(wav), plan, 1)
+        loud = demucs.separate_chunk(demucs.prepare(wav * 2), plan, 1)
+        np.testing.assert_allclose(loud, quiet * 2, rtol=1e-4, atol=1e-5)
+
+    def test_margin_mode_trims_to_chunk_bounds(self, demucs_margin):
+        track = demucs_margin.prepare(_music_like(23.0))
+        plan = ChunkPlan.for_track(track.num_samples)
+        shapes = [demucs_margin.separate_chunk(track, plan, i).shape for i in range(3)]
+        assert shapes == [(4, 2, 441_000), (4, 2, 441_000), (4, 2, track.num_samples - 882_000)]
+
+
+@pytest.mark.slow
+def test_first_chunk_is_warm():
+    """Run in a fresh process so no earlier test has compiled the MPS kernels.
+
+    Measured: cold first chunk about 1.4 s, warm about 0.36 s.
+    """
+    code = (
+        "import time, numpy as np\n"
+        "from stem_splitter.engine import DemucsSeparator, ChunkPlan, get_device\n"
+        "if get_device() != 'mps': print('skip'); raise SystemExit\n"
+        "s = DemucsSeparator()\n"
+        "wav = np.random.default_rng(3).standard_normal((2, 44100 * 30)).astype(np.float32) * 0.1\n"
+        "t = s.prepare(wav); p = ChunkPlan.for_track(t.num_samples)\n"
+        "t0 = time.perf_counter(); s.separate_chunk(t, p, 1)\n"
+        "print(time.perf_counter() - t0)\n"
+    )
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    out = result.stdout.strip().splitlines()[-1]
+    if out == "skip":
+        pytest.skip("warm-up timing is only meaningful on MPS")
+    assert float(out) < 1.0
