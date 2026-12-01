@@ -16,10 +16,13 @@ dependencies = [
     "torchaudio==2.6.0",
     "numpy",
     "scipy",
+    "fastapi",
+    "uvicorn",
+    "python-multipart",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "scipy"]
+dev = ["pytest", "scipy", "httpx"]
 
 [tool.pytest.ini_options]
 markers = ["slow: runs model inference (downloads model on first run)"]
@@ -27,3 +30,7 @@ addopts = "-m 'not slow'"
 
 [project.scripts]
 stem-split = "stem_splitter.cli:main"
+stem-player = "stem_splitter.server:main"
+
+[tool.setuptools.package-data]
+stem_splitter = ["web/*"]
