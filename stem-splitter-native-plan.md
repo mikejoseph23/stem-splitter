@@ -44,18 +44,18 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | Milestone | Model | Status | Duration (min) | Notes |
 |---|---|---|---|---|
 | M1 Engine spike | Opus (core risk, unproven conversion) | 🔄 In Progress | — | Go/no-go gate; never pauses |
-| M2 Solution scaffold and seams | Sonnet | 🔄 In Progress | — | |
+| M2 Solution scaffold and seams | Sonnet | ✅ Complete | 17 | `a81c245`, `a791776`; gate fast 28 s |
 | M3 Library format contract and Python conformance | Sonnet | ✅ Complete | 13 | `6245328`; `library-format.md` |
-| M4 Core engine, sidecar and golden files | Sonnet | ⬜ Not Started | — | |
+| M4 Core engine, sidecar and golden files | Sonnet | 🔄 In Progress | — | |
 | M5 Model store, tiers and benchmark | Sonnet | ⬜ Not Started | — | |
 | M6 Native window model | Opus (numerics parity on an accelerator) | ⬜ Not Started | — | Outcome A only; skipped on B |
 | M7 Library, decode and jobs in the core | Sonnet | ⬜ Not Started | — | |
 | M8 Testing: engine and library | Sonnet | ⬜ Not Started | — | |
-| M9 Audio I/O shim | Opus (realtime lock-free C) | ⬜ Not Started | — | |
+| M9 Audio I/O shim | Opus (realtime lock-free C) | 🔄 In Progress | — | |
 | M10 Player core and host | Sonnet | ⬜ Not Started | — | |
 | M11 Commands, CLI and control channel | Sonnet | ⬜ Not Started | — | |
 | M12 Testing: player, CLI and control | Sonnet | ⬜ Not Started | — | |
-| M13 UI design and shell | Opus (new screens, look is the deliverable) | ⬜ Not Started | — | Builds against mocks |
+| M13 UI design and shell | Opus (new screens, look is the deliverable) | 🔄 In Progress | — | Builds against mocks |
 | M14 File player integration and hands-on sign-off | Sonnet | ⬜ Not Started | — | Owner pause |
 | M15 Capture spike | Opus (unknown OS API behavior, go/no-go) | ⬜ Not Started | — | Owner present for a permission prompt |
 | M16 Live pipeline in the core | Opus (streaming and clock alignment) | ⬜ Not Started | — | |
@@ -427,6 +427,14 @@ public interface ICommandBus
 
 Declared in `StemSplitter.Core/Platform/` in M2, constructor-injected, each with a `Capability` where it can be missing: `IAppPaths`, `IClock`, `IProcessRunner`, `IToolLocator` (finds `ffmpeg` and `ffprobe`), `IAudioEngine`, `ICaptureProvider`, `IPermissions`, `IShellIntegration` (reveal a file, open a URL), `ILicenseService`, `IUpdateService`. The last two ship only as no-ops in v1 (`AlwaysLicensed`, `NoUpdates`). `IUiDispatcher` lives in `StemSplitter.ViewModels` and is implemented by the head.
 
+**Additions recorded from M2 (additive, nothing above changed).** Shapes are M2's where the contract only named a type; the owning milestone may reshape its own (M4 owns `AudioBuffer` and `PreparedTrack`).
+
+- Types: `AudioBuffer` (planar float32, `Channels`, `Length`, `Channel(i)`), `PreparedTrack(AudioBuffer Mix, double Mean, double Std)`, `PlatformKind`, `AudioDevice`, `DeviceKind`, `AudioEngineConfig`, `PlaybackClock`, `AudioFormat`, `CaptureKind`, `CaptureTarget`, `CaptureOptions`, `CaptureEvent(Kind)`, `PermissionState`, `PermissionKind`, `ToolLocation`, `ProcessSpec`, `ProcessResult`, `IRunningProcess`, `LicenseStatus`, `UpdateInfo`, `CommandProgress`.
+- `IAppPaths` members: `LibraryRoot`, `DataRoot`, `ModelsRoot`, `LogsRoot`, `SettingsFile`, `ControlEndpoint`, `RecordingsRoot`.
+- Test lane tags: `[Slow]` and `[Hardware]` (`using StemSplitter.Tests;`).
+- Registration lives in `Hosting/StemSplitterHost.{Engines,Library,Player,Commands,Live}.cs`, one method per area; macOS seams are one file each under `Platform/Mac/` (`MacAudioEngine.cs` for M9, `MacCaptureProvider.cs` for M15 and M17, `MacPermissions.cs` for M17).
+- Not yet declared in C#: the player state snapshot (M10) and the model manifest (M5).
+
 [Return to Top](#top)
 
 ## Shared Worker Rules
@@ -502,18 +510,18 @@ Read first: `benchmark-results.md`, `seam-quality.md`, `stem_splitter/engine.py`
 
 Create the solution exactly as laid out in [Architecture and Decisions](#architecture-and-decisions) with empty but compiling projects, the seam interfaces from [Contracts](#contracts), and the gate. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] `native/dotnet.sh` per the Toolchain contract, and `native/global.json` pinning SDK `10.0.200` with `rollForward: latestFeature`.
-- [ ] `native/Directory.Build.props`: `net10.0`, nullable and implicit usings on, warnings as errors, version `0.3.0`.
-- [ ] `native/Directory.Packages.props` with central package management. Pins at planning time: Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.Fonts.Inter, Avalonia.Headless and Avalonia.Headless.XUnit at 12.1.6; CommunityToolkit.Mvvm 8.4.2; System.CommandLine 3.0.0; StreamJsonRpc 2.26.150; ModelContextProtocol 2.4.0; xunit.v3 3.2.2; Microsoft.Extensions.DependencyInjection and Logging 10.0.x. Confirm each resolves and record any change.
-- [ ] The eight `src` projects and one test project each, with these reference rules: Core references no other project and no UI or native package; Engine.* and Platform reference Core; Hosting references Core, Platform and the engines; ViewModels references Core; App references ViewModels and Hosting; Cli references Hosting.
-- [ ] Every interface, record and enum in [Contracts](#contracts), with XML doc comments, in the namespaces shown. `FakeWindowModel`, `FakeAudioEngine`, a manual `IClock`, `AlwaysLicensed` and `NoUpdates` implemented. Platform implementations for Windows and Linux exist as stubs returning `Capability(false, reason)`.
-- [ ] `StemSplitterHost.Create(HostOptions)` in Hosting as the only place services are registered, with `HostOptions.ForTests(tempDir)` swapping in the fakes.
-- [ ] Architecture tests in `StemSplitter.Core.Tests`: Core's referenced assemblies contain nothing named Avalonia, CommunityToolkit or a native runtime; ViewModels references no Avalonia; no type in Core or Hosting has a static non-readonly field or a static settable property; App defines no type whose name ends in `Service`, `Manager` or `Engine`.
-- [ ] `xunit.runner.json` per the test-lane rules, shared by every test project.
-- [ ] `native/gate.sh` with `fast`, `slow` and `hardware` modes as described in the rules. Decide the runner flags for trait filtering with xUnit v3 and keep them inside the script.
-- [ ] `native/build/make-app.sh`, `install-cli.sh` and `package.sh` as stubs that print what they will do (filled in by M11 and M14; `package.sh` stays a stub in v1: it is the signed-installer seam).
-- [ ] `native/README.md`: layout, the dependency rules, how to run the gate. `THIRD-PARTY-NOTICES.md` in the repo root listing each package with its license.
-- [ ] `.gitignore` entries for `native/artifacts/`, `native/**/bin/`, `native/**/obj/`, `native/src/StemSplitter.Platform/runtimes/`.
+- [x] `native/dotnet.sh` per the Toolchain contract, and `native/global.json` pinning SDK `10.0.200` with `rollForward: latestFeature`.
+- [x] `native/Directory.Build.props`: `net10.0`, nullable and implicit usings on, warnings as errors, version `0.3.0`.
+- [x] `native/Directory.Packages.props` with central package management. Pins at planning time: Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.Fonts.Inter, Avalonia.Headless and Avalonia.Headless.XUnit at 12.1.6; CommunityToolkit.Mvvm 8.4.2; System.CommandLine 3.0.0; StreamJsonRpc 2.26.150; ModelContextProtocol 2.4.0; xunit.v3 3.2.2; Microsoft.Extensions.DependencyInjection and Logging 10.0.x. Confirm each resolves and record any change.
+- [x] The eight `src` projects and one test project each, with these reference rules: Core references no other project and no UI or native package; Engine.* and Platform reference Core; Hosting references Core, Platform and the engines; ViewModels references Core; App references ViewModels and Hosting; Cli references Hosting.
+- [x] Every interface, record and enum in [Contracts](#contracts), with XML doc comments, in the namespaces shown. `FakeWindowModel`, `FakeAudioEngine`, a manual `IClock`, `AlwaysLicensed` and `NoUpdates` implemented. Platform implementations for Windows and Linux exist as stubs returning `Capability(false, reason)`.
+- [x] `StemSplitterHost.Create(HostOptions)` in Hosting as the only place services are registered, with `HostOptions.ForTests(tempDir)` swapping in the fakes.
+- [x] Architecture tests in `StemSplitter.Core.Tests`: Core's referenced assemblies contain nothing named Avalonia, CommunityToolkit or a native runtime; ViewModels references no Avalonia; no type in Core or Hosting has a static non-readonly field or a static settable property; App defines no type whose name ends in `Service`, `Manager` or `Engine`.
+- [x] `xunit.runner.json` per the test-lane rules, shared by every test project.
+- [x] `native/gate.sh` with `fast`, `slow` and `hardware` modes as described in the rules. Decide the runner flags for trait filtering with xUnit v3 and keep them inside the script.
+- [x] `native/build/make-app.sh`, `install-cli.sh` and `package.sh` as stubs that print what they will do (filled in by M11 and M14; `package.sh` stays a stub in v1: it is the signed-installer seam).
+- [x] `native/README.md`: layout, the dependency rules, how to run the gate. `THIRD-PARTY-NOTICES.md` in the repo root listing each package with its license.
+- [x] `.gitignore` entries for `native/artifacts/`, `native/**/bin/`, `native/**/obj/`, `native/src/StemSplitter.Platform/runtimes/`.
 
 **Done when:** `native/gate.sh fast` is green in under 3 minutes, including the `win-x64` and `linux-x64` cross-builds, and `native/dotnet.sh run --project native/src/StemSplitter.App` opens an empty window.
 
@@ -1063,6 +1071,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 17:20** - [M2](#m2-solution-scaffold-and-seams) complete in 17 min (`a81c245`, `a791776`). Eight source and eight test projects in `native/StemSplitter.slnx`, every contract seam declared, fakes, composition root, architecture tests, the three-lane `native/gate.sh` and build stubs. `native/gate.sh fast` green in 28 s (re-run by the orchestrator), 43 .NET tests plus the Python and JS lane and the win-x64 and linux-x64 cross-builds. Contract additions recorded under [Other Seams](#other-seams). `dotnet.sh` opts out of Avalonia, testing-platform and .NET CLI telemetry so the fast lane stays offline (the owner can remove those lines). Avalonia stays pinned at 12.1.6 though 12.2.x is out. Wave B dispatched: M4 (Sonnet), M9 (Opus), M13 (Opus); M1 still running.
 
 **2026-12-01 17:03** - [M3](#m3-library-format-contract-and-python-conformance) complete in 13 min (`6245328`). `library-format.md` pins the format; `cache.py` and `jobs.py` follow it (`used` file, rescan, `writer.lock`, follower mode, pinned tracks); golden library in `native/golden/library/`. Fast lane 244 Python and 46 JS tests green (re-run by the orchestrator), slow lane 17 green. Existing tracks read unchanged, no migration. Notes for M7: copy the golden library to a temp folder before opening it (opening touches `used`); `started` in `writer.lock` is Unix seconds as a float; the rules M7 must match are listed in `library-format.md`. A `stem-player` started before this commit ignores locks, so it must not write the same track as a newer process; restarting it picks up the new code.
 
