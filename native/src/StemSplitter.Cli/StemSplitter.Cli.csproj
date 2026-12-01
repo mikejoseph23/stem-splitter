@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- `stem-splitter`: batch, remote control, host. ModelContextProtocol (`mcp`) is added by M19. -->
+  <!-- `stem-splitter`: batch, remote control, host, and `mcp` (a stdio MCP server over the same command catalog). -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>stem-splitter</AssemblyName>
@@ -10,6 +10,7 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="System.CommandLine" />
+    <PackageReference Include="ModelContextProtocol" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="StemSplitter.Cli.Tests" />

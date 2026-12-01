@@ -45,9 +45,9 @@ public class VerbTests : IDisposable
         foreach (var spec in CommandCatalog.All)
             Assert.Contains(spec.Name.Replace('.', ' '), verbs.Select(v => string.Join(' ', v.Path)));
 
-        // Verb -> catalog: every leaf of the real command tree is a generated verb, except the one CLI-only verb, `host`.
+        // Verb -> catalog: every leaf of the real command tree is a generated verb, except the CLI-only verbs, `host` and `mcp`.
         var leafNames = Leaves(root).Select(l => PathOf(root, l)).Order().ToList();
-        Assert.Equal(CommandCatalog.All.Select(s => s.Name).Append("host").Order(), leafNames);
+        Assert.Equal(CommandCatalog.All.Select(s => s.Name).Append("host").Append("mcp").Order(), leafNames);
     }
 
     [Fact]

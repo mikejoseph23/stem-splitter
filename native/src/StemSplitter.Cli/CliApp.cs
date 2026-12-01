@@ -59,6 +59,7 @@ public sealed class CliApp
         var host = new Command("host", "Run the player, the job worker and the control socket in this terminal, with no window. For scripts and tests.");
         host.SetAction((_, ct) => RunHostAsync(session, options, ct));
         root.Add(host);
+        root.Add(Mcp.McpVerb.Create(() => session.Router, () => session.App.Host.Get<StemSplitter.Core.Platform.IAppPaths>().LogsRoot, cwd, options.Err));
         return root;
     }
 
