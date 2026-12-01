@@ -6,3 +6,4 @@ output/
 dist/
 build/
 .claude/settings.local.json
+.orchestrator/
