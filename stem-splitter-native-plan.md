@@ -43,9 +43,9 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 
 | Milestone | Model | Status | Duration (min) | Notes |
 |---|---|---|---|---|
-| M1 Engine spike | Opus (core risk, unproven conversion) | ⬜ Not Started | — | Go/no-go gate; never pauses |
-| M2 Solution scaffold and seams | Sonnet | ⬜ Not Started | — | |
-| M3 Library format contract and Python conformance | Sonnet | ⬜ Not Started | — | |
+| M1 Engine spike | Opus (core risk, unproven conversion) | 🔄 In Progress | — | Go/no-go gate; never pauses |
+| M2 Solution scaffold and seams | Sonnet | 🔄 In Progress | — | |
+| M3 Library format contract and Python conformance | Sonnet | 🔄 In Progress | — | |
 | M4 Core engine, sidecar and golden files | Sonnet | ⬜ Not Started | — | |
 | M5 Model store, tiers and benchmark | Sonnet | ⬜ Not Started | — | |
 | M6 Native window model | Opus (numerics parity on an accelerator) | ⬜ Not Started | — | Outcome A only; skipped on B |
@@ -1063,6 +1063,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 16:55** - Orchestrated build started. Owner instructions for this run: every human testing gate before the end is auto-approved (the [M14](#m14-file-player-integration-and-hands-on-sign-off) owner pause is passed automatically and its checklist is carried to the final sign-off), the [M21](#m21-live-integration-and-hands-on-sign-off) sign-off is a real pause, and the [Follow Ups](#follow-ups) proceed on their defaults. Wave A dispatched: M1 (Opus), M2 (Sonnet), M3 (Sonnet), in the shared tree with disjoint files. M1's export tooling goes in its own venv so `.venv` stays pinned.
 
 **2026-12-01 16:34** - Plan created from the owner's interview brief of 2026-12-01. No code changed. Grounded in the finished web version (`stem-player-v1-plan.md`, `benchmark-results.md`, `seam-quality.md`, `stem_splitter/`) and LymeScribe's core-plus-heads pattern. Load-bearing facts were looked up today and are listed in [Sources](#sources); what could not be verified is in [What Is Verified and What Is Not](#what-is-verified-and-what-is-not) and is settled by M1, M9, M15 and M20. Two findings changed the shape of the plan: the `dotnet` on PATH is an x64 build under Rosetta (every command goes through `native/dotnet.sh` to the arm64 SDK), and nobody has published a speed for `htdemucs` on ONNX Runtime's Core ML provider (so [M1](#m1-engine-spike) tries five routes in order and the Python sidecar is built in [M4](#m4-core-engine-sidecar-and-golden-files) either way). Defaults applied from the planning skill: incremental testing, automated verification first, hands-on sign-off in place of screenshot review, a model recommendation per milestone, no Schema Review milestone (no database). Ten [Follow Ups](#follow-ups) are open.
 
