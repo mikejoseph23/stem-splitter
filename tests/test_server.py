@@ -1,4 +1,5 @@
-"""Smoke tests for the local server. The full API suite lives in test_api.py (M6)."""
+"""Smoke tests for the local server. The full API suite is in test_api.py, which
+also covers the 409 cases deterministically (the old delay-based test was dropped)."""
 
 import time
 
@@ -102,16 +103,3 @@ def test_stem_wav_and_delete(client, synthetic_wav):
 
     assert client.delete(f"/api/tracks/{info['id']}").status_code == 204
     assert client.get(f"/api/tracks/{info['id']}").status_code == 404
-
-
-def test_unseparated_chunk_and_stem_wav_are_409(tmp_path, synthetic_wav):
-    app = create_app(
-        cache=StemCache(tmp_path / "cache"),
-        separator=FakeSeparator(delay=0.5),
-        chunk_samples=44100,
-    )
-    with TestClient(app) as c:
-        info = _upload(c, synthetic_wav).json()
-        # Chunk 1 cannot be done before ~1 s of work has passed.
-        assert c.get(f"/api/tracks/{info['id']}/chunks/1").status_code == 409
-        assert c.get(f"/api/tracks/{info['id']}/stems/bass.wav").status_code == 409
