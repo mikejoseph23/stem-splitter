@@ -34,21 +34,21 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 
 | Field | Value |
 |---|---|
-| Outcome | *pending: `A` (native) or `B` (Python engine behind the app)* |
-| Route and runtime | *pending* |
-| Measured speed and quality | *pending* |
-| Model file and how it is produced | *pending* |
+| Outcome | `A` (native), decided by M1 on 2026-12-01 |
+| Route and runtime | Route 3: Core ML directly, float32 ML Program, compute units `CPUAndGPU`, called from C# through a Swift dylib with a C ABI (`scm_compile`, `scm_load`, `scm_predict`, `scm_free`; spike source `native/spikes/engine/coreml-shim/StemCoreML.swift`). Network only in the model; STFT, iSTFT, normalization and window grid in C#. Needs macOS 15+ on Apple Silicon. Engine kind id: `coreml`. Route 1 (ONNX Runtime, STFT in graph) failed on speed (0.36x on Core ML); route 2 (ONNX Runtime, STFT outside, Core ML provider) reached 27x to 30x but was not repeatable on the GPU (down to 32 dB under GPU contention), so it fails quality. Routes 4 and 5 not tried. |
+| Measured speed and quality | Mac Studio M3 Ultra, `1.m4a` (339 s): 51.3x to 51.7x realtime whole file; warm 10 s chunk 0.34 to 0.35 s; load plus first chunk 0.70 s cached (2.2 s on a fresh compile). Worst stem 101.7 dB against the Python reference (real clips 114.5 dB or more); 0 of 500 repeated windows differ, 400 of them with other GPU work running. Same-day Python baseline: 50x, 0.35 s. CPU tier: Core ML `CPUOnly` 17.3x (warm 1.0 s); ONNX Runtime CPU 12.3x to 12.6x (warm 1.4 to 1.6 s). Details: `native-engine-spike.md`. |
+| Model file and how it is produced | `htdemucs.net.mlpackage` (a 210 MB directory; compiled `.mlmodelc` 200 MB, cached under the data root), produced from the official weights by `scripts/export_native_model.py --target coreml-net` in its own venv (torch 2.6.0, demucs 4.0.1, coremltools 9.0; the `export` extra in `pyproject.toml`). Inputs `mix` [1,2,343980] and `spec` [1,4,2048,336]; outputs `spec_out` [1,4,4,2048,336] and `wave_out` [1,4,2,343980]; stems = iSTFT(`spec_out`) + `wave_out`. The script also writes `htdemucs.net.onnx` (174 MB; portable CPU tier and WebGPU candidate). Never committed; delivered behind the manifest as a zip archive (see [Model Manifest](#model-manifest)). |
 
 ### Milestone Progress Tracker
 
 | Milestone | Model | Status | Duration (min) | Notes |
 |---|---|---|---|---|
-| M1 Engine spike | Opus (core risk, unproven conversion) | 🔄 In Progress | — | Go/no-go gate; never pauses |
+| M1 Engine spike | Opus (core risk, unproven conversion) | ✅ Complete | 52 | `1d69f8f`; outcome A: Core ML direct via Swift shim, 51x, 0.34 s warm chunk, ≥101.7 dB; ORT Core ML provider not repeatable on GPU |
 | M2 Solution scaffold and seams | Sonnet | ✅ Complete | 17 | `a81c245`, `a791776`; gate fast 28 s |
 | M3 Library format contract and Python conformance | Sonnet | ✅ Complete | 13 | `6245328`; `library-format.md` |
 | M4 Core engine, sidecar and golden files | Sonnet | ✅ Complete | 20 | `c76b286`; C# grid matches Python bit for bit |
 | M5 Model store, tiers and benchmark | Sonnet | 🔄 In Progress | — | |
-| M6 Native window model | Opus (numerics parity on an accelerator) | ⬜ Not Started | — | Outcome A only; skipped on B |
+| M6 Native window model | Opus (numerics parity on an accelerator) | ⬜ Not Started | — | Outcome A: Core ML through a Swift shim |
 | M7 Library, decode and jobs in the core | Sonnet | 🔄 In Progress | — | |
 | M8 Testing: engine and library | Sonnet | ⬜ Not Started | — | |
 | M9 Audio I/O shim | Opus (realtime lock-free C) | 🔄 In Progress | — | |
@@ -168,7 +168,7 @@ native/
 | Runtime | .NET 10, `net10.0` everywhere, run through `native/dotnet.sh` | The `dotnet` first on PATH here is an x64 build under Rosetta; the native arm64 SDK is at `/usr/local/share/dotnet/dotnet` (10.0.201). An x64 process cannot load ONNX Runtime 1.32.0 (no osx-x64 binary [S1]) or an arm64 shim, and Rosetta test hosts are known to hang on this machine. |
 | UI | Avalonia 12.1.6, MIT packages only, CommunityToolkit.Mvvm 8.4.2 | 12.2.x came out on 2026-11-23 and 2026-12-01 and changes the default theme [S20]. No paid Avalonia components; `AvaloniaUI.DiagnosticsSupport` is not referenced because it carries no open-source license expression [S20]. |
 | Engine seam | `IWindowModel`: one 343,980-sample stereo window in, stems out | Smallest possible seam. The grid and blend logic that made chunks bit-identical to a whole-file pass (`seam-quality.md`) is written once in C# and checked against Python exactly. |
-| Native route | Decided by M1, tried in this order: ONNX Runtime with the Core ML provider, Core ML directly, MLX, TorchSharp | See [M1](#m1-engine-spike). Published numbers exist only for Core ML (about 42x on an M1 Ultra [S6]) and MLX (about 112x on an M4 Max [S7]); none for ONNX Runtime's Core ML provider. |
+| Native route | **Decided by M1: Core ML directly through a Swift dylib** (route 3), with the STFT in C#. ONNX Runtime is kept only for a possible portable CPU tier. | Route 2 (ONNX Runtime's Core ML provider) was fast but not repeatable on the GPU and fell to 32 dB under contention. Core ML direct matched Python at 51x. See `native-engine-spike.md`. |
 | Fallback engine | A long-lived Python sidecar (`stem_splitter/sidecar.py`) that runs one window per request | Reuses today's proven model code. Also serves as the oracle for the C# grid in both outcomes. |
 | Model delivery | Downloaded component behind a manifest with a mandatory SHA-256, never bundled, never committed | The Demucs author states the weights have no clear license and are for research [S9]; training used MUSDB18, which is academic-use only [S10]. Community "MIT" tags on converted weights contradict that. |
 | Decode | User-installed `ffmpeg` as a separate process, with the exact command line the Python version uses | Same decode in both versions, so a track started in one can be resumed in the other. No LGPL-only macOS arm64 ffmpeg binary was found [S19]; nothing is bundled. |
@@ -324,6 +324,8 @@ The full contract is `library-format.md` (written in [M3](#m3-library-format-con
 
 A file entry with no SHA-256 of 64 hex characters, or a `name` containing a path separator or `..`, is rejected before a byte is fetched. Downloads go to a temp name, are hashed, then renamed into place.
 
+**Directory models (added after M1).** A Core ML model is a directory (`.mlpackage`). It is delivered as a file entry with `"unpack": "zip"`: `sha256` and `size` are those of the archive, the archive is verified before extraction, entries that would land outside `<data>/models/<id>/` are rejected, and the archive is deleted after a successful unpack. On install the store writes `<name>.tree.sha256` beside the unpacked directory: SHA-256 over the sorted relative paths and contents of its files, as `scripts/export_native_model.py` computes it. Verifying an installed directory model re-computes that tree hash. Entries without `unpack` behave as before.
+
 ### Audio Engine Seam
 
 ```csharp
@@ -478,27 +480,27 @@ Prove or disprove that `htdemucs` runs natively, without Python at runtime, fast
 
 Read first: `benchmark-results.md`, `seam-quality.md`, `stem_splitter/engine.py`, the Window grid text in [Contracts](#contracts), and [Sources](#sources) S1 to S10. Treat prior beliefs about model conversion and accelerator speed as unreliable; check documentation as you go.
 
-- [ ] Confirm the environment: `/usr/local/share/dotnet/dotnet --info` reports `osx-arm64`; `.venv` has torch 2.6.0 and demucs 4.0.1; the `htdemucs` weights are cached. Do not use the `dotnet` on PATH (x64 under Rosetta).
-- [ ] Re-run today's baseline so the comparison is same-day: `.venv/bin/python scripts/benchmark.py --model htdemucs --device mps`. Record realtime factor and warm chunk time.
-- [ ] Build the reference set with the Python engine: stems for a 20 s synthetic clip (`scripts/seam_quality.py::synthetic`) and for the first 60 s of each file in `test-tracks/`, saved as raw float32 with the decoded mix under `native/spikes/engine/ref/` (gitignored).
-- [ ] Write a small C# harness (`native/spikes/engine/Harness`, run with the arm64 SDK) that loads a candidate model, runs the contract's window grid over a decoded mix, and reports: load time, first-ever compile time, cold and warm 10 s chunk time, whole-file realtime factor on `test-tracks/1.m4a` (339 s), peak memory, and per-stem SNR against the reference set.
-- [ ] Export from the official weights the Python engine already downloaded. `scripts/export_native_model.py` does the export and is re-runnable. Conversion-time Python is fine; runtime Python is not.
-- [ ] Try the routes in this order and **stop at the first that passes the gate**. Give each one honest attempt; if it dies on something that needs an upstream fix, record the error text and move on.
+- [x] Confirm the environment: `/usr/local/share/dotnet/dotnet --info` reports `osx-arm64`; `.venv` has torch 2.6.0 and demucs 4.0.1; the `htdemucs` weights are cached. Do not use the `dotnet` on PATH (x64 under Rosetta).
+- [x] Re-run today's baseline so the comparison is same-day: `.venv/bin/python scripts/benchmark.py --model htdemucs --device mps`. Record realtime factor and warm chunk time.
+- [x] Build the reference set with the Python engine: stems for a 20 s synthetic clip (`scripts/seam_quality.py::synthetic`) and for the first 60 s of each file in `test-tracks/`, saved as raw float32 with the decoded mix under `native/spikes/engine/ref/` (gitignored).
+- [x] Write a small C# harness (`native/spikes/engine/Harness`, run with the arm64 SDK) that loads a candidate model, runs the contract's window grid over a decoded mix, and reports: load time, first-ever compile time, cold and warm 10 s chunk time, whole-file realtime factor on `test-tracks/1.m4a` (339 s), peak memory, and per-stem SNR against the reference set.
+- [x] Export from the official weights the Python engine already downloaded. `scripts/export_native_model.py` does the export and is re-runnable. Conversion-time Python is fine; runtime Python is not.
+- [x] Try the routes in this order and **stop at the first that passes the gate**. Give each one honest attempt; if it dies on something that needs an upstream fix, record the error text and move on.
   1. **ONNX Runtime 1.32.0, STFT inside the graph** (built from convolutions, as the `demucs-onnx` exporter does [S5]). CPU provider first, then Core ML with `ModelFormat=MLProgram`, `MLComputeUnits` of `CPUAndGPU` and `ALL`, `RequireStaticInputShapes=1`, and `ModelCacheDirectory` set. Record how much of the graph Core ML takes.
   2. **ONNX Runtime, STFT outside the graph:** export only the network (spectrogram and waveform in, both branches out) and do `_spec` and `_ispec` in C#, confirmed line by line against `demucs/htdemucs.py`, `demucs/hdemucs.py` and `demucs/spec.py` in the venv. Same provider matrix.
   3. **Core ML directly:** a `coremltools` package called through a small Swift dylib with a C ABI. Float32 only [S6].
   4. **MLX** through a Swift dylib or `mlx-c` [S7].
   5. **TorchSharp 0.107.0** on MPS with a TorchScript export [S8].
-- [ ] **Gate, on the Mac Studio, model `htdemucs`.** All must hold:
+- [x] **Gate, on the Mac Studio, model `htdemucs`.** All must hold:
   - Quality: every stem at least 40 dB SNR against the Python reference on every clip in the reference set.
   - Speed: whole-file realtime factor at least 15x on `1.m4a`, and a warm 10 s chunk in 1.0 s or less.
   - Start-up: once any first-run compile is cached, load plus first chunk in 10 s or less. Record the first-ever compile time separately.
   - No Python at runtime, and every runtime dependency permissively licensed.
-- [ ] If no route passes: outcome B. Say so at the top of the summary. Do not stop the plan.
-- [ ] Measure the best CPU-only configuration found as well, for the CPU tier, whatever the outcome.
-- [ ] Write `native-engine-spike.md`: a results table per route tried, the decision, the exact export command, the model's input and output tensors, the STFT details confirmed from source, first-run compile time, memory, and a section **"Notes for an in-browser (WebGPU) version"** saying which export shape the sources indicate will load in ONNX Runtime Web on WebGPU (STFT outside the graph, float32 [S5]), the file size, and the obstacles to expect. No browser measurement is required.
-- [ ] Fill in the [Engine Decision](#engine-decision) block and the tracker note in this plan.
-- [ ] Add to `.gitignore`: `native/spikes/**/ref/`, `native/spikes/**/models/`, `native/golden/generated/`, `native/artifacts/`, `*.onnx`, `*.mlpackage`, `*.mlmodelc`, `*.safetensors`.
+- [x] If no route passes: outcome B. Say so at the top of the summary. Do not stop the plan.
+- [x] Measure the best CPU-only configuration found as well, for the CPU tier, whatever the outcome.
+- [x] Write `native-engine-spike.md`: a results table per route tried, the decision, the exact export command, the model's input and output tensors, the STFT details confirmed from source, first-run compile time, memory, and a section **"Notes for an in-browser (WebGPU) version"** saying which export shape the sources indicate will load in ONNX Runtime Web on WebGPU (STFT outside the graph, float32 [S5]), the file size, and the obstacles to expect. No browser measurement is required.
+- [x] Fill in the [Engine Decision](#engine-decision) block and the tracker note in this plan.
+- [x] Add to `.gitignore`: `native/spikes/**/ref/`, `native/spikes/**/models/`, `native/golden/generated/`, `native/artifacts/`, `*.onnx`, `*.mlpackage`, `*.mlmodelc`, `*.safetensors`.
 
 **Done when:** `native-engine-spike.md` exists with measured numbers, the Engine Decision block is filled, and nothing under `native/spikes/` or any model file is tracked by git beyond source code.
 
@@ -600,6 +602,7 @@ Read first: `native-engine-spike.md` and the [Engine Decision](#engine-decision)
 - [ ] Harden `scripts/export_native_model.py`: one command exports from the official weights, writes the files to `<data>/models/htdemucs/` and adds the native entry (with SHA-256 and size) to the local manifest.
 - [ ] Make the native kind the default when its model is installed. `STEM_ENGINE=python` forces the sidecar.
 - [ ] Warm-up at load so the first real window is not the cold one. First-ever compile shows progress through `IProgress`.
+- [ ] Slow test for repeatability (added after M1): the same window run many times, some while other GPU work runs, gives bit-identical output.
 - [ ] Slow tests: the M1 quality gate (every stem at least 40 dB SNR against the Python reference on every generated clip); native chunked equals native whole-file within 1e-5; the M1 speed gate re-measured through `BenchmarkRunner` in product code, no worse than 80 percent of the spike's realtime factor.
 - [ ] Record the product-code numbers in `native-engine-spike.md` under "Production measurements".
 - [ ] If the product code cannot hold the gate, say so at the top of the summary; the orchestrator switches the Engine Decision to B and continues.
@@ -1071,6 +1074,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 17:45** - [M1](#m1-engine-spike) complete in 52 min (`1d69f8f`): **outcome A, native.** Core ML called directly through a Swift dylib, with the STFT in C#, runs `htdemucs` at 51x realtime with a 0.34 s warm chunk and at least 101.7 dB against Python, bit-repeatable under GPU contention; the same-day Python baseline is 50x and 0.35 s. ONNX Runtime's Core ML provider was fast (27x to 30x) but not repeatable on the GPU and fell to 32 dB under contention, so it failed quality; ONNX Runtime stays only as a possible portable CPU tier (12x). The [Engine Decision](#engine-decision) block and the Native route decision are filled in. Because the model is a directory, the [Model Manifest](#model-manifest) contract gains zip delivery and a tree hash (additive); M5, running, was told. Plan changes for [M6](#m6-native-window-model): the Swift dylib goes in `native/shim/stemmodel-mac/` (already allowed by its Files line), and its slow lane must add a repeatability test (the same window many times under other GPU work, bit-identical). Fast gate green at commit (330 .NET tests). The spike's numbers were taken under contention; pairs agree within 3 percent.
 
 **2026-12-01 17:30** - [M4](#m4-core-engine-sidecar-and-golden-files) complete in 20 min (`c76b286`). The C# grid over the Python sidecar matches Python bit for bit (maximum difference 0) on the 20 s synthetic clip and the first 60 s of each test track; golden cases match exactly. Its own tests are green (Core 70, Engine.Python 23 fast and 3 slow, Python 254, JS 46), but the full fast gate was red at commit time on M13's and M9's in-progress files, so the orchestrator re-runs it when the wave lands. Changes: `PreparedTrack.Mix` is the normalized mix (as in `engine.py`), `FakeWindowModel` takes an optional window length, the sidecar has `--segment-samples` for `--fake` only; `engine.python.path` waits for a settings store (`PythonWindowModelOptions.PythonPath`). M5 and M7 dispatched (Sonnet).
 
