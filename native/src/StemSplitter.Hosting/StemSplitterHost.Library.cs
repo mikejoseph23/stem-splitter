@@ -1,4 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using StemSplitter.Core.Audio;
+using StemSplitter.Core.Jobs;
+using StemSplitter.Core.Library;
 using StemSplitter.Core.Platform;
 
 namespace StemSplitter.Hosting;
@@ -9,5 +13,22 @@ public sealed partial class StemSplitterHost
     // Register here and nowhere else. Constructor injection only.
     private static void RegisterLibrary(IServiceCollection services, HostOptions options, PlatformKind os)
     {
+        // The library lives where IAppPaths says (STEM_CACHE_DIR, or the per-OS default shared with the web version).
+        services.AddSingleton(new StemLibraryOptions());
+        services.AddSingleton(sp => new StemLibrary(
+            sp.GetRequiredService<IAppPaths>().LibraryRoot,
+            sp.GetRequiredService<StemLibraryOptions>(),
+            sp.GetRequiredService<IClock>(),
+            sp.GetRequiredService<ILogger<StemLibrary>>()));
+
+        // Decode, tags and MP3 export all run the user's ffmpeg as a separate program.
+        services.AddSingleton<IAudioDecoder, FfmpegDecoder>();
+        services.AddSingleton<FfmpegProbe>();
+        services.AddSingleton<FfmpegEncoder>();
+
+        // One worker. It does not start until something calls JobManager.Start(), so resolving it is cheap.
+        services.AddSingleton(new JobManagerOptions());
+        services.AddSingleton<JobManager>();
+        services.AddSingleton<IJobManager>(sp => sp.GetRequiredService<JobManager>());
     }
 }

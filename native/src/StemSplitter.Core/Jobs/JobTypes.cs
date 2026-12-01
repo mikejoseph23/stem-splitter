@@ -1,0 +1,83 @@
+using StemSplitter.Core.Library;
+
+namespace StemSplitter.Core.Jobs;
+
+/// <summary>What happened to a track. The names match the web version's events (<c>chunk_ready</c>, <c>done</c>, <c>error</c>).</summary>
+public enum JobEventType
+{
+    /// <summary>A chunk's samples are final and flagged ready (separated here, or by another process this one follows).</summary>
+    ChunkReady,
+
+    /// <summary>Every chunk of the track is ready.</summary>
+    Done,
+
+    /// <summary>The track failed; the message says why. Other tracks carry on.</summary>
+    Error,
+}
+
+/// <summary>An event for one track.</summary>
+/// <param name="Type">What happened.</param>
+/// <param name="TrackId">Which track.</param>
+/// <param name="Index">The chunk index, for <see cref="JobEventType.ChunkReady"/>.</param>
+/// <param name="Message">A readable reason, for <see cref="JobEventType.Error"/>.</param>
+public sealed record JobEvent(JobEventType Type, string TrackId, int? Index = null, string? Message = null);
+
+/// <summary>Where a track stands in the job manager.</summary>
+public enum JobState
+{
+    /// <summary>Being worked on (or followed) as the current track.</summary>
+    Active,
+
+    /// <summary>Paused behind the active track.</summary>
+    Queued,
+
+    /// <summary>Complete.</summary>
+    Done,
+
+    /// <summary>Failed.</summary>
+    Error,
+
+    /// <summary>In the library, incomplete, with no job.</summary>
+    Idle,
+
+    /// <summary>Not in the library.</summary>
+    Unknown,
+}
+
+/// <summary>A track's state and, for <see cref="JobState.Error"/>, why.</summary>
+public sealed record JobStatus(JobState State, string? Error = null);
+
+/// <summary>Tunables for <see cref="JobManager"/>.</summary>
+public sealed record JobManagerOptions
+{
+    /// <summary>Samples per chunk for tracks this manager creates (10 seconds).</summary>
+    public int ChunkSamples { get; init; } = StemLibraryOptions.DefaultChunkSamples;
+
+    /// <summary>How often a followed track's <c>meta.json</c> is re-read (about twice a second).</summary>
+    public TimeSpan FollowPoll { get; init; } = TimeSpan.FromMilliseconds(500);
+}
+
+/// <summary>The surface the player, the commands and the view models use to get tracks separated.</summary>
+public interface IJobManager
+{
+    /// <summary>Registers a file, queues it and makes it the active track. A complete track returns at once with no job.</summary>
+    TrackInfo Submit(string sourcePath, string? title = null, string? trackId = null);
+
+    /// <summary>Makes a library track active again, restarting its separation from the stored source.</summary>
+    TrackInfo Resume(string trackId);
+
+    /// <summary>Separates from <paramref name="chunk"/> onward next (takes effect after the chunk in flight) and makes the track active.</summary>
+    void SetPriority(string trackId, int chunk);
+
+    /// <summary>Receives events for one track, or for every track when <paramref name="trackId"/> is null. Dispose to unsubscribe.</summary>
+    IDisposable Subscribe(string? trackId, Action<JobEvent> handler);
+
+    /// <summary>The track's state, for a late subscriber's first message.</summary>
+    JobStatus Status(string trackId);
+
+    /// <summary>The track the worker is on (or would be on): the most recently activated unfinished one.</summary>
+    string? ActiveTrack { get; }
+
+    /// <summary>Drops any job for the track and removes it from the library.</summary>
+    void DeleteTrack(string trackId);
+}

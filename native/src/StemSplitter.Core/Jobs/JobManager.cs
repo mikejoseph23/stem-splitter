@@ -1,0 +1,491 @@
+using System.Buffers;
+using System.Collections.Concurrent;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using StemSplitter.Core.Audio;
+using StemSplitter.Core.Engine;
+using StemSplitter.Core.Library;
+
+namespace StemSplitter.Core.Jobs;
+
+/// <summary>
+/// One worker thread that owns the <see cref="ISeparator"/> and separates tracks chunk by chunk into the library.
+/// The scheduling rules are the header of <c>stem_splitter/jobs.py</c>:
+/// </summary>
+/// <remarks>
+/// <list type="bullet">
+/// <item>Only one chunk is computed at a time. The active track is the one most recently submitted, resumed or
+/// prioritized; its next chunk is the first missing chunk at or after its priority index, wrapping to the start when
+/// it runs off the end.</item>
+/// <item>Switching to another track pauses the previous one (progress is in the library). When the active track
+/// completes, the most recently active unfinished track resumes by itself.</item>
+/// <item><see cref="SetPriority"/> takes effect once the chunk in flight has been committed; the worker picks each next
+/// chunk fresh.</item>
+/// <item>A failure in one track becomes an <see cref="JobEventType.Error"/> event for it and the worker carries on.</item>
+/// <item>Several processes may share a library. Before computing a track the worker takes its writer lock; if another
+/// process holds it, the track is followed instead (<c>meta.json</c> re-read about twice a second, with
+/// <see cref="JobEventType.ChunkReady"/> in index order and <see cref="JobEventType.Done"/> as flags appear). If that
+/// lock goes stale or is released with the track unfinished, this process takes over and computes the rest.</item>
+/// </list>
+/// Subscribers are called one event at a time from a dedicated thread, in the order events happened, so a slow handler
+/// delays later events but never the worker.
+/// </remarks>
+public sealed partial class JobManager : IJobManager, IDisposable
+{
+    private readonly StemLibrary _library;
+    private readonly ISeparator _separator;
+    private readonly IAudioDecoder _decoder;
+    private readonly JobManagerOptions _options;
+    private readonly ILogger _log;
+
+    private readonly object _gate = new();
+    private readonly Dictionary<string, Job> _jobs = new(StringComparer.Ordinal);
+    private readonly List<string> _order = new(); // least to most recently activated
+    private readonly Dictionary<string, string> _errors = new(StringComparer.Ordinal);
+    private readonly List<Subscription> _subs = new();
+    private List<string> _doneElsewhere = new(); // finished by another process before we began
+    private string? _focus; // last loaded or prioritized track, even if complete
+    private Thread? _thread;
+    private bool _stop;
+    private bool _busy;
+
+    /// <summary>Builds a manager. Call <see cref="Start"/> to begin working.</summary>
+    public JobManager(StemLibrary library, ISeparator separator, IAudioDecoder decoder, JobManagerOptions? options = null, ILogger<JobManager>? logger = null)
+    {
+        _library = library;
+        _separator = separator;
+        _decoder = decoder;
+        _options = options ?? new JobManagerOptions();
+        _log = logger ?? NullLogger<JobManager>.Instance;
+    }
+
+    private sealed class Job
+    {
+        public Job(string trackId, AudioBuffer wav, ChunkPlan plan)
+        {
+            TrackId = trackId;
+            Wav = wav;
+            Plan = plan;
+        }
+
+        public string TrackId { get; }
+        public AudioBuffer? Wav { get; set; }
+        public ChunkPlan Plan { get; }
+        public PreparedTrack? Prepared { get; set; }
+        public int Priority { get; set; }
+        public bool Following { get; set; } // another process is the writer
+        public HashSet<int> Reported { get; set; } = new(); // chunks already announced while following
+    }
+
+    private sealed class Subscription
+    {
+        public Subscription(string? trackId, Action<JobEvent> handler)
+        {
+            TrackId = trackId;
+            Handler = handler;
+        }
+
+        public string? TrackId { get; }
+        public Action<JobEvent> Handler { get; }
+    }
+
+    // --------------------------------------------------------------------------------------- lifecycle
+
+    /// <summary>Starts the worker thread (idempotent). Jobs queued earlier begin now.</summary>
+    public void Start()
+    {
+        lock (_gate)
+        {
+            if (_thread is { IsAlive: true }) return;
+            _stop = false;
+            _thread = new Thread(Run) { Name = "stem-jobs", IsBackground = true };
+            _thread.Start();
+            if (_jobs.Values.Any(j => j.Following)) EnsureFollowerLocked();
+        }
+    }
+
+    /// <summary>
+    /// Lets the chunk in flight finish and commit, then stops the worker. <c>meta.json</c> is consistent afterwards: a
+    /// chunk is either fully committed or not flagged at all. Queued tracks stay in the library and resume on the next
+    /// <see cref="Submit"/> or <see cref="Resume"/>.
+    /// </summary>
+    public void Stop(TimeSpan? timeout = null)
+    {
+        Thread? worker, follower;
+        lock (_gate)
+        {
+            _stop = true;
+            Monitor.PulseAll(_gate);
+            worker = _thread;
+            follower = _follower;
+        }
+        foreach (var thread in new[] { worker, follower })
+        {
+            if (thread is null || thread == Thread.CurrentThread) continue;
+            if (timeout is { } t) thread.Join(t); else thread.Join();
+        }
+        if (worker is null || !worker.IsAlive)
+        {
+            lock (_gate) ReleaseLocksLocked();
+        }
+    }
+
+    /// <summary>Stops the worker and the event thread.</summary>
+    public void Dispose()
+    {
+        Stop(TimeSpan.FromSeconds(30));
+        ShutDownEvents();
+    }
+
+    private void ReleaseLocksLocked()
+    {
+        foreach (var id in _jobs.Keys.ToList()) _library.ReleaseWriter(id);
+    }
+
+    /// <summary>Blocks until nothing is runnable and no chunk is in flight. False on timeout.</summary>
+    public bool WaitIdle(TimeSpan? timeout = null)
+    {
+        var deadline = timeout is { } t ? DateTime.UtcNow + t : (DateTime?)null;
+        lock (_gate)
+        {
+            while (!(PickLocked() is null && !_busy && _doneElsewhere.Count == 0))
+            {
+                if (deadline is null) { Monitor.Wait(_gate); continue; }
+                var left = deadline.Value - DateTime.UtcNow;
+                if (left <= TimeSpan.Zero || !Monitor.Wait(_gate, left)) return PickLocked() is null && !_busy && _doneElsewhere.Count == 0;
+            }
+            return true;
+        }
+    }
+
+    // ------------------------------------------------------------------------------------ public API
+
+    /// <inheritdoc />
+    public TrackInfo Submit(string sourcePath, string? title = null, string? trackId = null)
+    {
+        sourcePath = Path.GetFullPath(sourcePath);
+        trackId ??= StemLibrary.TrackIdForFile(sourcePath, _separator.Name);
+        lock (_gate)
+        {
+            if (KnownLocked(trackId)) return ActivateLocked(trackId);
+        }
+        var wav = DecodeOrReport(trackId, sourcePath);
+        var info = _library.CreateTrack(new NewTrack(
+            trackId, title ?? FileNames.Stem(sourcePath), _separator.Name, _separator.Sources.ToArray(),
+            wav.Length, sourcePath, _options.ChunkSamples));
+        wav = FitLength(wav, info.NumSamples); // an existing track keeps its stored length
+        _library.EnsurePeaks(trackId, wav);
+        return Register(trackId, wav, info);
+    }
+
+    /// <summary>Like <see cref="Submit"/> but decodes off the caller's thread.</summary>
+    public Task<TrackInfo> SubmitAsync(string sourcePath, string? title = null, string? trackId = null) =>
+        Task.Run(() => Submit(sourcePath, title, trackId));
+
+    /// <inheritdoc />
+    public TrackInfo Resume(string trackId)
+    {
+        lock (_gate)
+        {
+            if (!_library.Has(trackId)) throw new TrackNotFoundException(trackId);
+            if (KnownLocked(trackId)) return ActivateLocked(trackId);
+        }
+        var wav = DecodeOrReport(trackId, _library.SourcePath(trackId));
+        var info = _library.Info(trackId);
+        wav = FitLength(wav, info.NumSamples); // trim or zero-pad to the stored length
+        _library.EnsurePeaks(trackId, wav);
+        return Register(trackId, wav, info);
+    }
+
+    /// <inheritdoc />
+    public void SetPriority(string trackId, int chunk)
+    {
+        var info = Resume(trackId); // also activates; a no-op decode when already queued
+        if (info.Complete) return;
+        lock (_gate)
+        {
+            if (_jobs.TryGetValue(trackId, out var job))
+            {
+                job.Priority = Math.Max(0, Math.Min(chunk, info.NumChunks - 1));
+                Monitor.PulseAll(_gate);
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public JobStatus Status(string trackId)
+    {
+        lock (_gate)
+        {
+            if (_errors.TryGetValue(trackId, out var error)) return new JobStatus(JobState.Error, error);
+            if (_jobs.ContainsKey(trackId))
+                return new JobStatus(CurrentLocked() == trackId ? JobState.Active : JobState.Queued);
+            if (_library.Has(trackId))
+                return new JobStatus(_library.IsComplete(trackId) ? JobState.Done : JobState.Idle);
+            return new JobStatus(JobState.Unknown);
+        }
+    }
+
+    /// <inheritdoc />
+    public string? ActiveTrack
+    {
+        get { lock (_gate) return CurrentLocked(); }
+    }
+
+    /// <inheritdoc />
+    public void DeleteTrack(string trackId)
+    {
+        lock (_gate)
+        {
+            DropLocked(trackId);
+            _errors.Remove(trackId);
+            if (_focus == trackId) _focus = null;
+            _library.Delete(trackId);
+            Monitor.PulseAll(_gate);
+        }
+    }
+
+    // ------------------------------------------------------------------------------------- internals
+
+    /// <summary>True when submit can skip decoding: queued already, or complete in the library.</summary>
+    private bool KnownLocked(string trackId) =>
+        _jobs.ContainsKey(trackId) || (_library.Has(trackId) && _library.IsComplete(trackId));
+
+    private AudioBuffer DecodeOrReport(string trackId, string path)
+    {
+        try
+        {
+            return _decoder.Decode(path);
+        }
+        catch (Exception ex)
+        {
+            Fail(trackId, ex);
+            throw;
+        }
+    }
+
+    /// <summary>Trims or zero-pads a decode to the stored length (the stored length always wins).</summary>
+    internal static AudioBuffer FitLength(AudioBuffer wav, long numSamples)
+    {
+        if (wav.Length == numSamples) return wav;
+        var fitted = new AudioBuffer(wav.Channels, numSamples);
+        long keep = Math.Min(wav.Length, numSamples);
+        for (int c = 0; c < wav.Channels; c++) wav.Channel(c)[..(int)keep].CopyTo(fitted.Channel(c));
+        return fitted;
+    }
+
+    private TrackInfo Register(string trackId, AudioBuffer wav, TrackInfo info)
+    {
+        lock (_gate)
+        {
+            _errors.Remove(trackId);
+            if (info.Complete) return ActivateLocked(trackId);
+            if (!_jobs.ContainsKey(trackId))
+                _jobs[trackId] = new Job(trackId, wav, new ChunkPlan(info.NumSamples, info.ChunkSamples));
+            return ActivateLocked(trackId);
+        }
+    }
+
+    private TrackInfo ActivateLocked(string trackId)
+    {
+        _focus = trackId;
+        if (_jobs.ContainsKey(trackId))
+        {
+            _order.Remove(trackId);
+            _order.Add(trackId);
+        }
+        _library.Touch(trackId);
+        Monitor.PulseAll(_gate);
+        return _library.Info(trackId);
+    }
+
+    private string? CurrentLocked()
+    {
+        for (int i = _order.Count - 1; i >= 0; i--)
+            if (_jobs.ContainsKey(_order[i])) return _order[i];
+        return null;
+    }
+
+    private void DropLocked(string trackId)
+    {
+        if (_jobs.Remove(trackId, out var job))
+        {
+            job.Wav = null; // release the decoded audio
+            job.Prepared = null;
+            _library.ReleaseWriter(trackId);
+        }
+        _order.Remove(trackId);
+    }
+
+    /// <summary>The most recently activated job this process can compute, and its next chunk.</summary>
+    private (Job Job, int Index)? PickLocked()
+    {
+        for (int i = _order.Count - 1; i >= 0; i--)
+        {
+            if (!_jobs.TryGetValue(_order[i], out var job) || job.Following) continue;
+            IReadOnlyList<int> missing;
+            try
+            {
+                missing = _library.MissingChunks(job.TrackId);
+            }
+            catch (TrackNotFoundException)
+            {
+                DropLocked(job.TrackId);
+                return PickLocked();
+            }
+            if (missing.Count == 0)
+            {
+                // Completed elsewhere (another process, or a duplicate job).
+                DropLocked(job.TrackId);
+                _doneElsewhere.Add(job.TrackId);
+                Monitor.PulseAll(_gate);
+                return PickLocked();
+            }
+            int next = missing.FirstOrDefault(m => m >= job.Priority, -1);
+            return (job, next >= 0 ? next : missing[0]);
+        }
+        return null;
+    }
+
+    private void Fail(string trackId, Exception exception)
+    {
+        var message = string.IsNullOrEmpty(exception.Message) ? exception.GetType().Name : exception.Message;
+        lock (_gate)
+        {
+            DropLocked(trackId);
+            _errors[trackId] = message;
+        }
+        Emit(new JobEvent(JobEventType.Error, trackId, Message: message));
+    }
+
+    private HashSet<string> Protected()
+    {
+        lock (_gate)
+        {
+            var protectedIds = new HashSet<string>(_jobs.Keys, StringComparer.Ordinal);
+            if (_focus is not null) protectedIds.Add(_focus);
+            return protectedIds;
+        }
+    }
+
+    // --------------------------------------------------------------------------------------- worker
+
+    private void Run()
+    {
+        while (true)
+        {
+            (Job Job, int Index)? pick = null;
+            List<string> finished;
+            lock (_gate)
+            {
+                while (!_stop)
+                {
+                    pick = PickLocked();
+                    if (pick is not null || _doneElsewhere.Count > 0) break;
+                    Monitor.PulseAll(_gate); // wake WaitIdle
+                    Monitor.Wait(_gate);
+                }
+                if (_stop)
+                {
+                    ReleaseLocksLocked();
+                    Monitor.PulseAll(_gate);
+                    return;
+                }
+                finished = _doneElsewhere;
+                _doneElsewhere = new List<string>();
+                if (pick is not null) _busy = true;
+            }
+            foreach (var id in finished) Emit(new JobEvent(JobEventType.Done, id));
+            if (pick is null) continue;
+            var (job, index) = pick.Value;
+            try
+            {
+                Process(job, index);
+            }
+            catch (Exception ex) // last line of defence: never kill the worker
+            {
+                _log.LogError(ex, "unexpected job failure");
+                Fail(job.TrackId, new InvalidOperationException("internal error"));
+            }
+            finally
+            {
+                lock (_gate)
+                {
+                    _busy = false;
+                    Monitor.PulseAll(_gate);
+                }
+            }
+        }
+    }
+
+    private void Process(Job job, int index)
+    {
+        var id = job.TrackId;
+        bool complete;
+        try
+        {
+            if (!_library.AcquireWriter(id))
+            {
+                StartFollowing(job); // another process is separating it
+                return;
+            }
+            if (job.Prepared is null)
+            {
+                job.Prepared = _separator.Prepare(job.Wav ?? throw new InvalidOperationException("the decoded audio was released"));
+                job.Wav = null; // the normalized mix is what the separator reads from now on
+            }
+            var (start, end) = job.Plan.Bounds(index);
+            int size = checked(_separator.Sources.Count * 2 * (int)(end - start));
+            var stems = ArrayPool<float>.Shared.Rent(size);
+            try
+            {
+                _separator.SeparateChunk(job.Prepared, job.Plan, index, stems.AsSpan(0, size));
+                lock (_gate)
+                {
+                    if (!_jobs.TryGetValue(id, out var current) || current != job) return; // deleted or replaced while computing
+                    _library.WriteChunk(id, index, stems.AsSpan(0, size));
+                    complete = _library.IsComplete(id);
+                    if (complete) DropLocked(id);
+                }
+            }
+            finally
+            {
+                ArrayPool<float>.Shared.Return(stems);
+            }
+        }
+        catch (TrackNotFoundException)
+        {
+            lock (_gate) DropLocked(id);
+            return;
+        }
+        catch (Exception e) when (e is WriterLockHeldException or WriterLockLostException)
+        {
+            StartFollowing(job); // someone took the track over underneath us
+            return;
+        }
+        catch (Exception ex)
+        {
+            _log.LogWarning("separation failed for {Track}: {Reason}", id, ex.Message);
+            Fail(id, ex);
+            return;
+        }
+        Emit(new JobEvent(JobEventType.ChunkReady, id, index));
+        if (complete)
+        {
+            Emit(new JobEvent(JobEventType.Done, id));
+            TryEvict();
+        }
+    }
+
+    private void TryEvict()
+    {
+        try
+        {
+            _library.Evict(Protected());
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(ex, "library eviction failed");
+        }
+    }
+}
