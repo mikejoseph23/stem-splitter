@@ -62,6 +62,6 @@ public class HostTests : IDisposable
         Assert.NotNull(host.Get<IShellIntegration>());
         // M9: the shim-backed engine. Building the host loads the library at most; no device is opened.
         var audio = Assert.IsType<StemSplitter.Platform.Mac.MacAudioEngine>(host.Get<IAudioEngine>());
-        Assert.Equal(StemSplitter.Platform.Audio.AudioDeviceStatus.Closed, audio.Status);
+        Assert.Equal(StemSplitter.Core.Platform.AudioEngineStatus.Closed, audio.Status);
     }
 }

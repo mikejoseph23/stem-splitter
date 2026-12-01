@@ -45,6 +45,18 @@ public class UnsupportedAudioEngine : IAudioEngine
     public PlaybackClock Clock => default;
 
     /// <inheritdoc />
+    public AudioEngineStatus Status => AudioEngineStatus.Closed;
+
+    /// <inheritdoc />
+    public event Action<AudioEngineStatus>? StatusChanged { add { } remove { } }
+
+    /// <inheritdoc />
+    public void Close() { }
+
+    /// <inheritdoc />
+    public void ResetTaps() { }
+
+    /// <inheritdoc />
     public IReadOnlyList<AudioDevice> Devices(DeviceKind kind) => Array.Empty<AudioDevice>();
 
     /// <inheritdoc />

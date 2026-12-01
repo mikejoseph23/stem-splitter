@@ -1,0 +1,53 @@
+using StemSplitter.Core.Player;
+using Ui = StemSplitter.ViewModels.State;
+
+namespace StemSplitter.Core.Tests;
+
+/// <summary>
+/// The core's player snapshot is what M14 maps onto <c>StemSplitter.ViewModels.State.PlayerSnapshot</c>. Core and Hosting
+/// cannot reference the view models, so this test (which can see both) keeps the two shapes from drifting apart: same
+/// members under the same names, same enum values, so the mapping stays one line per field.
+/// </summary>
+public class SnapshotShapeTests
+{
+    private static string[] Props(Type type) =>
+        type.GetProperties().Where(p => p.GetMethod?.IsStatic == false && p.Name != "EqualityContract" && p.GetCustomAttributes(typeof(System.Text.Json.Serialization.JsonIgnoreAttribute), false).Length == 0)
+            .Select(p => p.Name).Order().ToArray();
+
+    private static string[] Names(Type enumType) => Enum.GetNames(enumType).Order().ToArray();
+
+    [Fact]
+    public void Enums_have_the_same_values()
+    {
+        Assert.Equal(Names(typeof(Ui.PlayerStatus)), Names(typeof(PlayerStatus)));
+        Assert.Equal(Names(typeof(Ui.PlayerMode)), Names(typeof(PlayerMode)));
+        Assert.Equal(Names(typeof(Ui.HardwareTier)), Names(typeof(Core.Hardware.HardwareTier)));
+    }
+
+    [Fact]
+    public void The_snapshot_has_every_field_the_view_models_read()
+    {
+        var ui = Props(typeof(Ui.PlayerSnapshot));
+        var core = Props(typeof(PlayerSnapshot));
+        Assert.Empty(ui.Except(core));                       // nothing the UI reads is missing
+        Assert.Equal(new[] { "PositionSamples" }, core.Except(ui)); // the core adds the exact sample position
+    }
+
+    [Fact]
+    public void The_small_records_match_field_for_field()
+    {
+        Assert.Equal(Props(typeof(Ui.StemSnapshot)), Props(typeof(PlayerStem)));
+        Assert.Equal(Props(typeof(Ui.LiveSnapshot)), Props(typeof(PlayerLive)));
+        Assert.Equal(Props(typeof(Ui.MonitorSnapshot)), Props(typeof(PlayerMonitor)));
+        Assert.Equal(Props(typeof(Ui.RecordingSnapshot)), Props(typeof(PlayerRecording)));
+    }
+
+    [Fact]
+    public void The_track_has_what_the_ui_track_has_under_the_ui_names()
+    {
+        // The UI's TrackInfo is the web contract's (kind as a string, last-used as LastUsed); the core's carries the same facts.
+        var ui = Props(typeof(Ui.TrackInfo)).Select(n => n == "LastUsed" ? "Used" : n).Order().ToArray();
+        var core = Props(typeof(PlayerTrack));
+        Assert.Empty(ui.Except(core));
+    }
+}

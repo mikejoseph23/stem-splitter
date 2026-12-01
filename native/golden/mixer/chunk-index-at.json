@@ -1,0 +1,179 @@
+{
+  "source": "stem_splitter/web/mixer-logic.js",
+  "generator": "scripts/make_golden_mixer.mjs",
+  "function": "chunkIndexAt",
+  "notes": "expected is the chunk holding the sample, clamped to a real chunk (0 when the track has none).",
+  "cases": [
+    {
+      "name": "chunkIndexAt(0, 441000, 1000000)",
+      "input": {
+        "sample": 0,
+        "chunkSamples": 441000,
+        "numSamples": 1000000
+      },
+      "expected": 0
+    },
+    {
+      "name": "chunkIndexAt(1, 441000, 1000000)",
+      "input": {
+        "sample": 1,
+        "chunkSamples": 441000,
+        "numSamples": 1000000
+      },
+      "expected": 0
+    },
+    {
+      "name": "chunkIndexAt(440999, 441000, 1000000)",
+      "input": {
+        "sample": 440999,
+        "chunkSamples": 441000,
+        "numSamples": 1000000
+      },
+      "expected": 0
+    },
+    {
+      "name": "chunkIndexAt(441000, 441000, 1000000)",
+      "input": {
+        "sample": 441000,
+        "chunkSamples": 441000,
+        "numSamples": 1000000
+      },
+      "expected": 1
+    },
+    {
+      "name": "chunkIndexAt(441001, 441000, 1000000)",
+      "input": {
+        "sample": 441001,
+        "chunkSamples": 441000,
+        "numSamples": 1000000
+      },
+      "expected": 1
+    },
+    {
+      "name": "chunkIndexAt(882000, 441000, 1000000)",
+      "input": {
+        "sample": 882000,
+        "chunkSamples": 441000,
+        "numSamples": 1000000
+      },
+      "expected": 2
+    },
+    {
+      "name": "chunkIndexAt(999999, 441000, 1000000)",
+      "input": {
+        "sample": 999999,
+        "chunkSamples": 441000,
+        "numSamples": 1000000
+      },
+      "expected": 2
+    },
+    {
+      "name": "chunkIndexAt(1000000, 441000, 1000000)",
+      "input": {
+        "sample": 1000000,
+        "chunkSamples": 441000,
+        "numSamples": 1000000
+      },
+      "expected": 2
+    },
+    {
+      "name": "chunkIndexAt(5000000, 441000, 1000000)",
+      "input": {
+        "sample": 5000000,
+        "chunkSamples": 441000,
+        "numSamples": 1000000
+      },
+      "expected": 2
+    },
+    {
+      "name": "chunkIndexAt(-1, 441000, 1000000)",
+      "input": {
+        "sample": -1,
+        "chunkSamples": 441000,
+        "numSamples": 1000000
+      },
+      "expected": 0
+    },
+    {
+      "name": "chunkIndexAt(-441000, 441000, 1000000)",
+      "input": {
+        "sample": -441000,
+        "chunkSamples": 441000,
+        "numSamples": 1000000
+      },
+      "expected": 0
+    },
+    {
+      "name": "chunkIndexAt(0, 441000, 0)",
+      "input": {
+        "sample": 0,
+        "chunkSamples": 441000,
+        "numSamples": 0
+      },
+      "expected": 0
+    },
+    {
+      "name": "chunkIndexAt(100, 441000, 0)",
+      "input": {
+        "sample": 100,
+        "chunkSamples": 441000,
+        "numSamples": 0
+      },
+      "expected": 0
+    },
+    {
+      "name": "chunkIndexAt(0, 441000, 441000)",
+      "input": {
+        "sample": 0,
+        "chunkSamples": 441000,
+        "numSamples": 441000
+      },
+      "expected": 0
+    },
+    {
+      "name": "chunkIndexAt(441000, 441000, 441000)",
+      "input": {
+        "sample": 441000,
+        "chunkSamples": 441000,
+        "numSamples": 441000
+      },
+      "expected": 0
+    },
+    {
+      "name": "chunkIndexAt(0, 1000, 5000)",
+      "input": {
+        "sample": 0,
+        "chunkSamples": 1000,
+        "numSamples": 5000
+      },
+      "expected": 0
+    },
+    {
+      "name": "chunkIndexAt(4999, 1000, 5000)",
+      "input": {
+        "sample": 4999,
+        "chunkSamples": 1000,
+        "numSamples": 5000
+      },
+      "expected": 4
+    },
+    {
+      "name": "chunkIndexAt(5000, 1000, 5000)",
+      "input": {
+        "sample": 5000,
+        "chunkSamples": 1000,
+        "numSamples": 5000
+      },
+      "expected": 4
+    },
+    {
+      "name": "chunkIndexAt(2500, 1000, 5000)",
+      "input": {
+        "sample": 2500,
+        "chunkSamples": 1000,
+        "numSamples": 5000
+      },
+      "expected": 2
+    }
+  ]
+}

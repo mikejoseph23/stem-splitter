@@ -1,0 +1,4113 @@
+{
+  "source": "stem_splitter/web/mixer-logic.js",
+  "generator": "scripts/make_golden_mixer.mjs",
+  "function": "mergeMix",
+  "notes": "expected is { stems: { <name>: {gainDb, mute, solo} }, masterDb }; compare as JSON objects (key order does not matter).",
+  "cases": [
+    {
+      "name": "nothing saved / four stems",
+      "input": {
+        "saved": null,
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "other",
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          {
+            "name": "vocals",
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          "other": {
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          "vocals": {
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "nothing saved / two stems",
+      "input": {
+        "saved": null,
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "vocals",
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": -6.5
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          "vocals": {
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": -6.5
+      }
+    },
+    {
+      "name": "nothing saved / out of range faders",
+      "input": {
+        "saved": null,
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 99,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -99,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 12
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 6,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -60,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 6
+      }
+    },
+    {
+      "name": "nothing saved / no stems",
+      "input": {
+        "saved": null,
+        "stems": [],
+        "masterDb": -80
+      },
+      "expected": {
+        "stems": {},
+        "masterDb": -60
+      }
+    },
+    {
+      "name": "nothing saved / guitar",
+      "input": {
+        "saved": null,
+        "stems": [
+          {
+            "name": "guitar",
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "guitar": {
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "an empty object / four stems",
+      "input": {
+        "saved": {},
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "other",
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          {
+            "name": "vocals",
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          "other": {
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          "vocals": {
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "an empty object / two stems",
+      "input": {
+        "saved": {},
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "vocals",
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": -6.5
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          "vocals": {
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": -6.5
+      }
+    },
+    {
+      "name": "an empty object / out of range faders",
+      "input": {
+        "saved": {},
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 99,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -99,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 12
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 6,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -60,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 6
+      }
+    },
+    {
+      "name": "an empty object / no stems",
+      "input": {
+        "saved": {},
+        "stems": [],
+        "masterDb": -80
+      },
+      "expected": {
+        "stems": {},
+        "masterDb": -60
+      }
+    },
+    {
+      "name": "an empty object / guitar",
+      "input": {
+        "saved": {},
+        "stems": [
+          {
+            "name": "guitar",
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "guitar": {
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "a number / four stems",
+      "input": {
+        "saved": 7,
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "other",
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          {
+            "name": "vocals",
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          "other": {
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          "vocals": {
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "a number / two stems",
+      "input": {
+        "saved": 7,
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "vocals",
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": -6.5
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          "vocals": {
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": -6.5
+      }
+    },
+    {
+      "name": "a number / out of range faders",
+      "input": {
+        "saved": 7,
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 99,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -99,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 12
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 6,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -60,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 6
+      }
+    },
+    {
+      "name": "a number / no stems",
+      "input": {
+        "saved": 7,
+        "stems": [],
+        "masterDb": -80
+      },
+      "expected": {
+        "stems": {},
+        "masterDb": -60
+      }
+    },
+    {
+      "name": "a number / guitar",
+      "input": {
+        "saved": 7,
+        "stems": [
+          {
+            "name": "guitar",
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "guitar": {
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "a string / four stems",
+      "input": {
+        "saved": "stems",
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "other",
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          {
+            "name": "vocals",
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          "other": {
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          "vocals": {
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "a string / two stems",
+      "input": {
+        "saved": "stems",
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "vocals",
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": -6.5
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          "vocals": {
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": -6.5
+      }
+    },
+    {
+      "name": "a string / out of range faders",
+      "input": {
+        "saved": "stems",
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 99,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -99,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 12
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 6,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -60,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 6
+      }
+    },
+    {
+      "name": "a string / no stems",
+      "input": {
+        "saved": "stems",
+        "stems": [],
+        "masterDb": -80
+      },
+      "expected": {
+        "stems": {},
+        "masterDb": -60
+      }
+    },
+    {
+      "name": "a string / guitar",
+      "input": {
+        "saved": "stems",
+        "stems": [
+          {
+            "name": "guitar",
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "guitar": {
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "an array / four stems",
+      "input": {
+        "saved": [
+          1,
+          2,
+          3
+        ],
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "other",
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          {
+            "name": "vocals",
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          "other": {
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          "vocals": {
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "an array / two stems",
+      "input": {
+        "saved": [
+          1,
+          2,
+          3
+        ],
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "vocals",
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": -6.5
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          "vocals": {
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": -6.5
+      }
+    },
+    {
+      "name": "an array / out of range faders",
+      "input": {
+        "saved": [
+          1,
+          2,
+          3
+        ],
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 99,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -99,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 12
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 6,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -60,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 6
+      }
+    },
+    {
+      "name": "an array / no stems",
+      "input": {
+        "saved": [
+          1,
+          2,
+          3
+        ],
+        "stems": [],
+        "masterDb": -80
+      },
+      "expected": {
+        "stems": {},
+        "masterDb": -60
+      }
+    },
+    {
+      "name": "an array / guitar",
+      "input": {
+        "saved": [
+          1,
+          2,
+          3
+        ],
+        "stems": [
+          {
+            "name": "guitar",
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "guitar": {
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "stems is an array / four stems",
+      "input": {
+        "saved": {
+          "stems": [
+            1
+          ],
+          "masterDb": -3
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "other",
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          {
+            "name": "vocals",
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          "other": {
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          "vocals": {
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "stems is an array / two stems",
+      "input": {
+        "saved": {
+          "stems": [
+            1
+          ],
+          "masterDb": -3
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "vocals",
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": -6.5
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          "vocals": {
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": -6.5
+      }
+    },
+    {
+      "name": "stems is an array / out of range faders",
+      "input": {
+        "saved": {
+          "stems": [
+            1
+          ],
+          "masterDb": -3
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 99,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -99,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 12
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 6,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -60,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 6
+      }
+    },
+    {
+      "name": "stems is an array / no stems",
+      "input": {
+        "saved": {
+          "stems": [
+            1
+          ],
+          "masterDb": -3
+        },
+        "stems": [],
+        "masterDb": -80
+      },
+      "expected": {
+        "stems": {},
+        "masterDb": -60
+      }
+    },
+    {
+      "name": "stems is an array / guitar",
+      "input": {
+        "saved": {
+          "stems": [
+            1
+          ],
+          "masterDb": -3
+        },
+        "stems": [
+          {
+            "name": "guitar",
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "guitar": {
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "stems is null / four stems",
+      "input": {
+        "saved": {
+          "stems": null,
+          "masterDb": 2
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "other",
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          {
+            "name": "vocals",
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          "other": {
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          "vocals": {
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "stems is null / two stems",
+      "input": {
+        "saved": {
+          "stems": null,
+          "masterDb": 2
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "vocals",
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": -6.5
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          "vocals": {
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": -6.5
+      }
+    },
+    {
+      "name": "stems is null / out of range faders",
+      "input": {
+        "saved": {
+          "stems": null,
+          "masterDb": 2
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 99,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -99,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 12
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 6,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -60,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 6
+      }
+    },
+    {
+      "name": "stems is null / no stems",
+      "input": {
+        "saved": {
+          "stems": null,
+          "masterDb": 2
+        },
+        "stems": [],
+        "masterDb": -80
+      },
+      "expected": {
+        "stems": {},
+        "masterDb": -60
+      }
+    },
+    {
+      "name": "stems is null / guitar",
+      "input": {
+        "saved": {
+          "stems": null,
+          "masterDb": 2
+        },
+        "stems": [
+          {
+            "name": "guitar",
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "guitar": {
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "master only / four stems",
+      "input": {
+        "saved": {
+          "masterDb": -9.5
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "other",
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          {
+            "name": "vocals",
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          "other": {
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          "vocals": {
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "master only / two stems",
+      "input": {
+        "saved": {
+          "masterDb": -9.5
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "vocals",
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": -6.5
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          "vocals": {
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": -6.5
+      }
+    },
+    {
+      "name": "master only / out of range faders",
+      "input": {
+        "saved": {
+          "masterDb": -9.5
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 99,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -99,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 12
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 6,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -60,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 6
+      }
+    },
+    {
+      "name": "master only / no stems",
+      "input": {
+        "saved": {
+          "masterDb": -9.5
+        },
+        "stems": [],
+        "masterDb": -80
+      },
+      "expected": {
+        "stems": {},
+        "masterDb": -60
+      }
+    },
+    {
+      "name": "master only / guitar",
+      "input": {
+        "saved": {
+          "masterDb": -9.5
+        },
+        "stems": [
+          {
+            "name": "guitar",
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "guitar": {
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "master out of range / four stems",
+      "input": {
+        "saved": {
+          "masterDb": 40
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "other",
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          {
+            "name": "vocals",
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          "other": {
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          "vocals": {
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "master out of range / two stems",
+      "input": {
+        "saved": {
+          "masterDb": 40
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "vocals",
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": -6.5
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          "vocals": {
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": -6.5
+      }
+    },
+    {
+      "name": "master out of range / out of range faders",
+      "input": {
+        "saved": {
+          "masterDb": 40
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 99,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -99,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 12
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 6,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -60,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 6
+      }
+    },
+    {
+      "name": "master out of range / no stems",
+      "input": {
+        "saved": {
+          "masterDb": 40
+        },
+        "stems": [],
+        "masterDb": -80
+      },
+      "expected": {
+        "stems": {},
+        "masterDb": -60
+      }
+    },
+    {
+      "name": "master out of range / guitar",
+      "input": {
+        "saved": {
+          "masterDb": 40
+        },
+        "stems": [
+          {
+            "name": "guitar",
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "guitar": {
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "master below range / four stems",
+      "input": {
+        "saved": {
+          "masterDb": -400
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "other",
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          {
+            "name": "vocals",
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          "other": {
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          "vocals": {
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "master below range / two stems",
+      "input": {
+        "saved": {
+          "masterDb": -400
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "vocals",
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": -6.5
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          "vocals": {
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": -6.5
+      }
+    },
+    {
+      "name": "master below range / out of range faders",
+      "input": {
+        "saved": {
+          "masterDb": -400
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 99,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -99,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 12
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 6,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -60,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 6
+      }
+    },
+    {
+      "name": "master below range / no stems",
+      "input": {
+        "saved": {
+          "masterDb": -400
+        },
+        "stems": [],
+        "masterDb": -80
+      },
+      "expected": {
+        "stems": {},
+        "masterDb": -60
+      }
+    },
+    {
+      "name": "master below range / guitar",
+      "input": {
+        "saved": {
+          "masterDb": -400
+        },
+        "stems": [
+          {
+            "name": "guitar",
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "guitar": {
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "master is junk / four stems",
+      "input": {
+        "saved": {
+          "masterDb": "loud"
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "other",
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          {
+            "name": "vocals",
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          "other": {
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          "vocals": {
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "master is junk / two stems",
+      "input": {
+        "saved": {
+          "masterDb": "loud"
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "vocals",
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": -6.5
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          "vocals": {
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": -6.5
+      }
+    },
+    {
+      "name": "master is junk / out of range faders",
+      "input": {
+        "saved": {
+          "masterDb": "loud"
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 99,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -99,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 12
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 6,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -60,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 6
+      }
+    },
+    {
+      "name": "master is junk / no stems",
+      "input": {
+        "saved": {
+          "masterDb": "loud"
+        },
+        "stems": [],
+        "masterDb": -80
+      },
+      "expected": {
+        "stems": {},
+        "masterDb": -60
+      }
+    },
+    {
+      "name": "master is junk / guitar",
+      "input": {
+        "saved": {
+          "masterDb": "loud"
+        },
+        "stems": [
+          {
+            "name": "guitar",
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "guitar": {
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "master is null / four stems",
+      "input": {
+        "saved": {
+          "masterDb": null
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "other",
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          {
+            "name": "vocals",
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          "other": {
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          "vocals": {
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "master is null / two stems",
+      "input": {
+        "saved": {
+          "masterDb": null
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "vocals",
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": -6.5
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          "vocals": {
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": -6.5
+      }
+    },
+    {
+      "name": "master is null / out of range faders",
+      "input": {
+        "saved": {
+          "masterDb": null
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 99,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -99,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 12
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 6,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -60,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 6
+      }
+    },
+    {
+      "name": "master is null / no stems",
+      "input": {
+        "saved": {
+          "masterDb": null
+        },
+        "stems": [],
+        "masterDb": -80
+      },
+      "expected": {
+        "stems": {},
+        "masterDb": -60
+      }
+    },
+    {
+      "name": "master is null / guitar",
+      "input": {
+        "saved": {
+          "masterDb": null
+        },
+        "stems": [
+          {
+            "name": "guitar",
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "guitar": {
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "master is a numeric string / four stems",
+      "input": {
+        "saved": {
+          "masterDb": "-3"
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "other",
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          {
+            "name": "vocals",
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          "other": {
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          "vocals": {
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "master is a numeric string / two stems",
+      "input": {
+        "saved": {
+          "masterDb": "-3"
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "vocals",
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": -6.5
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          "vocals": {
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": -6.5
+      }
+    },
+    {
+      "name": "master is a numeric string / out of range faders",
+      "input": {
+        "saved": {
+          "masterDb": "-3"
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 99,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -99,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 12
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 6,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -60,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 6
+      }
+    },
+    {
+      "name": "master is a numeric string / no stems",
+      "input": {
+        "saved": {
+          "masterDb": "-3"
+        },
+        "stems": [],
+        "masterDb": -80
+      },
+      "expected": {
+        "stems": {},
+        "masterDb": -60
+      }
+    },
+    {
+      "name": "master is a numeric string / guitar",
+      "input": {
+        "saved": {
+          "masterDb": "-3"
+        },
+        "stems": [
+          {
+            "name": "guitar",
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "guitar": {
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "all four stems saved / four stems",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": {
+              "gainDb": -3,
+              "mute": false,
+              "solo": false
+            },
+            "bass": {
+              "gainDb": -60,
+              "mute": true,
+              "solo": false
+            },
+            "other": {
+              "gainDb": 6,
+              "mute": false,
+              "solo": true
+            },
+            "vocals": {
+              "gainDb": -12.5,
+              "mute": true,
+              "solo": true
+            }
+          },
+          "masterDb": -1.5
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "other",
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          {
+            "name": "vocals",
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          "other": {
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          "vocals": {
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "all four stems saved / two stems",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": {
+              "gainDb": -3,
+              "mute": false,
+              "solo": false
+            },
+            "bass": {
+              "gainDb": -60,
+              "mute": true,
+              "solo": false
+            },
+            "other": {
+              "gainDb": 6,
+              "mute": false,
+              "solo": true
+            },
+            "vocals": {
+              "gainDb": -12.5,
+              "mute": true,
+              "solo": true
+            }
+          },
+          "masterDb": -1.5
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "vocals",
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": -6.5
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -60,
+            "mute": true,
+            "solo": false
+          },
+          "other": {
+            "gainDb": 6,
+            "mute": false,
+            "solo": true
+          },
+          "vocals": {
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": -6.5
+      }
+    },
+    {
+      "name": "all four stems saved / out of range faders",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": {
+              "gainDb": -3,
+              "mute": false,
+              "solo": false
+            },
+            "bass": {
+              "gainDb": -60,
+              "mute": true,
+              "solo": false
+            },
+            "other": {
+              "gainDb": 6,
+              "mute": false,
+              "solo": true
+            },
+            "vocals": {
+              "gainDb": -12.5,
+              "mute": true,
+              "solo": true
+            }
+          },
+          "masterDb": -1.5
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 99,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -99,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 12
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 6,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -60,
+            "mute": false,
+            "solo": false
+          },
+          "other": {
+            "gainDb": 6,
+            "mute": false,
+            "solo": true
+          },
+          "vocals": {
+            "gainDb": -12.5,
+            "mute": true,
+            "solo": true
+          }
+        },
+        "masterDb": 6
+      }
+    },
+    {
+      "name": "all four stems saved / no stems",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": {
+              "gainDb": -3,
+              "mute": false,
+              "solo": false
+            },
+            "bass": {
+              "gainDb": -60,
+              "mute": true,
+              "solo": false
+            },
+            "other": {
+              "gainDb": 6,
+              "mute": false,
+              "solo": true
+            },
+            "vocals": {
+              "gainDb": -12.5,
+              "mute": true,
+              "solo": true
+            }
+          },
+          "masterDb": -1.5
+        },
+        "stems": [],
+        "masterDb": -80
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": -3,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -60,
+            "mute": true,
+            "solo": false
+          },
+          "other": {
+            "gainDb": 6,
+            "mute": false,
+            "solo": true
+          },
+          "vocals": {
+            "gainDb": -12.5,
+            "mute": true,
+            "solo": true
+          }
+        },
+        "masterDb": -60
+      }
+    },
+    {
+      "name": "all four stems saved / guitar",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": {
+              "gainDb": -3,
+              "mute": false,
+              "solo": false
+            },
+            "bass": {
+              "gainDb": -60,
+              "mute": true,
+              "solo": false
+            },
+            "other": {
+              "gainDb": 6,
+              "mute": false,
+              "solo": true
+            },
+            "vocals": {
+              "gainDb": -12.5,
+              "mute": true,
+              "solo": true
+            }
+          },
+          "masterDb": -1.5
+        },
+        "stems": [
+          {
+            "name": "guitar",
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": -3,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -60,
+            "mute": true,
+            "solo": false
+          },
+          "other": {
+            "gainDb": 6,
+            "mute": false,
+            "solo": true
+          },
+          "vocals": {
+            "gainDb": -12.5,
+            "mute": true,
+            "solo": true
+          },
+          "guitar": {
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "saved has stems the track lacks / four stems",
+      "input": {
+        "saved": {
+          "stems": {
+            "guitar": {
+              "gainDb": 4,
+              "mute": true,
+              "solo": false
+            },
+            "drums": {
+              "gainDb": -2,
+              "mute": false,
+              "solo": true
+            }
+          },
+          "masterDb": 0
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "other",
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          {
+            "name": "vocals",
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "guitar": {
+            "gainDb": 4,
+            "mute": true,
+            "solo": false
+          },
+          "drums": {
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          "other": {
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          "vocals": {
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "saved has stems the track lacks / two stems",
+      "input": {
+        "saved": {
+          "stems": {
+            "guitar": {
+              "gainDb": 4,
+              "mute": true,
+              "solo": false
+            },
+            "drums": {
+              "gainDb": -2,
+              "mute": false,
+              "solo": true
+            }
+          },
+          "masterDb": 0
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "vocals",
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": -6.5
+      },
+      "expected": {
+        "stems": {
+          "guitar": {
+            "gainDb": 4,
+            "mute": true,
+            "solo": false
+          },
+          "drums": {
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          "vocals": {
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": -6.5
+      }
+    },
+    {
+      "name": "saved has stems the track lacks / out of range faders",
+      "input": {
+        "saved": {
+          "stems": {
+            "guitar": {
+              "gainDb": 4,
+              "mute": true,
+              "solo": false
+            },
+            "drums": {
+              "gainDb": -2,
+              "mute": false,
+              "solo": true
+            }
+          },
+          "masterDb": 0
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 99,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -99,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 12
+      },
+      "expected": {
+        "stems": {
+          "guitar": {
+            "gainDb": 4,
+            "mute": true,
+            "solo": false
+          },
+          "drums": {
+            "gainDb": 6,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -60,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 6
+      }
+    },
+    {
+      "name": "saved has stems the track lacks / no stems",
+      "input": {
+        "saved": {
+          "stems": {
+            "guitar": {
+              "gainDb": 4,
+              "mute": true,
+              "solo": false
+            },
+            "drums": {
+              "gainDb": -2,
+              "mute": false,
+              "solo": true
+            }
+          },
+          "masterDb": 0
+        },
+        "stems": [],
+        "masterDb": -80
+      },
+      "expected": {
+        "stems": {
+          "guitar": {
+            "gainDb": 4,
+            "mute": true,
+            "solo": false
+          },
+          "drums": {
+            "gainDb": -2,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": -60
+      }
+    },
+    {
+      "name": "saved has stems the track lacks / guitar",
+      "input": {
+        "saved": {
+          "stems": {
+            "guitar": {
+              "gainDb": 4,
+              "mute": true,
+              "solo": false
+            },
+            "drums": {
+              "gainDb": -2,
+              "mute": false,
+              "solo": true
+            }
+          },
+          "masterDb": 0
+        },
+        "stems": [
+          {
+            "name": "guitar",
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "guitar": {
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          },
+          "drums": {
+            "gainDb": -2,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "gain out of range / four stems",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": {
+              "gainDb": 30
+            },
+            "bass": {
+              "gainDb": -99
+            }
+          }
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "other",
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          {
+            "name": "vocals",
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          "other": {
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          "vocals": {
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "gain out of range / two stems",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": {
+              "gainDb": 30
+            },
+            "bass": {
+              "gainDb": -99
+            }
+          }
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "vocals",
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": -6.5
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -99
+          },
+          "vocals": {
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": -6.5
+      }
+    },
+    {
+      "name": "gain out of range / out of range faders",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": {
+              "gainDb": 30
+            },
+            "bass": {
+              "gainDb": -99
+            }
+          }
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 99,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -99,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 12
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 6,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -60,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 6
+      }
+    },
+    {
+      "name": "gain out of range / no stems",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": {
+              "gainDb": 30
+            },
+            "bass": {
+              "gainDb": -99
+            }
+          }
+        },
+        "stems": [],
+        "masterDb": -80
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 30
+          },
+          "bass": {
+            "gainDb": -99
+          }
+        },
+        "masterDb": -60
+      }
+    },
+    {
+      "name": "gain out of range / guitar",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": {
+              "gainDb": 30
+            },
+            "bass": {
+              "gainDb": -99
+            }
+          }
+        },
+        "stems": [
+          {
+            "name": "guitar",
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 30
+          },
+          "bass": {
+            "gainDb": -99
+          },
+          "guitar": {
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "gain is junk / four stems",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": {
+              "gainDb": "abc"
+            },
+            "bass": {
+              "gainDb": null
+            },
+            "other": {
+              "gainDb": "2"
+            }
+          }
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "other",
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          {
+            "name": "vocals",
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          "other": {
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          "vocals": {
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "gain is junk / two stems",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": {
+              "gainDb": "abc"
+            },
+            "bass": {
+              "gainDb": null
+            },
+            "other": {
+              "gainDb": "2"
+            }
+          }
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "vocals",
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": -6.5
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": null
+          },
+          "other": {
+            "gainDb": "2"
+          },
+          "vocals": {
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": -6.5
+      }
+    },
+    {
+      "name": "gain is junk / out of range faders",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": {
+              "gainDb": "abc"
+            },
+            "bass": {
+              "gainDb": null
+            },
+            "other": {
+              "gainDb": "2"
+            }
+          }
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 99,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -99,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 12
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 6,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -60,
+            "mute": false,
+            "solo": false
+          },
+          "other": {
+            "gainDb": "2"
+          }
+        },
+        "masterDb": 6
+      }
+    },
+    {
+      "name": "gain is junk / no stems",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": {
+              "gainDb": "abc"
+            },
+            "bass": {
+              "gainDb": null
+            },
+            "other": {
+              "gainDb": "2"
+            }
+          }
+        },
+        "stems": [],
+        "masterDb": -80
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": "abc"
+          },
+          "bass": {
+            "gainDb": null
+          },
+          "other": {
+            "gainDb": "2"
+          }
+        },
+        "masterDb": -60
+      }
+    },
+    {
+      "name": "gain is junk / guitar",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": {
+              "gainDb": "abc"
+            },
+            "bass": {
+              "gainDb": null
+            },
+            "other": {
+              "gainDb": "2"
+            }
+          }
+        },
+        "stems": [
+          {
+            "name": "guitar",
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": "abc"
+          },
+          "bass": {
+            "gainDb": null
+          },
+          "other": {
+            "gainDb": "2"
+          },
+          "guitar": {
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "mute and solo are not booleans / four stems",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": {
+              "mute": 1,
+              "solo": "true"
+            },
+            "bass": {
+              "mute": "yes",
+              "solo": 1
+            },
+            "other": {
+              "mute": true
+            }
+          }
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "other",
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          {
+            "name": "vocals",
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          "other": {
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          "vocals": {
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "mute and solo are not booleans / two stems",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": {
+              "mute": 1,
+              "solo": "true"
+            },
+            "bass": {
+              "mute": "yes",
+              "solo": 1
+            },
+            "other": {
+              "mute": true
+            }
+          }
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "vocals",
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": -6.5
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          "bass": {
+            "mute": "yes",
+            "solo": 1
+          },
+          "other": {
+            "mute": true
+          },
+          "vocals": {
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": -6.5
+      }
+    },
+    {
+      "name": "mute and solo are not booleans / out of range faders",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": {
+              "mute": 1,
+              "solo": "true"
+            },
+            "bass": {
+              "mute": "yes",
+              "solo": 1
+            },
+            "other": {
+              "mute": true
+            }
+          }
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 99,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -99,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 12
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 6,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -60,
+            "mute": false,
+            "solo": false
+          },
+          "other": {
+            "mute": true
+          }
+        },
+        "masterDb": 6
+      }
+    },
+    {
+      "name": "mute and solo are not booleans / no stems",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": {
+              "mute": 1,
+              "solo": "true"
+            },
+            "bass": {
+              "mute": "yes",
+              "solo": 1
+            },
+            "other": {
+              "mute": true
+            }
+          }
+        },
+        "stems": [],
+        "masterDb": -80
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "mute": 1,
+            "solo": "true"
+          },
+          "bass": {
+            "mute": "yes",
+            "solo": 1
+          },
+          "other": {
+            "mute": true
+          }
+        },
+        "masterDb": -60
+      }
+    },
+    {
+      "name": "mute and solo are not booleans / guitar",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": {
+              "mute": 1,
+              "solo": "true"
+            },
+            "bass": {
+              "mute": "yes",
+              "solo": 1
+            },
+            "other": {
+              "mute": true
+            }
+          }
+        },
+        "stems": [
+          {
+            "name": "guitar",
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "mute": 1,
+            "solo": "true"
+          },
+          "bass": {
+            "mute": "yes",
+            "solo": 1
+          },
+          "other": {
+            "mute": true
+          },
+          "guitar": {
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "a stem entry is not an object / four stems",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": 5,
+            "bass": "x",
+            "other": null,
+            "vocals": [
+              1
+            ]
+          }
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "other",
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          {
+            "name": "vocals",
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          "other": {
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          "vocals": {
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "a stem entry is not an object / two stems",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": 5,
+            "bass": "x",
+            "other": null,
+            "vocals": [
+              1
+            ]
+          }
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "vocals",
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": -6.5
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          "bass": "x",
+          "other": null,
+          "vocals": {
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": -6.5
+      }
+    },
+    {
+      "name": "a stem entry is not an object / out of range faders",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": 5,
+            "bass": "x",
+            "other": null,
+            "vocals": [
+              1
+            ]
+          }
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 99,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -99,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 12
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 6,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -60,
+            "mute": false,
+            "solo": false
+          },
+          "other": null,
+          "vocals": [
+            1
+          ]
+        },
+        "masterDb": 6
+      }
+    },
+    {
+      "name": "a stem entry is not an object / no stems",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": 5,
+            "bass": "x",
+            "other": null,
+            "vocals": [
+              1
+            ]
+          }
+        },
+        "stems": [],
+        "masterDb": -80
+      },
+      "expected": {
+        "stems": {
+          "drums": 5,
+          "bass": "x",
+          "other": null,
+          "vocals": [
+            1
+          ]
+        },
+        "masterDb": -60
+      }
+    },
+    {
+      "name": "a stem entry is not an object / guitar",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": 5,
+            "bass": "x",
+            "other": null,
+            "vocals": [
+              1
+            ]
+          }
+        },
+        "stems": [
+          {
+            "name": "guitar",
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "drums": 5,
+          "bass": "x",
+          "other": null,
+          "vocals": [
+            1
+          ],
+          "guitar": {
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "a stem entry is missing fields / four stems",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": {},
+            "bass": {
+              "mute": true
+            }
+          }
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "other",
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          {
+            "name": "vocals",
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 0,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -3,
+            "mute": true,
+            "solo": false
+          },
+          "other": {
+            "gainDb": -6,
+            "mute": false,
+            "solo": true
+          },
+          "vocals": {
+            "gainDb": -9,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 0
+      }
+    },
+    {
+      "name": "a stem entry is missing fields / two stems",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": {},
+            "bass": {
+              "mute": true
+            }
+          }
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          {
+            "name": "vocals",
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": -6.5
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": -3.5,
+            "mute": true,
+            "solo": false
+          },
+          "bass": {
+            "mute": true
+          },
+          "vocals": {
+            "gainDb": 2,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": -6.5
+      }
+    },
+    {
+      "name": "a stem entry is missing fields / out of range faders",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": {},
+            "bass": {
+              "mute": true
+            }
+          }
+        },
+        "stems": [
+          {
+            "name": "drums",
+            "gainDb": 99,
+            "mute": false,
+            "solo": false
+          },
+          {
+            "name": "bass",
+            "gainDb": -99,
+            "mute": false,
+            "solo": false
+          }
+        ],
+        "masterDb": 12
+      },
+      "expected": {
+        "stems": {
+          "drums": {
+            "gainDb": 6,
+            "mute": false,
+            "solo": false
+          },
+          "bass": {
+            "gainDb": -60,
+            "mute": false,
+            "solo": false
+          }
+        },
+        "masterDb": 6
+      }
+    },
+    {
+      "name": "a stem entry is missing fields / no stems",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": {},
+            "bass": {
+              "mute": true
+            }
+          }
+        },
+        "stems": [],
+        "masterDb": -80
+      },
+      "expected": {
+        "stems": {
+          "drums": {},
+          "bass": {
+            "mute": true
+          }
+        },
+        "masterDb": -60
+      }
+    },
+    {
+      "name": "a stem entry is missing fields / guitar",
+      "input": {
+        "saved": {
+          "stems": {
+            "drums": {},
+            "bass": {
+              "mute": true
+            }
+          }
+        },
+        "stems": [
+          {
+            "name": "guitar",
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        ],
+        "masterDb": 0
+      },
+      "expected": {
+        "stems": {
+          "drums": {},
+          "bass": {
+            "mute": true
+          },
+          "guitar": {
+            "gainDb": 5,
+            "mute": false,
+            "solo": true
+          }
+        },
+        "masterDb": 0
+      }
+    }
+  ]
+}

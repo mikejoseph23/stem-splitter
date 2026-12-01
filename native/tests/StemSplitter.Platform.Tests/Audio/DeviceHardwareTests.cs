@@ -52,23 +52,26 @@ public class DeviceHardwareTests
     public async Task Opens_a_device_by_id_starts_and_stops()
     {
         await using var e = new MiniAudioEngine();
+        var seen = new List<AudioEngineStatus>();
+        e.StatusChanged += status => { lock (seen) seen.Add(status); };
         var device = e.Devices(DeviceKind.Output).Single(d => d.IsDefault);
         e.Open(new AudioEngineConfig(device.Id, null, Stems));
-        Assert.Equal(AudioDeviceStatus.Stopped, e.Status);
+        Assert.Equal(AudioEngineStatus.Stopped, e.Status);
         e.SetMasterGain(0f);   // silent: this test is about the lifecycle
         var tone = Tone(Rate / 2, 0);
         Assert.Equal(Rate / 2, e.Write(tone, 0));
         e.Start();
-        Assert.Equal(AudioDeviceStatus.Running, e.Status);
+        Assert.Equal(AudioEngineStatus.Running, e.Status);
         await Task.Delay(250, TestContext.Current.CancellationToken);
         e.Stop();
-        Assert.Equal(AudioDeviceStatus.Stopped, e.Status);
+        Assert.Equal(AudioEngineStatus.Stopped, e.Status);
         long played = e.Clock.FramesPlayed;
         Assert.InRange(played, Rate / 10, Rate / 2);
         await Task.Delay(100, TestContext.Current.CancellationToken);
         Assert.Equal(played, e.Clock.FramesPlayed);   // stopped means stopped
         e.Close();
-        Assert.Equal(AudioDeviceStatus.Closed, e.Status);
+        Assert.Equal(AudioEngineStatus.Closed, e.Status);
+        lock (seen) Assert.Equal(new[] { AudioEngineStatus.Stopped, AudioEngineStatus.Running, AudioEngineStatus.Stopped, AudioEngineStatus.Closed }, seen);
         Assert.Throws<InvalidOperationException>(() => e.Open(new AudioEngineConfig("no-such-device", null, Stems)));
     }
 

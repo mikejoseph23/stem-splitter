@@ -1,0 +1,304 @@
+{
+  "source": "stem_splitter/web/mixer-logic.js",
+  "generator": "scripts/make_golden_mixer.mjs",
+  "function": "clampDb",
+  "notes": "input.db is any JSON value; JavaScript coerces it with Number(). expected is the clamped dB.",
+  "cases": [
+    {
+      "name": "clampDb(0)",
+      "input": {
+        "db": 0
+      },
+      "expected": 0
+    },
+    {
+      "name": "clampDb(6)",
+      "input": {
+        "db": 6
+      },
+      "expected": 6
+    },
+    {
+      "name": "clampDb(-60)",
+      "input": {
+        "db": -60
+      },
+      "expected": -60
+    },
+    {
+      "name": "clampDb(6.0001)",
+      "input": {
+        "db": 6.0001
+      },
+      "expected": 6
+    },
+    {
+      "name": "clampDb(-60.0001)",
+      "input": {
+        "db": -60.0001
+      },
+      "expected": -60
+    },
+    {
+      "name": "clampDb(7)",
+      "input": {
+        "db": 7
+      },
+      "expected": 6
+    },
+    {
+      "name": "clampDb(100)",
+      "input": {
+        "db": 100
+      },
+      "expected": 6
+    },
+    {
+      "name": "clampDb(-100)",
+      "input": {
+        "db": -100
+      },
+      "expected": -60
+    },
+    {
+      "name": "clampDb(-59.9999)",
+      "input": {
+        "db": -59.9999
+      },
+      "expected": -59.9999
+    },
+    {
+      "name": "clampDb(3.5)",
+      "input": {
+        "db": 3.5
+      },
+      "expected": 3.5
+    },
+    {
+      "name": "clampDb(-12.25)",
+      "input": {
+        "db": -12.25
+      },
+      "expected": -12.25
+    },
+    {
+      "name": "clampDb(1000000000)",
+      "input": {
+        "db": 1000000000
+      },
+      "expected": 6
+    },
+    {
+      "name": "clampDb(-1000000000)",
+      "input": {
+        "db": -1000000000
+      },
+      "expected": -60
+    },
+    {
+      "name": "clampDb(5.999999999999999)",
+      "input": {
+        "db": 5.999999999999999
+      },
+      "expected": 5.999999999999999
+    },
+    {
+      "name": "clampDb(null)",
+      "input": {
+        "db": null
+      },
+      "expected": 0
+    },
+    {
+      "name": "clampDb(\"3\")",
+      "input": {
+        "db": "3"
+      },
+      "expected": 3
+    },
+    {
+      "name": "clampDb(\" -12 \")",
+      "input": {
+        "db": " -12 "
+      },
+      "expected": -12
+    },
+    {
+      "name": "clampDb(\"\")",
+      "input": {
+        "db": ""
+      },
+      "expected": 0
+    },
+    {
+      "name": "clampDb(\"   \")",
+      "input": {
+        "db": "   "
+      },
+      "expected": 0
+    },
+    {
+      "name": "clampDb(\"abc\")",
+      "input": {
+        "db": "abc"
+      },
+      "expected": 0
+    },
+    {
+      "name": "clampDb(\"12px\")",
+      "input": {
+        "db": "12px"
+      },
+      "expected": 0
+    },
+    {
+      "name": "clampDb(\"1e1\")",
+      "input": {
+        "db": "1e1"
+      },
+      "expected": 6
+    },
+    {
+      "name": "clampDb(\".5\")",
+      "input": {
+        "db": ".5"
+      },
+      "expected": 0.5
+    },
+    {
+      "name": "clampDb(\"5.\")",
+      "input": {
+        "db": "5."
+      },
+      "expected": 5
+    },
+    {
+      "name": "clampDb(\"+4\")",
+      "input": {
+        "db": "+4"
+      },
+      "expected": 4
+    },
+    {
+      "name": "clampDb(\"-7.5\")",
+      "input": {
+        "db": "-7.5"
+      },
+      "expected": -7.5
+    },
+    {
+      "name": "clampDb(\"0x10\")",
+      "input": {
+        "db": "0x10"
+      },
+      "expected": 6
+    },
+    {
+      "name": "clampDb(\"0b11\")",
+      "input": {
+        "db": "0b11"
+      },
+      "expected": 3
+    },
+    {
+      "name": "clampDb(\"0o7\")",
+      "input": {
+        "db": "0o7"
+      },
+      "expected": 6
+    },
+    {
+      "name": "clampDb(\"Infinity\")",
+      "input": {
+        "db": "Infinity"
+      },
+      "expected": 0
+    },
+    {
+      "name": "clampDb(\"-Infinity\")",
+      "input": {
+        "db": "-Infinity"
+      },
+      "expected": 0
+    },
+    {
+      "name": "clampDb(\"NaN\")",
+      "input": {
+        "db": "NaN"
+      },
+      "expected": 0
+    },
+    {
+      "name": "clampDb(\"null\")",
+      "input": {
+        "db": "null"
+      },
+      "expected": 0
+    },
+    {
+      "name": "clampDb(true)",
+      "input": {
+        "db": true
+      },
+      "expected": 1
+    },
+    {
+      "name": "clampDb(false)",
+      "input": {
+        "db": false
+      },
+      "expected": 0
+    },
+    {
+      "name": "clampDb([])",
+      "input": {
+        "db": []
+      },
+      "expected": 0
+    },
+    {
+      "name": "clampDb([4])",
+      "input": {
+        "db": [
+          4
+        ]
+      },
+      "expected": 4
+    },
+    {
+      "name": "clampDb([-80])",
+      "input": {
+        "db": [
+          -80
+        ]
+      },
+      "expected": -60
+    },
+    {
+      "name": "clampDb([1,2])",
+      "input": {
+        "db": [
+          1,
+          2
+        ]
+      },
+      "expected": 0
+    },
+    {
+      "name": "clampDb({})",
+      "input": {
+        "db": {}
+      },
+      "expected": 0
+    },
+    {
+      "name": "clampDb({\"a\":1})",
+      "input": {
+        "db": {
+          "a": 1
+        }
+      },
+      "expected": 0
+    }
+  ]
+}

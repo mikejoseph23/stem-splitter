@@ -4,22 +4,6 @@ using StemSplitter.Core.Platform;
 
 namespace StemSplitter.Platform.Audio;
 
-/// <summary>Where the device stands.</summary>
-public enum AudioDeviceStatus
-{
-    /// <summary>No device open.</summary>
-    Closed,
-
-    /// <summary>Open, callback not running.</summary>
-    Stopped,
-
-    /// <summary>The device callback is running.</summary>
-    Running,
-
-    /// <summary>The device went away (unplugged, or the OS stopped it). Open another device.</summary>
-    Lost,
-}
-
 /// <summary>
 /// Diagnostics from the shim: what the device runs at and what went wrong how often. <see cref="InputLost"/> means a
 /// separate input device went away: the monitor and input tap go quiet, the output keeps playing.
@@ -46,7 +30,7 @@ public sealed record AudioEngineStats(
     long Reroutes,
     bool Duplex,
     bool InputLost,
-    AudioDeviceStatus Status);
+    AudioEngineStatus Status);
 
 /// <summary>
 /// <see cref="IAudioEngine"/> over <c>libstemaudio</c>, the C shim around miniaudio. The device callback, the stem mixer,
@@ -84,6 +68,11 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
     private bool _recordTapOn;
     private bool _inputTapOn;
     private bool _disposed;
+    private AudioEngineStatus _lastStatus = AudioEngineStatus.Closed;
+    private Timer? _watch;
+
+    /// <summary>How often a device that went away is noticed (the shim has no callback into managed code).</summary>
+    internal const int WatchPeriodMs = 200;
 
     /// <summary>Loads the shim. Never throws: a missing library shows up in <see cref="Output"/>.</summary>
     public MiniAudioEngine() : this(StemAudioNative.sa_abi_version, DefaultRingFrames) { }
@@ -119,10 +108,19 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
     }
 
     /// <inheritdoc />
-    public Capability Output => _available.Supported && Status == AudioDeviceStatus.Lost ? Capability.No(LostReason) : _available;
+    public Capability Output => _available.Supported && Status == AudioEngineStatus.Lost ? Capability.No(LostReason) : _available;
 
     /// <inheritdoc />
     public Capability Monitoring => _available;
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// Raised after <see cref="Open"/>, <see cref="Start"/>, <see cref="Stop"/> and <see cref="Close"/> change the state,
+    /// and, while a device is open, within about 200 ms of the OS taking it away (a timer notices; the shim has no
+    /// callback into managed code). Always on a thread-pool thread or the caller's thread, never the audio thread, and
+    /// never with the engine's lock held.
+    /// </remarks>
+    public event Action<AudioEngineStatus>? StatusChanged;
 
     /// <summary>The audio stack miniaudio is using ("Core Audio" on macOS), or "none".</summary>
     public string BackendName
@@ -130,23 +128,10 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
         get { lock (_gate) { return _handle is null || _disposed ? "none" : StemAudioNative.Utf8(StemAudioNative.sa_backend_name(_handle)); } }
     }
 
-    /// <summary>Where the device stands. <see cref="AudioDeviceStatus.Lost"/> means it went away; open another.</summary>
-    public AudioDeviceStatus Status
+    /// <summary>Where the device stands. <see cref="AudioEngineStatus.Lost"/> means it went away; open another.</summary>
+    public AudioEngineStatus Status
     {
-        get
-        {
-            lock (_gate)
-            {
-                if (_handle is null || _disposed) return AudioDeviceStatus.Closed;
-                return StemAudioNative.sa_state(_handle) switch
-                {
-                    StemAudioNative.StateStopped => AudioDeviceStatus.Stopped,
-                    StemAudioNative.StateRunning => AudioDeviceStatus.Running,
-                    StemAudioNative.StateLost => AudioDeviceStatus.Lost,
-                    _ => AudioDeviceStatus.Closed,
-                };
-            }
-        }
+        get { lock (_gate) { return StatusLocked(); } }
     }
 
     /// <summary>Device rate, callback sizes, latency, underruns, drift and tap overruns.</summary>
@@ -166,10 +151,10 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
                 s.MonitorResyncs, s.RecordOverruns, s.InputOverruns, s.Reroutes, s.Duplex != 0, s.InputLost != 0,
                 s.State switch
                 {
-                    StemAudioNative.StateStopped => AudioDeviceStatus.Stopped,
-                    StemAudioNative.StateRunning => AudioDeviceStatus.Running,
-                    StemAudioNative.StateLost => AudioDeviceStatus.Lost,
-                    _ => AudioDeviceStatus.Closed,
+                    StemAudioNative.StateStopped => AudioEngineStatus.Stopped,
+                    StemAudioNative.StateRunning => AudioEngineStatus.Running,
+                    StemAudioNative.StateLost => AudioEngineStatus.Lost,
+                    _ => AudioEngineStatus.Closed,
                 });
         }
     }
@@ -227,7 +212,9 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
             }
             _deviceOpen = true;
             ResetTapsLocked(h);
+            _watch ??= new Timer(_ => CheckStatus(), null, WatchPeriodMs, WatchPeriodMs);
         }
+        CheckStatus();
     }
 
     /// <summary>Sets up the mixer and rings with no device, for offline rendering (tests).</summary>
@@ -260,14 +247,17 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
     /// <inheritdoc />
     public void Start()
     {
+        bool lost = false;
         lock (_gate)
         {
             var h = RequireLibrary();
             if (!_deviceOpen) throw new InvalidOperationException("Call Open before using the audio engine.");
             int rc = StemAudioNative.sa_start(h);
-            if (rc == StemAudioNative.ErrorLost) throw new InvalidOperationException(LostReason);
-            if (rc != StemAudioNative.Ok) throw new InvalidOperationException(LastError(h));
+            if (rc == StemAudioNative.ErrorLost) lost = true;
+            else if (rc != StemAudioNative.Ok) throw new InvalidOperationException(LastError(h));
         }
+        CheckStatus();
+        if (lost) throw new InvalidOperationException(LostReason);
     }
 
     /// <inheritdoc />
@@ -278,6 +268,7 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
             if (_handle is null || _disposed || !_deviceOpen) return;
             StemAudioNative.sa_stop(_handle);
         }
+        CheckStatus();
     }
 
     /// <summary>Closes the device. Queued audio is dropped at the next <see cref="Open"/>.</summary>
@@ -288,7 +279,36 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
             if (_handle is null || _disposed || !_deviceOpen) return;
             StemAudioNative.sa_close(_handle);
             _deviceOpen = false;
+            _watch?.Dispose();
+            _watch = null;
         }
+        CheckStatus();
+    }
+
+    /// <summary>Compares the device state with the last one reported and raises <see cref="StatusChanged"/> when it moved.</summary>
+    private void CheckStatus()
+    {
+        AudioEngineStatus now;
+        lock (_gate)
+        {
+            now = StatusLocked();
+            if (now == _lastStatus) return;
+            _lastStatus = now;
+        }
+        try { StatusChanged?.Invoke(now); }
+        catch (Exception) { /* a handler's failure must not reach the caller or the timer thread */ }
+    }
+
+    private AudioEngineStatus StatusLocked()
+    {
+        if (_handle is null || _disposed) return AudioEngineStatus.Closed;
+        return StemAudioNative.sa_state(_handle) switch
+        {
+            StemAudioNative.StateStopped => AudioEngineStatus.Stopped,
+            StemAudioNative.StateRunning => AudioEngineStatus.Running,
+            StemAudioNative.StateLost => AudioEngineStatus.Lost,
+            _ => AudioEngineStatus.Closed,
+        };
     }
 
     /// <inheritdoc />
@@ -498,6 +518,8 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
         {
             if (_disposed) return;
             _disposed = true;
+            _watch?.Dispose();
+            _watch = null;
             _handle?.Dispose();
         }
         GC.SuppressFinalize(this);

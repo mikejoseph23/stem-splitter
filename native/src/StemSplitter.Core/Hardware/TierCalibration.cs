@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using StemSplitter.Core.Audio;
 using StemSplitter.Core.Engine;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Settings;
 
 namespace StemSplitter.Core.Hardware;
 
@@ -45,30 +46,30 @@ public sealed record TierCalibration(
 }
 
 /// <summary>
-/// Keeps the calibration in <c>settings.json</c> under the top-level key <c>tierCalibration</c>, leaving every other
-/// key alone. The settings store (M10) folds this key in when it takes over the file.
+/// Keeps the calibration in <c>settings.json</c> under the top-level key <c>tierCalibration</c>, through the
+/// <see cref="SettingsStore"/>, leaving every other key alone. A write is saved at once.
 /// </summary>
 public sealed class TierCalibrationStore
 {
     /// <summary>The settings key.</summary>
     public const string Key = "tierCalibration";
 
-    private readonly SettingsJsonFile _file;
+    private readonly SettingsStore _settings;
 
     /// <summary>Builds the store.</summary>
-    public TierCalibrationStore(SettingsJsonFile file) => _file = file;
+    public TierCalibrationStore(SettingsStore settings) => _settings = settings;
 
     /// <summary>The saved calibration, or null when there is none or it cannot be read.</summary>
     public TierCalibration? Read()
     {
-        var node = _file.Read(Key);
+        var node = _settings.GetNode(Key);
         if (node is null) return null;
         try { return node.Deserialize<TierCalibration>(HardwareJson.Options); }
         catch (JsonException) { return null; }
     }
 
     /// <summary>Saves the calibration. Throws <see cref="SettingsFileException"/> if the file cannot be written.</summary>
-    public void Write(TierCalibration calibration) => _file.Write(Key, JsonSerializer.SerializeToNode(calibration, HardwareJson.Options));
+    public void Write(TierCalibration calibration) => _settings.WriteNow(Key, JsonSerializer.SerializeToNode(calibration, HardwareJson.Options));
 }
 
 /// <summary>Tuning for <see cref="TierCalibrator"/>.</summary>

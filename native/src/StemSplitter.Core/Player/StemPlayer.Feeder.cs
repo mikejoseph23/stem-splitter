@@ -1,0 +1,201 @@
+using Microsoft.Extensions.Logging;
+using StemSplitter.Core.Library;
+using StemSplitter.Core.Platform;
+
+namespace StemSplitter.Core.Player;
+
+public sealed partial class StemPlayer
+{
+    private volatile bool _pumpHint;
+
+    /// <summary>Starts the feeder thread (idempotent). Does nothing when <see cref="PlayerOptions.RunFeeder"/> is off.</summary>
+    public void Start()
+    {
+        if (!_options.RunFeeder) return;
+        lock (_gate)
+        {
+            if (_feeder is not null || _disposed) return;
+            _stopFeeder = false;
+            _feeder = new Thread(FeederLoop) { Name = "stem-player-feeder", IsBackground = true };
+            _feeder.Start();
+        }
+    }
+
+    private void Wake()
+    {
+        _pumpHint = _wantPlay;
+        if (_wake.CurrentCount == 0)
+        {
+            try { _wake.Release(); }
+            catch (ObjectDisposedException) { /* shutting down */ }
+        }
+    }
+
+    private void FeederLoop()
+    {
+        var idle = TimeSpan.FromMilliseconds(250);
+        while (true)
+        {
+            try { _wake.Wait(_pumpHint ? _options.FeederInterval : idle); }
+            catch (ObjectDisposedException) { return; }
+            if (Volatile.Read(ref _stopFeeder)) return;
+            try { Pump(); }
+            catch (Exception ex) { _log.LogError(ex, "the player's feeder failed"); }
+        }
+    }
+
+    /// <summary>
+    /// One feeder step: tops the audio engine's queue up to about a second, notices the end of the track, stalls into
+    /// <see cref="PlayerStatus.Buffering"/> when the next chunk is not ready, and resumes by itself when it is. The feeder
+    /// thread calls this every few milliseconds; tests that run without the thread call it after moving the manual clock.
+    /// </summary>
+    public void Pump()
+    {
+        (PlayerSnapshot, long)? published;
+        lock (_gate)
+        {
+            if (_disposed || !_wantPlay || _info is null) return;
+            try { published = PumpLocked(); }
+            catch (PlayerRefusedException ex)
+            {
+                // The device could not be reopened to resume: stop, and tell the caller who asks.
+                _log.LogWarning(ex, "could not continue playing");
+                _wantPlay = false;
+                _buffering = false;
+                _live = null;
+                _rest = Rest.Paused;
+                published = PublishLocked();
+            }
+        }
+        if (published is { } p) Raise(p);
+        _pumpHint = _wantPlay;
+    }
+
+    private (PlayerSnapshot, long)? PumpLocked()
+    {
+        if (_audio.Status == AudioEngineStatus.Lost)
+        {
+            DeviceLostLocked(null);
+            return PublishLocked();
+        }
+
+        if (_buffering)
+        {
+            int needed = ChunkAt(_pos);
+            if (!IsReadyLocked(needed))
+            {
+                FailIfStuckLocked();
+                return _failure is null ? null : PublishLocked();
+            }
+            BeginRunLocked();
+            return PublishLocked();
+        }
+
+        var clock = _audio.Clock;
+        if (clock.Generation != _generation) return null; // a flush is still taking effect
+        if (clock.Underruns > _underrunsSeen)
+        {
+            _underruns += clock.Underruns - _underrunsSeen;
+            _underrunsSeen = clock.Underruns;
+            _log.LogWarning("the audio device ran out of audio ({Count} so far)", _underruns);
+        }
+
+        long played = clock.FramesPlayed;
+        long queued = _fed - _anchor - played;
+        if (queued < TargetFrames && _fed < _numSamples) FeedLocked(TargetFrames - queued);
+        if (_failure is not null) return PublishLocked();
+
+        bool drained = _fed - _anchor - played <= 0;
+        if (_fed >= _numSamples && drained)
+        {
+            FinishLocked();
+            return PublishLocked();
+        }
+        if (_stalledChunk >= 0)
+        {
+            RequestChunkLocked(_stalledChunk, force: false);
+            if (drained)
+            {
+                // Everything queued has played and the next chunk is not there: wait for it with the device stopped.
+                _pos = _fed;
+                _buffering = true;
+                _live = null;
+                StopEngineLocked();
+                FailIfStuckLocked();
+                return PublishLocked();
+            }
+        }
+        return null;
+    }
+
+    private int ChunkAt(long sample) => Mixer.MixerLogic.ChunkIndexAt(sample, _chunkSamples, _numSamples);
+
+    // ----------------------------------------------------------------------------------------- feeding
+
+    /// <summary>
+    /// Hands up to <paramref name="maxFrames"/> frames from <c>_fed</c> on to the engine, reading chunks from the
+    /// library as it crosses into them. Stops at the end of the track, when the engine's queue is full, or at a chunk
+    /// that is not separated (<c>_stalledChunk</c>). Allocates nothing. Lock held.
+    /// </summary>
+    private void FeedLocked(long maxFrames)
+    {
+        int width = _sources.Length * 2;
+        _stalledChunk = -1;
+        while (maxFrames > 0 && _fed < _numSamples && _failure is null)
+        {
+            int index = (int)(_fed / _chunkSamples);
+            if (_chunkIndex != index && !LoadChunkLocked(index))
+            {
+                if (_failure is null) _stalledChunk = index;
+                break;
+            }
+            int offset = (int)(_fed - (long)index * _chunkSamples);
+            int n = (int)Math.Min(Math.Min(maxFrames, _chunkLength - offset), _options.BlockFrames);
+            Interleave(offset, n, width);
+            int accepted = _audio.Write(_block.AsSpan(0, n * width), _generation);
+            _fed += accepted;
+            maxFrames -= accepted;
+            if (accepted < n) break; // the engine's queue is full
+        }
+    }
+
+    /// <summary>Copies <paramref name="n"/> frames of the loaded chunk, from <paramref name="offset"/>, into the interleaved block.</summary>
+    private void Interleave(int offset, int n, int width)
+    {
+        var source = _chunk;
+        var block = _block;
+        int stride = _chunkLength;
+        for (int f = 0; f < n; f++)
+        {
+            int at = offset + f;
+            int d = f * width;
+            for (int k = 0; k < width; k++) block[d + k] = source[k * stride + at];
+        }
+    }
+
+    /// <summary>Reads a chunk into the reusable buffer. False when it is not separated yet or the read failed (<c>_failure</c> says which). Lock held.</summary>
+    private bool LoadChunkLocked(int index)
+    {
+        if (!IsReadyLocked(index)) return false;
+        string id = _info!.Id;
+        try
+        {
+            int n = _library.ChunkLength(id, index);
+            _library.ReadChunk(id, index, _chunk.AsSpan(0, _sources.Length * 2 * n));
+            _chunkIndex = index;
+            _chunkLength = n;
+            return true;
+        }
+        catch (ChunkNotReadyException)
+        {
+            _ready[index] = false; // another process's flag was not what it seemed; wait for it again
+            return false;
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or TrackNotFoundException)
+        {
+            _log.LogError(ex, "could not read chunk {Chunk} of {Track}", index, id);
+            FailLocked($"The track could not be read from the library: {ex.Message}");
+            return false;
+        }
+    }
+}

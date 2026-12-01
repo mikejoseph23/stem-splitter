@@ -62,19 +62,55 @@ public sealed class SystemProcessRunner : IProcessRunner
 
     private sealed class RunningProcess : IRunningProcess
     {
+        /// <summary>Most stderr lines kept for a first subscriber; a child that talks this much before anyone listens loses the rest.</summary>
+        private const int MaxBufferedLines = 2000;
+
         private readonly Process _process;
+        private readonly object _lines = new();
+        private List<string>? _early = new(); // lines read before the first subscriber; null once one has subscribed
+        private Action<string>? _errorLine;
 
         public RunningProcess(ProcessSpec spec)
         {
             _process = new Process { StartInfo = BuildStartInfo(spec), EnableRaisingEvents = true };
-            _process.ErrorDataReceived += (_, e) => { if (e.Data is not null) ErrorLine?.Invoke(e.Data); };
+            _process.ErrorDataReceived += (_, e) => { if (e.Data is not null) OnErrorLine(e.Data); };
             _process.Start();
             _process.BeginErrorReadLine();
         }
 
         public Stream StandardInput => _process.StandardInput.BaseStream;
         public Stream StandardOutput => _process.StandardOutput.BaseStream;
-        public event Action<string>? ErrorLine;
+
+        // Reading starts when the process does, before a caller can subscribe, so the first lines (often the only
+        // explanation of a failed start) would be lost. They are kept until the first subscriber arrives and handed
+        // to it, in order, before any later line. Delivery is under one lock, which is what keeps that order.
+        public event Action<string> ErrorLine
+        {
+            add
+            {
+                lock (_lines)
+                {
+                    _errorLine += value;
+                    var early = _early;
+                    _early = null;
+                    if (early is not null) foreach (var line in early) value(line);
+                }
+            }
+            remove { lock (_lines) _errorLine -= value; }
+        }
+
+        private void OnErrorLine(string line)
+        {
+            lock (_lines)
+            {
+                if (_early is not null)
+                {
+                    if (_early.Count < MaxBufferedLines) _early.Add(line);
+                    return;
+                }
+                _errorLine?.Invoke(line);
+            }
+        }
         public bool HasExited => _process.HasExited;
 
         public async Task<int> WaitForExitAsync(CancellationToken ct = default)

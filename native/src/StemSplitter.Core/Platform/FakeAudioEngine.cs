@@ -8,6 +8,9 @@ namespace StemSplitter.Core.Platform;
 /// </summary>
 public sealed class FakeAudioEngine : IAudioEngine
 {
+    /// <summary>The sentence a lost device gives, as the real engine does.</summary>
+    public const string LostReason = "The audio device was disconnected. Choose another output device.";
+
     private readonly object _gate = new();
     private readonly ManualClock _clock;
     private readonly int _capacityFrames;
@@ -24,6 +27,8 @@ public sealed class FakeAudioEngine : IAudioEngine
     private bool _monitorOn;
     private float _monitorGain = 1f;
     private bool _started;
+    private bool _lost;
+    private double _latencySeconds;
     private DateTimeOffset _lastPump;
     private double _frameRemainder;
     private long _framesPlayed;
@@ -39,7 +44,45 @@ public sealed class FakeAudioEngine : IAudioEngine
     }
 
     /// <inheritdoc />
-    public Capability Output { get; } = Capability.Yes;
+    public Capability Output
+    {
+        get { lock (_gate) { return _lost ? Capability.No(LostReason) : Capability.Yes; } }
+    }
+
+    /// <inheritdoc />
+    public AudioEngineStatus Status
+    {
+        get { lock (_gate) { return StatusLocked(); } }
+    }
+
+    /// <inheritdoc />
+    public event Action<AudioEngineStatus>? StatusChanged;
+
+    /// <summary>The output latency the clock reports (default 0, so positions are exact in tests).</summary>
+    public double OutputLatencySeconds
+    {
+        get { lock (_gate) { return _latencySeconds; } }
+        set { lock (_gate) { _latencySeconds = value; } }
+    }
+
+    /// <summary>
+    /// Makes the device go away as an unplugged one does: playback stops, <see cref="Status"/> becomes
+    /// <see cref="AudioEngineStatus.Lost"/>, <see cref="Output"/> says so and <see cref="Start"/> throws until the next
+    /// <see cref="Open"/>.
+    /// </summary>
+    public void SimulateDeviceLost()
+    {
+        AudioEngineStatus before, after;
+        lock (_gate)
+        {
+            before = StatusLocked();
+            Pump();
+            _lost = true;
+            _started = false;
+            after = StatusLocked();
+        }
+        if (before != after) StatusChanged?.Invoke(after);
+    }
 
     /// <inheritdoc />
     public Capability Monitoring { get; } = Capability.Yes;
@@ -56,8 +99,12 @@ public sealed class FakeAudioEngine : IAudioEngine
     public void Open(AudioEngineConfig config)
     {
         if (config.StemCount <= 0) throw new ArgumentOutOfRangeException(nameof(config), "StemCount must be positive.");
+        AudioEngineStatus before, after;
         lock (_gate)
         {
+            before = StatusLocked();
+            _lost = false;
+            _started = false;
             _config = config;
             _stemGain = Enumerable.Repeat(1f, config.StemCount).ToArray();
             _stemPeak = new float[config.StemCount];
@@ -67,28 +114,67 @@ public sealed class FakeAudioEngine : IAudioEngine
             _underruns = 0;
             _lastPump = _clock.UtcNow;
             _frameRemainder = 0;
+            after = StatusLocked();
         }
+        if (before != after) StatusChanged?.Invoke(after);
     }
 
     /// <inheritdoc />
     public void Start()
     {
+        AudioEngineStatus before, after;
         lock (_gate)
         {
+            if (_lost) throw new InvalidOperationException(LostReason);
             RequireOpen();
+            before = StatusLocked();
             Pump();
             _started = true;
             _lastPump = _clock.UtcNow;
+            after = StatusLocked();
         }
+        if (before != after) StatusChanged?.Invoke(after);
     }
 
     /// <inheritdoc />
     public void Stop()
     {
+        AudioEngineStatus before, after;
+        lock (_gate)
+        {
+            before = StatusLocked();
+            Pump();
+            _started = false;
+            after = StatusLocked();
+        }
+        if (before != after) StatusChanged?.Invoke(after);
+    }
+
+    /// <inheritdoc />
+    public void Close()
+    {
+        AudioEngineStatus before, after;
+        lock (_gate)
+        {
+            before = StatusLocked();
+            Pump();
+            _started = false;
+            _lost = false;
+            _config = null;
+            _queue.Clear();
+            after = StatusLocked();
+        }
+        if (before != after) StatusChanged?.Invoke(after);
+    }
+
+    /// <inheritdoc />
+    public void ResetTaps()
+    {
         lock (_gate)
         {
             Pump();
-            _started = false;
+            _recordTap.Clear();
+            _input.Clear();
         }
     }
 
@@ -195,7 +281,7 @@ public sealed class FakeAudioEngine : IAudioEngine
             lock (_gate)
             {
                 Pump();
-                return new PlaybackClock(_framesPlayed, _generation, _underruns, 0);
+                return new PlaybackClock(_framesPlayed, _generation, _underruns, _latencySeconds);
             }
         }
     }
@@ -225,6 +311,12 @@ public sealed class FakeAudioEngine : IAudioEngine
         for (int i = 0; i < n; i++) dest[i] = source.Dequeue();
         return n / 2;
     }
+
+    private AudioEngineStatus StatusLocked() =>
+        _lost ? AudioEngineStatus.Lost
+        : _config is null ? AudioEngineStatus.Closed
+        : _started ? AudioEngineStatus.Running
+        : AudioEngineStatus.Stopped;
 
     private AudioEngineConfig RequireOpen() =>
         _config ?? throw new InvalidOperationException("Call Open before using the audio engine.");

@@ -1,0 +1,215 @@
+{
+  "source": "stem_splitter/web/mixer-logic.js",
+  "generator": "scripts/make_golden_mixer.mjs",
+  "function": "secondsToSample",
+  "notes": "expected is a whole sample position, rounded half up (Math.round) and clamped to [0, numSamples].",
+  "cases": [
+    {
+      "name": "secondsToSample(0, 44100, 441000)",
+      "input": {
+        "seconds": 0,
+        "samplerate": 44100,
+        "numSamples": 441000
+      },
+      "expected": 0
+    },
+    {
+      "name": "secondsToSample(1, 44100, 441000)",
+      "input": {
+        "seconds": 1,
+        "samplerate": 44100,
+        "numSamples": 441000
+      },
+      "expected": 44100
+    },
+    {
+      "name": "secondsToSample(1.5, 44100, 441000)",
+      "input": {
+        "seconds": 1.5,
+        "samplerate": 44100,
+        "numSamples": 441000
+      },
+      "expected": 66150
+    },
+    {
+      "name": "secondsToSample(10, 44100, 441000)",
+      "input": {
+        "seconds": 10,
+        "samplerate": 44100,
+        "numSamples": 441000
+      },
+      "expected": 441000
+    },
+    {
+      "name": "secondsToSample(10.00001133786848, 44100, 441000)",
+      "input": {
+        "seconds": 10.00001133786848,
+        "samplerate": 44100,
+        "numSamples": 441000
+      },
+      "expected": 441000
+    },
+    {
+      "name": "secondsToSample(0.000011337868480725624, 44100, 441000)",
+      "input": {
+        "seconds": 0.000011337868480725624,
+        "samplerate": 44100,
+        "numSamples": 441000
+      },
+      "expected": 1
+    },
+    {
+      "name": "secondsToSample(0.00003401360544217687, 44100, 441000)",
+      "input": {
+        "seconds": 0.00003401360544217687,
+        "samplerate": 44100,
+        "numSamples": 441000
+      },
+      "expected": 2
+    },
+    {
+      "name": "secondsToSample(0.00005668934240362812, 44100, 441000)",
+      "input": {
+        "seconds": 0.00005668934240362812,
+        "samplerate": 44100,
+        "numSamples": 441000
+      },
+      "expected": 3
+    },
+    {
+      "name": "secondsToSample(-0.000011337868480725624, 44100, 441000)",
+      "input": {
+        "seconds": -0.000011337868480725624,
+        "samplerate": 44100,
+        "numSamples": 441000
+      },
+      "expected": 0
+    },
+    {
+      "name": "secondsToSample(-0.00003401360544217687, 44100, 441000)",
+      "input": {
+        "seconds": -0.00003401360544217687,
+        "samplerate": 44100,
+        "numSamples": 441000
+      },
+      "expected": 0
+    },
+    {
+      "name": "secondsToSample(-3, 44100, 441000)",
+      "input": {
+        "seconds": -3,
+        "samplerate": 44100,
+        "numSamples": 441000
+      },
+      "expected": 0
+    },
+    {
+      "name": "secondsToSample(10.5, 44100, 441000)",
+      "input": {
+        "seconds": 10.5,
+        "samplerate": 44100,
+        "numSamples": 441000
+      },
+      "expected": 441000
+    },
+    {
+      "name": "secondsToSample(1000000000, 44100, 441000)",
+      "input": {
+        "seconds": 1000000000,
+        "samplerate": 44100,
+        "numSamples": 441000
+      },
+      "expected": 441000
+    },
+    {
+      "name": "secondsToSample(-1000000000, 44100, 441000)",
+      "input": {
+        "seconds": -1000000000,
+        "samplerate": 44100,
+        "numSamples": 441000
+      },
+      "expected": 0
+    },
+    {
+      "name": "secondsToSample(12.34567, 44100, 5000000)",
+      "input": {
+        "seconds": 12.34567,
+        "samplerate": 44100,
+        "numSamples": 5000000
+      },
+      "expected": 544444
+    },
+    {
+      "name": "secondsToSample(239.999, 44100, 10584000)",
+      "input": {
+        "seconds": 239.999,
+        "samplerate": 44100,
+        "numSamples": 10584000
+      },
+      "expected": 10583956
+    },
+    {
+      "name": "secondsToSample(240, 44100, 10584000)",
+      "input": {
+        "seconds": 240,
+        "samplerate": 44100,
+        "numSamples": 10584000
+      },
+      "expected": 10584000
+    },
+    {
+      "name": "secondsToSample(0.25, 8000, 8000)",
+      "input": {
+        "seconds": 0.25,
+        "samplerate": 8000,
+        "numSamples": 8000
+      },
+      "expected": 2000
+    },
+    {
+      "name": "secondsToSample(3, 48000, 100000)",
+      "input": {
+        "seconds": 3,
+        "samplerate": 48000,
+        "numSamples": 100000
+      },
+      "expected": 100000
+    },
+    {
+      "name": "secondsToSample(5, 44100, 0)",
+      "input": {
+        "seconds": 5,
+        "samplerate": 44100,
+        "numSamples": 0
+      },
+      "expected": 0
+    },
+    {
+      "name": "secondsToSample(\"2.5\", 44100, 441000)",
+      "input": {
+        "seconds": "2.5",
+        "samplerate": 44100,
+        "numSamples": 441000
+      },
+      "expected": 110250
+    },
+    {
+      "name": "secondsToSample(\"abc\", 44100, 441000)",
+      "input": {
+        "seconds": "abc",
+        "samplerate": 44100,
+        "numSamples": 441000
+      },
+      "expected": 0
+    },
+    {
+      "name": "secondsToSample(null, 44100, 441000)",
+      "input": {
+        "seconds": null,
+        "samplerate": 44100,
+        "numSamples": 441000
+      },
+      "expected": 0
+    }
+  ]
+}

@@ -2,6 +2,7 @@
 using System.Text.Json.Nodes;
 using StemSplitter.Core.Hardware;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Settings;
 using StemSplitter.Core.Tests.Models;
 
 namespace StemSplitter.Core.Tests.Hardware;
@@ -14,7 +15,7 @@ public class TierCalibratorTests : IDisposable
 
     public void Dispose() => _paths.Dispose();
 
-    private SettingsJsonFile Settings => new(_paths);
+    private SettingsStore Settings => new(_paths);
 
     private TierCalibrator Calibrator(Func<string, string?>? env = null) =>
         new(new TierCalibrationStore(Settings), _machine, _clock, env ?? (_ => null));
@@ -198,32 +199,5 @@ public class TierCalibratorTests : IDisposable
 
         _machine.Info = TestMachine.Laptop;
         Assert.Null((await calibrator.CurrentPolicyAsync(model.Descriptor)).Tier);
-    }
-}
-
-public class SettingsJsonFileTests : IDisposable
-{
-    private readonly ModelTestPaths _paths = new();
-
-    public void Dispose() => _paths.Dispose();
-
-    [Fact]
-    public void Writing_creates_the_file_and_the_folder_and_reads_back()
-    {
-        var file = new SettingsJsonFile(_paths);
-        Assert.Null(file.Read("a"));
-        file.Write("a", JsonNode.Parse("""{"x":1}"""));
-        Assert.Equal(1, (int)file.Read("a")!["x"]!);
-    }
-
-    [Fact]
-    public void A_file_that_is_not_an_object_is_never_overwritten()
-    {
-        Directory.CreateDirectory(_paths.DataRoot);
-        File.WriteAllText(_paths.SettingsFile, "[1,2]");
-        var file = new SettingsJsonFile(_paths);
-        Assert.Throws<SettingsFileException>(() => file.Write("a", JsonValue.Create(1)));
-        Assert.Equal("[1,2]", File.ReadAllText(_paths.SettingsFile));
-        Assert.Null(file.Read("a"));
     }
 }

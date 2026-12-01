@@ -115,7 +115,7 @@ public class InputAndDeviceTests
         Assert.Equal("audio library not built; run native/shim/stemaudio/build.sh", e.Output.Reason);
         Assert.False(e.Monitoring.Supported);
         Assert.Empty(e.Devices(DeviceKind.Output));
-        Assert.Equal(AudioDeviceStatus.Closed, e.Status);
+        Assert.Equal(AudioEngineStatus.Closed, e.Status);
         Assert.Equal(default, e.Clock);
         var ex = Assert.Throws<NotSupportedException>(() => e.Open(new AudioEngineConfig(null, null, 4)));
         Assert.Equal(MiniAudioEngine.NotBuiltReason, ex.Message);

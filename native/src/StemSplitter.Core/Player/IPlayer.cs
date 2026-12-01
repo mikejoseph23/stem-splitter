@@ -1,0 +1,76 @@
+namespace StemSplitter.Core.Player;
+
+/// <summary>
+/// The player the commands, the view models and the control channel drive: load a track, transport, mixer, and the
+/// state to show. Everything here may be called from any thread. Changes the caller cannot carry out throw
+/// <see cref="PlayerRefusedException"/> with a sentence a user can read; the command bus turns it into an error result.
+/// </summary>
+public interface IPlayer
+{
+    /// <summary>The latest snapshot. Never blocks. <see cref="PlayerSnapshot.Position"/> moves while playing.</summary>
+    PlayerSnapshot Current { get; }
+
+    /// <summary>Raised on any thread when anything but the position changes. The argument is the new snapshot.</summary>
+    event Action<PlayerSnapshot>? Changed;
+
+    /// <summary>
+    /// Reads the latest peak levels (linear): one per stem in snapshot order (post-fader, pre-master), the monitor input,
+    /// the master output. Cheap enough to poll every frame; each reading resets the peaks, so only one reader should poll.
+    /// </summary>
+    void ReadLevels(Span<float> stemPeaks, out float monitorPeak, out float masterPeak);
+
+    /// <summary>
+    /// Opens an audio file: stops what is playing, registers the file with the job manager (which decodes it and starts
+    /// separating it) and leaves the new track paused at 0. Playback never starts by itself. Returns null when a later
+    /// load took over. A failure also puts the player in <see cref="PlayerStatus.Error"/> and is rethrown.
+    /// </summary>
+    Task<PlayerTrack?> LoadFileAsync(string path, string? title = null, CancellationToken ct = default);
+
+    /// <summary>Opens a track that is already in the library, as <see cref="LoadFileAsync"/> does for a file.</summary>
+    Task<PlayerTrack?> LoadTrackAsync(string trackId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Starts playing from the playhead; from the top when it is at the end. Waits (<see cref="PlayerStatus.Buffering"/>)
+    /// when the chunk is not separated yet.
+    /// </summary>
+    /// <exception cref="PlayerRefusedException">There is no track, the track failed, the audio device is lost or missing, or the machine is on the CPU tier and the track is still splitting.</exception>
+    void Play();
+
+    /// <summary>Pauses. Does nothing unless playing or buffering.</summary>
+    void Pause();
+
+    /// <summary>Moves the playhead (seconds, clamped to the track). Keeps playing if it was.</summary>
+    void Seek(double seconds);
+
+    /// <summary>Sets a stem's fader (dB, clamped to the fader range).</summary>
+    void SetStemGain(string stem, double db);
+
+    /// <summary>Mutes or unmutes a stem.</summary>
+    void SetStemMute(string stem, bool on);
+
+    /// <summary>Solos or unsolos a stem.</summary>
+    void SetStemSolo(string stem, bool on);
+
+    /// <summary>Sets the master fader (dB, clamped).</summary>
+    void SetMasterGain(double db);
+
+    /// <summary>Every fader to 0 dB, no mutes, no solos, master to 0 dB.</summary>
+    void ResetMixer();
+
+    /// <summary>Clears every mute and solo and leaves the faders alone (the <c>0</c> key).</summary>
+    void ClearMutesAndSolos();
+
+    /// <summary>
+    /// Chooses the output device (an id from the audio engine's device list, or null for the system default), saves the
+    /// choice, and clears a lost-device refusal. A track that was playing stays paused at its position.
+    /// </summary>
+    /// <exception cref="PlayerRefusedException">The device cannot be opened.</exception>
+    void SetOutputDevice(string? deviceId);
+}
+
+/// <summary>The player cannot do what was asked, for a reason the user can act on.</summary>
+public sealed class PlayerRefusedException : Exception
+{
+    /// <summary>Builds the exception with the sentence to show.</summary>
+    public PlayerRefusedException(string message, Exception? inner = null) : base(message, inner) { }
+}

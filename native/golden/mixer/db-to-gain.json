@@ -1,0 +1,192 @@
+{
+  "source": "stem_splitter/web/mixer-logic.js",
+  "generator": "scripts/make_golden_mixer.mjs",
+  "function": "dbToGain",
+  "notes": "expected is a linear gain; compare with a relative tolerance of 1e-12 (the two languages round 10 ** x differently in the last bit).",
+  "cases": [
+    {
+      "name": "dbToGain(0)",
+      "input": {
+        "db": 0
+      },
+      "expected": 1
+    },
+    {
+      "name": "dbToGain(6)",
+      "input": {
+        "db": 6
+      },
+      "expected": 1.9952623149688795
+    },
+    {
+      "name": "dbToGain(-6)",
+      "input": {
+        "db": -6
+      },
+      "expected": 0.5011872336272722
+    },
+    {
+      "name": "dbToGain(-20)",
+      "input": {
+        "db": -20
+      },
+      "expected": 0.1
+    },
+    {
+      "name": "dbToGain(-40)",
+      "input": {
+        "db": -40
+      },
+      "expected": 0.01
+    },
+    {
+      "name": "dbToGain(-59.999)",
+      "input": {
+        "db": -59.999
+      },
+      "expected": 0.0010001151358822763
+    },
+    {
+      "name": "dbToGain(-60)",
+      "input": {
+        "db": -60
+      },
+      "expected": 0
+    },
+    {
+      "name": "dbToGain(-60.0001)",
+      "input": {
+        "db": -60.0001
+      },
+      "expected": 0
+    },
+    {
+      "name": "dbToGain(-100)",
+      "input": {
+        "db": -100
+      },
+      "expected": 0
+    },
+    {
+      "name": "dbToGain(1)",
+      "input": {
+        "db": 1
+      },
+      "expected": 1.1220184543019633
+    },
+    {
+      "name": "dbToGain(-1)",
+      "input": {
+        "db": -1
+      },
+      "expected": 0.8912509381337456
+    },
+    {
+      "name": "dbToGain(12)",
+      "input": {
+        "db": 12
+      },
+      "expected": 3.9810717055349722
+    },
+    {
+      "name": "dbToGain(20)",
+      "input": {
+        "db": 20
+      },
+      "expected": 10
+    },
+    {
+      "name": "dbToGain(1000)",
+      "input": {
+        "db": 1000
+      },
+      "expected": 1e+50
+    },
+    {
+      "name": "dbToGain(0.5)",
+      "input": {
+        "db": 0.5
+      },
+      "expected": 1.0592537251772889
+    },
+    {
+      "name": "dbToGain(-0.5)",
+      "input": {
+        "db": -0.5
+      },
+      "expected": 0.9440608762859234
+    },
+    {
+      "name": "dbToGain(\"abc\")",
+      "input": {
+        "db": "abc"
+      },
+      "expected": 1
+    },
+    {
+      "name": "dbToGain(\"\")",
+      "input": {
+        "db": ""
+      },
+      "expected": 1
+    },
+    {
+      "name": "dbToGain(\"x\")",
+      "input": {
+        "db": "x"
+      },
+      "expected": 1
+    },
+    {
+      "name": "dbToGain(null)",
+      "input": {
+        "db": null
+      },
+      "expected": 1
+    },
+    {
+      "name": "dbToGain(\"3\")",
+      "input": {
+        "db": "3"
+      },
+      "expected": 1.4125375446227544
+    },
+    {
+      "name": "dbToGain(\" -6 \")",
+      "input": {
+        "db": " -6 "
+      },
+      "expected": 0.5011872336272722
+    },
+    {
+      "name": "dbToGain(true)",
+      "input": {
+        "db": true
+      },
+      "expected": 1.1220184543019633
+    },
+    {
+      "name": "dbToGain(false)",
+      "input": {
+        "db": false
+      },
+      "expected": 1
+    },
+    {
+      "name": "dbToGain([])",
+      "input": {
+        "db": []
+      },
+      "expected": 1
+    },
+    {
+      "name": "dbToGain([-20])",
+      "input": {
+        "db": [
+          -20
+        ]
+      },
+      "expected": 0.1
+    }
+  ]
+}

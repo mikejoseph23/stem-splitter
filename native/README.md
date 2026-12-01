@@ -25,7 +25,7 @@ native/
   src/StemSplitter.Engine.Python/   IWindowModel over the Python sidecar (M4)
   src/StemSplitter.Engine.Native/   IWindowModel on the route the engine spike picks (M6)
   src/StemSplitter.Platform/        per-OS seam implementations (macOS real, Windows and Linux stubs)
-  src/StemSplitter.Hosting/         the composition root (StemSplitterHost) and, later, the control server
+  src/StemSplitter.Hosting/         the composition root (StemSplitterHost), the AppHost that starts and stops the app, and, later, the control server
   src/StemSplitter.ViewModels/      CommunityToolkit.Mvvm view models, no Avalonia
   src/StemSplitter.App/             the Avalonia head: views, controls, converters, theme
   src/StemSplitter.Cli/             the `stem-splitter` executable

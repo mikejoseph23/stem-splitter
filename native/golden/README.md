@@ -6,6 +6,7 @@ Language-neutral test vectors. Python (`stem_splitter/engine.py`) is the referen
 |---|---|---|
 | `library/` | yes | A tiny library both versions must read (written by `scripts/make_golden_library.py`, described in `library-format.md`) |
 | `engine/` | yes, about 1.5 MB | Engine vectors from `scripts/make_golden.py --small` (below) |
+| `mixer/` | yes, about 190 KB | Mixer vectors from `scripts/make_golden_mixer.mjs`, produced by running the web player's `mixer-logic.js` (below) |
 | `generated/` | no (gitignored) | Real-model clips from `scripts/make_golden.py --model` (below), about 350 MB |
 
 ## Regenerate
@@ -17,6 +18,11 @@ Language-neutral test vectors. Python (`stem_splitter/engine.py`) is the referen
 ```
 
 `--small` uses fixed formulas and an integer hash for noise (no random generators), so the output is reproducible. A change to the committed files is a change to the contract: review it like one. `--model` needs the `htdemucs` weights and decodes `test-tracks/` (never committed); without that folder it writes the synthetic clip only.
+
+```bash
+node scripts/make_golden_mixer.mjs            # rewrite native/golden/mixer/ from stem_splitter/web/mixer-logic.js
+node scripts/make_golden_mixer.mjs --check    # regenerate in memory and compare; exit 1 on a difference
+```
 
 ## File formats
 
@@ -59,6 +65,23 @@ a[k] = float32((k + 1) * 0.1)     b[k] = float32((k + 1) * 0.01)     t[i] = floa
 (`a` and `b` are computed in float64 and then rounded.) The ramp `t` makes the output depend on where a sample sits in its window, so neighbouring windows disagree and a wrong weight, a wrong centered input or a wrong trim changes the answer. Each case has `input` (raw `[2][N]`) and `stems` (raw `[4][2][N]`, the whole-track result after `out * std + mean`), plus `mean`, `std` and `chunk_sizes`. The same result must come out whole (one chunk) and chunked at every size in `chunk_sizes`: a chunk's samples equal the matching slice of `stems`. Python asserts that itself while generating.
 
 The blend, in the order that matters for exact results: for each window in ascending offset, `acc += w[i] * win[i]` (the product is rounded before the add) and `sum_w += w[i]` over the overlap of the window with the chunk, then `out = acc / sum_w`, then `out * std + mean`, all float32. The weights are `w[i] = (i + 1) / m` for `i < segment / 2` and `(segment - i) / m` after, with `m = segment - segment / 2` (171990 for the real model), a short window using `w[0 .. length)`.
+
+## `mixer/` (committed)
+
+One file per function of `stem_splitter/web/mixer-logic.js`, each `{source, generator, function, notes, cases[]}` with `cases[]` of `{name, input, expected}`. The JavaScript is the reference: the generator runs it over the tables in `scripts/make_golden_mixer.mjs` and writes what it returned, so to change a rule change the module first and regenerate. `MixerLogic` in the C# core (`native/src/StemSplitter.Core/Mixer/`) is tested against every case.
+
+| File | `input` | `expected` |
+|---|---|---|
+| `clamp-db.json` | `{db}`: any JSON value, coerced as JavaScript's `Number()` does | the dB clamped to -60 to +6; anything that is not a finite number is 0 |
+| `db-to-gain.json` | `{db}` | linear gain; -60 or lower is 0, a non-number is 1 (relative tolerance 1e-12) |
+| `audible-flags.json` | `{stems: [{name, gainDb, mute, solo}]}` | one boolean per stem: any solo silences the stems not soloed, mute wins over solo |
+| `resolve-gains.json` | `{stems}` | one linear gain per stem, fader, mute and solo combined (relative tolerance 1e-12) |
+| `restore-mix.json` | `{saved, names}`: saved state (any JSON) and a track's stem names | `{stems: [{name, gainDb, mute, solo}], masterDb}`, matched by name, tolerant field by field |
+| `merge-mix.json` | `{saved, stems, masterDb}` | `{stems: {name: {gainDb, mute, solo}}, masterDb}`: the saved stems plus these, nothing forgotten |
+| `seconds-to-sample.json` | `{seconds, samplerate, numSamples}` | whole sample position, rounded half up, clamped to the track |
+| `chunk-index-at.json` | `{sample, chunkSamples, numSamples}` | the chunk holding the sample, clamped to a real chunk |
+
+Inputs avoid what JSON cannot carry (no `undefined`, `NaN` or `Infinity`): a value that is not a number is written as a string such as `"abc"`, which `Number()` also turns into NaN. The generator refuses a case whose expected value JSON cannot hold.
 
 ## `generated/` (not committed)
 

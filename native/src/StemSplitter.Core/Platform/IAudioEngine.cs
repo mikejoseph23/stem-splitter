@@ -35,6 +35,22 @@ public sealed record AudioEngineConfig(
 /// <param name="OutputLatencySeconds">Time between a frame leaving the ring and sounding.</param>
 public readonly record struct PlaybackClock(long FramesPlayed, uint Generation, long Underruns, double OutputLatencySeconds);
 
+/// <summary>Where the audio device stands.</summary>
+public enum AudioEngineStatus
+{
+    /// <summary>No device open.</summary>
+    Closed,
+
+    /// <summary>Open, callback not running.</summary>
+    Stopped,
+
+    /// <summary>The device callback is running.</summary>
+    Running,
+
+    /// <summary>The device went away (unplugged, or the OS stopped it). Open another device.</summary>
+    Lost,
+}
+
 /// <summary>
 /// The realtime audio seam. A C shim owns the device callback, the stem mixer, meters and input monitoring;
 /// managed code only fills a lock-free ring. All stems travel in one interleaved frame (<c>StemCount * 2</c>
@@ -48,13 +64,25 @@ public interface IAudioEngine : IAsyncDisposable
     /// <summary>Whether input monitoring (an input device straight to the output) works here.</summary>
     Capability Monitoring { get; }
 
+    /// <summary>Where the device stands. <see cref="AudioEngineStatus.Lost"/> makes <see cref="Output"/> unsupported with a readable reason.</summary>
+    AudioEngineStatus Status { get; }
+
+    /// <summary>
+    /// Raised when <see cref="Status"/> changes, from a thread that is not the audio thread. Handlers must not call back
+    /// into the engine for longer than a moment and must not throw.
+    /// </summary>
+    event Action<AudioEngineStatus>? StatusChanged;
+
     /// <summary>Lists devices of one kind.</summary>
     IReadOnlyList<AudioDevice> Devices(DeviceKind kind);
 
     /// <summary>Opens the output device (and the input device when one is named). Does not start the callback.</summary>
     void Open(AudioEngineConfig config);
 
-    /// <summary>Starts the device callback.</summary>
+    /// <summary>Closes the device. Queued audio is dropped at the next <see cref="Open"/>. Does nothing when nothing is open.</summary>
+    void Close();
+
+    /// <summary>Starts the device callback. Throws with a readable sentence when the device was lost.</summary>
     void Start();
 
     /// <summary>Stops the device callback. Queued audio stays queued.</summary>
@@ -86,6 +114,9 @@ public interface IAudioEngine : IAsyncDisposable
 
     /// <summary>Reads the post-master stereo mix (interleaved frames) for recording. Returns frames read.</summary>
     int ReadRecordTap(Span<float> stereoFrames);
+
+    /// <summary>Drops whatever the record and input taps hold, so the next read starts now. Call before a recording.</summary>
+    void ResetTaps();
 
     /// <summary>Reads the raw input device (interleaved frames), for capture from a device. Returns frames read.</summary>
     int ReadInput(Span<float> frames);
