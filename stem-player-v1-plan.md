@@ -32,9 +32,9 @@
 | M2 Streaming engine | Opus (seam correctness, core risk) | ✅ Done | 13 | Margin seams failed; shipped a crossfade on Demucs' own window grid, chunks bit-identical to whole file |
 | M3 Stem cache and job manager | Sonnet | ✅ Done | 7 | Commit `d06ff83`; 51 tests, no flakes over 15 runs |
 | M4 Testing: engine and cache | Sonnet | ✅ Done | 3 | Commit `871d440`; fast 134 in 7 s, slow 16 in 30 s; no source bugs |
-| M5 Local server API | Sonnet | 🔄 In Progress | — | |
+| M5 Local server API | Sonnet | ✅ Done | 5 | Commit `f6a6eb6`; SSE `state` event added to the contract |
 | M6 Testing: API | Sonnet | ⬜ Not Started | — | Integration |
-| M7 UI design and shell | Opus (new screen, look is the deliverable) | 🔄 In Progress | — | Built against a mock player |
+| M7 UI design and shell | Opus (new screen, look is the deliverable) | ✅ Done | 20 | Commit `0b55da3`; `mock-api.js` defines the `api.js` interface |
 | M8 Browser playback engine | Sonnet | ⬜ Not Started | — | |
 | M9 Integration and hands-on sign-off | Sonnet | ⬜ Not Started | — | Pauses for user sign-off |
 | M10 Docs and wrap-up | Haiku | ⬜ Not Started | — | |
@@ -163,6 +163,10 @@ Base `http://127.0.0.1:8377`. JSON unless noted.
   "complete": false
 }
 ```
+
+**SSE wire format (from M5).** Standard `event:` and `data:` lines, one JSON object per event. `state` always comes first on connect: `{"track": TrackInfo, "state": "active|queued|done|error|idle", "error": null|"message"}`. Then `chunk_ready` `{"index": n}`, `done` `{}`, `error` `{"message": "..."}`, plus `: keepalive` comments about every 15 s. The server does not close the stream on `done` or `error`; the client closes it. Additive extras: `/api/health` may carry `model_error`; `POST .../priority` returns `TrackInfo`.
+
+**API module (from M7, `web/mock-api.js`).** `api.js` exports `health()`, `uploadTrack(file, { onProgress? })`, `listTracks()`, `getTrack(id)`, `deleteTrack(id)`, `getPeaks(id)`, each a promise that rejects with an `Error` whose message a person can read. Chunk, priority and SSE calls are internal to the player.
 
 **Chunk payload:** `application/octet-stream`, little-endian float32, planar, in the order `stem0.L, stem0.R, stem1.L, stem1.R, ...`, each plane `n` samples long. Response headers: `X-Chunk-Samples: n`, `X-Stems: S`, `X-Channels: 2`. One request returns every stem for the chunk so stems can never arrive out of step.
 
@@ -310,15 +314,15 @@ Gate:
 
 Implements the [HTTP API contract](#http-api). Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] Add dependencies: `fastapi`, `uvicorn`, `python-multipart`; dev: `httpx`.
-- [ ] `stem-player` console script. Flags: `--port` (default 8377), `--host` (default `127.0.0.1`), `--model` (default from FU1), `--cache-dir`, `--fake` (use `FakeSeparator`), `--fake-delay <seconds>`, `--no-browser`.
-- [ ] On start, load the model in the background so the server answers immediately. `/api/health` reports `model_ready`.
-- [ ] Open the default browser at the server URL unless `--no-browser`.
-- [ ] Every endpoint in the contract, with the exact chunk payload layout and headers.
-- [ ] `POST /api/tracks` streams the upload to disk while hashing, returns immediately on a cache hit, and rejects non-audio with a `422` and a readable message. Upload limit 500 MB.
-- [ ] SSE endpoint sends the current state on connect (so a late subscriber misses nothing), then live events, and closes cleanly when the client disconnects.
-- [ ] Serve the static UI from `stem_splitter/web/` at `/` (a placeholder `index.html` is fine if M7 has not landed). Include the folder as package data.
-- [ ] Clean shutdown on Ctrl+C: the worker thread stops after its current chunk and `meta.json` is consistent.
+- [x] Add dependencies: `fastapi`, `uvicorn`, `python-multipart`; dev: `httpx`.
+- [x] `stem-player` console script. Flags: `--port` (default 8377), `--host` (default `127.0.0.1`), `--model` (default from FU1), `--cache-dir`, `--fake` (use `FakeSeparator`), `--fake-delay <seconds>`, `--no-browser`.
+- [x] On start, load the model in the background so the server answers immediately. `/api/health` reports `model_ready`.
+- [x] Open the default browser at the server URL unless `--no-browser`.
+- [x] Every endpoint in the contract, with the exact chunk payload layout and headers.
+- [x] `POST /api/tracks` streams the upload to disk while hashing, returns immediately on a cache hit, and rejects non-audio with a `422` and a readable message. Upload limit 500 MB.
+- [x] SSE endpoint sends the current state on connect (so a late subscriber misses nothing), then live events, and closes cleanly when the client disconnects.
+- [x] Serve the static UI from `stem_splitter/web/` at `/` (a placeholder `index.html` is fine if M7 has not landed). Include the folder as package data.
+- [x] Clean shutdown on Ctrl+C: the worker thread stops after its current chunk and `meta.json` is consistent.
 
 [Return to Top](#top)
 
@@ -346,16 +350,16 @@ Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)
 
 **Design brief.** This is a rehearsal tool used by someone holding a bass, a few feet from the screen. Apply real front-end craft: deliberate spacing and hierarchy, a cohesive palette, subtle transitions, considered micro-interactions. It should feel like a hand-designed piece of audio gear, not generic generated UI. Take cues from Logic Pro channel strips and hardware mixers; dark theme; one distinct color per stem used consistently on strip, meter and labels. Use the `frontend-design` skill. Vanilla ES modules, no build step, no dependencies. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] Empty state: the whole window is the drop target, with a clear invitation and a visible drag-over state. A file picker button as a fallback.
-- [ ] Transport: large play/pause, elapsed and total time, seek bar drawn over the waveform peaks with a clear overlay showing which regions are separated so far.
-- [ ] One channel strip per entry in `sources` (never hard-code four): name, vertical fader in dB with double-click to reset to 0, large mute and solo buttons, level meter.
-- [ ] Master volume.
-- [ ] Status treatment for each player state: loading (model warming or first chunk), playing while still separating, fully separated, buffering, error with a readable message.
-- [ ] Library drawer: recent tracks, click to load, delete with confirmation done in-page (no browser `confirm` dialog).
-- [ ] Keyboard: Space play/pause, Left and Right seek 5 seconds, `1` to `9` toggle mute on that strip, Shift + number toggles solo, `0` clears all mutes and solos. Shortcuts are shown in the UI.
-- [ ] Hit targets sized for use at arm's length; layout holds from a laptop-width window up to a large display.
-- [ ] `mock-player.js` implementing the [Player contract](#player-javascript) with simulated separation progress, moving position and fake meter levels, selectable with `?mock=1`.
-- [ ] `app.js` talks only to the Player interface and the API module, so swapping the mock for the real player needs no UI changes.
+- [x] Empty state: the whole window is the drop target, with a clear invitation and a visible drag-over state. A file picker button as a fallback.
+- [x] Transport: large play/pause, elapsed and total time, seek bar drawn over the waveform peaks with a clear overlay showing which regions are separated so far.
+- [x] One channel strip per entry in `sources` (never hard-code four): name, vertical fader in dB with double-click to reset to 0, large mute and solo buttons, level meter.
+- [x] Master volume.
+- [x] Status treatment for each player state: loading (model warming or first chunk), playing while still separating, fully separated, buffering, error with a readable message.
+- [x] Library drawer: recent tracks, click to load, delete with confirmation done in-page (no browser `confirm` dialog).
+- [x] Keyboard: Space play/pause, Left and Right seek 5 seconds, `1` to `9` toggle mute on that strip, Shift + number toggles solo, `0` clears all mutes and solos. Shortcuts are shown in the UI.
+- [x] Hit targets sized for use at arm's length; layout holds from a laptop-width window up to a large display.
+- [x] `mock-player.js` implementing the [Player contract](#player-javascript) with simulated separation progress, moving position and fake meter levels, selectable with `?mock=1`.
+- [x] `app.js` talks only to the Player interface and the API module, so swapping the mock for the real player needs no UI changes.
 
 [Return to Top](#top)
 
@@ -497,6 +501,10 @@ All follow ups below were answered by the owner on 2026-12-01. FU8 is settled by
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 12:50** - M5 done (commit `f6a6eb6`, about 5 min). FastAPI server and `stem-player` command: background model load with uploads accepted before it is ready, streamed upload with hashing, every contract endpoint, SSE with a `state` event on connect, inline placeholder when the UI is missing, clean Ctrl+C. Checked by hand with `--fake` and with the real model on MPS (19 chunks of a 3 min track in about 7 s). Fast lane 141 passed in 8 s. SSE wire format and additive extras recorded in [Contracts](#contracts).
+
+**2026-12-01 12:50** - M7 done (commit `0b55da3`, 20 min). UI shell in `stem_splitter/web/`: drop zone, transport over the peaks with separated regions shown, data-driven channel strips (fader, 64 px mute and solo, LED meter), master, every status, library drawer with in-page delete confirmation, all shortcuts. Walked every state at `?mock=1` in headless Chrome and fixed four layout bugs. `mock-api.js` fixes the `api.js` interface (recorded in [Contracts](#contracts)). Notes for M8: `getLevels()` is post-fader, pre-master; reopening from the library calls `getTrack` then `player.load`, so `load()` must make the track active.
 
 **2026-12-01 12:46** - M4 done (commit `871d440`, about 3 min). Most checklist items were already covered by M2 and M3 tests; M4 mapped each one and added ffmpeg decode fixtures (WAV, MP3, FLAC, mono, 48 kHz), a decode-to-cache pipeline suite and slow chunked-quality tests on a 60 s excerpt of `1.m4a` (bit-identical to whole-file, seam ratio judged against the reference, out-of-order equals in-order, `stem-split` on MP3). Fast lane 134 passed in 7 s; slow lane 16 passed in 30 s. No source bugs found. `tests/test_chunked_quality.py` imports helpers from `scripts/seam_quality.py`.
 
