@@ -4,6 +4,7 @@ using StemSplitter.Core.Engine;
 using StemSplitter.Core.Hardware;
 using StemSplitter.Core.Models;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Settings;
 using StemSplitter.Engine.Native;
 using StemSplitter.Engine.Python;
 
@@ -35,9 +36,8 @@ public sealed partial class StemSplitterHost
             sp.GetRequiredService<ILogger<WindowModelRegistry>>()));
         services.AddSingleton<EngineLoadMonitor>();
 
-        // Hardware tier and benchmark. The calibration lives in settings.json until the settings store takes it over.
+        // Hardware tier and benchmark. The calibration is a key in settings.json, through the settings store.
         services.AddSingleton<IMachineInfoProvider, MachineInfoProvider>();
-        services.AddSingleton<SettingsJsonFile>();
         services.AddSingleton<TierCalibrationStore>();
         services.AddSingleton(sp => new TierCalibrator(
             sp.GetRequiredService<TierCalibrationStore>(),
@@ -53,9 +53,8 @@ public sealed partial class StemSplitterHost
             return;
         }
 
-        // The interpreter comes from STEM_PYTHON or the repo's .venv until the settings store exists (it will pass
-        // the setting engine.python.path as PythonWindowModelOptions.PythonPath).
-        services.AddSingleton(new PythonWindowModelOptions());
+        // The interpreter is the setting engine.python.path when set, else STEM_PYTHON, else the repo's .venv.
+        services.AddSingleton(sp => new PythonWindowModelOptions { PythonPath = sp.GetRequiredService<SettingsStore>().PythonPath });
         services.AddSingleton(new PythonInterpreterLocator(os: os));
         services.AddSingleton<IWindowModelFactory, PythonWindowModelFactory>();
 
