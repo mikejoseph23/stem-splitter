@@ -7,3 +7,4 @@ dist/
 build/
 .claude/settings.local.json
 .orchestrator/
+test-tracks/
