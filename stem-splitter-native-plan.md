@@ -58,7 +58,7 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M13 UI design and shell | Opus (new screens, look is the deliverable) | ✅ Complete | 40 | `ff91d65`; 3 screenshots; meters on the render thread |
 | M14 File player integration and hands-on sign-off | Sonnet | ⬜ Not Started | — | Owner pause |
 | M15 Capture spike | Opus (unknown OS API behavior, go/no-go) | ⬜ Not Started | — | Owner present for a permission prompt |
-| M16 Live pipeline in the core | Opus (streaming and clock alignment) | 🔄 In Progress | — | Started before M14 (owner gates auto-approved) |
+| M16 Live pipeline in the core | Opus (streaming and clock alignment) | ✅ Complete | 31 | `b17ae7b`; D = 8.495 s on Core ML; live vs file 63.5 to 68.4 dB |
 | M17 Capture sources and live sessions | Sonnet | ⬜ Not Started | — | |
 | M18 Input monitoring and recording | Sonnet | 🔄 In Progress | — | |
 | M19 MCP server | Sonnet | 🔄 In Progress | — | |
@@ -175,7 +175,7 @@ native/
 | Library | Same root and layout as the web version, format pinned in `library-format.md` (M3) | "One library" with no thought required. Needs three small Python changes for two processes to share it safely. |
 | Realtime audio | A C shim over miniaudio 0.11.26 (public domain or MIT-0 [S14]) owns the device callback, the stem mixer, meters and input monitoring; C# fills a lock-free ring | No managed code on the audio thread. LymeScribe already ships this shim pattern. Managed-callback libraries were rejected for GC exposure; OwnAudioSharp for LGPL code inside it [S15]. |
 | Capture (macOS) | Core Audio process taps (macOS 14.2+) through a small native shim; the tap's mute behavior silences the original | No driver and no installer [S11]. `CATapDescription` has no .NET binding [S13]. |
-| Live delay | One constant: the model window (7.8 s) plus a measured compute and buffer budget. No setting. | A sample is final only when the last window covering it has run, which is what keeps live output identical to the file path. Expected about 8.5 to 9 s; this is arithmetic, not a measurement. |
+| Live delay | One constant: the model window (7.8 s) plus a measured compute and buffer budget. No setting. | A sample is final only when the last window covering it has run, which is what keeps live output identical to the file path. Expected about 8.5 to 9 s; M16 computes 8.495 s on the Mac Studio with Core ML (7.8 s window plus twice the 0.097 s p99 window time plus 0.5 s); M20 measures it end to end. |
 | Commands | One catalog in the core; CLI verbs and MCP tools are generated from it and a test asserts they match | The CLI is the foundation and MCP is a thin layer. |
 | Control channel | JSON-RPC over a Unix domain socket (named pipe on Windows) with StreamJsonRpc 2.26.150 | No TCP port, file permissions are the access control, same machine only. |
 | MCP | `stem-splitter mcp`, a stdio server on the official C# SDK (`ModelContextProtocol` 2.4.0, Apache-2.0 [S17]) that forwards to the running app | stdio is the transport every client documents; a client marks an HTTP server failed if the app is not running at startup [S18]. |
@@ -382,6 +382,8 @@ public interface ICaptureStream : IDisposable
 
 Targets are named by what the user sees (an app's display name, "System", a device name). Nothing in code, UI or docs names a specific streaming service.
 
+**Formats (from M16).** A capture stream with one channel is copied to both; with more than two, the first two are used. Any rate is resampled to 44.1 kHz in the core.
+
 ### Player State and Mixer Rules
 
 The state snapshot mirrors the web player's `getState()` so both UIs behave alike:
@@ -404,6 +406,8 @@ The state snapshot mirrors the web player's `getState()` so both UIs behave alik
 Mixer rules, identical to `stem_splitter/web/mixer-logic.js`: gain from +6 to −60 dB, −60 is silence; any solo silences every non-solo stem; mute wins over solo on the same stem; gain changes ramp over about 15 ms; mixer settings are global and last-used, restored by stem name. Keyboard: Space play or pause, Left and Right seek 5 s, `1` to `9` mute that strip, Shift + number solo, `0` clear mutes and solos, `L` library, Esc close. Double-click a fader to reset to 0 dB.
 
 **Core types (from M10).** `StemSplitter.Core.Player`: `IPlayer`, `StemPlayer`, `PlayerSnapshot` (plus `PositionSamples`), `PlayerRefusedException`. A command that cannot be carried out throws `PlayerRefusedException` with a sentence a user can read. File playback never opens an input device (that would raise the microphone prompt); monitoring opens it (M18).
+
+**Live additions (from M16).** `live` also carries `secondsCaptured`, `atLiveEdge` and `lateWindows`. In live mode `position` and `duration` are on the session timeline (0 is the first captured sample; `duration` is the live edge). A kept session's title is `<source> yyyy-MM-dd HH.mm` in local time.
 
 ### Command Catalog and Control Channel
 
@@ -841,17 +845,17 @@ Read first: [Sources](#sources) S11 to S13.
 
 Everything about live capture that is not OS-specific, testable with a synthetic source. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] `Resampler`: a windowed-sinc converter from any common rate to 44.1 kHz and back, streaming, managed, no native dependency. Golden files compare it with `ffmpeg`'s resampler on a sweep and on music-like noise; pass at 70 dB SNR or better below 18 kHz.
-- [ ] `IncrementalGrid`: the M4 window grid as a stream. Samples go in; a window runs as soon as its 343,980 samples exist; a sample comes out once the last window covering it has run. Stopping flushes the tail with the short-window rule, so a finite stream gives exactly what the file path gives.
-- [ ] Normalization for a stream has no whole track to measure. Start with identity (mean 0, standard deviation 1), on the reasoning that the model normalizes each window internally. Test it: a file pushed through the live path against the same file through the file path, per-stem SNR recorded. If any stem is under 60 dB, switch to a running estimate over the trailing 30 seconds and record that instead.
-- [ ] `LiveSession`: a pump thread reads the capture stream, resamples, and feeds the grid; a worker runs inference; separated frames are released to `IAudioEngine` exactly `D` seconds after their capture time. `D` is fixed when the session starts: the window length plus a budget taken from the tier calibration (twice the p99 window time plus half a second). There is no user setting. The session reports `D` in the player state.
-- [ ] Late inference: if a window is not done when its audio is due, output silence, count it, and rejoin on time. `D` does not grow.
-- [ ] Clock drift between a capture device and a different output device: track the queue's fill level; if it wanders more than 100 ms, correct with a tiny resampling ratio change. Log every correction.
-- [ ] `SyntheticCaptureSource`: plays a file as if captured, at a simulated clock with adjustable jitter, rate and drift, for tests and for `capture.start --simulate <file>`.
-- [ ] Session recording, off by default (`live.keepStems`): when on, stems are written to a growing session folder, the player can rewind and replay inside the session with the normal transport, and stopping finalizes it as a library track per `library-format.md` (`kind: "capture"`, `pinned: true`, the captured mix as `source.wav`, peaks). When off, nothing is written and only a short in-memory window exists.
-- [ ] In live mode the mixer, meters, mute and solo behave exactly as in file mode; they act on the delayed stems.
-- [ ] The CPU tier refuses to start a session with the tier's reason text.
-- [ ] Tests with `FakeWindowModel`, `SyntheticCaptureSource` and the manual clock: output equals input delayed by exactly `D` in samples; the file-through-live comparison; flush at stop; late-inference recovery; drift correction keeps the fill level bounded over a simulated hour; keep-stems on and off; rewind and return to live; a finalized session opens through `StemLibrary` and through Python's `StemCache`.
+- [x] `Resampler`: a windowed-sinc converter from any common rate to 44.1 kHz and back, streaming, managed, no native dependency. Golden files compare it with `ffmpeg`'s resampler on a sweep and on music-like noise; pass at 70 dB SNR or better below 18 kHz.
+- [x] `IncrementalGrid`: the M4 window grid as a stream. Samples go in; a window runs as soon as its 343,980 samples exist; a sample comes out once the last window covering it has run. Stopping flushes the tail with the short-window rule, so a finite stream gives exactly what the file path gives.
+- [x] Normalization for a stream has no whole track to measure. Start with identity (mean 0, standard deviation 1), on the reasoning that the model normalizes each window internally. Test it: a file pushed through the live path against the same file through the file path, per-stem SNR recorded. If any stem is under 60 dB, switch to a running estimate over the trailing 30 seconds and record that instead.
+- [x] `LiveSession`: a pump thread reads the capture stream, resamples, and feeds the grid; a worker runs inference; separated frames are released to `IAudioEngine` exactly `D` seconds after their capture time. `D` is fixed when the session starts: the window length plus a budget taken from the tier calibration (twice the p99 window time plus half a second). There is no user setting. The session reports `D` in the player state.
+- [x] Late inference: if a window is not done when its audio is due, output silence, count it, and rejoin on time. `D` does not grow.
+- [x] Clock drift between a capture device and a different output device: track the queue's fill level; if it wanders more than 100 ms, correct with a tiny resampling ratio change. Log every correction.
+- [x] `SyntheticCaptureSource`: plays a file as if captured, at a simulated clock with adjustable jitter, rate and drift, for tests and for `capture.start --simulate <file>`.
+- [x] Session recording, off by default (`live.keepStems`): when on, stems are written to a growing session folder, the player can rewind and replay inside the session with the normal transport, and stopping finalizes it as a library track per `library-format.md` (`kind: "capture"`, `pinned: true`, the captured mix as `source.wav`, peaks). When off, nothing is written and only a short in-memory window exists.
+- [x] In live mode the mixer, meters, mute and solo behave exactly as in file mode; they act on the delayed stems.
+- [x] The CPU tier refuses to start a session with the tier's reason text.
+- [x] Tests with `FakeWindowModel`, `SyntheticCaptureSource` and the manual clock: output equals input delayed by exactly `D` in samples; the file-through-live comparison; flush at stop; late-inference recovery; drift correction keeps the fill level bounded over a simulated hour; keep-stems on and off; rewind and return to live; a finalized session opens through `StemLibrary` and through Python's `StemCache`.
 
 **Done when:** `native/gate.sh fast` is green, and a slow test runs a real file through the live path with the real engine and reports the SNR against the file path.
 
@@ -865,6 +869,9 @@ Turn the capture probe into the product's `ICaptureProvider` and wire live sessi
 
 Read first: `live-capture-results.md`.
 
+- [ ] Keep the job worker off the model during a live session (added after M16): the live worker calls `IWindowModel.Infer` from its own thread, `GridSeparator` serializes only its own calls, and `JobManager` has no pause. Pause separation while a session runs (a `JobManager` pause and resume) or put one shared gate around the host's model, with live windows first, so a file chunk never eats into the delay budget. Test it.
+- [ ] Register `capture.start` and `capture.stop` per M16's notes: `LiveSessionFactory.StartSimulated(path)` for `--simulate <file>`, `LiveSessionFactory.Start(stream, displayName)` for real captures, then `StemPlayer.EnterLive(session)`; stop is `player.ExitLive()`, `session.Stop()` (returns the kept `TrackInfo` or null), `session.Dispose()`, then reload the previous file track. Surface `LiveSession.Failed` and `CaptureChanged` in the player state.
+- [ ] At startup, recover or delete `.live-*` folders a crash left in the library root (added after M16): a folder with enough finished audio is finalized as a kept session, anything else is removed. Both libraries ignore these folders today, but they use disk space.
 - [ ] `libstemcapture` for macOS following the design M15 recommends: create and destroy taps and the private aggregate device, a lock-free ring filled by the IO callback, a flat C ABI, `build.sh` into `runtimes/osx-arm64/native/`, binaries gitignored.
 - [ ] `MacCaptureProvider : ICaptureProvider`: list audible apps by display name (including their helper processes), "System" (a global tap that always excludes this app's own process), and input devices (through `IAudioEngine`). Source muting on by default. The original is restored when the stream stops, and on any exit path including a crash where the OS allows it.
 - [ ] Permission state for system audio and for the microphone, with the request flow the spike found, and detection of the denied-means-silence case.
@@ -942,6 +949,7 @@ This milestone replaces estimates with measurements. Workers must complete ALL i
 
 Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
+- [ ] Add `SecondsCaptured`, `AtLiveEdge` and `LateWindows` to `ViewModels.State.LiveSnapshot`, wire the live view model to them (it counts fill progress itself today), and make `SnapshotShapeTests` an exact match again (added after M16).
 - [ ] Wire the source picker, live status, input strip, record button and the keep-live-stems setting to the real bus. Permission-needed and not-supported states show the real reasons.
 - [ ] The live status shows the measured delay for the session in plain words.
 - [ ] Captured sessions appear in the library drawer when keep-stems is on, and replay like any track.
@@ -1091,6 +1099,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 19:05** - [M16](#m16-live-pipeline-in-the-core) complete in 31 min (`b17ae7b`). `Resampler` (81.6 to 103.5 dB against ffmpeg), `IncrementalGrid`, `LiveSession` with a fixed delay, late-window silence, drift correction, `SyntheticCaptureSource`, keep-stems sessions finalized as pinned library tracks, live mode in `StemPlayer`, CPU-tier refusal. The delay on this machine is **8.495 s** with Core ML (7.8 s window plus 2 x 0.097 s plus 0.5 s); the window is almost all of it. A real file through the live path against the file path: 63.5 to 68.4 dB per stem, so identity normalization stays. Fast gate green in 28 s (788 tests). Three items moved into later milestones: M17 keeps the job worker off the model during a live session and recovers crashed `.live-*` folders, and registers the capture commands as M16 describes; M21 wires the three new `live` fields into the UI. Contracts gain the live fields and capture format rules.
 
 **2026-12-01 19:00** - [M11](#m11-commands-cli-and-control-channel) complete in 29 min (`6f0f22c`). Command catalog with handlers, `LocalCommandBus`, `RoutingCommandBus`, the JSON-RPC control server on a 0600 socket with the single-instance check, the `stem-splitter` CLI (one verb per command, `--json`), `host`, `doctor`, `bench`, `install-cli.sh`, plus M13's four commands and fields. The host now starts without a model (lazy separator; `ModelProblem` holds the reason; `models.install` readies the engine with no restart), and M7's ffmpeg re-run workaround is gone. Fast gate green in 29 s (788 .NET tests). By hand: `stem-splitter host` in one terminal answered `stem-splitter status --json` from another, and a real split ran through it. `~/.local/bin/stem-splitter` now links into `native/artifacts/cli/` (it must stay inside the checkout so the Python engine finds `.venv`, or set `STEM_PYTHON`). Dispatched [M12](#m12-testing-player-cli-and-control), [M18](#m18-input-monitoring-and-recording) and [M19](#m19-mcp-server) (all Sonnet); M16 still running.
 
