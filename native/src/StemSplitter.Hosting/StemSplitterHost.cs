@@ -1,0 +1,124 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using StemSplitter.Core.Engine;
+using StemSplitter.Core.Platform;
+using StemSplitter.Platform;
+using StemSplitter.Platform.Linux;
+using StemSplitter.Platform.Mac;
+using StemSplitter.Platform.Windows;
+
+namespace StemSplitter.Hosting;
+
+/// <summary>
+/// The composition root: the one place services are registered. The app, the CLI, the headless host and the tests all
+/// call <see cref="Create"/>. Nothing else in the solution touches an <see cref="IServiceCollection"/>, and there is
+/// no static service locator: types receive what they need through their constructors.
+/// </summary>
+public sealed class StemSplitterHost : IAsyncDisposable
+{
+    private readonly ServiceProvider _provider;
+
+    private StemSplitterHost(ServiceProvider provider, HostOptions options)
+    {
+        _provider = provider;
+        Options = options;
+    }
+
+    /// <summary>The options this host was built from.</summary>
+    public HostOptions Options { get; }
+
+    /// <summary>The built container. Prefer resolving once at the edge (a head's startup) and passing things on.</summary>
+    public IServiceProvider Services => _provider;
+
+    /// <summary>Resolves a required service.</summary>
+    public T Get<T>() where T : notnull => _provider.GetRequiredService<T>();
+
+    /// <summary>Builds the container for <paramref name="options"/>.</summary>
+    public static StemSplitterHost Create(HostOptions options)
+    {
+        var services = new ServiceCollection();
+        Register(services, options);
+        return new StemSplitterHost(services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true }), options);
+    }
+
+    /// <inheritdoc />
+    public ValueTask DisposeAsync() => _provider.DisposeAsync();
+
+    private static void Register(IServiceCollection services, HostOptions options)
+    {
+        var os = options.Platform ?? CurrentPlatform();
+
+        services.AddLogging(b => b.SetMinimumLevel(LogLevel.Information));
+
+        // Paths: the same code in tests and production; tests just point the roots at a temp folder.
+        var env = AppPathsEnvironment.FromCurrentProcess() with { Os = os };
+        if (options.LibraryRoot is not null || options.DataRoot is not null)
+        {
+            var inner = env.GetEnvironmentVariable;
+            env = env with
+            {
+                GetEnvironmentVariable = name => name switch
+                {
+                    "STEM_CACHE_DIR" when options.LibraryRoot is not null => options.LibraryRoot,
+                    "STEM_DATA_DIR" when options.DataRoot is not null => options.DataRoot,
+                    _ => inner(name),
+                },
+            };
+        }
+        services.AddSingleton<IAppPaths>(new AppPaths(env));
+
+        // Licensing and updates: no-ops in v1, in every mode.
+        services.AddSingleton<ILicenseService, AlwaysLicensed>();
+        services.AddSingleton<IUpdateService, NoUpdates>();
+
+        services.AddSingleton<IProcessRunner, SystemProcessRunner>();
+        services.AddSingleton<IToolLocator>(new SystemToolLocator(os));
+
+        if (options.UseFakes) RegisterFakes(services);
+        else RegisterPlatform(services, os);
+    }
+
+    private static void RegisterFakes(IServiceCollection services)
+    {
+        var clock = new ManualClock();
+        services.AddSingleton(clock);
+        services.AddSingleton<IClock>(clock);
+        services.AddSingleton<FakeAudioEngine>(_ => new FakeAudioEngine(clock));
+        services.AddSingleton<IAudioEngine>(sp => sp.GetRequiredService<FakeAudioEngine>());
+        services.AddSingleton<ICaptureProvider>(new UnsupportedCaptureProvider("Capture is switched off in tests."));
+        services.AddSingleton<IPermissions>(new UnsupportedPermissions("Permission prompts are switched off in tests."));
+        services.AddSingleton<IShellIntegration>(new UnsupportedShellIntegration("The file manager and browser are switched off in tests."));
+        services.AddSingleton<IWindowModel>(_ => new FakeWindowModel());
+    }
+
+    private static void RegisterPlatform(IServiceCollection services, PlatformKind os)
+    {
+        services.AddSingleton<IClock, SystemClock>();
+        switch (os)
+        {
+            case PlatformKind.MacOS:
+                services.AddSingleton<IAudioEngine, MacAudioEngine>();
+                services.AddSingleton<ICaptureProvider, MacCaptureProvider>();
+                services.AddSingleton<IPermissions, MacPermissions>();
+                services.AddSingleton<IShellIntegration, MacShellIntegration>();
+                break;
+            case PlatformKind.Windows:
+                services.AddSingleton<IAudioEngine, WindowsAudioEngine>();
+                services.AddSingleton<ICaptureProvider, WindowsCaptureProvider>();
+                services.AddSingleton<IPermissions, WindowsPermissions>();
+                services.AddSingleton<IShellIntegration, WindowsShellIntegration>();
+                break;
+            default:
+                services.AddSingleton<IAudioEngine, LinuxAudioEngine>();
+                services.AddSingleton<ICaptureProvider, LinuxCaptureProvider>();
+                services.AddSingleton<IPermissions, LinuxPermissions>();
+                services.AddSingleton<IShellIntegration, LinuxShellIntegration>();
+                break;
+        }
+    }
+
+    private static PlatformKind CurrentPlatform() =>
+        OperatingSystem.IsWindows() ? PlatformKind.Windows
+        : OperatingSystem.IsMacOS() ? PlatformKind.MacOS
+        : PlatformKind.Linux;
+}

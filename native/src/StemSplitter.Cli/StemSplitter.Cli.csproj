@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- `stem-splitter`: batch, remote control, mcp, host. System.CommandLine, StreamJsonRpc and
+       ModelContextProtocol are added by M11 and M19. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>stem-splitter</AssemblyName>
+    <RootNamespace>StemSplitter.Cli</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\StemSplitter.Hosting\StemSplitter.Hosting.csproj" />
+  </ItemGroup>
+</Project>

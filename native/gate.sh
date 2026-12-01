@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+# The test gate. Milestones name these modes, never raw test filters.
+#
+#   native/gate.sh fast      per-merge gate, no model, no device, no permission, no network. Budget: 3 minutes.
+#                            Builds the shims, builds the solution (warnings are errors), runs every test not
+#                            tagged Slow or Hardware, cross-builds the app and CLI for win-x64 and linux-x64, and
+#                            runs the Python and JS fast lane alongside.
+#   native/gate.sh slow      real model, the Python sidecar, real ffmpeg fixtures, wall-clock assertions. Serial.
+#   native/gate.sh hardware  needs an audio device, a granted permission or a person.
+#
+# Test lanes are an xUnit trait: [Slow] and [Hardware] (tests/TestSupport/Lanes.cs) put "Lane=Slow" or
+# "Lane=Hardware" on a test. xUnit v3 on Microsoft.Testing.Platform filters traits with --filter-trait and
+# --filter-not-trait, passed after the "--" so `dotnet test` hands them to the test executable. Exit code 8 means a
+# test project ran no tests (placeholder projects, or a lane with nothing tagged yet); that is not a failure.
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo="$(cd "$here/.." && pwd)"
+dotnet="$here/dotnet.sh"
+solution="$here/StemSplitter.slnx"
+logs="$here/artifacts/gate"
+mkdir -p "$logs"
+cd "$here"
+
+mode="${1:-}"
+case "$mode" in fast|slow|hardware) ;; *) echo "usage: native/gate.sh fast|slow|hardware" >&2; exit 2 ;; esac
+
+start_all=$SECONDS
+step() { printf '\n== %s ==\n' "$*"; }
+took() { printf '   (%ds)\n' $((SECONDS - $1)); }
+
+build_shims() {
+  step "shims"
+  local t=$SECONDS built=0
+  for dir in "$here"/shim/*/; do
+    [[ -f "$dir/build.sh" ]] || continue
+    echo "building $(basename "$dir")"
+    "$dir/build.sh" || return 1
+    built=1
+  done
+  [[ $built -eq 1 ]] || echo "no shims to build yet"
+  took "$t"
+}
+
+build_solution() {
+  step "build (warnings are errors)"
+  local t=$SECONDS
+  "$dotnet" build "$solution" --nologo -v q || return 1
+  took "$t"
+}
+
+# Functions end every command with "|| return 1": set -e is off inside "||" contexts, so a failure would
+# otherwise be swallowed and the gate would report green.
+
+# usage: run_tests <label> <trait args...>; --no-build because build_solution just ran.
+run_tests() {
+  local label="$1"; shift
+  step "tests: $label"
+  local t=$SECONDS
+  "$dotnet" test --solution "$solution" --no-build -- --ignore-exit-code 8 "$@" || return 1
+  took "$t"
+}
+
+# usage: require_ran <trait> : fail if the lane's tests did not run at all (the filter would be silently broken).
+require_ran() {
+  local trait="$1" out
+  out="$("$dotnet" test --solution "$solution" --no-build -- --ignore-exit-code 8 --filter-trait "$trait" 2>&1)" || { echo "$out"; return 1; }
+  echo "$out" | grep -Eq 'total: [1-9]' || { echo "$out"; echo "gate: no test is tagged $trait; the lane filter is broken" >&2; return 1; }
+}
+
+cross_build() {
+  step "cross-builds (win-x64, linux-x64)"
+  local t=$SECONDS rid proj
+  for rid in win-x64 linux-x64; do
+    for proj in StemSplitter.App StemSplitter.Cli; do
+      # UseAppHost=false: the apphost pack for another OS is a download, and the fast lane has no network.
+      "$dotnet" build "$here/src/$proj" -r "$rid" --no-self-contained -p:UseAppHost=false --nologo -v q || return 1
+    done
+  done
+  took "$t"
+}
+
+# Python and JS fast lane, started in the background so it overlaps the .NET work.
+start_python_fast() {
+  (
+    cd "$repo"
+    { .venv/bin/pytest -q && node --test tests/js/*.test.js; } >"$logs/python-js-fast.log" 2>&1
+    echo $? >"$logs/python-js-fast.exit"
+  ) &
+  py_pid=$!
+}
+
+wait_python_fast() {
+  step "python and js fast lane"
+  wait "$py_pid" || true
+  tail -n 6 "$logs/python-js-fast.log"
+  if [[ "$(cat "$logs/python-js-fast.exit")" != "0" ]]; then
+    echo "gate: python/js fast lane FAILED (full log: $logs/python-js-fast.log)" >&2
+    return 1
+  fi
+}
+
+case "$mode" in
+  fast)
+    rm -f "$logs/python-js-fast.exit"
+    start_python_fast
+    failed=0
+    # Explicit returns: set -e is off inside "||" contexts, so a bare group would swallow failures.
+    fast_dotnet() {
+      build_shims || return 1
+      build_solution || return 1
+      run_tests "fast (not Slow, not Hardware)" --filter-not-trait "Lane=Slow" --filter-not-trait "Lane=Hardware" || return 1
+      cross_build || return 1
+    }
+    fast_dotnet || failed=1
+    wait_python_fast || failed=1
+    ;;
+  slow)
+    failed=0
+    slow_lane() {
+      build_shims || return 1
+      build_solution || return 1
+      step "check the Slow filter is wired"
+      require_ran "Lane=Slow" || return 1
+      run_tests "slow" --filter-trait "Lane=Slow" || return 1
+      step "python slow lane (real model on MPS)"
+      (cd "$repo" && .venv/bin/pytest -m slow -q) || return 1
+    }
+    slow_lane || failed=1
+    ;;
+  hardware)
+    failed=0
+    hardware_lane() {
+      build_shims || return 1
+      build_solution || return 1
+      step "check the Hardware filter is wired"
+      require_ran "Lane=Hardware" || return 1
+      run_tests "hardware" --filter-trait "Lane=Hardware" || return 1
+    }
+    hardware_lane || failed=1
+    ;;
+esac
+
+printf '\ngate %s: %s in %ds\n' "$mode" "$([[ $failed -eq 0 ]] && echo GREEN || echo RED)" $((SECONDS - start_all))
+exit "$failed"

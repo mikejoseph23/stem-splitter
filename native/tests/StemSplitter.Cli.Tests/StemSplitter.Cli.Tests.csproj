@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\StemSplitter.Cli\StemSplitter.Cli.csproj" />
+  </ItemGroup>
+</Project>

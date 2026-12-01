@@ -1,0 +1,38 @@
+using StemSplitter.Core.Engine;
+using StemSplitter.Core.Platform;
+
+namespace StemSplitter.Hosting;
+
+/// <summary>How to build the host. The app, the CLI, the headless host and the tests all start from here.</summary>
+public sealed record HostOptions
+{
+    /// <summary>
+    /// Swap every real seam for a fake: <see cref="FakeAudioEngine"/>, a <see cref="ManualClock"/>,
+    /// <see cref="FakeWindowModel"/>, and capture, permissions and shell integration that report they are unavailable.
+    /// No audio device, no permission prompt, no network.
+    /// </summary>
+    public bool UseFakes { get; init; }
+
+    /// <summary>Overrides the OS detection (tests of the per-OS choices).</summary>
+    public PlatformKind? Platform { get; init; }
+
+    /// <summary>Library root, overriding <c>STEM_CACHE_DIR</c> and the OS default.</summary>
+    public string? LibraryRoot { get; init; }
+
+    /// <summary>Data root, overriding <c>STEM_DATA_DIR</c> and the OS default.</summary>
+    public string? DataRoot { get; init; }
+
+    /// <summary>The real app: real seams for this OS, paths from the environment.</summary>
+    public static HostOptions Production { get; } = new();
+
+    /// <summary>
+    /// A host for tests: fakes for every seam that touches the OS, and library and data roots under
+    /// <paramref name="tempDir"/>. The real library is never touched.
+    /// </summary>
+    public static HostOptions ForTests(string tempDir) => new()
+    {
+        UseFakes = true,
+        LibraryRoot = Path.Combine(tempDir, "library"),
+        DataRoot = Path.Combine(tempDir, "data"),
+    };
+}

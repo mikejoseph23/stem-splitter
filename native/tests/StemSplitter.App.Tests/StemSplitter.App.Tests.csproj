@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\StemSplitter.App\StemSplitter.App.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Used by the headless UI tests in M13; pinned and restored here so the versions are confirmed. -->
+    <PackageReference Include="Avalonia.Headless.XUnit" />
+  </ItemGroup>
+</Project>

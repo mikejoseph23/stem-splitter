@@ -1,0 +1,22 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/StemSplitter.App/StemSplitter.App.csproj" />
+    <Project Path="src/StemSplitter.Cli/StemSplitter.Cli.csproj" />
+    <Project Path="src/StemSplitter.Core/StemSplitter.Core.csproj" />
+    <Project Path="src/StemSplitter.Engine.Native/StemSplitter.Engine.Native.csproj" />
+    <Project Path="src/StemSplitter.Engine.Python/StemSplitter.Engine.Python.csproj" />
+    <Project Path="src/StemSplitter.Hosting/StemSplitter.Hosting.csproj" />
+    <Project Path="src/StemSplitter.Platform/StemSplitter.Platform.csproj" />
+    <Project Path="src/StemSplitter.ViewModels/StemSplitter.ViewModels.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/StemSplitter.App.Tests/StemSplitter.App.Tests.csproj" />
+    <Project Path="tests/StemSplitter.Cli.Tests/StemSplitter.Cli.Tests.csproj" />
+    <Project Path="tests/StemSplitter.Core.Tests/StemSplitter.Core.Tests.csproj" />
+    <Project Path="tests/StemSplitter.Engine.Native.Tests/StemSplitter.Engine.Native.Tests.csproj" />
+    <Project Path="tests/StemSplitter.Engine.Python.Tests/StemSplitter.Engine.Python.Tests.csproj" />
+    <Project Path="tests/StemSplitter.Hosting.Tests/StemSplitter.Hosting.Tests.csproj" />
+    <Project Path="tests/StemSplitter.Platform.Tests/StemSplitter.Platform.Tests.csproj" />
+    <Project Path="tests/StemSplitter.ViewModels.Tests/StemSplitter.ViewModels.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,81 @@
+# Native Stem Splitter
+
+The C# solution behind the desktop app, the `stem-splitter` CLI and (later) the MCP server. The plan is `../stem-splitter-native-plan.md`. The Python and web version live outside this folder and are untouched.
+
+## Run it
+
+Every .NET command goes through `native/dotnet.sh`, never a bare `dotnet`. On this Mac the `dotnet` on PATH is an x64 build under Rosetta; the script picks the arm64 SDK and says so clearly if only an x64 one exists. It also switches off build-time telemetry.
+
+```bash
+native/dotnet.sh build native/StemSplitter.slnx
+native/dotnet.sh run --project native/src/StemSplitter.App      # opens the (empty) window
+native/dotnet.sh run --project native/src/StemSplitter.Cli
+native/dotnet.sh test --project native/tests/StemSplitter.Core.Tests -- --filter-not-trait "Lane=Slow"
+```
+
+Set `STEM_CACHE_DIR` and `STEM_DATA_DIR` to temp folders for any experiment: the defaults are the real library and settings.
+
+## Layout
+
+```text
+native/
+  dotnet.sh  gate.sh  global.json  Directory.Build.props  Directory.Packages.props  xunit.runner.json
+  StemSplitter.slnx
+  src/StemSplitter.Core/            engine grid, library, jobs, player, commands, platform interfaces
+  src/StemSplitter.Engine.Python/   IWindowModel over the Python sidecar (M4)
+  src/StemSplitter.Engine.Native/   IWindowModel on the route the engine spike picks (M6)
+  src/StemSplitter.Platform/        per-OS seam implementations (macOS real, Windows and Linux stubs)
+  src/StemSplitter.Hosting/         the composition root (StemSplitterHost) and, later, the control server
+  src/StemSplitter.ViewModels/      CommunityToolkit.Mvvm view models, no Avalonia
+  src/StemSplitter.App/             the Avalonia head: views, controls, converters, theme
+  src/StemSplitter.Cli/             the `stem-splitter` executable
+  tests/                            one xUnit v3 project per src project, plus tests/TestSupport (shared)
+  shim/                             C and Swift shims (M9, M15); gate.sh runs shim/*/build.sh
+  golden/                           language-neutral golden files (golden/generated/ is gitignored)
+  spikes/                           engine and capture spikes, outside the solution, with their own build props
+  build/                            make-app.sh, install-cli.sh, package.sh (stubs until M11 and M14)
+  artifacts/                        build output, gitignored (ArtifactsPath in Directory.Build.props)
+```
+
+## Dependency rules
+
+```text
+App ──► ViewModels ──► Core
+ └────► Hosting ──► Platform ──► Core
+            ├────► Engine.Python ──► Core
+            └────► Engine.Native ──► Core
+Cli ──► Hosting
+```
+
+- **Core** references no other project and no UI or native package: the BCL plus logging and DI abstractions only.
+- **Engine.\*** and **Platform** reference Core and nothing else.
+- **Hosting** is the only place services are registered (`StemSplitterHost.Create(HostOptions)`). The app, the CLI, the headless host and the tests all start there. `HostOptions.ForTests(tempDir)` swaps in the fakes and points the library and data roots at `tempDir`.
+- **ViewModels** references Core and no Avalonia. `IUiDispatcher` lives there and the App implements it.
+- **App** holds views, controls, converters and theme. It defines no type whose name ends in `Service`, `Manager` or `Engine`; that logic belongs in Core.
+- Constructor injection only. No static mutable state, no service locator, no `.Install()` seams. A seam that cannot work on this OS reports `Capability(false, "a sentence a user can read")`.
+
+`StemSplitter.Core.Tests/ArchitectureTests.cs` fails the build when any of this breaks.
+
+## Where a milestone puts its files
+
+Each later milestone owns its own folders, so parallel workers do not edit the same file: Core code under `Core/<area>/`, a seam's macOS implementation in its own file under `Platform/Mac/`, a head's views under `App/`. Shared files are few and settled in M2: `Directory.Packages.props` already pins every package the plan names, `Hosting/StemSplitterHost.cs` is the one registration file (add your lines, keep them grouped by area), and `tests/TestSupport` holds the lane tags.
+
+## The gate
+
+```bash
+native/gate.sh fast       # every merge; budget 3 minutes
+native/gate.sh slow       # real model, sidecar, real ffmpeg fixtures, wall-clock assertions
+native/gate.sh hardware   # needs an audio device, a granted permission or a person
+```
+
+- **fast** builds the shims, builds the solution with warnings as errors, runs every test not tagged `Slow` or `Hardware`, cross-builds the app and CLI for `win-x64` and `linux-x64`, and runs `.venv/bin/pytest` and the JS tests alongside. No model, no device, no permission, no network.
+- **slow** and **hardware** run only the tagged tests (plus `pytest -m slow` for slow), and fail if nothing carries the tag, so a broken filter cannot pass silently.
+- Tag a test with `[Slow]` or `[Hardware]` (from `StemSplitter.Tests`, in `tests/TestSupport/Lanes.cs`). Under the hood they set the trait `Lane`, and the gate passes `--filter-trait` and `--filter-not-trait` to the xUnit v3 test executables through `dotnet test --solution` (Microsoft.Testing.Platform mode is switched on in `global.json`). Exit code 8 (a project with no tests) is ignored.
+- Test settings are shared: `xunit.runner.json` caps `maxParallelThreads` at 8 with the conservative algorithm. Classes that open a socket, a process or a device share one named collection per resource.
+- Plain `Assert`, no assertion libraries.
+
+Logs of the Python and JS lane are in `native/artifacts/gate/`.
+
+## Packages and licenses
+
+Versions live only in `Directory.Packages.props`. Adding a package is one line there and one line in `../THIRD-PARTY-NOTICES.md`. Permissive licenses only.

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\StemSplitter.Engine.Python\StemSplitter.Engine.Python.csproj" />
+  </ItemGroup>
+</Project>

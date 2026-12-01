@@ -1,0 +1,92 @@
+namespace StemSplitter.Core.Platform;
+
+/// <summary>Output or input.</summary>
+public enum DeviceKind
+{
+    /// <summary>A playback device.</summary>
+    Output,
+
+    /// <summary>A recording device (microphone, instrument interface).</summary>
+    Input,
+}
+
+/// <summary>An audio device as the user knows it.</summary>
+/// <param name="Id">Stable identifier the OS gives the device.</param>
+/// <param name="Name">The name shown to the user.</param>
+/// <param name="Kind">Output or input.</param>
+/// <param name="IsDefault">True for the system default of its kind.</param>
+public sealed record AudioDevice(string Id, string Name, DeviceKind Kind, bool IsDefault);
+
+/// <summary>Everything <see cref="IAudioEngine.Open"/> needs.</summary>
+/// <param name="OutputDeviceId">The playback device, or null for the system default.</param>
+/// <param name="InputDeviceId">The input device for monitoring or capture, or null for none.</param>
+/// <param name="StemCount">Number of stems per frame (4 for htdemucs).</param>
+/// <param name="SampleRate">Always 44100 in v1; the engine converts to the device rate.</param>
+public sealed record AudioEngineConfig(
+    string? OutputDeviceId,
+    string? InputDeviceId,
+    int StemCount,
+    int SampleRate = 44100);
+
+/// <summary>A snapshot of what the output device has actually played.</summary>
+/// <param name="FramesPlayed">Stem frames played since the last <see cref="IAudioEngine.Flush"/> or Open.</param>
+/// <param name="Generation">The generation of the audio currently being played.</param>
+/// <param name="Underruns">How many times the device wanted audio and the ring was empty.</param>
+/// <param name="OutputLatencySeconds">Time between a frame leaving the ring and sounding.</param>
+public readonly record struct PlaybackClock(long FramesPlayed, uint Generation, long Underruns, double OutputLatencySeconds);
+
+/// <summary>
+/// The realtime audio seam. A C shim owns the device callback, the stem mixer, meters and input monitoring;
+/// managed code only fills a lock-free ring. All stems travel in one interleaved frame (<c>StemCount * 2</c>
+/// floats per frame) so they can never drift apart. Stem meters are post-fader, pre-master.
+/// </summary>
+public interface IAudioEngine : IAsyncDisposable
+{
+    /// <summary>Whether playback works here.</summary>
+    Capability Output { get; }
+
+    /// <summary>Whether input monitoring (an input device straight to the output) works here.</summary>
+    Capability Monitoring { get; }
+
+    /// <summary>Lists devices of one kind.</summary>
+    IReadOnlyList<AudioDevice> Devices(DeviceKind kind);
+
+    /// <summary>Opens the output device (and the input device when one is named). Does not start the callback.</summary>
+    void Open(AudioEngineConfig config);
+
+    /// <summary>Starts the device callback.</summary>
+    void Start();
+
+    /// <summary>Stops the device callback. Queued audio stays queued.</summary>
+    void Stop();
+
+    /// <summary>
+    /// Queues interleaved frames of <c>StemCount * 2</c> floats. Returns how many whole frames were accepted; audio
+    /// tagged with a stale <paramref name="generation"/> is dropped (returns 0).
+    /// </summary>
+    int Write(ReadOnlySpan<float> stemFrames, uint generation);
+
+    /// <summary>Drops queued audio and starts a new generation (seek, track change).</summary>
+    void Flush(uint newGeneration);
+
+    /// <summary>Sets a stem's gain (linear). Ramped over about 15 ms on the audio thread.</summary>
+    void SetStemGain(int stem, float linear);
+
+    /// <summary>Sets the master gain (linear).</summary>
+    void SetMasterGain(float linear);
+
+    /// <summary>Turns input monitoring on or off and sets its gain (linear). Monitoring is a direct path with no stream delay.</summary>
+    void SetMonitor(bool on, float linear);
+
+    /// <summary>Reads and resets peak levels: one per stem (post-fader, pre-master), the monitor input, the master output.</summary>
+    void ReadLevels(Span<float> stemPeaks, out float monitorPeak, out float masterPeak);
+
+    /// <summary>Stem frames actually played, generation, underrun count, output latency.</summary>
+    PlaybackClock Clock { get; }
+
+    /// <summary>Reads the post-master stereo mix (interleaved frames) for recording. Returns frames read.</summary>
+    int ReadRecordTap(Span<float> stereoFrames);
+
+    /// <summary>Reads the raw input device (interleaved frames), for capture from a device. Returns frames read.</summary>
+    int ReadInput(Span<float> frames);
+}

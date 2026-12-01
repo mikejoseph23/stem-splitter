@@ -8,3 +8,22 @@ build/
 .claude/settings.local.json
 .orchestrator/
 test-tracks/
+native/spikes/**/ref/
+native/spikes/**/models/
+native/spikes/**/.venv-export/
+native/spikes/**/bin/
+native/spikes/**/obj/
+native/golden/generated/
+native/artifacts/
+*.onnx
+*.onnx.data
+*.mlpackage
+*.mlmodelc
+*.safetensors
+
+# native solution (M2)
+native/**/bin/
+native/**/obj/
+native/src/StemSplitter.Platform/runtimes/
+# the repo-wide "build/" rule above would hide native/build/ (the packaging scripts)
+!native/build/

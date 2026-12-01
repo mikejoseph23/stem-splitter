@@ -1,0 +1,65 @@
+using StemSplitter.Core.Engine;
+using StemSplitter.Core.Platform;
+using StemSplitter.Hosting;
+
+namespace StemSplitter.Hosting.Tests;
+
+public class HostTests : IDisposable
+{
+    private readonly string _temp = Directory.CreateTempSubdirectory("stem-host").FullName;
+
+    public void Dispose() => Directory.Delete(_temp, recursive: true);
+
+    [Fact]
+    public async Task ForTests_swaps_in_the_fakes_and_temp_roots()
+    {
+        await using var host = StemSplitterHost.Create(HostOptions.ForTests(_temp));
+
+        Assert.IsType<FakeAudioEngine>(host.Get<IAudioEngine>());
+        Assert.IsType<ManualClock>(host.Get<IClock>());
+        Assert.Same(host.Get<IClock>(), host.Get<ManualClock>());
+        Assert.IsType<FakeWindowModel>(host.Get<IWindowModel>());
+        Assert.IsType<AlwaysLicensed>(host.Get<ILicenseService>());
+        Assert.IsType<NoUpdates>(host.Get<IUpdateService>());
+
+        var paths = host.Get<IAppPaths>();
+        Assert.StartsWith(_temp, paths.LibraryRoot);
+        Assert.StartsWith(_temp, paths.DataRoot);
+        Assert.False(host.Get<ICaptureProvider>().Supports(CaptureKind.System).Supported);
+    }
+
+    [Fact]
+    public async Task Services_are_singletons()
+    {
+        await using var host = StemSplitterHost.Create(HostOptions.ForTests(_temp));
+        Assert.Same(host.Get<IAudioEngine>(), host.Get<IAudioEngine>());
+        Assert.Same(host.Get<IAppPaths>(), host.Get<IAppPaths>());
+    }
+
+    [Theory]
+    [InlineData(PlatformKind.Windows, "Windows")]
+    [InlineData(PlatformKind.Linux, "Linux")]
+    public async Task Windows_and_Linux_stubs_report_a_readable_reason(PlatformKind os, string name)
+    {
+        var options = HostOptions.ForTests(_temp) with { UseFakes = false, Platform = os };
+        await using var host = StemSplitterHost.Create(options);
+
+        var audio = host.Get<IAudioEngine>();
+        Assert.False(audio.Output.Supported);
+        Assert.Contains(name, audio.Output.Reason);
+        Assert.False(host.Get<ICaptureProvider>().Supports(CaptureKind.App).Supported);
+        Assert.False(host.Get<IPermissions>().Supports(PermissionKind.SystemAudio).Supported);
+        Assert.False(host.Get<IShellIntegration>().Availability.Supported);
+        Assert.Throws<NotSupportedException>(() => audio.Open(new AudioEngineConfig(null, null, 4)));
+    }
+
+    [Fact]
+    public async Task Production_host_for_macos_builds_without_touching_a_device()
+    {
+        var options = HostOptions.ForTests(_temp) with { UseFakes = false, Platform = PlatformKind.MacOS };
+        await using var host = StemSplitterHost.Create(options);
+        Assert.IsType<SystemClock>(host.Get<IClock>());
+        Assert.NotNull(host.Get<IShellIntegration>());
+        Assert.False(host.Get<IAudioEngine>().Output.Supported); // placeholder until M9
+    }
+}

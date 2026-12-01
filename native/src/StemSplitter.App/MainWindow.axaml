@@ -1,0 +1,9 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:StemSplitter.ViewModels"
+        x:Class="StemSplitter.App.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="{Binding Title}"
+        Width="960" Height="600">
+  <!-- Empty on purpose: M13 builds the shell. -->
+</Window>

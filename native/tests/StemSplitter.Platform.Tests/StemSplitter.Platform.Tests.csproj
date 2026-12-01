@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\StemSplitter.Core\StemSplitter.Core.csproj" />
+    <ProjectReference Include="..\..\src\StemSplitter.Platform\StemSplitter.Platform.csproj" />
+  </ItemGroup>
+</Project>

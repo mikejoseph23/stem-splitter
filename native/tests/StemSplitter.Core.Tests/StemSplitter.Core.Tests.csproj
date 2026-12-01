@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\StemSplitter.Core\StemSplitter.Core.csproj" />
+    <ProjectReference Include="..\..\src\StemSplitter.ViewModels\StemSplitter.ViewModels.csproj" />
+    <ProjectReference Include="..\..\src\StemSplitter.Hosting\StemSplitter.Hosting.csproj" />
+    <ProjectReference Include="..\..\src\StemSplitter.App\StemSplitter.App.csproj" />
+    <ProjectReference Include="..\..\src\StemSplitter.Cli\StemSplitter.Cli.csproj" />
+  </ItemGroup>
+</Project>
