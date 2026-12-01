@@ -1,0 +1,2 @@
+<!-- Stops the upward walk for Directory.Build.targets (see Directory.Build.props). -->
+<Project />

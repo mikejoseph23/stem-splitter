@@ -1,0 +1,7 @@
+<!-- Spikes are kept for the record and are not part of the solution. This file
+     stops MSBuild's upward walk so native/Directory.Build.props does not apply. -->
+<Project>
+  <PropertyGroup>
+    <ImportDirectoryBuildTargets>true</ImportDirectoryBuildTargets>
+  </PropertyGroup>
+</Project>
