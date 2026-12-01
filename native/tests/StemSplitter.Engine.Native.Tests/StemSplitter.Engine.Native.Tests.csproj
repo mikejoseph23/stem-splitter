@@ -5,5 +5,7 @@
     <ProjectReference Include="..\..\src\StemSplitter.Hosting\StemSplitter.Hosting.csproj" />
     <!-- One reader for the golden files, shared with the Core tests. -->
     <Compile Include="..\StemSplitter.Core.Tests\Engine\GoldenFiles.cs" Link="Shared\GoldenFiles.cs" />
+    <!-- M8: the peers, clips, measurements and engine checks the Python engine's tests use too. -->
+    <Compile Include="..\StemSplitter.Core.Tests\Conformance\Support\*.cs" Link="Shared\Conformance\%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

@@ -19,4 +19,7 @@
     <Project Path="tests/StemSplitter.Platform.Tests/StemSplitter.Platform.Tests.csproj" />
     <Project Path="tests/StemSplitter.ViewModels.Tests/StemSplitter.ViewModels.Tests.csproj" />
   </Folder>
+  <Folder Name="/tests/tools/">
+    <Project Path="tests/tools/LibraryProbe/LibraryProbe.csproj" />
+  </Folder>
 </Solution>

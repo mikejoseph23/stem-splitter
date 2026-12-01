@@ -1,0 +1,10 @@
+<Project>
+  <!-- Tools for the tests are plain console programs: the solution's shared settings, but not the xUnit settings the
+       test projects one folder up add (an xUnit entry point would replace the tool's own). -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../../'))" />
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+</Project>
