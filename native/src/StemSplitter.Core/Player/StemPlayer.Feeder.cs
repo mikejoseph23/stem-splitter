@@ -54,8 +54,8 @@ public sealed partial class StemPlayer
         (PlayerSnapshot, long)? published;
         lock (_gate)
         {
-            if (_disposed || !_wantPlay || _info is null) return;
-            try { published = PumpLocked(); }
+            if (_disposed || !_wantPlay || (_info is null && _liveFeed is null)) return;
+            try { published = _liveFeed is { } feed ? PumpLiveLocked(feed) : PumpLocked(); }
             catch (PlayerRefusedException ex)
             {
                 // The device could not be reopened to resume: stop, and tell the caller who asks.

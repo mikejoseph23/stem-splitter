@@ -84,7 +84,16 @@ public sealed record PlayerStem(string Name, double GainDb, bool Mute, bool Solo
 /// <param name="Source">What is captured, by its display name.</param>
 /// <param name="DelaySeconds">The session's fixed delay.</param>
 /// <param name="KeepingStems">True when the session's stems are being written to the library.</param>
-public sealed record PlayerLive(string Source, double DelaySeconds, bool KeepingStems);
+/// <param name="SecondsCaptured">Seconds captured since the session started (moves without a change event, like the position).</param>
+/// <param name="AtLiveEdge">True while playback follows the live edge; false while replaying earlier audio of a kept session.</param>
+/// <param name="LateWindows">Model windows that were not separated in time (played as silence where late).</param>
+public sealed record PlayerLive(
+    string Source,
+    double DelaySeconds,
+    bool KeepingStems,
+    double SecondsCaptured = 0,
+    bool AtLiveEdge = true,
+    long LateWindows = 0);
 
 /// <summary>Input monitoring.</summary>
 public sealed record PlayerMonitor(string? Device, bool On, double GainDb)

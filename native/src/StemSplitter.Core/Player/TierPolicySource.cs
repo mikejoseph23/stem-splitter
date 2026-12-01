@@ -58,6 +58,12 @@ public sealed record PlayerOptions
     /// <summary>Play within this many seconds of the end restarts from the top (as the web version).</summary>
     public double RestartThresholdSeconds { get; init; } = 0.05;
 
+    /// <summary>
+    /// How much audio the feeder keeps queued in live mode. Less than in file mode, because a live sample must be
+    /// separated before it is queued: the queue comes out of the live delay's fixed half-second margin.
+    /// </summary>
+    public double LiveQueuedSeconds { get; init; } = 0.25;
+
     /// <summary>Frames copied to the engine per call; the feeder's reusable block.</summary>
     public int BlockFrames { get; init; } = 2048;
 }

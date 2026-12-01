@@ -37,7 +37,12 @@ public class SnapshotShapeTests
     public void The_small_records_match_field_for_field()
     {
         Assert.Equal(Props(typeof(Ui.StemSnapshot)), Props(typeof(PlayerStem)));
-        Assert.Equal(Props(typeof(Ui.LiveSnapshot)), Props(typeof(PlayerLive)));
+        // M16 added what a live session reports beyond the UI's block today; M21 wires the view model to them (then
+        // this becomes an exact match again).
+        var uiLive = Props(typeof(Ui.LiveSnapshot));
+        var coreLive = Props(typeof(PlayerLive));
+        Assert.Empty(uiLive.Except(coreLive));
+        Assert.Equal(new[] { "AtLiveEdge", "LateWindows", "SecondsCaptured" }, coreLive.Except(uiLive));
         Assert.Equal(Props(typeof(Ui.MonitorSnapshot)), Props(typeof(PlayerMonitor)));
         Assert.Equal(Props(typeof(Ui.RecordingSnapshot)), Props(typeof(PlayerRecording)));
     }

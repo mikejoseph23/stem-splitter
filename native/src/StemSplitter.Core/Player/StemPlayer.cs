@@ -144,6 +144,19 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
         {
             var snapshot = _snapshot;
             var live = _live;
+            var feed = _liveFeed;
+            if (feed is not null)
+            {
+                // Live mode: the captured seconds and the seekable length move all the time, like the position.
+                long at = live is null ? snapshot.PositionSamples : Math.Max(0, LivePosition(live));
+                return snapshot with
+                {
+                    PositionSamples = at,
+                    Position = (double)at / feed.SampleRate,
+                    Duration = LiveDuration(feed),
+                    Live = LiveInfo(feed, snapshot.Live?.AtLiveEdge ?? true),
+                };
+            }
             if (live is null) return snapshot;
             long pos = LivePosition(live);
             return pos == snapshot.PositionSamples ? snapshot : snapshot with { PositionSamples = pos, Position = (double)pos / live.SampleRate };
@@ -172,12 +185,16 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
         return Math.Clamp(live.Anchor + clock.FramesPlayed - latency, live.Anchor, live.NumSamples);
     }
 
+    /// <summary>The seekable length of a live session: up to the live edge.</summary>
+    private static double LiveDuration(ILiveFeed feed) => Math.Max(0, (double)feed.LiveEdge / feed.SampleRate);
+
     /// <summary>Where the playhead is now. Lock held.</summary>
     private long PositionLocked() => _live is { } live ? LivePosition(live) : _pos;
 
     private PlayerStatus StatusLocked()
     {
         if (_failure is not null) return PlayerStatus.Error;
+        if (_liveFeed is not null) return _wantPlay ? PlayerStatus.Playing : PlayerStatus.Paused;
         if (_opening) return PlayerStatus.Loading;
         if (_info is null) return PlayerStatus.Empty;
         var policy = _tier.Current;
@@ -205,19 +222,21 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
                 info.ChunkSamples, info.NumChunks, _ready.ToArray(), IsComplete, info.Kind, TryLastUsed(info.Id));
         }
         long pos = PositionLocked();
+        var feed = _liveFeed;
+        if (feed is not null) pos = Math.Max(0, pos);
         return new PlayerSnapshot
         {
-            Mode = _liveInfo is null ? PlayerMode.File : PlayerMode.Live,
+            Mode = _liveInfo is null && feed is null ? PlayerMode.File : PlayerMode.Live,
             Status = status,
             Position = _sampleRate > 0 ? (double)pos / _sampleRate : 0,
             PositionSamples = pos,
-            Duration = _info?.Duration ?? 0,
+            Duration = feed is not null ? LiveDuration(feed) : _info?.Duration ?? 0,
             Track = track,
             ChunksReady = track?.ChunksReady ?? [],
             Stems = _stems.Select(s => new PlayerStem(s.Name, s.GainDb, s.Mute, s.Solo)).ToArray(),
             MasterDb = _masterDb,
             Tier = policy.Tier ?? HardwareTier.Cpu,
-            Live = _liveInfo,
+            Live = feed is not null ? LiveInfo(feed, _liveAtEdge) : _liveInfo,
             Monitor = _monitor,
             Recording = _recording,
             Error = _failure ?? _deviceError,
@@ -252,7 +271,10 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
 
     // ----------------------------------------------------------------------------------- later milestones
 
-    /// <summary>Sets the live session shown in the snapshot (M16); null returns to file mode.</summary>
+    /// <summary>
+    /// Sets a live block to show in the snapshot without a feed (a placeholder for heads built before live sessions);
+    /// <see cref="EnterLive"/> is the real thing and its block wins. Null returns to file mode.
+    /// </summary>
     public void SetLive(PlayerLive? live) => Update(() => _liveInfo = live);
 
     /// <summary>Sets the input monitor shown in the snapshot (M18).</summary>

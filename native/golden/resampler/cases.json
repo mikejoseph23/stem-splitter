@@ -1,0 +1,87 @@
+{
+  "about": "Signals (*.in.f32) and ffmpeg's resampling of them (*.ffmpeg.f32), raw little-endian float32, interleaved. Made by scripts/make_golden_resampler.py.",
+  "ffmpeg": "ffmpeg version 8.1",
+  "ffmpeg_filter": "aresample=<rate>:resampler=swr (defaults)",
+  "cases": [
+    {
+      "name": "48000-44100-sweep",
+      "input_rate": 48000,
+      "output_rate": 44100,
+      "channels": 1,
+      "input_frames": 14400,
+      "output_frames": 13230,
+      "band_hz": 18000.0,
+      "min_snr_db": 70.0
+    },
+    {
+      "name": "48000-44100-noise",
+      "input_rate": 48000,
+      "output_rate": 44100,
+      "channels": 2,
+      "input_frames": 14400,
+      "output_frames": 13230,
+      "band_hz": 18000.0,
+      "min_snr_db": 70.0
+    },
+    {
+      "name": "96000-44100-sweep",
+      "input_rate": 96000,
+      "output_rate": 44100,
+      "channels": 1,
+      "input_frames": 28800,
+      "output_frames": 13230,
+      "band_hz": 18000.0,
+      "min_snr_db": 70.0
+    },
+    {
+      "name": "96000-44100-noise",
+      "input_rate": 96000,
+      "output_rate": 44100,
+      "channels": 2,
+      "input_frames": 28800,
+      "output_frames": 13230,
+      "band_hz": 18000.0,
+      "min_snr_db": 70.0
+    },
+    {
+      "name": "32000-44100-sweep",
+      "input_rate": 32000,
+      "output_rate": 44100,
+      "channels": 1,
+      "input_frames": 9600,
+      "output_frames": 13230,
+      "band_hz": 13600.0,
+      "min_snr_db": 70.0
+    },
+    {
+      "name": "32000-44100-noise",
+      "input_rate": 32000,
+      "output_rate": 44100,
+      "channels": 2,
+      "input_frames": 9600,
+      "output_frames": 13230,
+      "band_hz": 13600.0,
+      "min_snr_db": 70.0
+    },
+    {
+      "name": "44100-48000-sweep",
+      "input_rate": 44100,
+      "output_rate": 48000,
+      "channels": 1,
+      "input_frames": 13230,
+      "output_frames": 14400,
+      "band_hz": 18000.0,
+      "min_snr_db": 70.0
+    },
+    {
+      "name": "44100-48000-noise",
+      "input_rate": 44100,
+      "output_rate": 48000,
+      "channels": 2,
+      "input_frames": 13230,
+      "output_frames": 14400,
+      "band_hz": 18000.0,
+      "min_snr_db": 70.0
+    }
+  ]
+}

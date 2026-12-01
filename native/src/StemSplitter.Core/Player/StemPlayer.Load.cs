@@ -21,6 +21,7 @@ public sealed partial class StemPlayer
         lock (_gate)
         {
             ThrowIfDisposed();
+            if (_liveFeed is not null) throw new PlayerRefusedException("Stop the live capture before opening a track.");
             epoch = ++_epoch;
             // Loading a track stops the one that was playing and leaves the new one paused (BACKLOG.md).
             StopRunLocked();

@@ -19,32 +19,47 @@ public sealed partial class StemPlayer
         lock (_gate)
         {
             ThrowIfDisposed();
-            if (_failure is not null) throw new PlayerRefusedException(_failure);
-            if (_info is null) throw new PlayerRefusedException(_opening ? "The track is still opening." : "Open a track first.");
-            if (_deviceError is not null) throw new PlayerRefusedException(_deviceError);
-            var policy = _tier.Current;
-            if (!policy.PlayWhileSplitting && !IsComplete)
-                throw new PlayerRefusedException(policy.PlayWhileSplittingReason ?? "This track is still being separated. It plays when it is done.");
-            if (_wantPlay) return;
-
-            if (_pos >= _numSamples - (long)Math.Round(_options.RestartThresholdSeconds * _sampleRate)) _pos = 0;
-            _wantPlay = true;
-            var before = _rest;
-            _rest = Rest.Paused;
-            try { BeginRunLocked(); }
-            catch (PlayerRefusedException ex)
+            if (_liveFeed is { } feed)
             {
-                // The caller is told why; a lost device also stays in the snapshot (DeviceLostLocked).
-                _wantPlay = false;
-                _live = null;
-                _rest = before;
-                refused = ex;
+                try { PlayLiveLocked(feed); }
+                catch (PlayerRefusedException ex) { refused = ex; }
+            }
+            else if (!PlayFileLocked(ref refused))
+            {
+                return;
             }
             published = PublishLocked();
         }
         Raise(published);
         Wake();
         if (refused is not null) throw new PlayerRefusedException(refused.Message, refused);
+    }
+
+    /// <summary>Play in file mode. False when nothing changed (already playing). Lock held.</summary>
+    private bool PlayFileLocked(ref PlayerRefusedException? refused)
+    {
+        if (_failure is not null) throw new PlayerRefusedException(_failure);
+        if (_info is null) throw new PlayerRefusedException(_opening ? "The track is still opening." : "Open a track first.");
+        if (_deviceError is not null) throw new PlayerRefusedException(_deviceError);
+        var policy = _tier.Current;
+        if (!policy.PlayWhileSplitting && !IsComplete)
+            throw new PlayerRefusedException(policy.PlayWhileSplittingReason ?? "This track is still being separated. It plays when it is done.");
+        if (_wantPlay) return false;
+
+        if (_pos >= _numSamples - (long)Math.Round(_options.RestartThresholdSeconds * _sampleRate)) _pos = 0;
+        _wantPlay = true;
+        var before = _rest;
+        _rest = Rest.Paused;
+        try { BeginRunLocked(); }
+        catch (PlayerRefusedException ex)
+        {
+            // The caller is told why; a lost device also stays in the snapshot (DeviceLostLocked).
+            _wantPlay = false;
+            _live = null;
+            _rest = before;
+            refused = ex;
+        }
+        return true;
     }
 
     /// <inheritdoc />
@@ -55,9 +70,16 @@ public sealed partial class StemPlayer
         {
             ThrowIfDisposed();
             if (!_wantPlay) return;
-            _pos = PositionLocked();
-            StopRunLocked();
-            _rest = Rest.Paused;
+            if (_liveFeed is { } feed)
+            {
+                PauseLiveLocked(feed);
+            }
+            else
+            {
+                _pos = PositionLocked();
+                StopRunLocked();
+                _rest = Rest.Paused;
+            }
             published = PublishLocked();
         }
         Raise(published);
@@ -71,38 +93,57 @@ public sealed partial class StemPlayer
         lock (_gate)
         {
             ThrowIfDisposed();
-            if (_failure is not null) throw new PlayerRefusedException(_failure);
-            if (_info is null) throw new PlayerRefusedException(_opening ? "The track is still opening." : "Open a track first.");
-
-            long target = MixerLogic.SecondsToSample(seconds, _sampleRate, _numSamples);
-            bool wasPlaying = _wantPlay;
-            _pos = target;
-            _live = null;
-            if (_rest == Rest.Ended) _rest = Rest.Paused;
-
-            if (target >= _numSamples)
+            if (_liveFeed is { } feed)
             {
-                if (wasPlaying) FinishLocked();
+                try { SeekLiveLocked(feed, seconds); }
+                catch (PlayerRefusedException ex) when (ex.Message != RewindNeedsKeptStems)
+                {
+                    _wantPlay = false;
+                    _live = null;
+                    refused = ex;
+                }
             }
             else
             {
-                int index = MixerLogic.ChunkIndexAt(target, _chunkSamples, _numSamples);
-                if (!IsReadyLocked(index)) RequestChunkLocked(index, force: true);
-                if (wasPlaying && _failure is null)
-                {
-                    try { BeginRunLocked(); }
-                    catch (PlayerRefusedException ex)
-                    {
-                        _wantPlay = false;
-                        refused = ex;
-                    }
-                }
+                SeekFileLocked(seconds, ref refused);
             }
             published = PublishLocked();
         }
         Raise(published);
         Wake();
         if (refused is not null) throw new PlayerRefusedException(refused.Message, refused);
+    }
+
+    /// <summary>Seek in file mode. Lock held.</summary>
+    private void SeekFileLocked(double seconds, ref PlayerRefusedException? refused)
+    {
+        if (_failure is not null) throw new PlayerRefusedException(_failure);
+        if (_info is null) throw new PlayerRefusedException(_opening ? "The track is still opening." : "Open a track first.");
+
+        long target = MixerLogic.SecondsToSample(seconds, _sampleRate, _numSamples);
+        bool wasPlaying = _wantPlay;
+        _pos = target;
+        _live = null;
+        if (_rest == Rest.Ended) _rest = Rest.Paused;
+
+        if (target >= _numSamples)
+        {
+            if (wasPlaying) FinishLocked();
+        }
+        else
+        {
+            int index = MixerLogic.ChunkIndexAt(target, _chunkSamples, _numSamples);
+            if (!IsReadyLocked(index)) RequestChunkLocked(index, force: true);
+            if (wasPlaying && _failure is null)
+            {
+                try { BeginRunLocked(); }
+                catch (PlayerRefusedException ex)
+                {
+                    _wantPlay = false;
+                    refused = ex;
+                }
+            }
+        }
     }
 
     // ------------------------------------------------------------------------------------------ runs
