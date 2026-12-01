@@ -382,7 +382,7 @@ def create_app(
                 detail = str(exc).replace(str(upload.path), filename).replace(upload.path.name, filename)
                 if isinstance(exc, AudioDecodeError):
                     reason = detail.removeprefix(f"could not decode {filename}: ").removeprefix(f"{filename}: ")
-                    detail = f"{filename} is not a readable audio file ({reason})"
+                    detail = f"The file {filename} is not a readable audio file ({reason})"
                 raise HTTPException(422, detail)
         finally:
             upload.discard()
