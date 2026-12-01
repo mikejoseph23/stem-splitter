@@ -47,8 +47,8 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M2 Solution scaffold and seams | Sonnet | ✅ Complete | 17 | `a81c245`, `a791776`; gate fast 28 s |
 | M3 Library format contract and Python conformance | Sonnet | ✅ Complete | 13 | `6245328`; `library-format.md` |
 | M4 Core engine, sidecar and golden files | Sonnet | ✅ Complete | 20 | `c76b286`; C# grid matches Python bit for bit |
-| M5 Model store, tiers and benchmark | Sonnet | 🔄 In Progress | — | |
-| M6 Native window model | Opus (numerics parity on an accelerator) | ⬜ Not Started | — | Outcome A: Core ML through a Swift shim |
+| M5 Model store, tiers and benchmark | Sonnet | ✅ Complete | 24 | `b8d7b88`; zip and tree-hash addition sent after it finished |
+| M6 Native window model | Opus (numerics parity on an accelerator) | 🔄 In Progress | — | Outcome A: Core ML through a Swift shim |
 | M7 Library, decode and jobs in the core | Sonnet | 🔄 In Progress | — | |
 | M8 Testing: engine and library | Sonnet | ⬜ Not Started | — | |
 | M9 Audio I/O shim | Opus (realtime lock-free C) | 🔄 In Progress | — | |
@@ -576,14 +576,14 @@ Implement the [Engine contract](#engine-c): the portable part of the engine, and
 
 Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] Manifest types and parser per the [Model Manifest](#model-manifest) contract, with the rejection rules checked before any download.
-- [ ] `ModelStore`: resolve the manifest (local file, or URL with a cached copy), list models with installed state, install (download `file://` and `https://` to a temp name with progress, verify SHA-256 and size, rename into place), remove, and verify an installed model's hashes.
-- [ ] `WindowModelRegistry`: engine kinds map to factories registered in the composition root. Asking for a kind that is not registered, or a model that is not installed, returns a readable reason. The `python` kind needs no files; its entry is satisfied when the interpreter and `stem_splitter` are importable.
-- [ ] A default manifest written on first run if none exists, containing the `python` entry for `htdemucs`. M6 adds the native entry on outcome A.
-- [ ] `BenchmarkRunner` in the core: for the installed engine, measure load time, cold and warm 10 s chunk, realtime factor over a synthetic clip or a given file, peak memory, and window inference p50 and p99. Result is a JSON document with the machine's CPU, memory, OS and engine kind.
-- [ ] Tier calibration: a run of about 10 seconds (a few windows of noise) that classifies the machine per the Hardware tiers rule in [Architecture and Decisions](#architecture-and-decisions), stored in `settings.json` with the engine, model and machine it was measured for, and repeated when any of those change. Override for testing only through `STEM_TIER=gpu|cpu`; there is no UI setting.
-- [ ] `TierPolicy` consumed by later milestones: `PlayWhileSplitting` and `LiveCapture` booleans plus the reason text for a refusal.
-- [ ] Tests: manifest acceptance and every rejection; install from a local HTTP fixture and from a file URL; hash mismatch leaves nothing installed; interrupted download resumes cleanly; tier classification from synthetic timings; calibration with `FakeWindowModel` and a manual clock.
+- [x] Manifest types and parser per the [Model Manifest](#model-manifest) contract, with the rejection rules checked before any download.
+- [x] `ModelStore`: resolve the manifest (local file, or URL with a cached copy), list models with installed state, install (download `file://` and `https://` to a temp name with progress, verify SHA-256 and size, rename into place), remove, and verify an installed model's hashes.
+- [x] `WindowModelRegistry`: engine kinds map to factories registered in the composition root. Asking for a kind that is not registered, or a model that is not installed, returns a readable reason. The `python` kind needs no files; its entry is satisfied when the interpreter and `stem_splitter` are importable.
+- [x] A default manifest written on first run if none exists, containing the `python` entry for `htdemucs`. M6 adds the native entry on outcome A.
+- [x] `BenchmarkRunner` in the core: for the installed engine, measure load time, cold and warm 10 s chunk, realtime factor over a synthetic clip or a given file, peak memory, and window inference p50 and p99. Result is a JSON document with the machine's CPU, memory, OS and engine kind.
+- [x] Tier calibration: a run of about 10 seconds (a few windows of noise) that classifies the machine per the Hardware tiers rule in [Architecture and Decisions](#architecture-and-decisions), stored in `settings.json` with the engine, model and machine it was measured for, and repeated when any of those change. Override for testing only through `STEM_TIER=gpu|cpu`; there is no UI setting.
+- [x] `TierPolicy` consumed by later milestones: `PlayWhileSplitting` and `LiveCapture` booleans plus the reason text for a refusal.
+- [x] Tests: manifest acceptance and every rejection; install from a local HTTP fixture and from a file URL; hash mismatch leaves nothing installed; interrupted download resumes cleanly; tier classification from synthetic timings; calibration with `FakeWindowModel` and a manual clock.
 
 **Done when:** `native/gate.sh fast` is green and a slow test runs `BenchmarkRunner` against the Python sidecar and prints a realtime factor.
 
@@ -1074,6 +1074,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 17:52** - [M5](#m5-model-store-tiers-and-benchmark) complete in 24 min (`b8d7b88`): manifest parser and rejection rules, `ModelStore` (install with resume, verify, remove), `WindowModelRegistry`, default manifest, `BenchmarkRunner`, tier calibration and `TierPolicy`. Core 181, Hosting 5 and Engine.Python 23 tests green; the full gate was red only on M13's in-progress App tests. `BenchmarkRunner` over the Python sidecar printed 23.2x on a 30 s synthetic clip (under load; sidecar memory not counted). The directory-model addition (zip, tree hash) reached M5 after it finished and is sent back to it as a follow-up. For M10: fold `tierCalibration`, `models.manifestUrl` and `engine.python.path` (not yet wired) into the settings store. [M6](#m6-native-window-model) dispatched (Opus).
 
 **2026-12-01 17:45** - [M1](#m1-engine-spike) complete in 52 min (`1d69f8f`): **outcome A, native.** Core ML called directly through a Swift dylib, with the STFT in C#, runs `htdemucs` at 51x realtime with a 0.34 s warm chunk and at least 101.7 dB against Python, bit-repeatable under GPU contention; the same-day Python baseline is 50x and 0.35 s. ONNX Runtime's Core ML provider was fast (27x to 30x) but not repeatable on the GPU and fell to 32 dB under contention, so it failed quality; ONNX Runtime stays only as a possible portable CPU tier (12x). The [Engine Decision](#engine-decision) block and the Native route decision are filled in. Because the model is a directory, the [Model Manifest](#model-manifest) contract gains zip delivery and a tree hash (additive); M5, running, was told. Plan changes for [M6](#m6-native-window-model): the Swift dylib goes in `native/shim/stemmodel-mac/` (already allowed by its Files line), and its slow lane must add a repeatability test (the same window many times under other GPU work, bit-identical). Fast gate green at commit (330 .NET tests). The spike's numbers were taken under contention; pairs agree within 3 percent.
 
