@@ -66,7 +66,9 @@ Raising the low-pass order changes nothing measurable: the loss is the linear in
 
 ## Measured on the Mac Studio (hardware lane, 2026-12-01)
 
-Default output "Mac Studio Speakers", Core Audio, device at 48 kHz with a 480-frame (10 ms) period. Callbacks asked for 441 frames at 44.1 kHz (473 on the first, while the resampler filled). Reported output latency 17.3 ms. 60 s of four quiet stems played with zero underruns while a managed thread allocated 12 million objects and forced 124 blocking gen-2 collections (36 s of total GC pause time across the process). The test writes its numbers to `native/artifacts/gate/audio-hardware.json`.
+Default output "Mac Studio Speakers", Core Audio, device at 48 kHz with a 480-frame (10 ms) period. Callbacks asked for 441 frames at 44.1 kHz (473 on the first, while the resampler filled). Reported output latency 17.3 ms (device latency, safety offset, buffer and the resampler's 0.7 ms). 60 s of four quiet stems played with zero underruns while a managed thread allocated about 15 million objects (a churning 64 MB live set) and forced 147 blocking compacting gen-2 collections (longest 7 ms), on a machine with a load average of 326 from parallel builds; repeated with the same result. The test writes its numbers to `native/artifacts/gate/audio-hardware.json`.
+
+The callback is immune to the collector, but the feeder that fills the ring is managed code: a pause longer than the feeder's lead (one second in the test, about one second in the player) still runs the ring dry. An earlier version of the test kept a 640 MB live set and, under the same load, hit single pauses of several seconds and two underrun episodes while the callback kept running and played silence, as designed.
 
 ## Smoke check after a change
 

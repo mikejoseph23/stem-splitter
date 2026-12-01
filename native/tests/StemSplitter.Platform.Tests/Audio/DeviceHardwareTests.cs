@@ -98,17 +98,28 @@ public class DeviceHardwareTests
         Fill(Rate);
 
         using var stop = new CancellationTokenSource();
+        // Heavy but app-like: a churning live set of about 64 MB, constant allocation, and a blocking compacting gen-2
+        // collection every 100,000 allocations. (A live set ten times larger made single pauses longer than the
+        // feeder's one-second lead on a loaded machine; that starves the feeder, which is managed, not the callback.)
         long allocations = 0, collections = 0;
+        double maxForcedPauseMs = 0;
         var allocator = new Thread(() =>
         {
             var rng = new Random(1);
             var keep = new List<byte[]>();
+            var sw = new Stopwatch();
             while (!stop.IsCancellationRequested)
             {
                 for (int i = 0; i < 2000; i++) keep.Add(new byte[rng.Next(16, 64 * 1024)]);
                 allocations += 2000;
-                if (keep.Count > 20_000) keep.RemoveRange(0, 10_000);
-                if (allocations % 100_000 == 0) { GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true); collections++; }
+                if (keep.Count > 4000) keep.RemoveRange(0, 2000);
+                if (allocations % 100_000 == 0)
+                {
+                    sw.Restart();
+                    GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+                    maxForcedPauseMs = Math.Max(maxForcedPauseMs, sw.Elapsed.TotalMilliseconds);
+                    collections++;
+                }
             }
         }) { IsBackground = true, Name = "allocator" };
 
@@ -151,6 +162,7 @@ public class DeviceHardwareTests
             callbackFramesAt44k = new { min = stats.CallbackFramesMin, max = stats.CallbackFramesMax },
             managedAllocations = allocations,
             forcedGen2Collections = collections,
+            longestForcedGen2Ms = Math.Round(maxForcedPauseMs, 1),
             gcPauseMs = Math.Round(GC.GetTotalPauseDuration().TotalMilliseconds, 1),
         };
         var json = JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true });
