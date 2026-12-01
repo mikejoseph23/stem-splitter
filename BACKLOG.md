@@ -14,6 +14,8 @@
 - 6-stem model polish (guitar and piano strips).
 - Record yourself over the mix and export.
 - Use from another machine on the LAN, with proper access control. The server has no authentication today and binds to localhost.
+- Family Hub integration (`~/git/familyhub`), in place of a public hosted web version: offer stem splitting to family and friends through Family Hub's sign-in. Same route as House AI, which already calls oMLX on the Mac Studio. The engine runs on the Mac Studio as a service; Family Hub handles accounts, upload and the player page and passes jobs through. Needs a library per user, a job queue (today one worker and one shared library), and compressed streaming (Opus) for listeners outside the house, since raw stems are about 5.6 Mbps per listener and depend on the Mac Studio's upload. The weights' research-only terms still apply to a private circle, at lower risk than a public service. Write it as its own plan in the `familyhub` repo after the native build.
+- Native app auto-update: today only the `IUpdateService` seam with a no-op `NoUpdates` (see `stem-splitter-native-plan.md`, Later Phases). Build it with `/iadev:ship-it` (Paddle desktop mode: Sparkle 2.x with an appcast and `latest.json` on Mac, an in-app updater on Windows, AppImage self-update on Linux, as LymeScribe and Quietlight do) and `/iadev:macos-dmg-notarize` for signing and the DMG. First check that Sparkle can be driven from an Avalonia/.NET app; it is a native Mac framework and that path is unverified.
 
 ## Deferred from the build
 
