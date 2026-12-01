@@ -7,12 +7,14 @@ chunk it computes as ``(marker, index)``, where the marker is the value of the
 track's first sample times 1000.
 """
 
+import os
 import threading
+import time
 
 import numpy as np
 import pytest
 
-from stem_splitter.cache import StemCache, TrackNotFound
+from stem_splitter.cache import StemCache, TrackNotFound, track_id_for_file
 from stem_splitter.engine import FakeSeparator
 from stem_splitter.jobs import CHUNK_READY, DONE, ERROR, JobManager
 
@@ -47,7 +49,7 @@ def make_file(tmp_path, marker, chunks=10, tail=0):
 
 
 def make_manager(tmp_path, sep=None, max_bytes=20 * 1024**3, cache_dir="cache"):
-    cache = StemCache(tmp_path / cache_dir, max_bytes=max_bytes)
+    cache = StemCache(tmp_path / cache_dir, max_bytes=max_bytes, recent_use_seconds=0)
     sep = sep or RecordingSeparator()
     jm = JobManager(cache, sep, chunk_samples=CHUNK, decode=np.load)
     return jm, cache, sep
@@ -427,3 +429,181 @@ def test_delete_while_computing_does_not_kill_worker(tmp_path, mgr):
     assert [e.type for e in events] == [CHUNK_READY, CHUNK_READY]  # nothing after the delete
     b = jm.submit(make_file(tmp_path, 2, chunks=2)[0])["id"]
     assert jm.wait_idle(TIMEOUT) and cache.info(b)["complete"]
+
+
+# ----------------------------------------------- following another process
+#
+# A second StemCache on the same root plays the other process: it creates the
+# track, holds the writer lock and commits chunks. The manager under test must
+# follow it, and take over if it goes away.
+
+
+def wait_for(pred, timeout=TIMEOUT):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if pred():
+            return True
+        time.sleep(0.01)
+    return False
+
+
+def start_foreign_writer(tmp_path, path, sep, chunks=10, heartbeat=3600.0):
+    """The other process: creates the track and holds its lock; returns (cache, track_id)."""
+    other = StemCache(tmp_path / "cache", recent_use_seconds=0, lock_heartbeat_seconds=heartbeat)
+    tid = track_id_for_file(path, sep.name)
+    other.create_track(
+        tid, title="t", model=sep.name, sources=list(sep.sources),
+        num_samples=chunks * CHUNK, source_path=path, chunk_samples=CHUNK,
+    )
+    return other, tid
+
+
+def foreign_chunk(other, tid, i):
+    start, end = other.chunk_bounds(tid, i)
+    return np.full((4, 2, end - start), (i + 1) / 20, dtype=np.float32)
+
+
+def follower_manager(tmp_path, sep):
+    cache = StemCache(tmp_path / "cache", recent_use_seconds=0)
+    jm = JobManager(cache, sep, chunk_samples=CHUNK, decode=np.load, follow_poll=0.02)
+    return jm, cache
+
+
+def test_follower_emits_events_as_the_other_process_commits_flags(tmp_path):
+    path, _ = make_file(tmp_path, 1)
+    sep = RecordingSeparator()
+    other, tid = start_foreign_writer(tmp_path, path, sep)
+    jm, cache = follower_manager(tmp_path, sep)
+    events = collect(jm, tid)
+    jm.submit(path)
+    jm.start()
+    assert wait_for(lambda: jm._jobs[tid].following)
+    assert jm.status(tid)["state"] == "active"
+    for i in (0, 1, 2):
+        other.write_chunk(tid, i, foreign_chunk(other, tid, i))
+    assert wait_for(lambda: len(events) == 3)
+    for i in range(3, 10):
+        other.write_chunk(tid, i, foreign_chunk(other, tid, i))
+    assert wait_for(lambda: events and events[-1].type == DONE)
+    assert [(e.type, e.index) for e in events] == [(CHUNK_READY, i) for i in range(10)] + [(DONE, None)]
+    assert sep.calls == []  # nothing was computed here
+    assert cache.info(tid)["complete"] and jm.status(tid)["state"] == "done"
+    assert not (cache.root / tid / "writer.lock").exists()
+    jm.stop(TIMEOUT)
+
+
+def test_follower_does_not_replay_chunks_that_were_ready_before_it_started(tmp_path):
+    path, _ = make_file(tmp_path, 1)
+    sep = RecordingSeparator()
+    other, tid = start_foreign_writer(tmp_path, path, sep)
+    for i in (0, 1):
+        other.write_chunk(tid, i, foreign_chunk(other, tid, i))
+    jm, cache = follower_manager(tmp_path, sep)
+    events = collect(jm, tid)
+    jm.submit(path)
+    jm.start()
+    assert wait_for(lambda: jm._jobs[tid].following)
+    for i in range(2, 10):
+        other.write_chunk(tid, i, foreign_chunk(other, tid, i))
+    assert wait_for(lambda: events and events[-1].type == DONE)
+    assert [e.index for e in events if e.type == CHUNK_READY] == list(range(2, 10))
+    jm.stop(TIMEOUT)
+
+
+@pytest.mark.parametrize("how", ["goes stale", "lets go"])
+def test_follower_takes_over_when_the_writer_goes_away(tmp_path, how):
+    path, _ = make_file(tmp_path, 1)
+    sep = RecordingSeparator()
+    other, tid = start_foreign_writer(tmp_path, path, sep)
+    jm, cache = follower_manager(tmp_path, sep)
+    events = collect(jm, tid)
+    jm.submit(path)
+    jm.start()
+    assert wait_for(lambda: jm._jobs[tid].following)
+    for i in range(4):
+        other.write_chunk(tid, i, foreign_chunk(other, tid, i))
+    assert wait_for(lambda: len(events) == 4)
+    if how == "goes stale":  # killed: the lock is simply never refreshed again
+        old = time.time() - 120
+        os.utime(cache.root / tid / "writer.lock", (old, old))
+    else:  # clean exit with the track unfinished
+        other.release_writer(tid)
+    assert wait_for(lambda: events and events[-1].type == DONE)
+    assert [(e.type, e.index) for e in events] == (
+        [(CHUNK_READY, i) for i in range(10)] + [(DONE, None)]
+    )
+    assert order(sep, 1) == [4, 5, 6, 7, 8, 9]  # only the missing chunks were computed here
+    assert cache.info(tid)["complete"]
+    jm.stop(TIMEOUT)
+
+
+def test_follower_follows_a_track_deleted_underneath_it(tmp_path):
+    path, _ = make_file(tmp_path, 1)
+    sep = RecordingSeparator()
+    other, tid = start_foreign_writer(tmp_path, path, sep)
+    jm, cache = follower_manager(tmp_path, sep)
+    jm.submit(path)
+    jm.start()
+    assert wait_for(lambda: jm._jobs[tid].following)
+    other.delete(tid)
+    assert wait_for(lambda: tid not in jm._jobs)
+    assert jm.status(tid)["state"] == "unknown"
+    jm.stop(TIMEOUT)
+
+
+def test_worker_computes_other_tracks_while_one_is_followed(tmp_path):
+    a_path, _ = make_file(tmp_path, 1)
+    b_path, _ = make_file(tmp_path, 2, chunks=3)
+    sep = RecordingSeparator()
+    other, a = start_foreign_writer(tmp_path, a_path, sep)
+    jm, cache = follower_manager(tmp_path, sep)
+    jm.submit(a_path)
+    jm.start()
+    assert wait_for(lambda: jm._jobs[a].following)
+    b = jm.submit(b_path)["id"]  # the most recent track, so it is the active one
+    assert jm.wait_idle(TIMEOUT)
+    assert cache.info(b)["complete"] and order(sep, 2) == [0, 1, 2]
+    assert order(sep, 1) == [] and jm.status(a)["state"] == "active"  # still followed, and current again
+    jm.stop(TIMEOUT)
+
+
+def test_stop_releases_locks_so_another_process_can_take_over(tmp_path):
+    path, _ = make_file(tmp_path, 1)
+    jm, cache, sep = make_manager(tmp_path)
+    tid = jm.submit(path)["id"]
+    assert (cache.root / tid / "writer.lock").is_file()  # held from the moment it was created
+    jm.stop(TIMEOUT)
+    assert not (cache.root / tid / "writer.lock").exists()
+    assert StemCache(cache.root).acquire_writer(tid) is True
+
+
+def test_finished_elsewhere_before_we_start_gives_done(tmp_path):
+    path, _ = make_file(tmp_path, 1, chunks=3)
+    sep = RecordingSeparator()
+    other, tid = start_foreign_writer(tmp_path, path, sep, chunks=3)
+    jm, cache = follower_manager(tmp_path, sep)
+    jm.submit(path)  # queued, worker not started
+    events = collect(jm, tid)
+    for i in range(3):
+        other.write_chunk(tid, i, foreign_chunk(other, tid, i))
+    jm.start()
+    assert wait_for(lambda: events and events[-1].type == DONE)
+    assert sep.calls == []
+    jm.stop(TIMEOUT)
+
+
+@pytest.mark.parametrize("delta", [-7, 9])
+def test_resume_pads_or_trims_a_decode_that_differs_from_the_stored_length(tmp_path, delta):
+    path, wav = make_file(tmp_path, 1)  # 1000 samples
+    jm1, cache1, sep1 = make_manager(tmp_path)
+    tid = jm1.submit(path)["id"]
+    jm1.stop(TIMEOUT)
+    cache1.close()
+    n = wav.shape[1] + delta
+    other_decode = wav[:, :n] if delta < 0 else np.pad(wav, ((0, 0), (0, delta)))
+    jm, cache, sep = make_manager(tmp_path)
+    jm._decode = lambda p: other_decode.astype(np.float32)
+    jm.resume(tid)
+    run(jm)
+    assert cache.info(tid)["num_samples"] == wav.shape[1] and cache.info(tid)["complete"]
+    jm.stop(TIMEOUT)

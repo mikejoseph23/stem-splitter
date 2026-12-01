@@ -1,0 +1,122 @@
+{
+  "tracks": {
+    "b24ea0388a87045d-htdemucs": {
+      "info": {
+        "id": "b24ea0388a87045d-htdemucs",
+        "title": "Golden partial",
+        "model": "htdemucs",
+        "sources": [
+          "drums",
+          "bass",
+          "other",
+          "vocals"
+        ],
+        "samplerate": 44100,
+        "channels": 2,
+        "num_samples": 20000,
+        "duration": 0.45351473922902497,
+        "chunk_samples": 4000,
+        "num_chunks": 5,
+        "chunks_ready": [
+          true,
+          true,
+          false,
+          true,
+          false
+        ],
+        "complete": false
+      },
+      "format": 2,
+      "kind": "file",
+      "pinned": false,
+      "chunk_sha256": [
+        "fad6dac0cd5e925ce19d6b5186185e704983addb8a7d2b9a145a00e5c070a4ff",
+        "e7556ad4704696ed43a6f4b75e58cbb0b7d98bb9edb4ff49f7822860e78fb305",
+        null,
+        "630848632ae2d6c402860dc10113854d7371d2703eecb6ba03465d780f098a65",
+        null
+      ],
+      "stems_file_sha256": "c0725c7b7d6dbc6d04cbb7c0eeb2b40ca5caa5dbe6c01717aee652ab09997352",
+      "source_file": "source.wav",
+      "source_file_sha256": "b24ea0388a87045d36db139faeefe655cac56daaaa4b0d6ae06f8f994aaab851"
+    },
+    "d200c7b3b7603a6b-htdemucs": {
+      "info": {
+        "id": "d200c7b3b7603a6b-htdemucs",
+        "title": "Golden complete",
+        "model": "htdemucs",
+        "sources": [
+          "drums",
+          "bass",
+          "other",
+          "vocals"
+        ],
+        "samplerate": 44100,
+        "channels": 2,
+        "num_samples": 22050,
+        "duration": 0.5,
+        "chunk_samples": 5000,
+        "num_chunks": 5,
+        "chunks_ready": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "complete": true
+      },
+      "format": 1,
+      "kind": "file",
+      "pinned": false,
+      "chunk_sha256": [
+        "6adf91b495b2cad41b22bc47f0bc82551bd75161c421053034bf0c1f5d984a1d",
+        "0820c9887ba38f30946ba05c58a05aff211681aabf08c31c16aacc9feff9488e",
+        "84169b4ab04083cbc93f21fc80dd42a5f6f666887b8538c25afc972a9eb8d39c",
+        "a1c4418baed81e5c03b89fbf2c09eb2ee9cde69e8e33224e01d684b055fef138",
+        "54ee9675b501b20e2c714b315717fb6a62d541983064560beafdb2d3a1393fe8"
+      ],
+      "stems_file_sha256": "732124dbf035458d12f2b2693315a60d0853c516258e3005ff68e5cfc86d690b",
+      "source_file": "source.wav",
+      "source_file_sha256": "d200c7b3b7603a6b1a2b113aedc40a013d656c530359ff769c2469199690c5f0"
+    },
+    "live7f3a9c1e5b20-htdemucs": {
+      "info": {
+        "id": "live7f3a9c1e5b20-htdemucs",
+        "title": "Golden capture",
+        "model": "htdemucs",
+        "sources": [
+          "drums",
+          "bass",
+          "other",
+          "vocals"
+        ],
+        "samplerate": 44100,
+        "channels": 2,
+        "num_samples": 24000,
+        "duration": 0.54421768707483,
+        "chunk_samples": 6000,
+        "num_chunks": 4,
+        "chunks_ready": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "complete": true
+      },
+      "format": 2,
+      "kind": "capture",
+      "pinned": true,
+      "chunk_sha256": [
+        "10431ebbd1d72a28310ef7b3c90dcfc77ad01efd4c7d220b83f9502b83f7d1bc",
+        "da5acfd0642ffe0564371973f06e69d146fd9084f199d4829b7e80f544ba7001",
+        "518f6c817595bcdbb5fb70ab6a2f16ffd0756735eab1f581f76938f041b33541",
+        "a16097a3d34b4cbc67254c04e494965f42d2ad72a9c15347ef153a1b904b69d4"
+      ],
+      "stems_file_sha256": "78c52b53145863426158b93255693f5c4b1c48c17b776d27e83b336d7403ab43",
+      "source_file": "source.wav",
+      "source_file_sha256": "c0efe5b9ef8d6c97b3016b08cff111949a590607aa35d3f78a3a3c870e69e07b"
+    }
+  }
+}

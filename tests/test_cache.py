@@ -1,5 +1,8 @@
 import hashlib
 import json
+import os
+import sys
+import threading
 import time
 import wave
 
@@ -12,8 +15,11 @@ from stem_splitter.cache import (
     StemCache,
     TrackIncomplete,
     TrackNotFound,
+    WriterLockHeld,
+    WriterLockLost,
     compute_peaks,
     default_cache_root,
+    fit_length,
     float_to_int16,
     int16_to_float,
     make_track_id,
@@ -51,7 +57,8 @@ def chunk_data(cache, track_id, index, seed=0):
 
 @pytest.fixture
 def cache(tmp_path):
-    return StemCache(tmp_path / "cache")
+    # recent_use_seconds=0: the eviction tests run seconds after the tracks were made.
+    return StemCache(tmp_path / "cache", recent_use_seconds=0)
 
 
 # ------------------------------------------------------------------ ids
@@ -108,7 +115,9 @@ def test_cache_root_env_arg_and_default(tmp_path, monkeypatch):
 def test_create_track_layout_and_info(cache, tmp_path):
     info = new_track(cache, tmp_path)
     d = cache.root / info["id"]
-    assert sorted(p.name for p in d.iterdir()) == ["meta.json", "source.wav", "stems.i16"]
+    assert sorted(p.name for p in d.iterdir()) == [
+        "meta.json", "source.wav", "stems.i16", "used", "writer.lock",
+    ]
     assert (d / "stems.i16").stat().st_size == 4 * 2 * N * 2
     assert info == {
         "id": "aaaaaaaaaaaaaaaa-test",
@@ -360,3 +369,312 @@ def test_delete_removes_folder_and_listing(cache, tmp_path):
     assert not cache.has(tid) and not (cache.root / tid).exists()
     with pytest.raises(TrackNotFound):
         cache.delete(tid)
+
+
+# ------------------------------------------------- shared library (two processes)
+#
+# Two StemCache instances on one root stand in for two processes: nothing is
+# shared between them but the files.
+
+
+def age(path, seconds):
+    """Move a file's modification time ``seconds`` into the past."""
+    t = time.time() - seconds
+    os.utime(path, (t, t))
+
+
+def test_second_instance_sees_tracks_created_after_it_started(cache, tmp_path):
+    other = StemCache(cache.root, recent_use_seconds=0)
+    assert other.list_tracks() == []
+    tid = new_track(cache, tmp_path)["id"]
+    assert not other.has("not-there")
+    assert other.has(tid)  # a miss in has() looks on disk
+    assert [t["id"] for t in other.list_tracks()] == [tid]
+    tid2 = new_track(cache, tmp_path, "bbbbbbbbbbbbbbbb-test")["id"]
+    assert other.info(tid2)["id"] == tid2  # a miss in info() too
+    cache.delete(tid)
+    assert [t["id"] for t in other.list_tracks()] == [tid2]  # and deletions disappear
+
+
+def test_reader_sees_the_writers_flags_as_they_are_committed(cache, tmp_path):
+    tid = new_track(cache, tmp_path)["id"]
+    reader = StemCache(cache.root)
+    assert reader.info(tid)["chunks_ready"] == [False] * 3
+    cache.write_chunk(tid, 1, chunk_data(cache, tid, 1))
+    assert reader.info(tid)["chunks_ready"] == [False, True, False]
+    assert reader.missing_chunks(tid) == [0, 2]
+    assert np.max(np.abs(reader.read_chunk(tid, 1) - chunk_data(cache, tid, 1))) <= 1 / 32767
+
+
+def test_reader_touching_a_track_does_not_disturb_the_writer(cache, tmp_path):
+    tid = new_track(cache, tmp_path)["id"]
+    cache.write_chunk(tid, 0, chunk_data(cache, tid, 0))
+    meta_path = cache.root / tid / "meta.json"
+    before = (meta_path.read_bytes(), meta_path.stat().st_mtime_ns)
+    reader = StemCache(cache.root)
+    age(cache.root / tid / "used", 1000)
+    reader.touch(tid)
+    reader.read_chunk(tid, 0)
+    assert (meta_path.read_bytes(), meta_path.stat().st_mtime_ns) == before  # meta.json untouched
+    assert time.time() - (cache.root / tid / "used").stat().st_mtime < 5  # the touch landed
+    cache.write_chunk(tid, 1, chunk_data(cache, tid, 1))
+    assert reader.info(tid)["chunks_ready"] == [True, True, False]
+    assert cache.info(tid)["chunks_ready"] == [True, True, False]
+
+
+def test_used_file_orders_the_listing_and_meta_is_the_fallback(cache, tmp_path):
+    a = new_track(cache, tmp_path, "aaaaaaaaaaaaaaaa-test")["id"]
+    b = new_track(cache, tmp_path, "bbbbbbbbbbbbbbbb-test")["id"]
+    age(cache.root / a / "used", 100)
+    age(cache.root / b / "used", 200)
+    assert [t["id"] for t in cache.list_tracks()] == [a, b]
+    # A track written by an older version has no `used` file: meta.json's last_used stands in.
+    (cache.root / a / "used").unlink()
+    meta_path = cache.root / a / "meta.json"
+    meta = json.loads(meta_path.read_text())
+    meta["last_used"] = time.time() - 500
+    meta_path.write_text(json.dumps(meta))
+    assert [t["id"] for t in StemCache(cache.root).list_tracks()] == [b, a]
+
+
+def test_touch_creates_a_missing_used_file(cache, tmp_path):
+    tid = new_track(cache, tmp_path)["id"]
+    (cache.root / tid / "used").unlink()
+    cache.touch(tid)
+    assert (cache.root / tid / "used").is_file()
+
+
+def test_new_tracks_carry_format_kind_and_pinned(cache, tmp_path):
+    tid = new_track(cache, tmp_path)["id"]
+    meta = cache.track_meta(tid)
+    assert (meta["format"], meta["kind"], meta["pinned"]) == (2, "file", False)
+    assert "kind" not in cache.info(tid)  # the HTTP TrackInfo is unchanged
+
+
+def test_format_1_meta_without_new_keys_is_readable_and_unknown_keys_survive(cache, tmp_path):
+    tid = new_track(cache, tmp_path)["id"]
+    cache.release_writer(tid)
+    meta_path = cache.root / tid / "meta.json"
+    meta = json.loads(meta_path.read_text())
+    for key in ("format", "kind", "pinned"):
+        del meta[key]
+    meta["x_future"] = {"a": [1, 2]}
+    meta_path.write_text(json.dumps(meta))
+    fresh = StemCache(cache.root)
+    assert fresh.info(tid)["chunks_ready"] == [False] * 3
+    assert fresh.is_pinned(tid) is False
+    fresh.write_chunk(tid, 0, chunk_data(fresh, tid, 0))
+    after = json.loads(meta_path.read_text())
+    assert after["x_future"] == {"a": [1, 2]} and after["chunks_ready"][0] is True
+    assert "format" not in after  # a writer does not rewrite what it was not asked to
+
+
+# ------------------------------------------------------------ writer lock
+
+
+def lock_file(cache, tid):
+    return cache.root / tid / "writer.lock"
+
+
+def test_creator_holds_the_lock_and_it_is_released_on_completion(cache, tmp_path):
+    tid = new_track(cache, tmp_path)["id"]
+    body = json.loads(lock_file(cache, tid).read_text())
+    assert body["pid"] == os.getpid() and set(body) == {"pid", "app", "started"}
+    assert cache.lock_state(tid) == "mine"
+    for i in range(3):
+        cache.write_chunk(tid, i, chunk_data(cache, tid, i))
+    assert not lock_file(cache, tid).exists()
+    assert cache.lock_state(tid) == "none"
+
+
+def test_lock_excludes_another_writer(cache, tmp_path):
+    tid = new_track(cache, tmp_path)["id"]
+    other = StemCache(cache.root)
+    assert other.lock_state(tid) == "other"
+    assert other.acquire_writer(tid) is False
+    with pytest.raises(WriterLockHeld):
+        other.write_chunk(tid, 0, chunk_data(other, tid, 0))
+    assert cache.info(tid)["chunks_ready"] == [False] * 3
+    assert cache.acquire_writer(tid) is True  # re-entrant for the holder
+    cache.release_writer(tid)
+    assert other.acquire_writer(tid) is True
+    other.write_chunk(tid, 0, chunk_data(other, tid, 0))
+    assert cache.info(tid)["chunks_ready"] == [True, False, False]
+
+
+def test_release_never_removes_someone_elses_lock(cache, tmp_path):
+    tid = new_track(cache, tmp_path)["id"]
+    other = StemCache(cache.root)
+    other.release_writer(tid)  # not the holder: nothing happens
+    assert lock_file(cache, tid).is_file()
+    cache.release_writer(tid)
+    cache.release_writer(tid)  # idempotent
+    assert not lock_file(cache, tid).exists()
+
+
+def test_holder_refreshes_the_lock_in_the_background(tmp_path):
+    cache = StemCache(tmp_path / "cache", lock_heartbeat_seconds=0.05)
+    tid = new_track(cache, tmp_path)["id"]
+    age(lock_file(cache, tid), 30)
+    deadline = time.time() + 5
+    while time.time() < deadline and time.time() - lock_file(cache, tid).stat().st_mtime > 5:
+        time.sleep(0.02)
+    assert time.time() - lock_file(cache, tid).stat().st_mtime < 5
+    assert StemCache(cache.root).lock_state(tid) == "other"
+
+
+def test_stale_lock_is_taken_over_and_flags_are_reread(cache, tmp_path):
+    tid = new_track(cache, tmp_path)["id"]
+    cache.write_chunk(tid, 0, chunk_data(cache, tid, 0))
+    taker = StemCache(cache.root)
+    assert taker.info(tid)["chunks_ready"] == [True, False, False]
+    cache.write_chunk(tid, 1, chunk_data(cache, tid, 1))  # taker has not looked since
+    age(lock_file(cache, tid), 61)
+    assert taker.lock_state(tid) == "stale"
+    assert taker.acquire_writer(tid) is True
+    assert taker.info(tid)["chunks_ready"] == [True, True, False]  # re-read on takeover
+    taker.write_chunk(tid, 2, chunk_data(taker, tid, 2))
+    assert StemCache(cache.root).info(tid)["complete"] is True
+
+
+def test_a_lock_just_inside_the_stale_age_is_still_live(cache, tmp_path):
+    tid = new_track(cache, tmp_path)["id"]
+    age(lock_file(cache, tid), 50)
+    other = StemCache(cache.root)
+    assert other.lock_state(tid) == "other"
+    assert other.acquire_writer(tid) is False
+
+
+def test_displaced_writer_cannot_replace_meta(cache, tmp_path):
+    tid = new_track(cache, tmp_path)["id"]
+    age(lock_file(cache, tid), 120)
+    taker = StemCache(cache.root)
+    assert taker.acquire_writer(tid)
+    taker.write_chunk(tid, 0, chunk_data(taker, tid, 0))
+    with pytest.raises(WriterLockHeld):  # the old holder cannot get it back while the new one is live
+        cache.write_chunk(tid, 1, chunk_data(cache, tid, 1))
+    with pytest.raises(WriterLockLost):  # and if it had passed that check a moment earlier
+        cache._save(tid)
+    assert StemCache(cache.root).info(tid)["chunks_ready"] == [True, False, False]
+    assert lock_file(cache, tid).is_file()  # the old holder did not remove the new holder's lock
+
+
+def test_close_releases_every_lock(cache, tmp_path):
+    a = new_track(cache, tmp_path, "aaaaaaaaaaaaaaaa-test")["id"]
+    b = new_track(cache, tmp_path, "bbbbbbbbbbbbbbbb-test")["id"]
+    cache.close()
+    assert not lock_file(cache, a).exists() and not lock_file(cache, b).exists()
+
+
+def test_create_waits_for_a_creator_in_flight_then_returns_its_track(tmp_path):
+    root = tmp_path / "cache"
+    tid = "cccccccccccccccc-test"
+    donor = StemCache(tmp_path / "donor")
+    new_track(donor, tmp_path, tid)
+    donor.release_writer(tid)
+    waiter = StemCache(root)
+    (root / tid).mkdir()  # another process has made the folder and its lock, but not meta.json
+    (root / tid / "writer.lock").write_text("{}")
+
+    def land():
+        time.sleep(0.3)
+        for name in ("source.wav", "stems.i16", "used", "meta.json"):
+            (root / tid / name).write_bytes((tmp_path / "donor" / tid / name).read_bytes())
+
+    t = threading.Thread(target=land)
+    t.start()
+    info = new_track(waiter, tmp_path, tid)
+    t.join()
+    assert info["id"] == tid and info["chunks_ready"] == [False] * 3
+
+
+def test_create_replaces_a_stale_leftover_folder(tmp_path):
+    root = tmp_path / "cache"
+    tid = "dddddddddddddddd-test"
+    (root / tid).mkdir(parents=True)
+    (root / tid / "stems.i16").write_bytes(b"junk")
+    (root / tid / "writer.lock").write_text("{}")
+    age(root / tid / "writer.lock", 120)
+    c = StemCache(root)
+    info = new_track(c, tmp_path, tid)
+    assert info["chunks_ready"] == [False] * 3
+    assert (root / tid / "stems.i16").stat().st_size == 4 * 2 * N * 2
+
+
+# --------------------------------------------------- pinned, recent, locked
+
+
+def test_pinned_tracks_are_never_evicted(cache, tmp_path):
+    pinned = cache.create_track(
+        "pppppppppppppppp-test", title="live", model="test", sources=SOURCES, num_samples=N,
+        source_path=make_source(tmp_path, "p.wav"), chunk_samples=CHUNK, kind="capture", pinned=True,
+    )["id"]
+    for i in range(3):
+        cache.write_chunk(pinned, i, chunk_data(cache, pinned, i))
+    other = fill(cache, tmp_path, "a" * 16 + "-test")
+    age(cache.root / pinned / "used", 10_000)
+    age(cache.root / other / "used", 10)
+    cache.max_bytes = 1
+    assert cache.evict() == [other]
+    assert cache.has(pinned) and cache.track_meta(pinned)["kind"] == "capture"
+
+
+def test_recently_used_tracks_are_not_evicted(tmp_path):
+    cache = StemCache(tmp_path / "cache")  # the default 5 minute window
+    old = fill(cache, tmp_path, "a" * 16 + "-test")
+    fresh = fill(cache, tmp_path, "b" * 16 + "-test")
+    age(cache.root / old / "used", 301)
+    age(cache.root / fresh / "used", 299)
+    cache.max_bytes = 1
+    assert cache.evict() == [old]
+    assert cache.has(fresh)
+
+
+def test_tracks_with_a_live_writer_are_not_evicted_but_stale_ones_are(cache, tmp_path):
+    tid = new_track(cache, tmp_path)["id"]  # we hold the lock
+    done = fill(cache, tmp_path, "b" * 16 + "-test")
+    age(cache.root / tid / "used", 1000)
+    age(cache.root / done / "used", 900)
+    cache.max_bytes = 1
+    other = StemCache(cache.root, max_bytes=1, recent_use_seconds=0)
+    assert other.evict() == [done]  # the live lock protects tid, from either process
+    age(lock_file(cache, tid), 120)
+    assert other.evict() == [tid]
+
+
+def test_eviction_sees_tracks_another_process_made(cache, tmp_path):
+    other = StemCache(cache.root, recent_use_seconds=0)
+    tid = fill(other, tmp_path, "a" * 16 + "-test")
+    cache.max_bytes = 1
+    assert cache.evict() == [tid]
+
+
+# ------------------------------------------------------ roots and lengths
+
+
+def test_default_root_per_os(monkeypatch, tmp_path):
+    monkeypatch.delenv("STEM_CACHE_DIR", raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    monkeypatch.setattr(sys, "platform", "darwin")
+    assert default_cache_root() == tmp_path / "Library" / "Caches" / "stem-splitter"
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "Local"))
+    assert default_cache_root() == tmp_path / "Local" / "stem-splitter" / "cache"
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg"))
+    assert default_cache_root() == tmp_path / "xdg" / "stem-splitter"
+    monkeypatch.delenv("XDG_CACHE_HOME")
+    assert default_cache_root() == tmp_path / ".cache" / "stem-splitter"
+    monkeypatch.setenv("STEM_CACHE_DIR", str(tmp_path / "forced"))
+    assert default_cache_root() == tmp_path / "forced"
+
+
+def test_fit_length_trims_and_zero_pads():
+    wav = np.arange(20, dtype=np.float32).reshape(2, 10) + 1
+    assert fit_length(wav, 10) is wav
+    trimmed = fit_length(wav, 6)
+    assert trimmed.shape == (2, 6) and np.array_equal(trimmed, wav[:, :6])
+    padded = fit_length(wav, 13)
+    assert padded.shape == (2, 13) and np.array_equal(padded[:, :10], wav)
+    assert not padded[:, 10:].any() and padded.dtype == np.float32

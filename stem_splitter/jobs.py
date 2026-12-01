@@ -13,10 +13,16 @@ Scheduling rules:
   been committed; the worker picks each next chunk fresh.
 * A failure in one track becomes an ``error`` event for that track and the
   worker carries on with the others.
+* Several processes may share a library. Before computing a track the worker
+  takes its writer lock. If another process holds it, the track is *followed*
+  instead: a small thread re-reads ``meta.json`` about twice a second and emits
+  ``chunk_ready`` (in index order) and ``done`` as the other process commits
+  flags. If that lock goes stale or is released with the track unfinished, this
+  process takes over and computes the rest.
 
-Subscriber callbacks run on the worker thread (or the caller's thread for a
-decode failure in ``submit``), so they must be quick and thread-safe. Bridge to
-asyncio with ``loop.call_soon_threadsafe``.
+Subscriber callbacks run on the worker thread, the follower thread (or the
+caller's thread for a decode failure in ``submit``), so they must be quick and
+thread-safe. Bridge to asyncio with ``loop.call_soon_threadsafe``.
 
 This module never imports torch; the Separator arrives already constructed.
 """
@@ -36,7 +42,10 @@ from stem_splitter.cache import (
     DEFAULT_CHUNK_SAMPLES,
     StemCache,
     TrackNotFound,
+    WriterLockHeld,
+    WriterLockLost,
     compute_peaks,
+    fit_length,
     track_id_for_file,
 )
 
@@ -45,6 +54,8 @@ log = logging.getLogger(__name__)
 CHUNK_READY = "chunk_ready"
 DONE = "done"
 ERROR = "error"
+
+FOLLOW_POLL_SECONDS = 0.5
 
 
 @dataclass(frozen=True)
@@ -62,6 +73,8 @@ class _Job:
         self.plan = plan
         self.prepared = None
         self.priority = 0
+        self.following = False  # another process is the writer
+        self.reported: set[int] = set()  # chunks already announced while following
 
 
 Subscriber = Callable[[JobEvent], None]
@@ -75,8 +88,11 @@ class JobManager:
         *,
         chunk_samples: int = DEFAULT_CHUNK_SAMPLES,
         decode: Optional[Callable[[str | os.PathLike], np.ndarray]] = None,
+        follow_poll: float = FOLLOW_POLL_SECONDS,
     ):
         self.cache = cache
+        self.follow_poll = follow_poll
+        self._follower: Optional[threading.Thread] = None
         self.separator = separator
         self.chunk_samples = chunk_samples
         self._decode = decode
@@ -89,6 +105,7 @@ class JobManager:
         self._thread: Optional[threading.Thread] = None
         self._stop = False
         self._busy = False
+        self._done_elsewhere: list[str] = []  # finished by another process before we began
 
     # ------------------------------------------------------------ lifecycle
 
@@ -100,6 +117,8 @@ class JobManager:
             self._stop = False
             self._thread = threading.Thread(target=self._run, name="stem-jobs", daemon=True)
             self._thread.start()
+            if any(j.following for j in self._jobs.values()):
+                self._ensure_follower_locked()
 
     def stop(self, timeout: Optional[float] = None) -> None:
         """Let the chunk in flight finish and commit, then stop the worker.
@@ -112,8 +131,18 @@ class JobManager:
             self._stop = True
             self._cond.notify_all()
             thread = self._thread
-        if thread is not None and thread is not threading.current_thread():
-            thread.join(timeout)
+            follower = self._follower
+        for t in (thread, follower):
+            if t is not None and t is not threading.current_thread():
+                t.join(timeout)
+        if thread is None or not thread.is_alive():
+            with self._cond:
+                self._release_locks_locked()
+
+    def _release_locks_locked(self) -> None:
+        """Give up every writer lock so another process can take the tracks over promptly."""
+        for track_id in list(self._jobs):
+            self.cache.release_writer(track_id)
 
     def wait_idle(self, timeout: Optional[float] = None) -> bool:
         """Block until nothing is runnable and no chunk is in flight."""
@@ -154,6 +183,7 @@ class JobManager:
             source_path=source_path,
             chunk_samples=self.chunk_samples,
         )
+        wav = fit_length(wav, info["num_samples"])  # an existing track keeps its stored length
         self._ensure_peaks(track_id, wav)
         return self._register(track_id, wav, info)
 
@@ -165,8 +195,10 @@ class JobManager:
             if self._known_locked(track_id):
                 return self._activate_locked(track_id)
         wav = self._decode_or_report(track_id, self.cache.source_path(track_id))
+        info = self.cache.info(track_id)
+        wav = fit_length(wav, info["num_samples"])  # trim or zero-pad to the stored length
         self._ensure_peaks(track_id, wav)
-        return self._register(track_id, wav, self.cache.info(track_id))
+        return self._register(track_id, wav, info)
 
     def set_priority(self, track_id: str, chunk: int) -> None:
         """Separate from ``chunk`` onward next, and make the track active."""
@@ -283,25 +315,30 @@ class JobManager:
         if job is not None:
             job.wav = None  # release the decoded audio
             job.prepared = None
+            self.cache.release_writer(track_id)
         if track_id in self._order:
             self._order.remove(track_id)
 
     def _pick_locked(self) -> Optional[tuple[_Job, int]]:
-        track_id = self._current_locked()
-        if track_id is None:
-            return None
-        job = self._jobs[track_id]
-        try:
-            missing = self.cache.missing_chunks(track_id)
-        except TrackNotFound:
-            self._drop_locked(track_id)
-            return self._pick_locked()
-        if not missing:
-            # Completed elsewhere (e.g. a duplicate job); nothing left to compute.
-            self._drop_locked(track_id)
-            return self._pick_locked()
-        at_or_after = [i for i in missing if i >= job.priority]
-        return job, (at_or_after[0] if at_or_after else missing[0])
+        """The most recently activated job this process can compute, and its next chunk."""
+        for track_id in reversed(self._order):
+            job = self._jobs.get(track_id)
+            if job is None or job.following:
+                continue
+            try:
+                missing = self.cache.missing_chunks(track_id)
+            except TrackNotFound:
+                self._drop_locked(track_id)
+                return self._pick_locked()
+            if not missing:
+                # Completed elsewhere (another process, or a duplicate job).
+                self._drop_locked(track_id)
+                self._done_elsewhere.append(track_id)
+                self._cond.notify_all()
+                return self._pick_locked()
+            at_or_after = [i for i in missing if i >= job.priority]
+            return job, (at_or_after[0] if at_or_after else missing[0])
+        return None
 
     def _emit(self, event: JobEvent) -> None:
         with self._cond:
@@ -330,17 +367,25 @@ class JobManager:
 
     def _run(self) -> None:
         while True:
+            pick = None
             with self._cond:
                 while not self._stop:
                     pick = self._pick_locked()
-                    if pick is not None:
+                    if pick is not None or self._done_elsewhere:
                         break
                     self._cond.notify_all()  # wake wait_idle
                     self._cond.wait()
                 if self._stop:
+                    self._release_locks_locked()
                     self._cond.notify_all()
                     return
-                self._busy = True
+                finished, self._done_elsewhere = self._done_elsewhere, []
+                if pick is not None:
+                    self._busy = True
+            for track_id in finished:
+                self._emit(JobEvent(DONE, track_id))
+            if pick is None:
+                continue
             job, index = pick
             try:
                 self._process(job, index)
@@ -355,6 +400,9 @@ class JobManager:
     def _process(self, job: _Job, index: int) -> None:
         track_id = job.track_id
         try:
+            if not self.cache.acquire_writer(track_id):
+                self._start_following(job)  # another process is separating it
+                return
             if job.prepared is None:
                 job.prepared = self.separator.prepare(job.wav)
             stems = self.separator.separate_chunk(job.prepared, job.plan, index)
@@ -369,6 +417,9 @@ class JobManager:
             with self._cond:
                 self._drop_locked(track_id)
             return
+        except (WriterLockHeld, WriterLockLost):
+            self._start_following(job)  # someone took the track over underneath us
+            return
         except Exception as exc:
             log.warning("separation failed for %s: %s", track_id, exc)
             self._fail(track_id, exc)
@@ -380,3 +431,88 @@ class JobManager:
                 self.cache.evict(protect=self._protected())
             except Exception:
                 log.exception("cache eviction failed")
+
+    # ------------------------------------------------------------- following
+
+    def _ensure_follower_locked(self) -> None:
+        if self._follower is None and not self._stop:
+            self._follower = threading.Thread(target=self._follow_loop, name="stem-follow", daemon=True)
+            self._follower.start()
+
+    def _start_following(self, job: _Job) -> None:
+        """Another process writes this track: watch ``meta.json`` instead of computing."""
+        track_id = job.track_id
+        try:
+            ready = self.cache.info(track_id)["chunks_ready"]
+        except TrackNotFound:
+            with self._cond:
+                if self._jobs.get(track_id) is job:
+                    self._drop_locked(track_id)
+            return
+        with self._cond:
+            if self._jobs.get(track_id) is not job:
+                return
+            job.reported = {i for i, r in enumerate(ready) if r}
+            job.following = True
+            self._ensure_follower_locked()
+            self._cond.notify_all()
+
+    def _follow_loop(self) -> None:
+        while True:
+            with self._cond:
+                followers = [j for j in self._jobs.values() if j.following]
+                if self._stop or not followers:
+                    self._follower = None
+                    return
+            for job in followers:
+                try:
+                    self._poll_follower(job)
+                except Exception:
+                    log.exception("following %s failed", job.track_id)
+            with self._cond:
+                if not self._stop:
+                    self._cond.wait(self.follow_poll)
+
+    def _announce(self, job: _Job, info: dict) -> None:
+        """Emit ``chunk_ready`` for flags that appeared since the last look, in index order."""
+        new = [i for i, r in enumerate(info["chunks_ready"]) if r and i not in job.reported]
+        job.reported.update(new)
+        for i in new:
+            self._emit(JobEvent(CHUNK_READY, job.track_id, index=i))
+
+    def _finish_followed(self, job: _Job) -> None:
+        with self._cond:
+            if self._jobs.get(job.track_id) is not job:
+                return
+            self._drop_locked(job.track_id)
+        self._emit(JobEvent(DONE, job.track_id))
+        try:
+            self.cache.evict(protect=self._protected())
+        except Exception:
+            log.exception("cache eviction failed")
+
+    def _poll_follower(self, job: _Job) -> None:
+        track_id = job.track_id
+        try:
+            info = self.cache.info(track_id)
+            self._announce(job, info)
+            if info["complete"]:
+                return self._finish_followed(job)
+            if self.cache.lock_state(track_id) not in ("none", "stale"):
+                return  # the other process is still at it
+            if not self.cache.acquire_writer(track_id):
+                return
+            info = self.cache.info(track_id)  # flags committed just before it let go
+            self._announce(job, info)
+            if info["complete"]:
+                self.cache.release_writer(track_id)
+                return self._finish_followed(job)
+        except TrackNotFound:  # deleted by the other process
+            with self._cond:
+                if self._jobs.get(track_id) is job:
+                    self._drop_locked(track_id)
+            return
+        with self._cond:  # we are the writer now: the worker takes it from here
+            if self._jobs.get(track_id) is job:
+                job.following = False
+                self._cond.notify_all()
