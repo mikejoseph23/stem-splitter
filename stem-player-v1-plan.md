@@ -35,7 +35,7 @@
 | M5 Local server API | Sonnet | ✅ Done | 5 | Commit `f6a6eb6`; SSE `state` event added to the contract |
 | M6 Testing: API | Sonnet | ✅ Done | 5 | Commit `731db15`; 50 deterministic API tests, no server bugs |
 | M7 UI design and shell | Opus (new screen, look is the deliverable) | ✅ Done | 20 | Commit `0b55da3`; `mock-api.js` defines the `api.js` interface |
-| M8 Browser playback engine | Sonnet | 🔄 In Progress | — | |
+| M8 Browser playback engine | Sonnet | ✅ Done | 13 | Commit `231d6e4`; gapless verified at 0 sample error, no AudioWorklet needed |
 | M9 Integration and hands-on sign-off | Sonnet | ⬜ Not Started | — | Pauses for user sign-off |
 | M10 Docs and wrap-up | Haiku | ⬜ Not Started | — | |
 
@@ -200,10 +200,10 @@ Every milestone prompt includes these.
 - **Branch:** work directly on `develop`. No feature branches. Do not push.
 - **Commits:** commit completed work without asking. Write commit messages as a human developer would, with no AI attribution or co-author trailers of any kind.
 - **Python:** use the repo venv (`.venv/bin/python`, `.venv/bin/pytest`). Add dependencies in `pyproject.toml`, never with a bare `pip install`.
-- **Node:** no npm dependencies. Tests run with the built-in runner: `node --test tests/js/`. Never `sudo npm install`.
+- **Node:** no npm dependencies. Tests run with the built-in runner: `node --test tests/js/*.test.js`. Never `sudo npm install`.
 - **Contracts:** the [Contracts](#contracts) section is fixed. Report a needed change; do not make it unilaterally.
 - **Test lanes:**
-  - Fast lane, run on every merge: `.venv/bin/pytest && node --test tests/js/`. Uses `FakeSeparator` only. **Budget: under 60 seconds wall time.**
+  - Fast lane, run on every merge: `.venv/bin/pytest && node --test tests/js/*.test.js`. Uses `FakeSeparator` only. **Budget: under 60 seconds wall time.**
   - Slow lane, real model: `.venv/bin/pytest -m slow`. Runs in M4 and M9 and before any release, never in the per-merge gate. Anything that loads Demucs or asserts wall-clock time is marked `slow`.
   - A test that is flaky is fixed or moved to the slow lane in the milestone that finds it. No standing "known flaky" list.
   - Workers run targeted tests while working and the full fast lane once before committing.
@@ -369,18 +369,18 @@ Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)
 
 Implements the [Player contract](#player-javascript). Keep everything that can be pure (math, planning, mute and solo resolution) in `mixer-logic.js` so it is testable without a browser. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] `api.js`: upload, track info, library, delete, chunk fetch into `Float32Array` planes, peaks, priority, SSE subscription.
-- [ ] `AudioContext` created at 44.1 kHz on first user gesture. Graph: per-stem gain into per-stem analyser into master gain into destination.
-- [ ] Chunk scheduler: for each chunk, one `AudioBufferSourceNode` per stem, all started at the same context time; consecutive chunks scheduled at exact sample-multiple offsets so boundaries are gapless. Keep at least two chunks scheduled ahead.
-- [ ] Pause, resume and seek: stop scheduled nodes and reschedule from the exact offset inside the chunk. Position reporting is derived from the context clock.
-- [ ] Buffering: if the next chunk is not ready, enter `buffering`, post `priority`, and resume automatically when it arrives. Seeking into an unseparated region does the same.
-- [ ] Mute and solo resolution as a pure function: any solo silences every non-solo stem; mute wins over solo on the same stem. Gain changes ramp over about 15 ms so there are no clicks.
-- [ ] Memory window: keep decoded chunks from 30 seconds behind to 120 seconds ahead of the playhead, drop the rest, refetch on demand.
-- [ ] `getLevels()` from the analysers.
-- [ ] Persist stem gains, mutes, solos and master to `localStorage` (global, last used) and restore on load, matching stems by name.
-- [ ] `ended` at the end of the track; play after end restarts from the beginning.
-- [ ] Node tests in `tests/js/`: mute and solo matrix, dB to gain, chunk index and offset math, scheduling plan (given position and ready flags, which chunks to schedule and when), eviction window, state restore with a different stem list.
-- [ ] If chunk boundaries click despite matched sample rates, move playback to an `AudioWorklet` ring buffer behind the same contract and say so in the summary.
+- [x] `api.js`: upload, track info, library, delete, chunk fetch into `Float32Array` planes, peaks, priority, SSE subscription.
+- [x] `AudioContext` created at 44.1 kHz on first user gesture. Graph: per-stem gain into per-stem analyser into master gain into destination.
+- [x] Chunk scheduler: for each chunk, one `AudioBufferSourceNode` per stem, all started at the same context time; consecutive chunks scheduled at exact sample-multiple offsets so boundaries are gapless. Keep at least two chunks scheduled ahead.
+- [x] Pause, resume and seek: stop scheduled nodes and reschedule from the exact offset inside the chunk. Position reporting is derived from the context clock.
+- [x] Buffering: if the next chunk is not ready, enter `buffering`, post `priority`, and resume automatically when it arrives. Seeking into an unseparated region does the same.
+- [x] Mute and solo resolution as a pure function: any solo silences every non-solo stem; mute wins over solo on the same stem. Gain changes ramp over about 15 ms so there are no clicks.
+- [x] Memory window: keep decoded chunks from 30 seconds behind to 120 seconds ahead of the playhead, drop the rest, refetch on demand.
+- [x] `getLevels()` from the analysers.
+- [x] Persist stem gains, mutes, solos and master to `localStorage` (global, last used) and restore on load, matching stems by name.
+- [x] `ended` at the end of the track; play after end restarts from the beginning.
+- [x] Node tests in `tests/js/`: mute and solo matrix, dB to gain, chunk index and offset math, scheduling plan (given position and ready flags, which chunks to schedule and when), eviction window, state restore with a different stem list.
+- [x] If chunk boundaries click despite matched sample rates, move playback to an `AudioWorklet` ring buffer behind the same contract and say so in the summary.
 
 [Return to Top](#top)
 
@@ -501,6 +501,8 @@ All follow ups below were answered by the owner on 2026-12-01. FU8 is settled by
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 13:02** - M8 done (commit `231d6e4`, 13 min). `player.js`, `api.js` and `mixer-logic.js` with 46 node tests. Gapless boundaries verified in headless Chrome: an offline render and a real-time 44.1 kHz capture across two chunk boundaries both matched the server's stems with zero sample error, so no AudioWorklet was needed. Walked the whole hands-on list against `--fake`, plus a real-model pass on MPS (drop to first audio about 1 s, far seek buffers about 0.5 s). `app.js` works unchanged with the real modules. Node 22 rejects a directory argument, so the JS lane is now `node --test tests/js/*.test.js` throughout this plan.
 
 **2026-12-01 12:54** - M6 done (commit `731db15`, 5 min). `tests/test_api.py` adds 50 integration tests driven by a gated separator that releases chunks one at a time, so no sleep decides an outcome; the old sleep-based 409 smoke test was replaced. Covers every M6 item plus 413, multipart edge cases, bad priority bodies and shutdown with an open SSE stream. `TestClient` cannot stream SSE, so the file has an `SSEStream` helper M9 can reuse. No bugs in `server.py`. Fast lane 191 passed.
 
