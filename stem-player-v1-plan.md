@@ -36,8 +36,8 @@
 | M6 Testing: API | Sonnet | ✅ Done | 5 | Commit `731db15`; 50 deterministic API tests, no server bugs |
 | M7 UI design and shell | Opus (new screen, look is the deliverable) | ✅ Done | 20 | Commit `0b55da3`; `mock-api.js` defines the `api.js` interface |
 | M8 Browser playback engine | Sonnet | ✅ Done | 13 | Commit `231d6e4`; gapless verified at 0 sample error, no AudioWorklet needed |
-| M9 Integration and hands-on sign-off | Sonnet | ⏸ Awaiting sign-off | 8 | Commits `38d1ed1`, `6b3c086`; about 25x realtime on all three songs; owner's hands-on pass pending |
-| M10 Docs and wrap-up | Haiku | ⬜ Not Started | — | |
+| M9 Integration and hands-on sign-off | Sonnet | ✅ Done | 8 | Commits `38d1ed1`, `6b3c086`; about 25x realtime; owner signed off 2026-12-01 |
+| M10 Docs and wrap-up | Haiku | 🔄 In Progress | — | |
 
 ## Table of Contents
 
@@ -396,22 +396,22 @@ Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)
 - [x] Measure and record in the summary, on a real track if `test-tracks/` has one: seconds from drop to first audio, and total separation time against track length.
 - [x] Track label from tags: read the title and artist tags with `ffprobe` at upload; `title` is `Artist - Title` when both exist, the tag title alone when there is no artist, and the filename without extension otherwise (added 2026-12-01 at the owner's request).
 - [x] Fix defects found by the worker's own pass through the checklist below before handing off.
-- [ ] **Pause for user sign-off** on the hands-on checklist. The orchestrator hands the user the start command, URL and checklist exactly as written here.
+- [x] **Pause for user sign-off** on the hands-on checklist. The orchestrator hands the user the start command, URL and checklist exactly as written here.
 
 **Hands-on checklist (user).**
 
 Start: `cd ~/git/stem-splitter && source .venv/bin/activate && stem-player`. The browser opens at `http://127.0.0.1:8377/`. No login. Have one or two songs you know well ready to drag in.
 
-- [ ] Drag a song onto the window. Expected: playback is available within a few seconds, and the seek bar shows the separated region growing ahead of the playhead.
-- [ ] Press Space, then `2` (bass strip). Expected: bass drops out instantly with no click; the rest of the mix sounds intact.
-- [ ] Play along for a full song with bass muted. Expected: no gaps, clicks or drift between stems at any point.
-- [ ] Solo each stem in turn. Expected: only that stem is heard; meters match what you hear.
-- [ ] Move faders during playback. Expected: smooth level change, no zipper noise.
-- [ ] Seek far ahead into a region not yet separated. Expected: a short buffering state, then playback resumes from there.
-- [ ] Drop a second song mid-playback. Expected: it takes over, and the first song is still in the library.
-- [ ] Reload the page and load the first song from the library. Expected: opens instantly, mixer still has bass muted.
-- [ ] Judge the look: strips readable and buttons hittable from playing distance; nothing feels generic or cramped.
-- [ ] Drop a non-audio file. Expected: a readable error, app still usable.
+- [x] Drag a song onto the window. Expected: playback is available within a few seconds, and the seek bar shows the separated region growing ahead of the playhead.
+- [x] Press Space, then `2` (bass strip). Expected: bass drops out instantly with no click; the rest of the mix sounds intact.
+- [x] Play along for a full song with bass muted. Expected: no gaps, clicks or drift between stems at any point.
+- [x] Solo each stem in turn. Expected: only that stem is heard; meters match what you hear.
+- [x] Move faders during playback. Expected: smooth level change, no zipper noise.
+- [x] Seek far ahead into a region not yet separated. Expected: a short buffering state, then playback resumes from there.
+- [x] Drop a second song mid-playback. Expected: it takes over, and the first song is still in the library.
+- [x] Reload the page and load the first song from the library. Expected: opens instantly, mixer still has bass muted.
+- [x] Judge the look: strips readable and buttons hittable from playing distance; nothing feels generic or cramped.
+- [x] Drop a non-audio file. Expected: a readable error, app still usable.
 
 [Return to Top](#top)
 
@@ -502,6 +502,8 @@ All follow ups below were answered by the owner on 2026-12-01. FU8 is settled by
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 14:09** - Owner signed off the M9 hands-on pass with the real model on MPS ("Works great"). M10 dispatched.
 
 **2026-12-01 13:28** - M9 worker done (commits `38d1ed1`, `6b3c086`; 8 min), owner sign-off pending. `app.js` needed no wiring changes. Track labels now come from tags (`Artist - Title`, filename fallback); the three `test-tracks` songs have no tags, so they show `1`, `2`, `3`. New slow end-to-end test on the real model. Measured on MPS: first chunk 0.9 to 1.3 s, whole songs at about 25x realtime (5:39 in 13.2 s, 3:03 in 7.4 s, 6:57 in 16.1 s); playback is about 1 s and one Space press from the drop. Headless pass over the hands-on list found one defect (error text changed a filename's case), fixed. Fast lane 202 Python plus 46 JS in about 19 s; slow lane 17 in about 35 s.
 
