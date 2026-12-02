@@ -62,7 +62,7 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M17 Capture sources and live sessions | Sonnet | 🔄 In Progress | — | Part A done (`046bc24`, 35 min); part B (macOS capture) waits for M15 |
 | M18 Input monitoring and recording | Sonnet | ✅ Complete | 22 | `346d89c`; 24-bit WAV recorder, hardware recording exact to 0.01 dB |
 | M19 MCP server | Sonnet | ✅ Complete | 23 | `ff680eb`; tools registered at runtime from the catalog |
-| M20 Testing: live, monitor and record | Sonnet | 🔄 In Progress | — | Part A (simulated, no capture) now; part B measures the real delay after M15 |
+| M20 Testing: live, monitor and record | Sonnet | 🔄 In Progress | 78 (part A) | Part A done (`96d361d`): computed D 8.464 s, 10 min simulated capture clean; part B measures the real delay after M15 |
 | M21 Live integration and hands-on sign-off | Sonnet | 🔄 In Progress | — | Part A done (`d94e148`, `ef4be4b`); part B and the owner pause after M20 |
 | M22 Docs, blueprint and wrap-up | Sonnet | ⬜ Not Started | — | |
 
@@ -206,7 +206,7 @@ Workers treat the right-hand column as open questions, not facts.
 | miniaudio | 0.11.26 (2026-10-31), public domain or MIT-0, Core Audio / WASAPI / ALSA / PulseAudio, duplex, WAV / FLAC / MP3 decoders [S14] | Measured on the Mac Studio (M9): default output at 48 kHz, 10 ms period, 17.3 ms reported output latency. miniaudio converts to the device rate itself with a linear resampler (-1.5 dB and images only 20 dB down at 10 kHz); the shim replaces it with a windowed-sinc resampler through miniaudio's custom-resampler hook (flat, residual below -90 dB). |
 | MCP | C# SDK 2.4.0 stable, implements the 2026-07-28 spec, stdio and HTTP transports, attribute-based tools [S17] | Settled by M19: the SDK registers tools at runtime through its list and call handlers; no build-time generation is needed. |
 | Avalonia | 12.x is MIT, Metal is the default renderer on macOS, custom drawing and render-thread visuals exist, headless testing exists [S20] | Meter smoothness at 60 fps with the chosen approach. M13. |
-| Live delay | Nothing measured | M20. The "about 8.5 to 9 s" figure is arithmetic. |
+| Live delay | Computed 8.464 s by the host's calibration; a 10 minute simulated capture ran with 0 late windows and no memory growth | End to end not measured until M20 part B. |
 | Hardware | Only the Mac Studio is measured (`benchmark-results.md`) | Every other machine. `stem-splitter bench` exists so they can be. |
 
 [Return to Top](#top)
@@ -931,16 +931,16 @@ Read first: [Sources](#sources) S17 and S18.
 
 This milestone replaces estimates with measurements. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] Watch for one unexplained fast-lane failure M17 part A saw once in a back-to-back gate run and never again in about 30 runs (it hardened a timing assertion in its live controller tests). If it recurs, fix or move it to the slow lane here.
-- [ ] Monitoring across a switch into and out of live mode (added after M18: the audio reopen in live mode has no test of its own), and the recording's alignment shift measured with input and output on separate devices (M18's shift is exact only on one duplex device and uses the input buffer as the input latency).
-- [ ] Fast: a full simulated session through the host (`capture.start --simulate`, mixer changes, monitor on, record, stop), with the recorded file checked against the expected mix.
-- [ ] Slow, real engine: a 10 minute simulated capture at real time. Record window inference p50 and p99, late windows (expect zero), and memory growth (expect none).
-- [ ] Hardware (app bundle started with `open`, driven through the CLI): capture `afplay` of a click track by app and by system. **Measure the end-to-end delay** from a sample entering the tap to the same sample leaving the output, from timestamps inside the pipeline, over at least 50 clicks. Report the mean and the spread, and compare with the session's stated `D`.
+- [x] Watch for one unexplained fast-lane failure M17 part A saw once in a back-to-back gate run and never again in about 30 runs (it hardened a timing assertion in its live controller tests). If it recurs, fix or move it to the slow lane here.
+- [ ] (Part A did the live-mode switch on fakes and an offline shim reopen; the separate-device alignment is left for part B.) Monitoring across a switch into and out of live mode (added after M18: the audio reopen in live mode has no test of its own), and the recording's alignment shift measured with input and output on separate devices (M18's shift is exact only on one duplex device and uses the input buffer as the input latency).
+- [x] Fast: a full simulated session through the host (`capture.start --simulate`, mixer changes, monitor on, record, stop), with the recorded file checked against the expected mix.
+- [x] Slow, real engine: a 10 minute simulated capture at real time. Record window inference p50 and p99, late windows (expect zero), and memory growth (expect none).
+- [ ] Hardware (app bundle started with `open`, driven through the CLI): capture `afplay` of a click track by app and by system. **Measure the end-to-end delay** from a sample entering the tap to the same sample leaving the output, from timestamps inside the pipeline, over at least 50 clicks. Report the mean and the spread, and compare with the session's stated `D`. Also measure the extra lag after rejoining the live edge (entering live, `GoLive`, a monitor toggle or any reopen restarts at `CapturedSamples - D`, and `CapturedSamples` trails the clock by what the resampler holds, so part A expects D plus 5 to 10 ms) and decide whether to compensate.
 - [ ] Hardware: a 30 minute capture; record drift corrections, queue fill level over time, underruns, and CPU and GPU load.
 - [ ] Hardware: monitor round-trip latency as reported by the device, and measured through a loopback cable if one is connected (say which in the results).
 - [ ] Hardware: a recording made during a live session lines up (clicks in the stems against clicks in the monitor input, when a loopback is available).
-- [ ] Write all of it into `live-capture-results.md` under "Measurements", and correct any figure elsewhere in the repo that still quotes an estimate. Start `hardware-benchmarks.md` with the Mac Studio's `stem-splitter bench` row and the note that no other hardware has been measured.
-- [ ] **Evaluate, do not build, the delayed window mirror:** a short section in `live-capture-results.md` on showing the source app's window held back by the same delay. Cover the ScreenCaptureKit window filter, the Screen Recording permission (it needs administrator approval on macOS [S11]), protected video appearing black, memory for `D` seconds of frames, and a recommendation.
+- [ ] (Part A wrote the 10 minute numbers and started `hardware-benchmarks.md`; part B corrects the 8.495 s and "8.5 to 9 s" figures once measured.) Write all of it into `live-capture-results.md` under "Measurements", and correct any figure elsewhere in the repo that still quotes an estimate. Start `hardware-benchmarks.md` with the Mac Studio's `stem-splitter bench` row and the note that no other hardware has been measured.
+- [x] **Evaluate, do not build, the delayed window mirror:** a short section in `live-capture-results.md` on showing the source app's window held back by the same delay. Cover the ScreenCaptureKit window filter, the Screen Recording permission (it needs administrator approval on macOS [S11]), protected video appearing black, memory for `D` seconds of frames, and a recommendation.
 - [ ] Fast lane green and under 3 minutes; slow lane green with its run time recorded.
 
 **Done when:** the measured live delay is written down and every lane is green.
@@ -1115,6 +1115,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 22:40** - [M20](#m20-testing-live-monitor-and-record) part A done in 78 min (`96d361d`), no product code changed. Flake watch: 10 back-to-back gates green, and two older timing races (in `JobManagerTests` and `PlayerBufferingTests`) found under load and fixed; 25 of 25 loaded runs green after. New tests: monitoring across live mode on fakes, an offline shim reopen, and a full simulated session through the host whose 24-bit recording matches the expected mix sample for sample. A 10 minute real-engine simulated capture: D 8.464 s, window p50 0.114 s and p99 0.137 s, 0 late windows, 0 underruns, memory flat. Window time inside a session runs 1.4 to 1.7 times the calibration's, still well inside D's budget. `hardware-benchmarks.md` has the Mac Studio row (42.3x to 42.5x); `live-capture-results.md` recommends not building the window mirror for v1 (FU8 default stands). Fast lane 991 tests in 30 s; slow lane 994 s. Finding for part B: rejoining the live edge adds 5 to 10 ms to the real delay.
 
 **2026-12-01 21:30** - Usage so far, as reported by the owner's session (planning, interview and this build, including all workers): estimated \$169.08; 7 h 13 min of API time over 10 h 22 min wall time; 26,333 lines added and 193 removed. By model: Opus \$68.38 (998.6k output tokens), Sonnet \$59.74 (1.8M output), Fable \$39.99 (360.0k output; the plan writer and the orchestrator before the switch to Opus), Haiku \$0.97. The main context's prompt cache served 98 percent of input tokens. At this point 17 of 22 milestones are done (M1 to M14, M16, M18, M19), plus parts A of M17, M20 and M21; the rest waits for the owner at M15.
 
