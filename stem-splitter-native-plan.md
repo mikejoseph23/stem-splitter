@@ -64,7 +64,7 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M19 MCP server | Sonnet | ✅ Complete | 23 | `ff680eb`; tools registered at runtime from the catalog |
 | M20 Testing: live, monitor and record | Sonnet | 🔄 In Progress | 78 (part A) | Part A done (`96d361d`): computed D 8.464 s, 10 min simulated capture clean; part B measures the real delay after M15 |
 | M21 Live integration and hands-on sign-off | Sonnet | 🔄 In Progress | — | Part A done (`d94e148`, `ef4be4b`); part B and the owner pause after M20 |
-| M23 Tester benchmarks and Intel build | Sonnet | ⬜ Not Started | — | Added 2026-12-02 at the owner's request; runs after M21, before M22 |
+| M23 Tester benchmarks, Intel and Sonoma | Sonnet | ⬜ Not Started | — | Added 2026-12-02 at the owner's request; runs after M21, before M22 |
 | M22 Docs, blueprint and wrap-up | Sonnet | ⬜ Not Started | — | |
 
 ## Table of Contents
@@ -95,7 +95,7 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 - [M19 MCP Server](#m19-mcp-server)
 - [M20 Testing: Live, Monitor and Record](#m20-testing-live-monitor-and-record)
 - [M21 Live Integration and Hands-On Sign-Off](#m21-live-integration-and-hands-on-sign-off)
-- [M23 Tester Benchmarks and Intel Build](#m23-tester-benchmarks-and-intel-build)
+- [M23 Tester Benchmarks, Intel and Sonoma](#m23-tester-benchmarks-intel-and-sonoma)
 - [M22 Docs, Blueprint and Wrap-Up](#m22-docs-blueprint-and-wrap-up)
 - [Later Phases](#later-phases)
 - [Parallel Development Recommendations](#parallel-development-recommendations)
@@ -999,16 +999,17 @@ Start: `cd ~/git/stem-splitter && native/build/make-app.sh && native/build/insta
 
 [Return to Top](#top)
 
-## M23 Tester Benchmarks and Intel Build
+## M23 Tester Benchmarks, Intel and Sonoma
 
 **Model:** Sonnet. **Depends on:** M21 signed off. Runs before M22 so the docs cover it. **Files:** `native/src/StemSplitter.Core/Commands/Bench*.cs` and shapes, the bench code it calls, the settings or help screen in `StemSplitter.App` and its view model, `native/shim/stemmodel-mac/build.sh`, `native/src/StemSplitter.Engine.Native/**` (the platform check only), the `StemAudioRid`/`StemModelRid` properties in the Platform and Engine.Native project files, `native/build/install-cli.sh`, `native/gate.sh`, `hardware-benchmarks.md`, and their tests.
 
-Added 2026-12-02: the owner will send the app to a few people and wants their benchmark results back, and the official build should run on Intel Macs (a 2017 iMac ran the engine at 3.4x with correct output from a scratch build). Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+Added 2026-12-02: the owner will send the app to a few people and wants their benchmark results back, the official build should run on Intel Macs (a 2017 iMac ran the engine at 3.4x with correct output from a scratch build), and on macOS 14 Sonoma (a tester's Intel i5 Mac may be on it). Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
 - [ ] **Benchmark report a tester can send.** A "Run benchmark" action in the app (settings or help area, built to the existing design) that runs the same measurement as `stem-splitter bench`, shows the result in plain words (speed, live delay, whether live mode fits), and offers "Copy report" and "Save report" (the JSON plus a short text header). Through the command catalog, so `stem-splitter bench --report <file>` and MCP get it too.
 - [ ] The report holds hardware and timing only: OS version, chip, RAM, GPU, engine kind and compute units, speeds, window p50 and p99, peak memory, D, app version. No user name, host name, paths, library contents or serial numbers; a test asserts that.
 - [ ] No server in v1: the tester emails or messages the saved report. Note an upload endpoint as a later phase.
 - [ ] **Intel build:** relax the Arm64 check in `NativeWindowModelFactory.PlatformProblem()`; add an `osx-x64` mode to the Core ML shim's `build.sh` (`-target x86_64-apple-macos15.0`); make `StemAudioRid` and `StemModelRid` follow `RuntimeIdentifier` so an `osx-x64` publish ships x64 dylibs; `install-cli.sh` and an x64 build check in `gate.sh` (build only; the lanes still run on the Mac Studio). Decide universal app versus two builds and say why.
+- [ ] **Sonoma (macOS 14):** first, a test export of the model with a macOS 14 deployment target (`scripts/export_native_model.py`, iOS 17 opset). If an operation is unsupported, stop this item and report which one and what reworking it would take. If it exports: ship it as a second model entry in the manifest chosen by OS version (macOS 15 and later keep today's model unchanged; each Mac downloads only its own), build the Core ML shim for `macos14.0` (both architectures), check its output against the macOS 15 model with the golden files (report the dB figure) and benchmark it on the Mac Studio for the speed difference. Process taps need 14.2, so live capture is unaffected. Set the app's minimum macOS to 14.2 and state it in the summary. No Sonoma machine is available; say so, and note that a tester's benchmark report is the first real check.
 - [ ] Re-run the benchmark on the iMac (`Mikes-iMac.local`) and the MacBook Air (`Macs-MacBook-Air.local`) with the official builds through `bench --report`, over SSH, in a temp folder deleted afterwards along with any Core ML caches it writes under `~/Library/Caches` and `$TMPDIR` (the owner requires a full clean-up; nothing installed). Update their rows in `hardware-benchmarks.md` and add a "How to send a benchmark" section.
 - [ ] Fast lane green.
 
@@ -1141,9 +1142,11 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
 
+**2026-12-02 00:45** - [M23](#m23-tester-benchmarks-intel-and-sonoma) gains macOS 14 Sonoma support at the owner's request: a test export decides whether it is possible; if so, a second model for macOS 14 chosen by OS version, leaving macOS 15 and later unchanged.
+
 **2026-12-02 00:35** - [M15](#m15-capture-spike) complete in 46 min (`700da1d`, `666bc36`); **the gate passes**. One-app and whole-system capture deliver correct audio into .NET with the original silenced, confirmed by the owner's ears, on the non-admin account, which approved the prompt alone with no password; the grant survived four rebuilds. Capture latency from source render to .NET p50 22 ms, p95 33 ms; 48 kHz, 2 channels, float32, 512-frame callbacks; minimum macOS 14.2. Chrome plays from helper processes, which must be tapped by process object. Incident: the first listening session left all Mac audio muted for about two minutes, because a force-killed probe's public muted tap stays in place; the owner stopped the session, the worker destroyed the leftover taps and sound returned. A shorter second session confirmed the fix: muted-when-tapped and private taps leave sound on after a kill, so M17 uses those and reaps leftovers at startup. The device change, a denied permission and the prompt wording moved to the M21 sign-off. Fast gate green (991 tests, 31 s).
 
-**2026-12-02 00:20** - [M23](#m23-tester-benchmarks-and-intel-build) added at the owner's request: a benchmark report testers can run in the app and send back (copy or save, no server in v1, hardware and timing only), and the Intel build so the official app runs on the iMac; it re-benchmarks the iMac and Air with the official builds. Runs after M21, before M22. Intel support moves from `BACKLOG.md` into M23.
+**2026-12-02 00:20** - [M23](#m23-tester-benchmarks-intel-and-sonoma) added at the owner's request: a benchmark report testers can run in the app and send back (copy or save, no server in v1, hardware and timing only), and the Intel build so the official app runs on the iMac; it re-benchmarks the iMac and Air with the official builds. Runs after M21, before M22. Intel support moves from `BACKLOG.md` into M23.
 
 **2026-12-02 00:12** - Side task at the owner's request: `stem-splitter bench` on two more Macs (`570ab94`, `hardware-benchmarks.md` only). MacBook Air M4: 10.3x realtime, D 8.99 s, about 25 percent slower after 5.5 min of heat (window p99 0.34 to 0.50 s), live still fits. iMac i7-7700K with Radeon Pro 580 on macOS 15.7: 3.4x, D 10.35 s, output matches the Mac Studio at 122 dB, but only from a scratch build, because `NativeWindowModelFactory.PlatformProblem()` refuses non-arm64 and the Core ML shim build, the RID defaults and `install-cli.sh` are arm64 only (listed in `BACKLOG.md`). Temporary builds were copied over SSH and fully removed afterwards, including Core ML caches under `~/Library/Caches`.
 
