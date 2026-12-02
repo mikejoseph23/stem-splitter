@@ -222,6 +222,7 @@ public sealed partial class StemPlayer
 
     private void StopEngineLocked()
     {
+        if (MonitorKeepsDeviceRunningLocked()) return; // monitoring is on: the device keeps running, silent, so you still hear yourself
         try { _audio.Stop(); }
         catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException) { _log.LogDebug(ex, "stop failed"); }
     }

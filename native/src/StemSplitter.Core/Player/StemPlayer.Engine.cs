@@ -15,9 +15,10 @@ public sealed partial class StemPlayer
         var output = _audio.Output;
         if (!output.Supported) throw new PlayerRefusedException(output.Reason ?? "Audio playback is not available on this machine.");
 
-        int stems = _sources.Length;
+        int stems = Math.Max(1, _sources.Length);   // monitoring with no track open runs one silent stem
         string? device = _settings.OutputDevice;
-        if (_engineOpen && _openStems == stems && _openDevice == device && _audio.Status != AudioEngineStatus.Lost) return;
+        string? input = InputWantedLocked();
+        if (_engineOpen && _openStems == stems && _openDevice == device && _openInput == input && _audio.Status != AudioEngineStatus.Lost) return;
 
         _engineOpen = false;
         try { _audio.Close(); }
@@ -25,13 +26,26 @@ public sealed partial class StemPlayer
 
         try
         {
-            try { _audio.Open(new AudioEngineConfig(device, null, stems)); }
-            catch (Exception ex) when (device is not null && ex is InvalidOperationException or NotSupportedException)
+            try { _audio.Open(new AudioEngineConfig(device, input, stems)); }
+            catch (Exception ex) when (input is not null && ex is InvalidOperationException or NotSupportedException)
             {
-                // The saved device is gone (unplugged since last time): the system default is the best guess. The setting is left alone.
-                _log.LogWarning(ex, "output device {Device} could not be opened; using the default", device);
-                device = null;
-                _audio.Open(new AudioEngineConfig(null, null, stems));
+                // The input device cannot be opened (taken away, or the OS refused it): play without it, monitoring off.
+                _log.LogWarning(ex, "input device {Input} could not be opened; monitoring is off", input);
+                _inputProblem = $"The input device could not be opened: {ex.Message}";
+                _monitor = _monitor with { On = false };
+                input = null;
+                _audio.Open(new AudioEngineConfig(device, null, stems));
+            }
+        }
+        catch (Exception ex) when (device is not null && ex is InvalidOperationException or NotSupportedException)
+        {
+            // The saved device is gone (unplugged since last time): the system default is the best guess. The setting is left alone.
+            _log.LogWarning(ex, "output device {Device} could not be opened; using the default", device);
+            device = null;
+            try { _audio.Open(new AudioEngineConfig(null, input, stems)); }
+            catch (Exception inner) when (inner is InvalidOperationException or NotSupportedException or ArgumentException)
+            {
+                throw new PlayerRefusedException(inner.Message, inner);
             }
         }
         catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException or ArgumentException)
@@ -42,8 +56,10 @@ public sealed partial class StemPlayer
         _engineOpen = true;
         _openStems = stems;
         _openDevice = _settings.OutputDevice;
+        _openInput = input;
         _underrunsSeen = _audio.Clock.Underruns;
         ApplyGainsLocked();
+        ApplyMonitorToEngineLocked();
     }
 
     /// <summary>Pushes the resolved stem gains and the master fader to the engine. Lock held.</summary>

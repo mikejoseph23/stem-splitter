@@ -35,6 +35,9 @@ public sealed record HostOptions
     /// <summary>Data root, overriding <c>STEM_DATA_DIR</c> and the OS default.</summary>
     public string? DataRoot { get; init; }
 
+    /// <summary>Recordings folder, overriding the OS default (<c>~/Music/Stem Splitter/</c>). Tests always set it.</summary>
+    public string? RecordingsRoot { get; init; }
+
     /// <summary>The real app: real seams for this OS, paths from the environment.</summary>
     public static HostOptions Production { get; } = new();
 
@@ -47,5 +50,6 @@ public sealed record HostOptions
         UseFakes = true,
         LibraryRoot = Path.Combine(tempDir, "library"),
         DataRoot = Path.Combine(tempDir, "data"),
+        RecordingsRoot = Path.Combine(tempDir, "recordings"),
     };
 }

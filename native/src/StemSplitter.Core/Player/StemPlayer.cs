@@ -129,6 +129,7 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
 
         _savedMixer = settings.SavedMixer;
         _masterDb = MixerLogic.RestoreMix(_savedMixer, []).MasterDb;
+        InitMonitor();
         _snapshot = BuildSnapshot();
 
         _audio.StatusChanged += OnEngineStatus;

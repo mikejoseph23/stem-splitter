@@ -17,6 +17,7 @@ public sealed class FakeAudioEngine : IAudioEngine
     private readonly Queue<float> _queue = new();
     private readonly Queue<float> _recordTap = new();
     private readonly Queue<float> _input = new();
+    private readonly Queue<float> _monitorFeed = new();    // what the monitor path plays: the same frames as the raw input tap, as on a duplex device
 
     private AudioEngineConfig? _config;
     private float[] _stemGain = Array.Empty<float>();
@@ -86,6 +87,18 @@ public sealed class FakeAudioEngine : IAudioEngine
 
     /// <inheritdoc />
     public Capability Monitoring { get; } = Capability.Yes;
+
+    /// <summary>What the engine was last opened with (the devices, the stem count), or null when closed. For tests.</summary>
+    public AudioEngineConfig? OpenConfig { get { lock (_gate) { return _config; } } }
+
+    /// <summary>
+    /// Makes the monitor path trail the raw input tap by this many frames, as a second input device's ring does: the next
+    /// input pushed sounds that much later. Call before pushing input.
+    /// </summary>
+    public void SimulateMonitorDelay(int frames)
+    {
+        lock (_gate) { for (int i = 0; i < frames * 2; i++) _monitorFeed.Enqueue(0f); }
+    }
 
     /// <summary>True between <see cref="Start"/> and <see cref="Stop"/>.</summary>
     public bool IsStarted { get { lock (_gate) { return _started; } } }
@@ -175,6 +188,7 @@ public sealed class FakeAudioEngine : IAudioEngine
             Pump();
             _recordTap.Clear();
             _input.Clear();
+            _monitorFeed.Clear();
         }
     }
 
@@ -248,7 +262,7 @@ public sealed class FakeAudioEngine : IAudioEngine
     {
         lock (_gate)
         {
-            foreach (var v in interleaved) _input.Enqueue(v);
+            foreach (var v in interleaved) { _input.Enqueue(v); _monitorFeed.Enqueue(v); }
             if (_monitorOn)
             {
                 float peak = 0;
@@ -339,7 +353,20 @@ public sealed class FakeAudioEngine : IAudioEngine
         int width = stems * 2;
         for (long f = 0; f < wanted; f++)
         {
-            if (_queue.Count < width) { _underruns++; continue; }
+            // One input frame per output frame, as the device callback gets them; it sounds only while monitoring is on.
+            float inL = 0, inR = 0;
+            if (_monitorFeed.Count >= 2) { inL = _monitorFeed.Dequeue(); inR = _monitorFeed.Dequeue(); }
+            if (_queue.Count < width)
+            {
+                _underruns++;
+                if (_monitorOn)
+                {
+                    // Nothing queued, but you still hear yourself, and it is recorded.
+                    _recordTap.Enqueue(inL * _monitorGain * _master);
+                    _recordTap.Enqueue(inR * _monitorGain * _master);
+                }
+                continue;
+            }
             float left = 0, right = 0;
             for (int s = 0; s < stems; s++)
             {
@@ -348,6 +375,11 @@ public sealed class FakeAudioEngine : IAudioEngine
                 _stemPeak[s] = Math.Max(_stemPeak[s], Math.Max(Math.Abs(l), Math.Abs(r)));
                 left += l;
                 right += r;
+            }
+            if (_monitorOn)
+            {
+                left += inL * _monitorGain;
+                right += inR * _monitorGain;
             }
             left *= _master;
             right *= _master;

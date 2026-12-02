@@ -31,6 +31,10 @@ public static class CommandNames
     public const string SettingsSet = "settings.set";
     public const string ShellReveal = "shell.reveal";
     public const string PermissionsRequest = "permissions.request";
+
+    public const string MonitorSet = "monitor.set";
+    public const string RecordStart = "record.start";
+    public const string RecordStop = "record.stop";
 }
 
 /// <summary>
@@ -68,6 +72,10 @@ public static class CommandCatalog
         new(CommandNames.SettingsSet, "Change user settings (only the ones given).", CommandScope.Remote, typeof(SettingsSetArgs), typeof(SettingsResult)),
         new(CommandNames.ShellReveal, "Show a file in the file manager.", CommandScope.Remote, typeof(ShellRevealArgs), typeof(EmptyResult)),
         new(CommandNames.PermissionsRequest, "Show the system prompt for system audio or microphone access.", CommandScope.Remote, typeof(PermissionsRequestArgs), typeof(PermissionsResult)),
+
+        new(CommandNames.MonitorSet, "Choose the input device, turn input monitoring on or off, and set its level. With nothing given, shows the state.", CommandScope.Remote, typeof(MonitorSetArgs), typeof(MonitorSetResult)),
+        new(CommandNames.RecordStart, "Start recording what you hear (the mix, plus your input when monitoring is on, lined up with the stems) to a WAV file.", CommandScope.Remote, typeof(RecordStartArgs), typeof(RecordResult)),
+        new(CommandNames.RecordStop, "Stop recording and return the file's path; optionally make an MP3 copy.", CommandScope.Remote, typeof(RecordStopArgs), typeof(RecordResult)),
     };
 
     /// <summary>The spec for a command name, or null.</summary>
