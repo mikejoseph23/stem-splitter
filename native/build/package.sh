@@ -12,7 +12,8 @@
 #      architecture, Developer ID, hardened runtime, timestamped; the entitlements; a designated requirement with no
 #      cdhash (so the microphone and system-audio grants survive an update); no model files anywhere in the bundle.
 #   4. Notarize and staple the APP, so the ticket travels with it when it is dragged out of the DMG.
-#   5. The DMG (the app and an /Applications link), signed, notarized, stapled.
+#   5. The DMG (make-dmg.sh: the app, an /Applications link, the background and window layout from dmg/), signed,
+#      notarized, stapled. Needs a logged-in GUI session: Finder lays out the window.
 #   6. Verify the shipped bytes: stapler validate and spctl on the app and the DMG, then the app inside the mounted
 #      DMG is checked again.
 #
@@ -126,7 +127,9 @@ package_one() { # <rid>
   [[ "$(pg LSMinimumSystemVersion)" == "$MIN_MACOS" ]] || die "LSMinimumSystemVersion is not $MIN_MACOS."
   [[ -n "$(pg NSMicrophoneUsageDescription)" ]] || die "NSMicrophoneUsageDescription is missing."
   [[ -n "$(pg NSAudioCaptureUsageDescription)" ]] || die "NSAudioCaptureUsageDescription is missing."
-  say "plist       $VERSION (build $BUILD), $BUNDLE_ID, macOS $MIN_MACOS+, both usage strings"
+  local icon; icon="$(pg CFBundleIconFile)"
+  [[ -n "$icon" && -f "$app/Contents/Resources/${icon%.icns}.icns" ]] || die "the app has no icon (CFBundleIconFile, or the .icns it names, is missing)."
+  say "plist       $VERSION (build $BUILD), $BUNDLE_ID, macOS $MIN_MACOS+, both usage strings, icon"
 
   team="$(codesign -dvv "$app" 2>&1 | sed -n 's/^TeamIdentifier=//p')"
   [[ -n "$team" ]] || die "the app has no team identifier."
@@ -175,12 +178,8 @@ package_one() { # <rid>
 
   # ---- 5. DMG ----
   step "[$arch] DMG"
-  stage="$(mktemp -d "$RELEASE_DIR/.dmg-$arch.XXXXXX")"
-  ditto "$app" "$stage/$PRODUCT.app"
-  ln -s /Applications "$stage/Applications"
-  rm -f "$dmg"
-  hdiutil create -quiet -volname "$PRODUCT" -srcfolder "$stage" -fs HFS+ -format ULMO -ov "$dmg"
-  rm -rf "$stage"
+  "$BUILD_DIR/make-dmg.sh" --app "$app" --output "$dmg" --volname "$PRODUCT" | sed 's/^/  /'
+  [[ -f "$dmg" ]] || die "make-dmg.sh did not produce $dmg_name."
   codesign --force --sign "$IDENTITY" --timestamp "$dmg"
   codesign --verify --strict "$dmg"
   say "built and signed $dmg_name"
@@ -202,6 +201,7 @@ package_one() { # <rid>
   verify_mounted() {
     codesign --verify --deep --strict "$mnt/$PRODUCT.app" || return 1
     [[ -L "$mnt/Applications" ]] || { echo "the DMG has no /Applications link." >&2; return 1; }
+    [[ -f "$mnt/.background/background.tiff" && -f "$mnt/.DS_Store" ]] || { echo "the DMG has no window layout." >&2; return 1; }
     [[ "$(lipo -archs "$mnt/$PRODUCT.app/Contents/MacOS/$EXE")" == "$want_arch" ]] || return 1
     if [[ "$SKIP_NOTARIZE" == 0 ]]; then
       xcrun stapler validate -q "$mnt/$PRODUCT.app" || return 1

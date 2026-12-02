@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400">
+  <!-- Stem Splitter DMG window background, 600 x 400 pt. Rendered to background.png (1x) and background@2x.png by
+       make-background.sh; make-dmg.sh fuses them into a HiDPI TIFF. Finder paints the app icon at (150,210) and the
+       Applications link at (450,210), 128 pt icons: keep those slots clear and in step with APP_POS / APPS_POS.
+       Graphite header and cream body from Theme/Palette.axaml; the stripe and meter row are the four stem colors
+       (StemPalette: drums, bass, other, vocals), as in the icon. -->
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F8F5EE"/>
+      <stop offset="1" stop-color="#ECE7DD"/>
+    </linearGradient>
+    <linearGradient id="head" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#30353B"/>
+      <stop offset="1" stop-color="#202328"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="url(#body)"/>
+  <rect width="600" height="112" fill="url(#head)"/>
+  <rect x="0" y="112" width="150" height="4" fill="#F4A63A"/>
+  <rect x="150" y="112" width="150" height="4" fill="#4AA8FF"/>
+  <rect x="300" y="112" width="150" height="4" fill="#7FCF6B"/>
+  <rect x="450" y="112" width="150" height="4" fill="#EA7BC9"/>
+  <text x="300" y="58" text-anchor="middle" font-family="Avenir Next" font-weight="600" font-size="30"
+        fill="#ECE7DD" letter-spacing="0.3">Stem Splitter</text>
+  <text x="300" y="86" text-anchor="middle" font-family="Avenir Next" font-weight="500" font-size="13"
+        fill="#B6B4AE">Split any song into drums, bass, vocals and the rest</text>
+  <!-- Arrow from the app slot to the Applications slot: x 236 to 364 (icon edge plus 22 pt), centred on y 210. -->
+  <path d="M241 205 H344 V196 L364 210 L344 224 V215 H241 A5 5 0 0 1 241 205 Z" fill="#3A4047"/>
+  <text x="300" y="342" text-anchor="middle" font-family="Avenir Next" font-weight="500" font-size="15"
+        fill="#4A5058">Drag Stem Splitter to Applications to install</text>
+  <g fill-opacity="0.32">
+    <rect x="38.0" y="380.0" width="4" height="6.0" rx="2" fill="#F4A63A"/>
+    <rect x="50.0" y="371.9" width="4" height="14.1" rx="2" fill="#4AA8FF"/>
+    <rect x="62.0" y="365.8" width="4" height="20.2" rx="2" fill="#7FCF6B"/>
+    <rect x="74.0" y="364.1" width="4" height="21.9" rx="2" fill="#EA7BC9"/>
+    <rect x="86.0" y="367.3" width="4" height="18.7" rx="2" fill="#F4A63A"/>
+    <rect x="98.0" y="374.2" width="4" height="11.8" rx="2" fill="#4AA8FF"/>
+    <rect x="110.0" y="377.7" width="4" height="8.3" rx="2" fill="#7FCF6B"/>
+    <rect x="122.0" y="371.2" width="4" height="14.8" rx="2" fill="#EA7BC9"/>
+    <rect x="134.0" y="368.2" width="4" height="17.8" rx="2" fill="#F4A63A"/>
+    <rect x="146.0" y="369.1" width="4" height="16.9" rx="2" fill="#4AA8FF"/>
+    <rect x="158.0" y="373.0" width="4" height="13.0" rx="2" fill="#7FCF6B"/>
+    <rect x="170.0" y="378.0" width="4" height="8.0" rx="2" fill="#EA7BC9"/>
+    <rect x="182.0" y="377.7" width="4" height="8.3" rx="2" fill="#F4A63A"/>
+    <rect x="194.0" y="375.4" width="4" height="10.6" rx="2" fill="#4AA8FF"/>
+    <rect x="206.0" y="375.0" width="4" height="11.0" rx="2" fill="#7FCF6B"/>
+    <rect x="218.0" y="376.1" width="4" height="9.9" rx="2" fill="#EA7BC9"/>
+    <rect x="230.0" y="377.9" width="4" height="8.1" rx="2" fill="#F4A63A"/>
+    <rect x="242.0" y="379.8" width="4" height="6.2" rx="2" fill="#4AA8FF"/>
+    <rect x="254.0" y="378.5" width="4" height="7.5" rx="2" fill="#7FCF6B"/>
+    <rect x="266.0" y="377.1" width="4" height="8.9" rx="2" fill="#EA7BC9"/>
+    <rect x="278.0" y="376.1" width="4" height="9.9" rx="2" fill="#F4A63A"/>
+    <rect x="290.0" y="376.0" width="4" height="10.0" rx="2" fill="#4AA8FF"/>
+    <rect x="302.0" y="377.5" width="4" height="8.5" rx="2" fill="#7FCF6B"/>
+    <rect x="314.0" y="379.4" width="4" height="6.6" rx="2" fill="#EA7BC9"/>
+    <rect x="326.0" y="375.2" width="4" height="10.8" rx="2" fill="#F4A63A"/>
+    <rect x="338.0" y="371.3" width="4" height="14.7" rx="2" fill="#4AA8FF"/>
+    <rect x="350.0" y="369.4" width="4" height="16.6" rx="2" fill="#7FCF6B"/>
+    <rect x="362.0" y="370.9" width="4" height="15.1" rx="2" fill="#EA7BC9"/>
+    <rect x="374.0" y="376.0" width="4" height="10.0" rx="2" fill="#F4A63A"/>
+    <rect x="386.0" y="376.6" width="4" height="9.4" rx="2" fill="#4AA8FF"/>
+    <rect x="398.0" y="369.3" width="4" height="16.7" rx="2" fill="#7FCF6B"/>
+    <rect x="410.0" y="364.8" width="4" height="21.2" rx="2" fill="#EA7BC9"/>
+    <rect x="422.0" y="364.9" width="4" height="21.1" rx="2" fill="#F4A63A"/>
+    <rect x="434.0" y="369.7" width="4" height="16.3" rx="2" fill="#4AA8FF"/>
+    <rect x="446.0" y="377.7" width="4" height="8.3" rx="2" fill="#7FCF6B"/>
+    <rect x="458.0" y="374.1" width="4" height="11.9" rx="2" fill="#EA7BC9"/>
+    <rect x="470.0" y="368.2" width="4" height="17.8" rx="2" fill="#F4A63A"/>
+    <rect x="482.0" y="366.5" width="4" height="19.5" rx="2" fill="#4AA8FF"/>
+    <rect x="494.0" y="369.0" width="4" height="17.0" rx="2" fill="#7FCF6B"/>
+    <rect x="506.0" y="374.3" width="4" height="11.7" rx="2" fill="#EA7BC9"/>
+    <rect x="518.0" y="379.9" width="4" height="6.1" rx="2" fill="#F4A63A"/>
+    <rect x="530.0" y="375.5" width="4" height="10.5" rx="2" fill="#4AA8FF"/>
+    <rect x="542.0" y="373.6" width="4" height="12.4" rx="2" fill="#7FCF6B"/>
+    <rect x="554.0" y="374.1" width="4" height="11.9" rx="2" fill="#EA7BC9"/>
+  </g>
+</svg>
