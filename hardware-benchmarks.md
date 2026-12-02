@@ -36,6 +36,20 @@ Speed is just over the GPU tier line (3x and a 3 s warm chunk): 3.4x to 3.5x on 
 
 The tier rule (GPU tier needs at least 3x realtime and a warm 10 s chunk in 3 s or less) classified the Mac Studio and the Air as GPU with a wide margin and the iMac with a thin one; it says nothing about where other machines fall.
 
+## Live capture on the Mac Studio (M20 part B)
+
+Only the Mac Studio has run a live session. Details, method and every table are in `live-capture-results.md`.
+
+| Measure | Result |
+|---|---|
+| Live delay `D` the app states | 8.46 to 8.48 s (window 7.8 s + 2 x 0.083 s window p99 + 0.5 s) |
+| Delay measured end to end (tap to output) | `D` plus 60 to 100 ms at the start of a session (8.53 to 8.57 s), `D` plus 18 to 47 ms after a rejoin of the live edge. Good to about 5 ms; no loopback cable was connected, so it was not heard at the speaker. |
+| Model windows inside a live session | p50 0.114 s, p99 0.137 s (10 minute simulated capture); late windows 0 in every run, 30 minutes included |
+| 30 minute capture by app | 0 underruns, 0 drift corrections, queue fill within 21 ms of where it started; the app used about 70% of one of 32 cores and 750 to 880 MB |
+| Monitor round trip, as the device reports it | 27.3 ms (output 17.3 ms + input buffer 10.0 ms) on the Mac Studio Speakers with the Scarlett 2i2 as the input; not checked through a loopback |
+
+No other machine has run a live session: the MacBook Air and the iMac were benchmarked with `stem-splitter bench` only, so their live delay is the figure their calibration would compute, not a measurement.
+
 ## How to add a row
 
 ```text

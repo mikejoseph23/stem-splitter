@@ -207,9 +207,85 @@ Reading the numbers:
 - **Memory is flat once the first minute has passed.** A first run of the same test showed the managed heap growing from 436 MB to 660 MB and the working set from 1408 MB to 1615 MB (21 MB a minute, which is the audio rate of 44.1 kHz stereo float). That was the test's fake audio device keeping everything it played in its record tap, which nothing read; the real engine's taps are fixed rings. With the tap emptied as a recording would, the growth is gone (the table). The test empties it so a regression in the product shows.
 - The first minute is not flat (the model's first compile and caches); the slope is taken from 90 s on.
 
-### Real capture (not measured yet)
+### Real capture, end to end delay (M20 part B)
 
-The real-capture measurements follow from M15 (the capture spike) and M20 part B: capture of `afplay` by app and by system, the end-to-end delay over at least 50 clicks compared with the session's `D`, a 30 minute capture (drift corrections, queue fill, underruns, CPU and GPU load), the monitor round trip as the device reports it and through a loopback cable, and the recording's alignment with input and output on separate devices. Until then, the live delay in the app is the computed `D` (the window plus twice the window p99 plus half a second), not a measured end-to-end figure, and the repository's other mentions of the delay are estimates.
+**Method.** The app bundle (`open`, never the binary), driven through the CLI, captures `afplay` playing a click track. The session writes an opt-in timing trace (`STEM_LIVE_TRACE=<file>`, `Core/Live/LiveTrace.cs`; one null check per call when off): the host clock at every capture read with how many frames the tap had delivered, at every playhead report from the player (every 15 ms), and the frame of every click that arrived. `LiveTraceAnalysis` (`native/tests/StemSplitter.Core.Tests/Live/`, itself tested on synthetic traces whose delay is known to 0.1 ms) turns that into one delay per click:
+
+- **Entered the tap:** the capture's frames over its rate plus the lowest value of (read time minus frames over rate) within 10 s each side. A read can never be earlier than the frames arriving, so that lowest value is the arrival offset (to well under 1 ms with reads every 5 ms). Less the tap's own offset: the tap stamps a buffer's last frame 0.63 ms before the callback that delivers it (M15).
+- **Left the output:** the same envelope on the playhead reports (the playhead is the anchor plus frames the device has taken from the queue), plus the output latency the audio shim reports for the device (`PlaybackClock.OutputLatencySeconds`, the player's own definition of the time from a frame leaving the queue to sounding). Each playback run (a start, or a rejoin of the live edge) gets its own envelope.
+- **Not measured:** the sound itself. There is no loopback cable (see below), so nothing here was heard or recorded at the speaker. The output side rests on the shim's latency figure, so every delay carries the uncertainty of that figure and of the 10 ms device buffer, about plus or minus 5 ms. That is the same for every run, so differences between runs (the rejoin lag) are much tighter than the absolute delay.
+
+Quiet and safe: master at -45 dB (-40 dB for the system run), clicks at -4 dBFS before it, capture by app for everything over 30 s, the whole-system capture 26 s, every run ended with `capture stop`, the app quit and `tapctl list` showing 0 taps. The tier was measured (not forced), so `D` is the one the owner's app states. `D` is what `capture start` returned.
+
+| Run | Output device (reported latency) | Clicks played | `D` stated | Mean delay | Delay minus `D` | Spread (sd, min to max) |
+|---|---|---|---|---|---|---|
+| By app, start | Mac Studio Speakers (17.3 ms) | 56 | 8.464 s | 8.5455 s | **+81.5 ms** | 0.03 ms, 0.12 ms |
+| By app, start | Scarlett 2i2 USB (11.3 ms) | 56 | 8.476 s | 8.5553 s | **+79.3 ms** | 0.02 ms, 0.05 ms |
+| By system, start | Scarlett 2i2 USB (11.3 ms) | 71 | 8.470 s | 8.5326 s | **+62.6 ms** | under 0.01 ms |
+| Monitor session, start | Mac Studio Speakers (17.3 ms) | 13 | 8.472 s | 8.5743 s | +102.3 ms | 0.02 ms, 0.1 ms |
+
+(The default output moved from the Speakers to the Scarlett between the first and second by-app runs, which is why both are listed; the owner's change, not the tests'.) **The end to end delay is `D` plus 60 to 100 ms at the start of a session: 8.53 to 8.57 s against a stated 8.46 to 8.48 s.** `D` is not wrong as a budget (no late window in any run), but it undercounts the delay by about 1%.
+
+**The spread is not a measurement of jitter.** Within a run every click shows the same delay to 0.03 ms, because the capture is a fixed-length queue of samples: a sample's delay can change only through drift correction, an underrun or a rejoin, and none happened inside a run. The absolute figure is good to about 5 ms for the reasons above; the within-run spread says the pipeline adds no jitter of its own, not that the figure is accurate to 0.03 ms.
+
+#### The extra lag after rejoining the live edge
+
+Every rejoin (the first start, a `pause` then `play`, a `seek` past the live edge, which is what `GoLive` does, and a monitor toggle that reopens the audio) restarts playback at `CapturedSamples - D`. Measured as the delay of the clicks played in each run, minus `D`:
+
+| How playback restarted | Mac Studio Speakers | Scarlett 2i2 | Monitor session (Speakers out) |
+|---|---|---|---|
+| The first start | +81.5 ms | +79.3 ms (system: +62.6 ms) | +102.3 ms |
+| `pause`, then `play` | +41.0 ms | +34.8 ms | |
+| `seek` to the live edge (`GoLive`) | +24.4 ms | +18.2 ms | |
+| Monitor on (reopens the audio) | | | +46.7 ms |
+| Monitor off (reopens the audio) | | | +29.3 ms |
+
+Part A expected `D` plus 5 to 10 ms from what the resampler holds. **What the resampler holds is not the cause.** From the trace, at the moment of a read the capture's count trails the tap by 5.1 ms on average (2.1 to 10.3 ms), of which the resampler's hold is only 1.5 ms and the rest is the tap's 10.7 ms buffering and the 5 ms pump interval. The rest of the lag, 15 to 100 ms, is the time between the player reading the live edge and the device taking its first frame: flushing, refilling the queue, and starting the stream (about 15 to 35 ms with the device already open, about 30 to 50 ms when the audio is reopened, 60 to 100 ms on the first start, which opens the device). The capture keeps running through all of that, so each restart plays that much later than `D` says. That time lives in `StemPlayer.BeginLiveRunLocked`, not in `Core/Live`.
+
+**Decision: do not compensate.** The extra delay is 0.2% to 1.2% of `D`, is not fixed (it differs by kind of restart and by run), harms nothing (the original is silenced, so nothing plays against it, and no late window appeared in any run), and a fix in `Core/Live` could only be a guess: the session cannot see the player's restart time, and skipping a learned amount on rejoin would misplace the playhead for a rewound, kept session. If an exact figure is ever needed (the delayed window mirror, a recording against a screen), the clean fix is in the player: read the live edge after the device has started instead of before. Until then the figure to quote is **"`D` plus up to about 0.1 s"**: 8.46 to 8.58 s on the Mac Studio.
+
+#### A capture bug this found (fixed)
+
+With the default output set to a duplex device (the Scarlett 2i2: output and input), a whole-system capture produced garbage at 1.76 times the real rate (46.2 s of audio in 26 s). `libstemcapture` makes the default output the main sub-device of its private aggregate device, so the aggregate's input is that device's own input streams followed by the tap. The IO callback took buffer 0, which by every sign (twice the frames, as if two buffers were planar channels) was **the interface's microphone inputs**, not the tap; this was inferred from the frame count and the fix, not by listening. On the speakers (no inputs) buffer 0 is the tap, which is why every M15 and M17 run passed. The callback now reads the trailing buffer (the tap comes last), or the last channels of one wide interleaved buffer. After the fix a system capture on the Scarlett measured as above.
+
+### Monitor, recording and the device (M20 part B)
+
+All through the app bundle, input `Scarlett 2i2 USB` (microphone permission already granted, no prompt), output set in the test's own data root to the `Mac Studio Speakers`, so input and output are two devices. Monitor at -20 dB behind a master at -45 dB.
+
+| What | Result |
+|---|---|
+| Monitoring switched on in the middle of a live session, then off | Playback restarted at the live edge each time (+46.7 ms and +29.3 ms, table above), the capture carried on: 0 late windows, 0 underruns, status `Playing` throughout |
+| Input reaching the monitor path while live | Peak 0.0002 at -20 dB, which is the interface's -60 dBFS noise floor (0.001) with nothing plugged in; the path is alive |
+| **Monitor round trip as the device reports it** | **27.3 ms**: the shim's output latency 17.3 ms plus the input device's buffer period 10.0 ms (this is the `shiftMs` the recorder used; the shim reports no input latency, so the figure is a lower bound, and M18's own caveat about it was shown in the result) |
+| Monitor round trip through a loopback cable | **Not measured: no loopback cable is connected.** Checked by playing 12 clicks at -30 dBFS out of the Scarlett while its input was monitored: input peak 0.00102 before, 0.00103 during, 0.00050 after, so the input does not hear the output. Every number above is the device-reported latency only. |
+| Recording during the live session, monitor on, separate devices | 19.4 s recorded, `aligned` true, stems shifted 27.3 ms, and the warning M18 promised (input on a different device than the output: the stems can hold a faint copy of the playing, the shift counts the input buffer only). 19 clicks in the file, mean spacing within 0.2% of the track's one a second (single onsets move 17 ms with where the model's window fell), so nothing missing or doubled across the live feed |
+| Do the clicks in the stems line up with the clicks in the monitor input | **Not measured: needs the loopback cable** (there is no click in the input to compare). The shift applied is the device-reported one; whether it is exact on separate devices remains open. |
+
+#### Thirty minutes by app
+
+Test: `LiveDelayHardwareTests.Thirty_minutes_by_app_drift_queue_fill_underruns_and_load` (hardware lane, runs only with `STEM_LONG_RUN=1`; about 33 minutes with set-up). `afplay` plays a click every 5 s; the app captures it by app with the master at -45 dB; every 10 s the test reads the app's CPU time and memory (`ps`), the GPU's utilization (`ioreg`), the player's underruns and the live block. Run twice on 2026-12-02 (UTC), the machine shared as before (load average 4 to 6):
+
+| | One clock: the app plays on the Scarlett, the tap's own device | Two clocks: the app plays on the Mac Studio Speakers, the tap follows the Scarlett |
+|---|---|---|
+| Captured | 1800.7 s | 1800.7 s |
+| `D` stated | 8.473 s | 8.465 s |
+| Clicks played | 358 | 357 |
+| Late windows / underruns | 0 / 0 | 0 / 0 |
+| Windows run (trace) | 307 | 307 |
+| **Drift corrections** | **0** (the two clocks are one) | **0** (the queue drifted 12.9 ppm, which is 21 ms in 30 minutes, under the 100 ms threshold; it would take about 2.2 hours to cross it) |
+| Capture ratio | 1.00000000 throughout | 1.00000000 throughout |
+| Queue fill (captured minus played, minute by minute) | 8.542 to 8.543 s | 8.515 to 8.536 s (falling about 0.77 ms a minute, one 11 ms step) |
+| Delay, first 60 clicks / last 60 clicks | 8.5596 / 8.5595 s (no change) | 8.5590 / 8.5382 s (21 ms shorter) |
+| Delay minus `D` | +86.5 ms | +79.0 ms at the start |
+| App CPU | mean 71%, max 79% of one core (of 32 cores) | mean 70%, max 79% |
+| GPU device utilization (whole GPU, every 10 s) | mean 78%, max 100% | mean 58%, max 85% |
+| App memory (resident) | 813 to 876 MB (846 to 859 MB by 5 minutes, then under 1 MB a minute) | 754 to 811 MB |
+
+- **The queue never needed a correction.** `D` held to within 21 ms for half an hour on two clocks, so the drift controller's 100 ms threshold and its learned trim were not exercised on hardware; the controller itself is covered by its simulated-hour tests. A session of several hours on two devices would eventually correct, once.
+- **The delay was the same at the end as at the start** on one clock (to 0.01 ms) and 21 ms shorter on two, which is the drift above.
+- **The GPU figure is high and not explained.** The accelerator's utilization read 0 to 9% on the idle machine and 0 to 8% with the app open and idle, and 58% to 78% on average during a live session, although the model runs one 0.1 s window every 5.8 s (under 2% of the time). Something else the live session does keeps the GPU busy (the meters and waveform drawing in the app, or the Core ML graph's own scheduling are the candidates); it was not broken down, and the reading counts every process, not only the app. M21's hands-on pass should look at it with the app visible.
+- CPU is a steady 70% of one core in both runs; the model's windows are a small part of it.
+
 
 ## Delayed window mirror (evaluation)
 

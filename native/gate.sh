@@ -6,7 +6,10 @@
 #                            tagged Slow or Hardware, cross-builds the app and CLI for win-x64 and linux-x64, and
 #                            runs the Python and JS fast lane alongside.
 #   native/gate.sh slow      real model, the Python sidecar, real ffmpeg fixtures, wall-clock assertions. Serial.
-#   native/gate.sh hardware  needs an audio device, a granted permission or a person.
+#   native/gate.sh hardware  needs an audio device, a granted permission or a person. The 30 minute live capture (M20) is
+#                            skipped unless STEM_LONG_RUN=1 is set, because it takes about 33 minutes; the other live
+#                            measurements (about 6 minutes in all) always run, keep the output quiet, and leave their
+#                            timing traces and results in native/artifacts/gate/live-delay/.
 #
 # Test lanes are an xUnit trait: [Slow] and [Hardware] (tests/TestSupport/Lanes.cs) put "Lane=Slow" or
 # "Lane=Hardware" on a test. xUnit v3 on Microsoft.Testing.Platform filters traits with --filter-trait and

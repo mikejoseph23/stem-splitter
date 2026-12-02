@@ -358,11 +358,19 @@ static OSStatus io_proc(AudioObjectID dev, const AudioTimeStamp* now, const Audi
     if (in == NULL || in->mNumberBuffers == 0) return noErr;
 
     const int ch = t->channels;
-    uint32_t frames;
-    int interleaved = in->mNumberBuffers == 1;
-    int bch = interleaved ? (int)in->mBuffers[0].mNumberChannels : 1;
+    // The aggregate's input is the main sub-device's own input streams (the default output is an audio interface with
+    // inputs, say) followed by the tap, which comes last. Reading buffer 0 then captured the interface's microphone
+    // inputs, as two buffers read as planar, at twice the frame count. So: the tap is the trailing buffer (interleaved,
+    // two channels) or, if the buffers are planar, the trailing two; inside one wide interleaved buffer it is the last
+    // channels.
+    uint32_t nb = in->mNumberBuffers;
+    const AudioBuffer* tapBuf = &in->mBuffers[nb - 1];
+    int interleaved = nb == 1 || tapBuf->mNumberChannels >= 2;
+    int bch = interleaved ? (int)tapBuf->mNumberChannels : 1;
     if (bch <= 0) return noErr;
-    frames = in->mBuffers[0].mDataByteSize / (uint32_t)(sizeof(float) * (uint32_t)bch);
+    int offset = interleaved && bch > ch ? bch - ch : 0;
+    const AudioBuffer* planar0 = nb >= 2 ? &in->mBuffers[nb - 2] : tapBuf;
+    uint32_t frames = tapBuf->mDataByteSize / (uint32_t)(sizeof(float) * (uint32_t)bch);
 
     uint64_t w = atomic_load_explicit(&t->w, memory_order_relaxed);
     uint64_t r = atomic_load_explicit(&t->r, memory_order_acquire);
@@ -376,10 +384,10 @@ static OSStatus io_proc(AudioObjectID dev, const AudioTimeStamp* now, const Audi
         float* dst = t->ring + ((w + i) % t->cap) * (uint32_t)ch;
         for (int c = 0; c < ch; c++) {
             float v;
-            if (interleaved) v = ((const float*)in->mBuffers[0].mData)[i * (uint32_t)bch + (uint32_t)(c < bch ? c : bch - 1)];
+            if (interleaved) v = ((const float*)tapBuf->mData)[i * (uint32_t)bch + (uint32_t)offset + (uint32_t)(c < bch - offset ? c : bch - offset - 1)];
             else {
-                uint32_t b = (uint32_t)c < in->mNumberBuffers ? (uint32_t)c : in->mNumberBuffers - 1;
-                v = ((const float*)in->mBuffers[b].mData)[i];
+                const AudioBuffer* pb = c == 0 ? planar0 : tapBuf;
+                v = ((const float*)pb->mData)[i];
             }
             if (v != 0.f) all_zero = 0;
             float a = v < 0 ? -v : v;

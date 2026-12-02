@@ -165,7 +165,7 @@ public class CaptureHardwareTests(IntegrationEnvironment env, ITestOutputHelper 
     // ------------------------------------------------------------------------------------------ helpers
 
     /// <summary><c>Stem Splitter.app</c> started with <c>open</c> on temporary roots, and the command line pointed at it.</summary>
-    private sealed class AppBundle : IAsyncDisposable
+    internal sealed class AppBundle : IAsyncDisposable
     {
         private const string Process_ = "Stem Splitter.app/Contents/MacOS/StemSplitter.App";
         private static readonly Dictionary<string, string> Tier = new() { ["STEM_TIER"] = "gpu" };
@@ -175,8 +175,14 @@ public class CaptureHardwareTests(IntegrationEnvironment env, ITestOutputHelper 
         private readonly string _library;
         private readonly int _pid;
 
-        private AppBundle(IntegrationEnvironment env, ITestOutputHelper output, string library, int pid)
+        /// <summary>The app's process id.</summary>
+        public int Pid => _pid;
+
+        private readonly IReadOnlyDictionary<string, string>? _cliEnvironment;
+
+        private AppBundle(IntegrationEnvironment env, ITestOutputHelper output, string library, int pid, IReadOnlyDictionary<string, string>? cliEnvironment)
         {
+            _cliEnvironment = cliEnvironment;
             _env = env;
             _out = output;
             _library = library;
@@ -186,7 +192,8 @@ public class CaptureHardwareTests(IntegrationEnvironment env, ITestOutputHelper 
         public static string Bundle { get; } = Path.Combine(Where.Native, "artifacts", "Stem Splitter.app");
         public static string TapCtl { get; } = Path.Combine(Where.Native, "artifacts", "stemcapture", "tapctl");
 
-        public static async Task<AppBundle> StartAsync(IntegrationEnvironment env, ITestOutputHelper output)
+        /// <param name="appEnvironment">Extra variables for the app itself (<c>STEM_LIVE_TRACE</c> turns on the live timing trace).</param>
+        public static async Task<AppBundle> StartAsync(IntegrationEnvironment env, ITestOutputHelper output, IReadOnlyDictionary<string, string>? appEnvironment = null, bool forceGpuTier = true)
         {
             Assert.True(Directory.Exists(Bundle), $"{Bundle} is missing. Run native/build/make-app.sh first.");
             Assert.True(File.Exists(TapCtl), $"{TapCtl} is missing. Run native/shim/stemcapture-mac/build.sh first.");
@@ -196,25 +203,28 @@ public class CaptureHardwareTests(IntegrationEnvironment env, ITestOutputHelper 
             var before = Pids();
 
             var open = new ProcessStartInfo("/usr/bin/open");
-            foreach (string a in new[]
-                     {
-                         "-n", "-g",
-                         "--env", "STEM_DATA_DIR=" + env.DataRoot, "--env", "STEM_CACHE_DIR=" + library, "--env", "STEM_TIER=gpu",
-                         "--stdout", Path.Combine(logs, "out.txt"), "--stderr", Path.Combine(logs, "err.txt"),
-                         Bundle,
-                     }) open.ArgumentList.Add(a);
+            var arguments = new List<string>
+            {
+                "-n", "-g",
+                "--env", "STEM_DATA_DIR=" + env.DataRoot, "--env", "STEM_CACHE_DIR=" + library,
+                "--stdout", Path.Combine(logs, "out.txt"), "--stderr", Path.Combine(logs, "err.txt"),
+            };
+            if (forceGpuTier) { arguments.Add("--env"); arguments.Add("STEM_TIER=gpu"); }
+            if (appEnvironment is not null) foreach (var (name, value) in appEnvironment) { arguments.Add("--env"); arguments.Add(name + "=" + value); }
+            arguments.Add(Bundle);
+            foreach (string a in arguments) open.ArgumentList.Add(a);
             using (var p = System.Diagnostics.Process.Start(open)!) await p.WaitForExitAsync();
 
             var watch = Stopwatch.StartNew();
             int pid = 0;
             while (watch.Elapsed < TimeSpan.FromSeconds(60) && pid == 0) { pid = Pids().Except(before).FirstOrDefault(); await Task.Delay(200); }
             Assert.True(pid != 0, "the app did not start");
-            var app = new AppBundle(env, output, library, pid);
+            var app = new AppBundle(env, output, library, pid, forceGpuTier ? Tier : null) { LogFolder = logs };
             try
             {
                 while (true)
                 {
-                    var status = await CliProcess.RunAsync(library, env.DataRoot, Tier, TimeSpan.FromSeconds(60), "status", "--json");
+                    var status = await CliProcess.RunAsync(library, env.DataRoot, forceGpuTier ? Tier : null, TimeSpan.FromSeconds(60), "status", "--json");
                     if (status.Exit == 0) break;
                     if (watch.Elapsed > TimeSpan.FromSeconds(180)) Assert.Fail($"the app did not open its control socket in 180 s: {status.Err}");
                     await Task.Delay(500);
@@ -240,12 +250,23 @@ public class CaptureHardwareTests(IntegrationEnvironment env, ITestOutputHelper 
 
         public async Task<JsonElement> Json(params string[] args)
         {
-            var result = await CliProcess.RunAsync(_library, _env.DataRoot, Tier, TimeSpan.FromSeconds(180), args.Append("--json").ToArray());
+            var result = await CliProcess.RunAsync(_library, _env.DataRoot, _cliEnvironment, TimeSpan.FromSeconds(180), args.Append("--json").ToArray());
             Assert.True(result.Exit == 0, $"stem-splitter {string.Join(' ', args)} exited {result.Exit}: {result.Err.Trim()} {result.Out.Trim()}");
             return JsonDocument.Parse(result.Out).RootElement.Clone();
         }
 
         public async Task<PlayerSnapshotWire> Status() => (await Json("status")).Deserialize<PlayerSnapshotWire>(CommandJson.Options)!;
+
+        /// <summary>Copies the app's stdout and stderr files into <paramref name="folder"/>, for a run that went wrong.</summary>
+        public string LogFolder { get; private set; } = "";
+
+        public void KeepLogs(string folder)
+        {
+            Directory.CreateDirectory(folder);
+            string logs = LogFolder;
+            foreach (string name in new[] { "out.txt", "err.txt" })
+                if (File.Exists(Path.Combine(logs, name))) File.Copy(Path.Combine(logs, name), Path.Combine(folder, "app-" + name), overwrite: true);
+        }
 
         public async Task<JsonElement> LiveBlock() => (await Json("status")).GetProperty("live");
 
@@ -331,7 +352,7 @@ public class CaptureHardwareTests(IntegrationEnvironment env, ITestOutputHelper 
         public async ValueTask DisposeAsync()
         {
             // Whatever state the test left: stop a running capture first so the source is released, then quit the app.
-            try { await CliProcess.RunAsync(_library, _env.DataRoot, Tier, TimeSpan.FromSeconds(60), "capture", "stop"); }
+            try { await CliProcess.RunAsync(_library, _env.DataRoot, _cliEnvironment, TimeSpan.FromSeconds(60), "capture", "stop"); }
             catch (Exception ex) when (ex is Xunit.Sdk.XunitException or InvalidOperationException) { _out.WriteLine("stopping the capture at cleanup: " + ex.Message); }
             try
             {
@@ -349,7 +370,7 @@ public class CaptureHardwareTests(IntegrationEnvironment env, ITestOutputHelper 
     }
 
     /// <summary><c>afplay</c> playing the test tone, which the test can stop and start again (a new process id each time).</summary>
-    private sealed class ToneSource : IAsyncDisposable
+    internal sealed class ToneSource : IAsyncDisposable
     {
         private readonly string _file;
         private Process? _process;

@@ -27,6 +27,13 @@ public sealed record LiveSessionOptions
 
     /// <summary>Clock-drift correction.</summary>
     public DriftOptions Drift { get; init; } = new();
+
+    /// <summary>
+    /// A file to write a timing trace to (<see cref="LiveTrace"/>), or null for none. It starts from the
+    /// <c>STEM_LIVE_TRACE</c> environment variable, which is how a hardware measurement run turns it on in the app
+    /// bundle; tests that build options by hand get none unless they set it.
+    /// </summary>
+    public string? TracePath { get; init; } = Environment.GetEnvironmentVariable("STEM_LIVE_TRACE");
 }
 
 /// <summary>Where a kept session goes when it stops.</summary>
@@ -87,6 +94,8 @@ public sealed class LiveSession : ILiveFeed, IDisposable
     private readonly Resampler _resampler;
     private readonly IncrementalGrid _grid;
     private readonly DriftController _drift;
+    private readonly LiveTrace? _trace;
+    private long _nativeFrames;
     private readonly int _width;
     private readonly int _stride;
 
@@ -152,6 +161,7 @@ public sealed class LiveSession : ILiveFeed, IDisposable
         _resampler = new Resampler(format.SampleRate, SampleRate, Channels);
         _grid = new IncrementalGrid(new TimedModel(model, _windowSeconds), OnFinal);
         _drift = new DriftController(SampleRate, _options.Drift, _log);
+        _trace = LiveTrace.Open(_options.TracePath, format.SampleRate, SampleRate, DelaySamples);
         _captureBuffer = new float[4096 * format.Channels];
 
         _ringFrames = DelaySamples + (long)Math.Ceiling(_options.ExtraRingSeconds * SampleRate);
@@ -273,6 +283,7 @@ public sealed class LiveSession : ILiveFeed, IDisposable
     /// <inheritdoc />
     public void ObserveLivePlayhead(long playhead, bool restarted)
     {
+        _trace?.Playhead(playhead, restarted);
         if (restarted) _drift.Restart(playhead);
         _drift.Observe(CapturedSamples, playhead);
     }
@@ -336,6 +347,8 @@ public sealed class LiveSession : ILiveFeed, IDisposable
             int floats = _capture.Read(_captureBuffer);
             if (floats <= 0) break;
             int frames = floats / inChannels;
+            if (_trace is not null) _trace.Clicks(_captureBuffer.AsSpan(0, floats), inChannels, _nativeFrames);
+            _nativeFrames += frames;
             if (_stereo.Length < frames * Channels) _stereo = new float[frames * Channels];
             for (int f = 0; f < frames; f++)
             {
@@ -346,8 +359,20 @@ public sealed class LiveSession : ILiveFeed, IDisposable
             }
             _resampler.Write(_stereo.AsSpan(0, frames * Channels));
             DrainResampler();
+            if (_trace is not null) TracePumped();
             if (floats < _captureBuffer.Length) break;
         }
+    }
+
+    private long _lastStatsTick;
+
+    private void TracePumped()
+    {
+        _trace!.Pump(_nativeFrames, CapturedSamples);
+        long now = Stopwatch.GetTimestamp();
+        if (now - _lastStatsTick < Stopwatch.Frequency) return;
+        _lastStatsTick = now;
+        _trace.Stats(_drift.Corrections, _drift.Adjust, _drift.FillErrorSeconds, _grid.WindowsRun, Interlocked.Read(ref _lateWindows));
     }
 
     private void DrainResampler()
@@ -473,6 +498,7 @@ public sealed class LiveSession : ILiveFeed, IDisposable
             DrainResampler();
         }
         _capture.Changed -= OnCaptureChanged;
+        _trace?.Dispose();
 
         RunWorker();
         lock (_workerGate)
@@ -515,6 +541,7 @@ public sealed class LiveSession : ILiveFeed, IDisposable
             _keep?.Folder.Delete();
         }
         _capture.Changed -= OnCaptureChanged;
+        _trace?.Dispose();
         _capture.Dispose();
         _workReady.Dispose();
     }

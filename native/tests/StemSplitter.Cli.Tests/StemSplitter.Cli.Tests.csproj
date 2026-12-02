@@ -5,5 +5,7 @@
     <Compile Include="..\StemSplitter.Engine.Native.Tests\NativeModelFixture.cs" Link="Shared\NativeModelFixture.cs" />
     <Compile Include="..\StemSplitter.Engine.Native.Tests\TestSupport.cs" Link="Shared\TestSupport.cs" />
     <Compile Include="..\StemSplitter.Core.Tests\Engine\GoldenFiles.cs" Link="Shared\GoldenFiles.cs" />
+    <!-- M20: the hardware measurements read the app's live trace with the same analysis the Core tests check. -->
+    <Compile Include="..\StemSplitter.Core.Tests\Live\LiveTraceAnalysis.cs" Link="Shared\LiveTraceAnalysis.cs" />
   </ItemGroup>
 </Project>
