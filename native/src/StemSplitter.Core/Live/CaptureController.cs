@@ -122,6 +122,12 @@ public sealed class CaptureController : ICaptureControl, IDisposable
                 session.Failed += active.OnFailed;
                 session.CaptureChanged += active.OnChanged;
                 _active = active;
+                if (source.Kind == CaptureKind.InputDevice)
+                {
+                    // The audio engine reads the input device for the capture: ask the player to open that device with the output.
+                    active.HeldInput = true;
+                    _player.HoldInput(true, source.Target!.Id);
+                }
                 _player.EnterLive(session);
                 _log.LogInformation("capture started: {Source} ({Kind}), delay {Delay:0.00} s", session.SourceName, source.KindName, session.Delay.Seconds);
                 return new CaptureStarted(session.SourceName, source.KindName, session.Delay.Seconds, session.KeepingStems, source.Muted);
@@ -227,7 +233,11 @@ public sealed class CaptureController : ICaptureControl, IDisposable
         var active = _active;
         _active = null;
         if (active is not null) Detach(active);
-        try { _player.ExitLive(); }
+        try
+        {
+            _player.ExitLive();
+            if (active is { HeldInput: true }) _player.HoldInput(false);
+        }
         catch (Exception ex) { _log.LogDebug(ex, "leaving live mode after a failed start"); }
         if (session is not null)
         {
@@ -289,6 +299,7 @@ public sealed class CaptureController : ICaptureControl, IDisposable
         try
         {
             _player.ExitLive();
+            if (active.HeldInput) _player.HoldInput(false);
             // The last windows run and a kept session is written out as a library track: this takes a while.
             kept = await Task.Run(() => session.Stop()).ConfigureAwait(false);
             stats = session.Stats;
@@ -357,5 +368,8 @@ public sealed class CaptureController : ICaptureControl, IDisposable
         public Previous? Previous { get; }
         public required Action<string> OnFailed { get; init; }
         public required Action<CaptureEvent> OnChanged { get; init; }
+
+        /// <summary>True when the player was asked to keep an input device open for this capture.</summary>
+        public bool HeldInput { get; set; }
     }
 }

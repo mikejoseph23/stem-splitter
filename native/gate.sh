@@ -73,6 +73,23 @@ run_lane() {
   took "$t"
 }
 
+# The hardware lane's capture tests drive Stem Splitter.app (the permissions belong to the bundle), so the lane builds it,
+# and it looks for leftover capture taps before and after: the shim's taps are private and vanish with their creator, but
+# a Mac that is silent for no reason is the one failure here that cannot be tolerated.
+build_app_bundle() {
+  step "app bundle (the capture tests start it with open)"
+  local t=$SECONDS
+  "$here/build/make-app.sh" >/dev/null || return 1
+  took "$t"
+}
+
+check_taps() {
+  local tapctl="$here/artifacts/stemcapture/tapctl"
+  [[ -x "$tapctl" ]] || return 0
+  step "capture taps ($1)"
+  "$tapctl" reap net.iadev || return 1
+}
+
 cross_build() {
   step "cross-builds (win-x64, linux-x64)"
   local t=$SECONDS rid proj
@@ -136,7 +153,10 @@ case "$mode" in
     hardware_lane() {
       build_shims || return 1
       build_solution || return 1
-      run_lane "hardware" "Lane=Hardware" || return 1
+      build_app_bundle || return 1
+      check_taps "before" || return 1
+      run_lane "hardware" "Lane=Hardware" || { check_taps "after a failed run"; return 1; }
+      check_taps "after" || return 1
     }
     hardware_lane || failed=1
     ;;

@@ -170,6 +170,17 @@ The pid-only tap following a restart is undocumented, so the shim should not rel
 - The two prompts' exact wording.
 - Whether the real `Stem Splitter.app` shows a second row in Settings.
 
+### M17 notes (what part B found while building `libstemcapture`)
+
+The shim is `native/shim/stemcapture-mac/`; the provider is `MacCaptureProvider` in `StemSplitter.Platform/Mac/`. The design above held. What changed or was added:
+
+- **A whole-system tap cannot exclude this app until this app is a Core Audio client.** A process only has a process object once it has opened audio, and the capture is created before the player opens the output. So the tap is created with an empty exclusion list and retargeted (`sc_tap_set_processes`) as soon as the start returns and whenever the process list changes. Until then nothing of this app is playing, so nothing of it can be captured.
+- **Input devices do not go through the shim.** `MacCaptureProvider` reads them from the audio engine's input tap (stereo, 44.1 kHz). The capture controller asks the player to hold that device open (`StemPlayer.HoldInput(true, deviceId)`) so the engine opens it with the output when the player goes live, and releases it when the capture stops. The saved monitoring device is not touched.
+- **Programs without a bundle id are apps too.** `afplay` has none; the shim groups by owning `.app`, and otherwise by executable name (`afplay`). A restarted `afplay` is followed through the process-list event.
+- **Events use only the four existing kinds.** The UI reads them by name, so no kind was added. A permission prompt that is still up, no callbacks at all, and sustained silence are `SilenceSuspected` with their own sentences; "the app is playing again" and "audio is arriving again" are `FormatChanged` (a neutral notice).
+- **A rebuilt tap keeps the session's rate.** After an output device change the tap is rebuilt (after the events settle for 300 ms); if the new device runs at another rate the stream converts to the rate the session started with by linear interpolation, because the session cannot be told. Not measured on hardware: the Mac Studio has one output; the fast tests cover the logic.
+- **Permission request.** There is no request call for system audio. `MacPermissions.RequestAsync` starts a throwaway unmuted tap on a worker thread (which is what raises the prompt) and reads the outcome: callbacks mean granted, a start that returns with none means refused, a start still blocked after two minutes means not answered. Not exercised against a real prompt (the grant already existed); the denied case is still open.
+
 ## Measurements
 
 ### Simulated capture, ten minutes, real engine (M20 part A)

@@ -25,7 +25,8 @@ public sealed partial class StemPlayer
     public const string MonitorGainKey = "monitor.gainDb";
 
     private string? _openInput;         // the input device the engine was opened with, or null for none
-    private bool _holdInput;            // a recording that began with monitoring on keeps the input open
+    private bool _holdInput;            // a recording that began with monitoring on, or a capture from an input device, keeps the input open
+    private string? _holdInputDevice;   // the device a capture from an input device holds open; null holds the saved one
     private string? _inputProblem;      // why the last implicit open dropped the input, for the monitor command to report
 
     /// <summary>Reads the saved device and fader into the snapshot. Called once from the constructor.</summary>
@@ -126,13 +127,18 @@ public sealed partial class StemPlayer
     /// Keeps the input device open for a running recording that began with monitoring on, even if monitoring is turned
     /// off meanwhile (closing it would cut a hole in the recording). Releasing it closes the input again.
     /// </summary>
-    public void HoldInput(bool hold)
+    /// <param name="hold">True to keep it open, false to release it.</param>
+    /// <param name="deviceId">The device to hold, by id; null holds the one saved in the settings. A capture from an input device holds the device it captures.</param>
+    public void HoldInput(bool hold, string? deviceId = null)
     {
         (PlayerSnapshot, long)? published = null;
         lock (_gate)
         {
-            if (_disposed || _holdInput == hold) return;
+            if (_disposed) return;
+            string? device = hold ? deviceId : null;
+            if (_holdInput == hold && _holdInputDevice == device) return;
             _holdInput = hold;
+            _holdInputDevice = device;
             if (!hold && !_monitor.On && _openInput is not null)
             {
                 try { ReopenEngineLocked(); }
@@ -193,7 +199,7 @@ public sealed partial class StemPlayer
     private string? InputWantedLocked()
     {
         if (!_monitor.On && !_holdInput) return null;
-        try { return ResolveInputLocked(_settings.InputDevice).Id; }
+        try { return ResolveInputLocked(!_monitor.On && _holdInputDevice is not null ? _holdInputDevice : _settings.InputDevice).Id; }
         catch (PlayerRefusedException ex)
         {
             _log.LogWarning(ex, "the input device is not available; monitoring is off");

@@ -1,43 +1,109 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using StemSplitter.Core.Live;
 using StemSplitter.Core.Platform;
+using StemSplitter.Platform.Mac.Capture;
 
 namespace StemSplitter.Platform.Mac;
 
-// Replaced by M17 part B (libstemcapture, Core Audio process taps). Own file so M9 and M17 never collide.
-
 /// <summary>
-/// The macOS capture provider until the capture shim is built: it lists the input devices the audio engine knows (so the
-/// source picker has something to show), says in one sentence that apps, the system and input capture are not built yet,
-/// and opens nothing. It never touches a tap, an aggregate device or an input device, so it cannot raise a permission prompt.
+/// The macOS capture provider: one app, the whole system, or an input device.
 /// </summary>
-public sealed class MacCaptureProvider : ICaptureProvider
+/// <remarks>
+/// <para><b>Apps and the system</b> use Core Audio process taps (macOS 14.2 and later) through <c>libstemcapture</c>. The
+/// original is silenced while the capture runs (muted when tapped, on a private tap) and is back the moment the stream
+/// stops or this process dies, so no exit path leaves the Mac quiet. An app is every process the shim attributes to it,
+/// helpers included, owned by the current user; the whole system always excludes this app's own process.</para>
+/// <para><b>Input devices</b> come from <see cref="IAudioEngine"/>, which opens them when the player goes live.</para>
+/// <para>Listing never prompts and opens nothing. Permission state comes from <see cref="IPermissions"/>. The prompts belong
+/// to the process that asks, so a real capture only works from the app bundle started with <c>open</c>.</para>
+/// </remarks>
+public sealed class MacCaptureProvider : ICaptureProvider, ICaptureCleanup
 {
-    /// <summary>What every kind of capture answers until the shim exists.</summary>
-    public const string NotBuiltReason = "Capturing app or system audio is not built yet.";
+    /// <summary>The system target's id.</summary>
+    public const string SystemId = "system";
 
     private readonly IAudioEngine _audio;
+    private readonly IPermissions _permissions;
+    private readonly IMacCaptureNative _native;
+    private readonly MacStreamOptions _streamOptions;
+    private readonly ILoggerFactory _loggers;
+    private readonly ILogger _log;
 
-    /// <summary>Builds the placeholder over the audio engine (for the input device list).</summary>
-    public MacCaptureProvider(IAudioEngine audio) => _audio = audio;
-
-    /// <inheritdoc />
-    public Capability Supports(CaptureKind kind) => Capability.No(kind == CaptureKind.InputDevice
-        ? "Capturing from an input device is not built yet."
-        : NotBuiltReason);
-
-    /// <inheritdoc />
-    public Task<IReadOnlyList<CaptureTarget>> ListTargetsAsync()
+    /// <summary>Builds the provider over the real capture shim.</summary>
+    public MacCaptureProvider(IAudioEngine audio, IPermissions permissions, ILoggerFactory? loggers = null)
+        : this(audio, permissions, new MacCaptureNative(), new MacStreamOptions(), loggers)
     {
-        // Devices() reads names only; it does not open a device.
-        var inputs = _audio.Monitoring.Supported
-            ? _audio.Devices(DeviceKind.Input).Select(d => new CaptureTarget(CaptureKind.InputDevice, d.Id, d.Name)).ToList()
-            : [];
-        return Task.FromResult<IReadOnlyList<CaptureTarget>>(inputs);
+    }
+
+    internal MacCaptureProvider(IAudioEngine audio, IPermissions permissions, IMacCaptureNative native, MacStreamOptions streamOptions, ILoggerFactory? loggers = null)
+    {
+        _audio = audio;
+        _permissions = permissions;
+        _native = native;
+        _streamOptions = streamOptions;
+        _loggers = loggers ?? NullLoggerFactory.Instance;
+        _log = _loggers.CreateLogger<MacCaptureProvider>();
     }
 
     /// <inheritdoc />
-    public Task<PermissionState> CheckPermissionAsync(CaptureKind kind) => Task.FromResult(PermissionState.Unsupported);
+    public Capability Supports(CaptureKind kind) => kind == CaptureKind.InputDevice
+        ? _audio.Monitoring
+        : _native.Availability;
 
     /// <inheritdoc />
-    public ICaptureStream Open(CaptureTarget target, CaptureOptions options) =>
-        throw new NotSupportedException(Supports(target.Kind).Reason);
+    public Task<IReadOnlyList<CaptureTarget>> ListTargetsAsync() => Task.Run<IReadOnlyList<CaptureTarget>>(() =>
+    {
+        var targets = new List<CaptureTarget>();
+        if (_native.Availability.Supported)
+        {
+            try { targets.AddRange(MacProcessGroups.Targets(MacProcessGroups.Audible(_native.ListProcesses(), _streamOptions.OwnPid))); }
+            catch (InvalidOperationException ex) { _log.LogWarning(ex, "the audible apps could not be listed"); }
+            targets.Add(new CaptureTarget(CaptureKind.System, SystemId, "System"));
+        }
+        if (_audio.Monitoring.Supported)
+        {
+            try { targets.AddRange(_audio.Devices(DeviceKind.Input).Select(d => new CaptureTarget(CaptureKind.InputDevice, d.Id, d.Name))); }
+            catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException or DllNotFoundException)
+            {
+                _log.LogWarning(ex, "the input devices could not be listed");
+            }
+        }
+        return targets;
+    });
+
+    /// <inheritdoc />
+    public Task<PermissionState> CheckPermissionAsync(CaptureKind kind) =>
+        _permissions.CheckAsync(kind == CaptureKind.InputDevice ? PermissionKind.Microphone : PermissionKind.SystemAudio);
+
+    /// <inheritdoc />
+    /// <exception cref="NotSupportedException">This kind of capture does not work here.</exception>
+    /// <exception cref="InvalidOperationException">The OS refused the tap, or the app is not playing audio.</exception>
+    public ICaptureStream Open(CaptureTarget target, CaptureOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(options);
+        var support = Supports(target.Kind);
+        if (!support.Supported) throw new NotSupportedException(support.Reason);
+        return target.Kind switch
+        {
+            CaptureKind.InputDevice => new EngineInputCaptureStream(_audio, target.DisplayName, log: _loggers.CreateLogger<EngineInputCaptureStream>()),
+            _ => new MacTapCaptureStream(_native, target, options, _streamOptions, log: _loggers.CreateLogger<MacTapCaptureStream>()),
+        };
+    }
+
+    /// <inheritdoc />
+    public int ReapLeftovers()
+    {
+        try
+        {
+            int reaped = _native.ReapDeadTaps();
+            if (reaped > 0) _log.LogInformation("removed {Count} leftover capture taps from an earlier run", reaped);
+            return reaped;
+        }
+        catch (Exception ex) when (ex is NotSupportedException or DllNotFoundException or EntryPointNotFoundException)
+        {
+            return 0;
+        }
+    }
 }

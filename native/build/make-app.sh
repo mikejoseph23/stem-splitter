@@ -6,7 +6,7 @@
 #
 # Publishes StemSplitter.App self-contained for osx-arm64 (no .NET install needed to run it), wraps the output in a
 # bundle (bundle id net.iadev.stem-splitter, the version from Directory.Build.props, the microphone and system-audio
-# usage strings macOS shows in its permission prompts), checks the shim libraries (libstemaudio, libstemmodel) came
+# usage strings macOS shows in its permission prompts), checks the shim libraries (libstemaudio, libstemmodel, libstemcapture) came
 # along, and signs the bundle.
 #
 # Signing: the first "Apple Development" identity in the keychain, so macOS keeps the permission grants across rebuilds
@@ -49,7 +49,7 @@ rm -rf "$publish" "$app"
   -o "$publish" --nologo -v q
 
 [[ -x "$publish/$exe" ]] || { echo "The publish did not produce $publish/$exe." >&2; exit 1; }
-for lib in libstemaudio.dylib libstemmodel.dylib; do
+for lib in libstemaudio.dylib libstemmodel.dylib libstemcapture.dylib; do
   [[ -f "$publish/$lib" ]] || { echo "$lib is missing from the publish. Build the shims first (native/shim/*/build.sh), then run this again." >&2; exit 1; }
 done
 

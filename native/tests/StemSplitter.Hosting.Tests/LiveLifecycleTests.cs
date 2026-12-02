@@ -69,6 +69,15 @@ public class LiveLifecycleTests : IDisposable
     }
 
     [Fact]
+    public async Task Starting_the_host_asks_the_capture_provider_to_remove_what_an_earlier_run_left_in_the_os()
+    {
+        await using var app = AppHost.Create(HostOptions.ForTests(_temp) with { FakeCaptureSources = true });
+        await app.StartAsync();
+        await app.LiveRecovery;
+        Assert.Equal(1, app.Host.Get<FakeCaptureProvider>().ReapCalls);
+    }
+
+    [Fact]
     public async Task Stopping_the_host_ends_a_running_capture_and_keeps_a_session_that_keeps_its_stems()
     {
         var app = AppHost.Create(HostOptions.ForTests(_temp) with { FakeCaptureSources = true });

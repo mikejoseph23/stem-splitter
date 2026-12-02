@@ -6,6 +6,7 @@ using StemSplitter.Core.Hardware;
 using StemSplitter.Core.Jobs;
 using StemSplitter.Core.Library;
 using StemSplitter.Core.Live;
+using StemSplitter.Core.Platform;
 using StemSplitter.Core.Player;
 using StemSplitter.Core.Settings;
 using StemSplitter.Hosting.Control;
@@ -140,6 +141,9 @@ public sealed class AppHost : IAsyncDisposable
         {
             try { recovery.Run(); }
             catch (Exception ex) { log.LogWarning(ex, "unfinished live sessions could not be recovered"); }
+            // What an earlier run left in the OS: on a Mac, public capture taps whose creating process is gone.
+            try { (Host.Get<ICaptureProvider>() as ICaptureCleanup)?.ReapLeftovers(); }
+            catch (Exception ex) { log.LogWarning(ex, "leftover capture taps could not be removed"); }
         });
     }
 

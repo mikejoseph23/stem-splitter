@@ -397,6 +397,31 @@ public class CaptureControllerTests : IDisposable
         Assert.Equal("Test Microphone", _rig.Now.Live!.Source);
     }
 
+    [Fact]
+    public async Task An_input_capture_has_the_engine_open_that_device_and_leaves_the_saved_choice_alone()
+    {
+        _rig.Provider.Targets.Add(new CaptureTarget(CaptureKind.InputDevice, "fake-in", "Fake Input"));
+        Assert.Null(_rig.Settings.InputDevice);
+
+        await _rig.Controller.StartAsync(new CaptureRequest(CaptureKind.InputDevice, Id: "fake-in"));
+        _rig.Step();
+
+        Assert.Equal("fake-in", _rig.Audio.OpenConfig!.InputDeviceId);
+        Assert.Null(_rig.Settings.InputDevice);        // the capture's device is not the user's monitoring choice
+        Assert.False(_rig.Now.Monitor.On);             // and nothing is routed straight to the output
+
+        await _rig.Controller.StopAsync();
+        Assert.Null(_rig.Audio.OpenConfig?.InputDeviceId); // the microphone is released with the capture
+    }
+
+    [Fact]
+    public async Task An_app_capture_never_opens_an_input_device()
+    {
+        await _rig.StartApp();
+        _rig.Step();
+        Assert.Null(_rig.Audio.OpenConfig?.InputDeviceId);
+    }
+
     // ---------------------------------------------------------------------------------- events and failures
 
     [Fact]

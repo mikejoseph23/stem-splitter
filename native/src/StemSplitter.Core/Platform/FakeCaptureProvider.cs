@@ -8,7 +8,7 @@ namespace StemSplitter.Core.Platform;
 /// injected clock, as a device would. Each opened stream is a <see cref="FakeCaptureStream"/> a test can inspect and
 /// can raise events on.
 /// </summary>
-public sealed class FakeCaptureProvider : ICaptureProvider
+public sealed class FakeCaptureProvider : ICaptureProvider, ICaptureCleanup
 {
     private readonly IClock _clock;
     private readonly List<FakeCaptureStream> _opened = new();
@@ -68,6 +68,16 @@ public sealed class FakeCaptureProvider : ICaptureProvider
     public FakeCaptureStream? LastOpened
     {
         get { lock (_gate) return _opened.Count == 0 ? null : _opened[^1]; }
+    }
+
+    /// <summary>How many times the host asked it to remove what an earlier run left behind (once, at startup).</summary>
+    public int ReapCalls { get; private set; }
+
+    /// <inheritdoc />
+    public int ReapLeftovers()
+    {
+        lock (_gate) ReapCalls++;
+        return 0;
     }
 
     /// <summary>The permission states the provider was asked about, in order (a test checks it never prompted).</summary>
