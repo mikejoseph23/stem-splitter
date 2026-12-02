@@ -455,7 +455,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     private void OnFeedChanged(PlayerSnapshot snapshot)
     {
-        if (_dispatcher.CheckAccess()) Apply(snapshot);
+        // Always the latest state, never the event's: events can arrive out of step with the thread that applies them.
+        if (_dispatcher.CheckAccess()) Apply(_feed.Current);
         else _dispatcher.Post(() => Apply(_feed.Current));
     }
 

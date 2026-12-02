@@ -22,6 +22,7 @@ public sealed class LiveWiringTests : IAsyncLifetime
     private AppHost _app = null!;
     private CorePlayerFeed _feed = null!;
     private MainWindowViewModel _vm = null!;
+    private readonly PumpedDispatcher _ui = new();
 
     private FakeCaptureProvider Provider => _app.Host.Get<FakeCaptureProvider>();
     private ManualClock Clock => _app.Host.Get<ManualClock>();
@@ -33,7 +34,7 @@ public sealed class LiveWiringTests : IAsyncLifetime
         _feed = new CorePlayerFeed();
         _feed.Attach(_app.Player);
         var bus = new GatedCommandBus(() => _app.Commands, Task.CompletedTask, () => null);
-        _vm = new MainWindowViewModel(bus, _feed, new ImmediateDispatcher());
+        _vm = new MainWindowViewModel(bus, _feed, _ui);
         await _vm.InitializeAsync();
         await _vm.Settings.Close(); // the first-run sheet on a fresh data root
     }
@@ -53,9 +54,17 @@ public sealed class LiveWiringTests : IAsyncLifetime
         var deadline = DateTime.UtcNow.AddSeconds(15);
         while (_feed.Current.Live!.SecondsCaptured < before + seconds - 0.05)
         {
+            _ui.Pump();
             Assert.True(DateTime.UtcNow < deadline, "the capture pump never read the audio that arrived");
             await Task.Delay(10);
         }
+        Frame();
+    }
+
+    /// <summary>What the window does once per frame: runs what the player posted, then updates.</summary>
+    private void Frame()
+    {
+        _ui.Pump();
         _vm.OnFrame(0.016);
     }
 
@@ -64,6 +73,13 @@ public sealed class LiveWiringTests : IAsyncLifetime
         await _vm.Live.OpenPicker();
         var row = _vm.Live.Apps.Concat(_vm.Live.SystemSources).Concat(_vm.Live.Inputs).First(s => s.Name == name);
         await row.StartCommand.ExecuteAsync(null);
+        Frame();
+    }
+
+    private async Task Stop()
+    {
+        await _vm.Live.Stop();
+        Frame();
     }
 
     private async Task KeepStems()
@@ -74,6 +90,7 @@ public sealed class LiveWiringTests : IAsyncLifetime
         var deadline = DateTime.UtcNow.AddSeconds(10);
         while (!settings.KeepLiveStems)
         {
+            _ui.Pump();
             Assert.True(DateTime.UtcNow < deadline, "the keep-live-stems switch never reached the settings");
             await Task.Delay(10);
         }
@@ -163,7 +180,7 @@ public sealed class LiveWiringTests : IAsyncLifetime
         Assert.True(_vm.HandleShortcut(Shortcut.Mute, 4));
         await WaitUntil(() => _feed.Current.Stems[3].Mute, "the mute to reach the player");
 
-        await _vm.Live.Stop();
+        await Stop();
         Assert.False(_vm.IsLiveView);
         Assert.True(_vm.IsEmptyView);
         Assert.True(Provider.LastOpened!.Disposed); // the original is audible again
@@ -177,17 +194,17 @@ public sealed class LiveWiringTests : IAsyncLifetime
         Assert.False(_vm.Live.HasNotice);
 
         Provider.LastOpened!.Raise(new CaptureEvent(CaptureEventKind.DeviceChanged));
-        _vm.OnFrame(0.016);
+        Frame();
         Assert.True(_vm.Live.HasNotice);
         Assert.False(_vm.Live.NoticeIsWarning);
         Assert.Contains("device changed", _vm.Live.Notice);
 
         Provider.LastOpened.Raise(new CaptureEvent(CaptureEventKind.SilenceSuspected, "Only silence is arriving. Is the app paused?"));
-        _vm.OnFrame(0.016);
+        Frame();
         Assert.Equal("Only silence is arriving. Is the app paused?", _vm.Live.Notice);
         Assert.True(_vm.Live.NoticeIsWarning);
 
-        await _vm.Live.Stop();
+        await Stop();
         Assert.False(_vm.Live.HasNotice);
     }
 
@@ -210,7 +227,7 @@ public sealed class LiveWiringTests : IAsyncLifetime
         // Drag the bar back: it replays inside the session, with the mixer still working.
         await _vm.SeekTo(1.5);
         await WaitUntil(() => !_feed.Current.Live!.AtLiveEdge, "the player to leave the live edge");
-        _vm.OnFrame(0.016);
+        Frame();
         Assert.False(_vm.Live.AtLiveEdge);
         Assert.Equal("Replaying Tone Player", _vm.Status.Text);
         Assert.InRange(_vm.Position, 1.4, 2.5);
@@ -220,7 +237,7 @@ public sealed class LiveWiringTests : IAsyncLifetime
         await _vm.Live.BackToLive();
         await WaitUntil(() => _feed.Current.Live!.AtLiveEdge, "the player to follow the edge again");
 
-        await _vm.Live.Stop();
+        await Stop();
         Assert.Contains("Tone Player", _vm.Live.KeptTitle);
         Assert.False(_vm.IsLiveView);
 
@@ -229,6 +246,7 @@ public sealed class LiveWiringTests : IAsyncLifetime
         Assert.True(item.IsCapture);
         Assert.True(item.IsComplete);
         await item.LoadCommand.ExecuteAsync(null);
+        _ui.Pump();
         Assert.False(_vm.IsLiveView);
         Assert.Equal(item.Track.Id, _feed.Current.Track!.Id);
         Assert.True(_feed.Current.Track.IsCapture);
@@ -247,7 +265,7 @@ public sealed class LiveWiringTests : IAsyncLifetime
         await _vm.SeekTo(1);
         Assert.Equal(StemSplitter.Core.Player.StemPlayer.RewindNeedsKeptStems, _vm.AlertText);
 
-        await _vm.Live.Stop();
+        await Stop();
         Assert.Null(_vm.Live.KeptTitle);
         await _vm.Library.Refresh();
         Assert.Empty(_vm.Library.Items);
@@ -264,12 +282,12 @@ public sealed class LiveWiringTests : IAsyncLifetime
         // Record: a file is started, the clock runs, and stopping gives the path the reveal link points at.
         await _vm.Recorder.Toggle();
         await WaitUntil(() => _feed.Current.Recording.Active, "recording to start");
-        _vm.OnFrame(0.016);
+        Frame();
         Assert.True(_vm.Recorder.IsRecording);
         await Capture(1);
         await _vm.Recorder.Toggle();
         await WaitUntil(() => !_feed.Current.Recording.Active, "recording to stop");
-        _vm.OnFrame(0.016);
+        Frame();
         Assert.False(_vm.Recorder.IsRecording);
         Assert.True(_vm.Recorder.HasLastFile);
         Assert.EndsWith(".wav", _vm.Recorder.LastFile);
@@ -285,16 +303,17 @@ public sealed class LiveWiringTests : IAsyncLifetime
         Assert.NotEmpty(_vm.Input.Devices);
         await _vm.Input.ToggleMonitor();
         await WaitUntil(() => _feed.Current.Monitor.On, "monitoring to turn on");
-        _vm.OnFrame(0.016);
+        Frame();
         Assert.True(_vm.Input.IsMonitoring);
         Assert.Equal(_feed.Current.Monitor.Device, _vm.Input.Device);
     }
 
-    private static async Task WaitUntil(Func<bool> condition, string what)
+    private async Task WaitUntil(Func<bool> condition, string what)
     {
         var deadline = DateTime.UtcNow.AddSeconds(10);
         while (!condition())
         {
+            _ui.Pump();
             Assert.True(DateTime.UtcNow < deadline, $"timed out waiting for {what}");
             await Task.Delay(10);
         }

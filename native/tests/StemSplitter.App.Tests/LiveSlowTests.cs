@@ -47,21 +47,28 @@ public class LiveSlowTests
             var feed = new CorePlayerFeed();
             feed.Attach(app.Player);
             var bus = new GatedCommandBus(() => app.Commands, Task.CompletedTask, () => null);
-            using var vm = new MainWindowViewModel(bus, feed, new ImmediateDispatcher());
+            var ui = new PumpedDispatcher();
+            using var vm = new MainWindowViewModel(bus, feed, ui);
             await vm.InitializeAsync();
             await vm.Settings.Close();
             vm.Live.SimulateEnabled = true;
+
+            // The data root is shared with the other slow tests and keeps the saved mixer between runs: start from a known mix.
+            var commands = new StemSplitter.ViewModels.Commands.BusClient(bus);
+            Assert.Null(await commands.RunAsync("mixer.reset"));
 
             // Settings: keep live stems. The sheet's switch saves through settings.set.
             await vm.Settings.Open();
             vm.Settings.KeepLiveStems = true;
             var settings = app.Host.Get<SettingsStore>();
-            await WaitFor(vm, feed, () => settings.KeepLiveStems, "the keep-stems setting", 10);
+            await WaitFor(vm, feed, ui, () => settings.KeepLiveStems, "the keep-stems setting", 10);
             await vm.Settings.Close();
 
             // Start the simulated session.
             var clock = Stopwatch.StartNew();
             await vm.Live.StartSimulated(fixture);
+            ui.Pump();
+            vm.OnFrame(0.016);
             Assert.True(vm.IsLiveView);
             Assert.Equal("fixture-26s", vm.Live.SourceName);
             Assert.True(vm.Live.KeepingStems);
@@ -71,32 +78,33 @@ public class LiveSlowTests
             Assert.Equal($"{delay:0.0} seconds behind fixture-26s", vm.Live.DelayText);
 
             // The delay fills, then the separated sound is on air.
-            await WaitFor(vm, feed, () => !vm.Live.IsFilling, "the delay to fill", delay + 20);
+            await WaitFor(vm, feed, ui, () => !vm.Live.IsFilling, "the delay to fill", delay + 20);
             Assert.Equal(StatusKind.Live, vm.Status.Kind);
-            await WaitFor(vm, feed, () => vm.Live.SecondsCaptured >= delay + 7, "seven seconds of separated audio", delay + 30);
+            await WaitFor(vm, feed, ui, () => vm.Live.SecondsCaptured >= delay + 7, "seven seconds of separated audio", delay + 30);
             Assert.True(vm.Live.CanRewind);
             Assert.True(vm.CanPlay);
             Assert.InRange(vm.Duration, 5, vm.Live.SecondsCaptured - delay + 1); // the seekable part is what has come out
 
             // Drag the bar back to 2 s: it replays, still separated, the mixer still working.
             await vm.SeekTo(2);
-            await WaitFor(vm, feed, () => !vm.Live.AtLiveEdge, "the player to leave the live edge", 10);
+            await WaitFor(vm, feed, ui, () => !vm.Live.AtLiveEdge, "the player to leave the live edge", 10);
             double at = vm.Position;
             Assert.InRange(at, 1.5, 4);
-            Assert.True(vm.HandleShortcut(Shortcut.Mute, 4)); // the vocals, as in the karaoke case
-            await WaitFor(vm, feed, () => feed.Current.Stems[3].Mute, "the mute", 10);
-            await WaitFor(vm, feed, () => vm.Position > at + 1, "the replay to move on", 10);
+            Assert.Null(await commands.RunAsync("stem.mute", new { stem = "vocals", on = true })); // the karaoke case
+            await WaitFor(vm, feed, ui, () => feed.Current.Stems[3].Mute, "the mute", 10);
+            await WaitFor(vm, feed, ui, () => vm.Position > at + 1, "the replay to move on", 10);
             Assert.False(vm.Live.AtLiveEdge);
             Assert.Equal("Replaying fixture-26s", vm.Status.Text);
 
             // Back to the edge.
             await vm.Live.BackToLive();
-            await WaitFor(vm, feed, () => vm.Live.AtLiveEdge, "the live edge", 10);
+            await WaitFor(vm, feed, ui, () => vm.Live.AtLiveEdge, "the live edge", 10);
             Assert.Equal("Live", vm.Live.BehindEdgeText);
             double capturedAtStop = vm.Live.SecondsCaptured;
 
             // Stop: the stems are finalized as a library track, and the drawer shows it.
             await vm.Live.Stop();
+            ui.Pump();
             Assert.False(vm.IsLiveView);
             Assert.NotNull(vm.Live.KeptTitle);
             var item = Assert.Single(vm.Library.Items);
@@ -106,12 +114,17 @@ public class LiveSlowTests
 
             // It replays like any track: open it from the drawer, play, the stems are the model's.
             await item.LoadCommand.ExecuteAsync(null);
+            ui.Pump();
             Assert.True(feed.Current.Track!.IsCapture);
             Assert.Equal(4, vm.Strips.Count);
             Assert.True(vm.Strips[3].IsMuted); // the live session's mixer carried over
             await vm.TogglePlay();
-            await WaitFor(vm, feed, () => feed.Current.Status == PlayerStatus.Playing && feed.Current.Position > 1, "the replay from the library", 30);
+            await WaitFor(vm, feed, ui, () => feed.Current.Status == PlayerStatus.Playing && feed.Current.Position > 1, "the replay from the library", 30);
             Assert.Null(feed.Current.Error);
+
+            // Leave the shared data root as it was found.
+            Assert.Null(await commands.RunAsync("mixer.reset"));
+            Assert.Null(await commands.RunAsync("settings.set", new { keepLiveStems = false }));
             Console.WriteLine($"M21 part A end to end: delay {delay:0.00} s, captured {capturedAtStop:0.0} s, kept {item.Track.Duration:0.0} s, total {clock.Elapsed.TotalSeconds:0.0} s");
         }
         finally
@@ -121,16 +134,18 @@ public class LiveSlowTests
         }
     }
 
-    private static async Task WaitFor(MainWindowViewModel vm, CorePlayerFeed feed, Func<bool> condition, string what, double seconds)
+    private static async Task WaitFor(MainWindowViewModel vm, CorePlayerFeed feed, PumpedDispatcher ui, Func<bool> condition, string what, double seconds)
     {
         var watch = Stopwatch.StartNew();
         while (!condition())
         {
             if (watch.Elapsed.TotalSeconds > seconds)
                 Assert.Fail($"timed out after {seconds:0} s waiting for {what}; the player is {feed.Current.Status} at {feed.Current.Position:0.00} s, error: {feed.Current.Error ?? "none"}");
+            ui.Pump();
             vm.OnFrame(0.016);
             await Task.Delay(16);
         }
+        ui.Pump();
         vm.OnFrame(0.016);
     }
 }
