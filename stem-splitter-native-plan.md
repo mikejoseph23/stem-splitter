@@ -59,7 +59,7 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M14 File player integration and hands-on sign-off | Sonnet | ✅ Complete | 54 | `24c8716`; bundle signed; first audio 1.0 to 1.5 s, 31x to 34x; owner checks carried to M21 |
 | M15 Capture spike | Opus (unknown OS API behavior, go/no-go) | ⬜ Not Started | — | Owner present for a permission prompt |
 | M16 Live pipeline in the core | Opus (streaming and clock alignment) | ✅ Complete | 31 | `b17ae7b`; D = 8.495 s on Core ML; live vs file 63.5 to 68.4 dB |
-| M17 Capture sources and live sessions | Sonnet | 🔄 In Progress | — | Split: part A (core, commands, simulate) now; part B (macOS capture) after M15 |
+| M17 Capture sources and live sessions | Sonnet | 🔄 In Progress | — | Part A done (`046bc24`, 35 min); part B (macOS capture) waits for M15 |
 | M18 Input monitoring and recording | Sonnet | ✅ Complete | 22 | `346d89c`; 24-bit WAV recorder, hardware recording exact to 0.01 dB |
 | M19 MCP server | Sonnet | ✅ Complete | 23 | `ff680eb`; tools registered at runtime from the catalog |
 | M20 Testing: live, monitor and record | Sonnet | ⬜ Not Started | — | Measures the live delay |
@@ -869,18 +869,18 @@ Turn the capture probe into the product's `ICaptureProvider` and wire live sessi
 
 Read first: `live-capture-results.md`.
 
-- [ ] Keep the job worker off the model during a live session (added after M16): the live worker calls `IWindowModel.Infer` from its own thread, `GridSeparator` serializes only its own calls, and `JobManager` has no pause. Pause separation while a session runs (a `JobManager` pause and resume) or put one shared gate around the host's model, with live windows first, so a file chunk never eats into the delay budget. Test it.
-- [ ] Register `capture.start` and `capture.stop` per M16's notes: `LiveSessionFactory.StartSimulated(path)` for `--simulate <file>`, `LiveSessionFactory.Start(stream, displayName)` for real captures, then `StemPlayer.EnterLive(session)`; stop is `player.ExitLive()`, `session.Stop()` (returns the kept `TrackInfo` or null), `session.Dispose()`, then reload the previous file track. Surface `LiveSession.Failed` and `CaptureChanged` in the player state.
-- [ ] Store the window inference p99 in the tier calibration record (`Core/Hardware`, settings key `tierCalibration`) and compute the live delay from it (added after M16): today `D` uses the warm 10 s chunk time divided by its two windows, which agreed with the measured p99 (0.098 s) but is an estimate.
-- [ ] Human-readable CLI output for the `monitor.*`, `record.*` and `capture.*` commands in `Cli/Formatter.cs` (added after M18; they print JSON today).
-- [ ] At startup, recover or delete `.live-*` folders a crash left in the library root (added after M16): a folder with enough finished audio is finalized as a kept session, anything else is removed. Both libraries ignore these folders today, but they use disk space.
+- [x] Keep the job worker off the model during a live session (added after M16): the live worker calls `IWindowModel.Infer` from its own thread, `GridSeparator` serializes only its own calls, and `JobManager` has no pause. Pause separation while a session runs (a `JobManager` pause and resume) or put one shared gate around the host's model, with live windows first, so a file chunk never eats into the delay budget. Test it.
+- [x] Register `capture.start` and `capture.stop` per M16's notes: `LiveSessionFactory.StartSimulated(path)` for `--simulate <file>`, `LiveSessionFactory.Start(stream, displayName)` for real captures, then `StemPlayer.EnterLive(session)`; stop is `player.ExitLive()`, `session.Stop()` (returns the kept `TrackInfo` or null), `session.Dispose()`, then reload the previous file track. Surface `LiveSession.Failed` and `CaptureChanged` in the player state.
+- [x] Store the window inference p99 in the tier calibration record (`Core/Hardware`, settings key `tierCalibration`) and compute the live delay from it (added after M16): today `D` uses the warm 10 s chunk time divided by its two windows, which agreed with the measured p99 (0.098 s) but is an estimate.
+- [x] Human-readable CLI output for the `monitor.*`, `record.*` and `capture.*` commands in `Cli/Formatter.cs` (added after M18; they print JSON today).
+- [x] At startup, recover or delete `.live-*` folders a crash left in the library root (added after M16): a folder with enough finished audio is finalized as a kept session, anything else is removed. Both libraries ignore these folders today, but they use disk space.
 - [ ] `libstemcapture` for macOS following the design M15 recommends: create and destroy taps and the private aggregate device, a lock-free ring filled by the IO callback, a flat C ABI, `build.sh` into `runtimes/osx-arm64/native/`, binaries gitignored.
 - [ ] `MacCaptureProvider : ICaptureProvider`: list audible apps by display name (including their helper processes), "System" (a global tap that always excludes this app's own process), and input devices (through `IAudioEngine`). Source muting on by default. The original is restored when the stream stops, and on any exit path including a crash where the OS allows it.
 - [ ] Permission state for system audio and for the microphone, with the request flow the spike found, and detection of the denied-means-silence case.
 - [ ] Events: output device or format change (rebuild the tap and carry on), source app quit and restart, sustained silence.
-- [ ] Windows and Linux providers stay as stubs whose `Capability` reason says what a later port needs (per-process loopback on Windows, PipeWire link rerouting on Linux [S11]).
+- [x] Windows and Linux providers stay as stubs whose `Capability` reason says what a later port needs (per-process loopback on Windows, PipeWire link rerouting on Linux [S11]).
 - [ ] Commands `capture.sources`, `capture.start` (`--app <name>`, `--system`, `--input <device>`, `--simulate <file>`) and `capture.stop`, with CLI verbs. Starting a capture switches the player to live mode; stopping returns to the previous file track.
-- [ ] Host wiring: a live session uses the same `IAudioEngine` and mixer as the file player; only one of file playback or live runs at a time.
+- [x] Host wiring: a live session uses the same `IAudioEngine` and mixer as the file player; only one of file playback or live runs at a time.
 - [ ] Fast tests with a fake provider: target listing, permission states, start and stop through the bus, mode switching, event handling. Hardware-lane tests on the Mac Studio, driving the app bundle (started with `open`) through the CLI: capture `afplay` of a tone by app and by system, and check the recorded session against the tone.
 
 **Done when:** `native/gate.sh fast` is green and, with the app bundle running, `stem-splitter capture start --app <a playing app>` silences that app and plays the delayed, mixable version. The capture permission belongs to the bundle, so the host for any real capture is the app, not `stem-splitter host` in a terminal.
@@ -931,6 +931,7 @@ Read first: [Sources](#sources) S17 and S18.
 
 This milestone replaces estimates with measurements. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
+- [ ] Watch for one unexplained fast-lane failure M17 part A saw once in a back-to-back gate run and never again in about 30 runs (it hardened a timing assertion in its live controller tests). If it recurs, fix or move it to the slow lane here.
 - [ ] Monitoring across a switch into and out of live mode (added after M18: the audio reopen in live mode has no test of its own), and the recording's alignment shift measured with input and output on separate devices (M18's shift is exact only on one duplex device and uses the input buffer as the input latency).
 - [ ] Fast: a full simulated session through the host (`capture.start --simulate`, mixer changes, monitor on, record, stop), with the recorded file checked against the expected mix.
 - [ ] Slow, real engine: a 10 minute simulated capture at real time. Record window inference p50 and p99, late windows (expect zero), and memory growth (expect none).
@@ -952,6 +953,7 @@ This milestone replaces estimates with measurements. Workers must complete ALL i
 
 Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
+- [ ] Also read `live.notice` and `live.noticeKind` (added by M17 part A: capture changes and suspected silence) and show them in the live status.
 - [ ] Add `SecondsCaptured`, `AtLiveEdge` and `LateWindows` to `ViewModels.State.LiveSnapshot`, wire the live view model to them (it counts fill progress itself today), and make `SnapshotShapeTests` an exact match again (added after M16).
 - [ ] Wire the source picker, live status, input strip, record button and the keep-live-stems setting to the real bus. Permission-needed and not-supported states show the real reasons.
 - [ ] The live status shows the measured delay for the session in plain words.
@@ -1113,6 +1115,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 20:50** - [M17](#m17-capture-sources-and-live-sessions) part A done in 35 min (`046bc24`). `JobManager.Pause` leases keep file separation off the model for the whole of a live session (and `split` is refused meanwhile); `capture.sources`, `capture.start` (`--app`, `--system`, `--input`, `--simulate`, `--keep-stems`) and `capture.stop`, with `--simulate` working end to end and the real kinds answering with the macOS placeholder's reason; the tier calibration stores a window p99 and the live delay is computed from it; readable CLI output for the monitor, record and capture commands; crashed `.live-*` folders (which now carry `session.json`) are recovered or removed at startup; Windows and Linux stubs; host wiring with one of file or live at a time. Fast gate green (961 tests, 29 s); the slow simulate test passes. Additive contract changes: `IJobManager.Pause`/`IsPaused`, `TierCalibration.WindowP99Seconds`, `live.notice`/`noticeKind` (M21 shows them). Part B still waits for M15 and the owner.
 
 **2026-12-01 20:20** - [M14](#m14-file-player-integration-and-hands-on-sign-off) complete in 54 min (`24c8716`); its owner pause is auto-approved per the owner's instruction and the lines that need eyes and ears are carried into [M21](#m21-live-integration-and-hands-on-sign-off)'s checklist. The app runs a real `AppHost` (single instance, model load, calibration, control socket); `make-app.sh` builds and signs `native/artifacts/Stem Splitter.app` (Apple Development identity, no password prompt, 112 MB, about 12 s). On the bundle with the native engine: first audio 1.0 to 1.5 s after a drop, separation 31x to 34x with decode while playing (web: about 1 s and 25x), a full song with bass muted played 339 s with 0 dropouts and 21 ms worst drift, a seek near the end of a 62-minute file buffered 0.9 s. Fixed on the way: titles from tags were never wired, a non-audio drop showed the raw ffmpeg line, the paused deck burned about 45 percent of a core on meter redraws (now about 2), a flaky recorder test, the end of a track counted as a dropout. `channels` is on the CLI's track shape and underruns are in the snapshot, `status` and `doctor`. The native model is installed in the owner's data root (about 600 MB with the compile cache), so the owner's app runs on Core ML; the library was not touched. The screen sat at the login window throughout (another user session), so nothing was seen or heard by the worker. Fast gate 896 tests in 28 s; slow gate green in 361 s. With M15 waiting for the owner, [M17](#m17-capture-sources-and-live-sessions) is split and its part A dispatched now.
 
