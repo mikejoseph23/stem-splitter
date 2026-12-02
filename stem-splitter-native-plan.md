@@ -57,7 +57,7 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M12 Testing: player, CLI and control | Sonnet | ✅ Complete | 27 | `435663c`; first audio about 1.5 s, separation about 28x with decode, drift -1.2 ms over 60 s |
 | M13 UI design and shell | Opus (new screens, look is the deliverable) | ✅ Complete | 40 | `ff91d65`; 3 screenshots; meters on the render thread |
 | M14 File player integration and hands-on sign-off | Sonnet | ✅ Complete | 54 | `24c8716`; bundle signed; first audio 1.0 to 1.5 s, 31x to 34x; owner checks carried to M21 |
-| M15 Capture spike | Opus (unknown OS API behavior, go/no-go) | ⬜ Not Started | — | Owner present for a permission prompt |
+| M15 Capture spike | Opus (unknown OS API behavior, go/no-go) | 🔄 In Progress | — | Owner present for a permission prompt |
 | M16 Live pipeline in the core | Opus (streaming and clock alignment) | ✅ Complete | 31 | `b17ae7b`; D = 8.495 s on Core ML; live vs file 63.5 to 68.4 dB |
 | M17 Capture sources and live sessions | Sonnet | 🔄 In Progress | — | Part A done (`046bc24`, 35 min); part B (macOS capture) waits for M15 |
 | M18 Input monitoring and recording | Sonnet | ✅ Complete | 22 | `346d89c`; 24-bit WAV recorder, hardware recording exact to 0.01 dB |
