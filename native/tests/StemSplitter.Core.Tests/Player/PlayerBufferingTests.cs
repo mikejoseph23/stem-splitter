@@ -183,6 +183,7 @@ public class PlayerBufferingTests
         using var rig = new PlayerRig(held: held);
         var (track, _) = await rig.LoadAsync(36, 3000);
         rig.WaitChunk(track.Id, 0);
+        rig.WaitUntil(() => rig.Now.ChunksReady.Count > 0 && rig.Now.ChunksReady[0], "the player to see the first chunk"); // the flag is set before the event is raised
         rig.Jobs.Manager.FlushEvents(TimeSpan.FromSeconds(5));
         Assert.Equal(new[] { true, false, false }, rig.Now.ChunksReady);
         Assert.False(rig.Now.Track!.Complete);
@@ -201,6 +202,9 @@ public class PlayerBufferingTests
         using var rig = new PlayerRig(tier: cpu, held: held);
         var (track, seed) = await rig.LoadAsync(37, 3000);
         rig.WaitChunk(track.Id, 0);
+        // The library flags a chunk before the manager raises its event, so flushing the events can return first on a busy
+        // machine; wait for the player to have seen it.
+        rig.WaitUntil(() => rig.Now.ChunksReady.Count > 0 && rig.Now.ChunksReady[0], "the player to see the first chunk");
         rig.Jobs.Manager.FlushEvents(TimeSpan.FromSeconds(5));
 
         Assert.Equal(PlayerStatus.Splitting, rig.Now.Status);

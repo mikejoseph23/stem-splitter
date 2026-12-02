@@ -299,9 +299,12 @@ public class JobManagerTests
         string id;
         using (var first = new JobRig(root: root))
         {
+            // The worker is made to stop after exactly two chunks: stopping it from outside raced the worker, which on a busy
+            // machine finished all five chunks first and left nothing missing.
+            first.Separator.FailOn = (_, index) => index >= 2;
             id = first.Manager.Submit(source).Id;
             first.Manager.Start();
-            first.Log.WaitFor(es => es.Count(e => e.Type == JobEventType.ChunkReady) >= 2, "two chunks");
+            first.Log.WaitFor(es => es.Any(e => e.Type == JobEventType.Error), "the worker to stop after two chunks");
             first.Manager.Stop();
         }
         // A "crash" leftover: samples in a chunk that never got its flag.
