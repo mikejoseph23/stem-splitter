@@ -162,6 +162,51 @@ public class CaptureHardwareTests(IntegrationEnvironment env, ITestOutputHelper 
         await app.AssertNoTapsLeft();
     }
 
+    /// <summary>
+    /// A live session ends cleanly when the app is quit the normal way (the quit Sparkle's install-and-relaunch uses): the
+    /// session that keeps its stems is written out as a complete library track, nothing lands in the crash log, and no tap
+    /// is left. The quit is a quit Apple Event to this copy's pid (<c>NSRunningApplication.terminate</c>), which macOS
+    /// delivers as <c>[NSApp terminate:]</c>, the same call Sparkle makes inside the app and the menu's Quit makes.
+    /// </summary>
+    [Fact]
+    public async Task Quitting_the_app_normally_during_a_live_capture_writes_out_the_session_and_leaves_no_tap()
+    {
+        await using var app = await AppBundle.StartAsync(env, output);
+        await using var tone = await ToneSource.StartAsync(env);
+        await app.Json("master", "gain", MasterDb.ToString(Invariant));
+
+        var started = (await app.Json("capture", "start", "--app", "afplay", "--keep-stems")).Deserialize<CaptureStartResult>(CommandJson.Options)!;
+        Assert.True(started.SourceMuted, "the original must be silenced while it is captured");
+        await Task.Delay(TimeSpan.FromSeconds(6));
+        Assert.Equal(PlayerStatus.Playing, (await app.Status()).Status);
+
+        string crashLog = Path.Combine(env.DataRoot, "logs", "crash.log");
+        long before = File.Exists(crashLog) ? new FileInfo(crashLog).Length : 0;
+        var took = await app.QuitNormallyAsync(TimeSpan.FromSeconds(60));
+        Measurements.Record(output, $"quit during a live capture: the app was gone {Measurements.Seconds(took.TotalSeconds)} after the quit event");
+
+        string written = "";
+        if (File.Exists(crashLog))
+        {
+            using var stream = new FileStream(crashLog, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            if (stream.Length > before) stream.Seek(before, SeekOrigin.Begin); // the log may have rolled over; then read it all
+            written = await new StreamReader(stream).ReadToEndAsync();
+        }
+        Assert.DoesNotContain($"pid {app.Pid},", written);
+
+        // The kept session is a whole track: meta.json, the samples, every chunk ready, and no writer lock left behind.
+        var tracks = Directory.GetDirectories(app.Library).Where(d => File.Exists(Path.Combine(d, "meta.json"))).ToList();
+        var track = Assert.Single(tracks);
+        Assert.True(File.Exists(Path.Combine(track, "stems.i16")), "the session has no stems.i16");
+        Assert.False(File.Exists(Path.Combine(track, "writer.lock")), "the session's writer.lock was left behind");
+        using var meta = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(track, "meta.json")));
+        double seconds = meta.RootElement.GetProperty("num_samples").GetInt64() / 44100.0;
+        Assert.True(seconds >= 3, $"the session holds only {seconds:0.0} s");
+        Assert.All(meta.RootElement.GetProperty("chunks_ready").EnumerateArray(), c => Assert.True(c.GetBoolean(), "a chunk of the session is not ready"));
+        Measurements.Record(output, $"session written out at quit: {seconds:0.0} s");
+        await app.AssertNoTapsLeft();
+    }
+
     // ------------------------------------------------------------------------------------------ helpers
 
     /// <summary><c>Stem Splitter.app</c> started with <c>open</c> on temporary roots, and the command line pointed at it.</summary>
@@ -367,8 +412,48 @@ public class CaptureHardwareTests(IntegrationEnvironment env, ITestOutputHelper 
         /// <summary>Destroys any public tap this app's name is on (there should be none; private taps cannot be seen).</summary>
         private static async Task ReapAsync() => await CliProcessLike(TapCtl, "reap", "net.iadev");
 
+        /// <summary>The library folder (STEM_CACHE_DIR) this copy was started with.</summary>
+        public string Library => _library;
+
+        private bool _quit;
+
+        private static bool ProcessExists(int pid)
+        {
+            try
+            {
+                using var p = System.Diagnostics.Process.GetProcessById(pid);
+                return !p.HasExited;
+            }
+            catch (ArgumentException) { return false; }
+        }
+
+        /// <summary>
+        /// Quits this copy the way a person or Sparkle does: a quit Apple Event to its pid (<c>NSRunningApplication.terminate</c>,
+        /// which needs no Automation permission), not a signal. Waits for the process to end and returns how long it took.
+        /// </summary>
+        public async Task<TimeSpan> QuitNormallyAsync(TimeSpan limit)
+        {
+            Assert.True(CarriesMarker(_pid, _marker), $"pid {_pid} is no longer the app this test started");
+            using var process = System.Diagnostics.Process.GetProcessById(_pid);
+            string script = "ObjC.import('AppKit'); var a = $.NSRunningApplication.runningApplicationWithProcessIdentifier("
+                + _pid.ToString(CultureInfo.InvariantCulture) + "); a.isNil() ? 'gone' : (a.terminate ? 'sent' : 'refused')";
+            var watch = Stopwatch.StartNew();
+            string answer = (await CliProcessLike("/usr/bin/osascript", "-l", "JavaScript", "-e", script)).Trim();
+            Assert.True(answer == "sent", $"the quit event was not delivered ({answer})");
+            _quit = true;
+            using var cts = new CancellationTokenSource(limit);
+            try { await process.WaitForExitAsync(cts.Token); }
+            catch (OperationCanceledException) { Assert.Fail($"the app was still running {limit.TotalSeconds:0} s after the quit event"); }
+            return watch.Elapsed;
+        }
+
         public async ValueTask DisposeAsync()
         {
+            if (_quit && !ProcessExists(_pid))
+            {
+                await ReapAsync();
+                return;
+            }
             // Whatever state the test left: stop a running capture first so the source is released, then quit the app.
             try { await CliProcess.RunAsync(_library, _env.DataRoot, _cliEnvironment, TimeSpan.FromSeconds(60), "capture", "stop"); }
             catch (Exception ex) when (ex is Xunit.Sdk.XunitException or InvalidOperationException) { _out.WriteLine("stopping the capture at cleanup: " + ex.Message); }
