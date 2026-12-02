@@ -120,14 +120,7 @@
     </Style.Animations>
   </Style>
 
-  <!-- Combo boxes sit in the panels like the other keys. -->
-  <Style Selector="ComboBox">
-    <Setter Property="MinHeight" Value="44" />
-    <Setter Property="FontSize" Value="14" />
-    <Setter Property="CornerRadius" Value="9" />
-    <Setter Property="Background" Value="#24282D" />
-    <Setter Property="BorderBrush" Value="#434950" />
-  </Style>
+  <!-- Combo boxes have their own theme in Controls.axaml (the selector well and its list). -->
 
   <!-- Link-styled button: "Show in Finder". -->
   <Style Selector="Button.link">

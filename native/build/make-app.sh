@@ -3,6 +3,7 @@
 #
 #   native/build/make-app.sh
 #   open "native/artifacts/Stem Splitter.app"       # always launch with `open`, never the binary inside it
+#   STEM_APP_DIR=native/artifacts/fixcheck native/build/make-app.sh   # a second bundle, leaving the main one alone
 #
 # Publishes StemSplitter.App self-contained for osx-arm64 (no .NET install needed to run it), wraps the output in a
 # bundle (bundle id net.iadev.stem-splitter, the version from Directory.Build.props, the microphone and system-audio
@@ -23,6 +24,15 @@ native="$(cd "$here/.." && pwd)"
 artifacts="$native/artifacts"
 publish="$artifacts/app-publish"
 app="$artifacts/Stem Splitter.app"
+# STEM_APP_DIR builds a second copy somewhere else under artifacts/ (a fix being checked while the main bundle is in
+# use by tests), with its own publish folder so the two builds never share files.
+if [[ -n "${STEM_APP_DIR:-}" ]]; then
+  mkdir -p "$STEM_APP_DIR"
+  out="$(cd "$STEM_APP_DIR" && pwd)"
+  publish="$out/app-publish"
+  app="$out/Stem Splitter.app"
+fi
+sign_err="$(dirname "$app")/codesign.err"
 bundle_id="net.iadev.stem-splitter"
 exe="StemSplitter.App"
 
@@ -100,7 +110,7 @@ fi
 # Runs codesign with a time limit: a keychain prompt that nobody answers must not hang the build.
 sign() {
   local id="$1" target="$2"
-  codesign --force --sign "$id" --timestamp=none "$target" >/dev/null 2>"$artifacts/codesign.err" &
+  codesign --force --sign "$id" --timestamp=none "$target" >/dev/null 2>"$sign_err" &
   local pid=$! waited=0
   while kill -0 "$pid" 2>/dev/null; do
     if (( waited >= 60 )); then kill "$pid" 2>/dev/null || true; return 1; fi
@@ -124,15 +134,15 @@ if [[ -n "$identity" ]]; then
     signed_with="$(codesign -dvv "$app" 2>&1 | sed -n 's/^Authority=\(.*\)/\1/p' | head -n 1)"
     [[ -n "$signed_with" ]] || signed_with="$identity"
   else
-    echo "Warning: signing with the identity $identity failed ($(tr '\n' ' ' < "$artifacts/codesign.err")). Falling back to an ad hoc signature." >&2
+    echo "Warning: signing with the identity $identity failed ($(tr '\n' ' ' < "$sign_err")). Falling back to an ad hoc signature." >&2
     identity=""
   fi
 fi
 if [[ -z "$identity" ]]; then
-  sign_bundle "-" || { echo "Ad hoc signing failed: $(tr '\n' ' ' < "$artifacts/codesign.err")" >&2; exit 1; }
+  sign_bundle "-" || { echo "Ad hoc signing failed: $(tr '\n' ' ' < "$sign_err")" >&2; exit 1; }
   echo "Warning: no Apple Development identity was used, so the app is signed ad hoc. macOS will ask for the microphone and system-audio permissions again after every rebuild." >&2
 fi
-rm -f "$artifacts/codesign.err"
+rm -f "$sign_err"
 
 codesign --verify --deep --strict "$app"
 echo "Built    $app"

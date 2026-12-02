@@ -15,13 +15,22 @@ public sealed partial class InputStripViewModel : ObservableObject, IMeterSource
 {
     private readonly BusClient _bus;
     private readonly Action<string> _onError;
+    private readonly LatestValueSender<double> _gain;
     private bool _applying;
 
-    public InputStripViewModel(BusClient bus, Action<string> onError)
+    /// <remarks><c>gainInterval</c> is the shortest gap between two gain commands while the fader moves (tests pass zero).</remarks>
+    public InputStripViewModel(BusClient bus, Action<string> onError, TimeSpan? gainInterval = null)
     {
         _bus = bus;
         _onError = onError;
+        _gain = new LatestValueSender<double>(db => Send(new { gainDb = db }), gainInterval);
     }
+
+    /// <summary>True while a fader move is still on its way to the player.</summary>
+    public bool IsSendingGain => _gain.IsBusy;
+
+    /// <summary>Completes when the latest fader value has been sent (tests).</summary>
+    public Task GainSent => _gain.Idle;
 
     /// <inheritdoc />
     public float Level { get; set; }
@@ -79,7 +88,7 @@ public sealed partial class InputStripViewModel : ObservableObject, IMeterSource
 
     partial void OnGainDbChanged(double value)
     {
-        if (!_applying) _ = Send(new { gainDb = FaderLaw.Snap(value) });
+        if (!_applying) _gain.Post(FaderLaw.Snap(value));
     }
 
     /// <summary>Takes the monitor part of the player state.</summary>
@@ -88,7 +97,7 @@ public sealed partial class InputStripViewModel : ObservableObject, IMeterSource
         Set(() =>
         {
             IsMonitoring = m.On;
-            GainDb = m.GainDb;
+            if (!_gain.IsBusy) GainDb = m.GainDb; // a fader move still being sent is newer than the player's gain
             if (m.Device is not null)
             {
                 if (!Devices.Contains(m.Device)) Devices.Add(m.Device);

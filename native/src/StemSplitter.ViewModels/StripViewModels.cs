@@ -18,14 +18,17 @@ public sealed partial class StripViewModel : ObservableObject, IMeterSource
 {
     private readonly BusClient _bus;
     private readonly Action<string> _onError;
+    private readonly LatestValueSender<double> _gain;
     private bool _applying;
 
-    public StripViewModel(string name, int index, BusClient bus, Action<string> onError)
+    /// <remarks><c>gainInterval</c> is the shortest gap between two gain commands while the fader moves (tests pass zero).</remarks>
+    public StripViewModel(string name, int index, BusClient bus, Action<string> onError, TimeSpan? gainInterval = null)
     {
         Name = name;
         Index = index;
         _bus = bus;
         _onError = onError;
+        _gain = new LatestValueSender<double>(db => Send(UiCommandNames.StemGain, new { stem = Name, db }), gainInterval);
         Label = Format.StemLabel(name);
         KeyHint = index < 9 ? (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
     }
@@ -71,10 +74,16 @@ public sealed partial class StripViewModel : ObservableObject, IMeterSource
     /// <summary>A short note in the scribble strip saying why this stem is silent, or empty.</summary>
     public string Tag => IsMuted ? "Muted" : IsImplied ? "Off (solo)" : string.Empty;
 
+    /// <summary>True while a fader move is still on its way to the player (the player's gain is older than the fader's).</summary>
+    public bool IsSendingGain => _gain.IsBusy;
+
+    /// <summary>Completes when the latest fader value has been sent (tests).</summary>
+    public Task GainSent => _gain.Idle;
+
     partial void OnGainDbChanged(double value)
     {
-        if (_applying) return;
-        _ = Send(UiCommandNames.StemGain, new { stem = Name, db = FaderLaw.Snap(value) });
+        // Coalesced: a drag sends at most one command per interval and always ends on the value let go at.
+        if (!_applying) _gain.Post(FaderLaw.Snap(value));
     }
 
     /// <summary>Mute or unmute.</summary>
@@ -99,12 +108,15 @@ public sealed partial class StripViewModel : ObservableObject, IMeterSource
     [RelayCommand]
     public void ResetGain() => GainDb = 0;
 
-    /// <summary>Takes the player's state for this stem without sending anything back.</summary>
+    /// <summary>
+    /// Takes the player's state for this stem without sending anything back. While a fader move is still being sent, the
+    /// player's gain is older than the fader's and is left alone, so the cap never jumps back under the pointer.
+    /// </summary>
     public void Apply(StemSnapshot s, bool anySolo)
     {
         Set(() =>
         {
-            GainDb = s.GainDb;
+            if (!_gain.IsBusy) GainDb = s.GainDb;
             IsMuted = s.Mute;
             IsSoloed = s.Solo;
             IsImplied = anySolo && !s.Solo && !s.Mute;
@@ -130,13 +142,16 @@ public sealed partial class MasterStripViewModel : ObservableObject, IMeterSourc
     private readonly BusClient _bus;
     private readonly Action<string> _onError;
     private readonly Func<Task> _clear;
+    private readonly LatestValueSender<double> _gain;
     private bool _applying;
 
-    public MasterStripViewModel(BusClient bus, Action<string> onError, Func<Task> clear)
+    /// <remarks><c>gainInterval</c> is the shortest gap between two gain commands while the fader moves (tests pass zero).</remarks>
+    public MasterStripViewModel(BusClient bus, Action<string> onError, Func<Task> clear, TimeSpan? gainInterval = null)
     {
         _bus = bus;
         _onError = onError;
         _clear = clear;
+        _gain = new LatestValueSender<double>(Send, gainInterval);
     }
 
     /// <inheritdoc />
@@ -154,10 +169,15 @@ public sealed partial class MasterStripViewModel : ObservableObject, IMeterSourc
     /// <summary>The fader value as printed under it.</summary>
     public string GainText => Format.Db(GainDb);
 
+    /// <summary>True while a fader move is still on its way to the player.</summary>
+    public bool IsSendingGain => _gain.IsBusy;
+
+    /// <summary>Completes when the latest fader value has been sent (tests).</summary>
+    public Task GainSent => _gain.Idle;
+
     partial void OnGainDbChanged(double value)
     {
-        if (_applying) return;
-        _ = Send(value);
+        if (!_applying) _gain.Post(FaderLaw.Snap(value));
     }
 
     /// <summary>Clears every mute and solo (also the <c>0</c> key).</summary>
@@ -168,13 +188,13 @@ public sealed partial class MasterStripViewModel : ObservableObject, IMeterSourc
     [RelayCommand]
     public void ResetGain() => GainDb = 0;
 
-    /// <summary>Takes the player's master gain without sending it back.</summary>
+    /// <summary>Takes the player's master gain without sending it back (left alone while a fader move is being sent).</summary>
     public void Apply(double masterDb, bool canClear)
     {
         _applying = true;
         try
         {
-            GainDb = masterDb;
+            if (!_gain.IsBusy) GainDb = masterDb;
             CanClear = canClear;
         }
         finally { _applying = false; }
@@ -182,6 +202,6 @@ public sealed partial class MasterStripViewModel : ObservableObject, IMeterSourc
 
     private async Task Send(double db)
     {
-        if (await _bus.RunAsync(UiCommandNames.MasterGain, new { db = FaderLaw.Snap(db) }) is { } error) _onError(error);
+        if (await _bus.RunAsync(UiCommandNames.MasterGain, new { db }) is { } error) _onError(error);
     }
 }

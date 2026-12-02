@@ -134,7 +134,7 @@ public sealed class RewindBarControl : Control
         }
 
         // Playhead.
-        ctx.DrawRectangle(Played, null, new Rect(Math.Clamp(px, 1, trackW - 1) - 1.5, bar.Y - 5, 3, bar.Height + 10));
+        ctx.DrawRectangle(Played, null, new Rect(Math.Clamp(px, Math.Min(1, trackW / 2), Math.Max(trackW - 1, trackW / 2)) - 1.5, bar.Y - 5, 3, bar.Height + 10));
 
         // The LIVE cap: lit while following the edge.
         var cap = new Rect(trackW + 8, h / 2 - 15, CapWidth, 30);
@@ -154,7 +154,7 @@ public sealed class RewindBarControl : Control
             CultureInfo.InvariantCulture, FlowDirection.LeftToRight, face, 13, Played);
         var width = text.Width + 16;
         var cx = finite && Duration > 0 ? t / Duration * trackW : trackW + 8 + CapWidth / 2;
-        var x = Math.Clamp(cx - width / 2, 2, Bounds.Width - width - 2);
+        var x = Math.Clamp(cx - width / 2, 2, Math.Max(2, Bounds.Width - width - 2));
         var box = new Rect(x, -2, width, text.Height + 8);
         ctx.DrawRectangle(HoverBack, null, new RoundedRect(box, 6));
         ctx.DrawText(text, new Point(box.X + 8, box.Y + 4));

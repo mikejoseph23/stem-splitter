@@ -268,7 +268,7 @@ public sealed class WaveformControl : Control
         }
 
         // Playhead.
-        var phx = Math.Clamp(XOf(pos), 1, w - 1);
+        var phx = Math.Clamp(XOf(pos), Math.Min(1, w / 2), Math.Max(w - 1, w / 2));
         var head = IsBuffering ? Warn : Played;
         ctx.DrawRectangle(head, null, new Rect(phx - 1, 5, 2, ribbonY - 3));
         var tri = new StreamGeometry();
@@ -293,7 +293,7 @@ public sealed class WaveformControl : Control
         FormattedText? note = separated ? null
             : new FormattedText("not separated yet", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, face, 13, Warn);
         var width = text.Width + (note is null ? 0 : note.Width + 8) + 16;
-        var x = Math.Clamp(t / Duration * w - width / 2, 4, w - width - 4);
+        var x = Math.Clamp(t / Duration * w - width / 2, 4, Math.Max(4, w - width - 4)); // a bar narrower than the readout: it starts at the left
         var box = new Rect(x, 7, width, text.Height + 8);
         ctx.DrawRectangle(HoverBack, null, new RoundedRect(box, 6));
         ctx.DrawText(text, new Point(box.X + 8, box.Y + 4));

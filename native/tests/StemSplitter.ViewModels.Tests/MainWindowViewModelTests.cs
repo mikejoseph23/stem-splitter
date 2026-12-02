@@ -16,7 +16,7 @@ public class MainWindowViewModelTests
     private static (MockSession Mock, MainWindowViewModel Vm) Make(MockScenario? scenario = null)
     {
         var mock = new MockSession(scenario, () => Now);
-        var vm = new MainWindowViewModel(mock, mock, new ImmediateDispatcher(), mock.Scenario, () => Now);
+        var vm = new MainWindowViewModel(mock, mock, new ImmediateDispatcher(), mock.Scenario, () => Now, gainInterval: TimeSpan.Zero);
         return (mock, vm);
     }
 

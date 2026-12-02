@@ -24,7 +24,7 @@
       </Border>
 
       <ComboBox Grid.Row="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Devices}" SelectedItem="{Binding Device}"
-                PlaceholderText="Choose a device" AutomationProperties.Name="Input device" FontSize="13" />
+                PlaceholderText="Choose a device" AutomationProperties.Name="Input device" FontSize="13" Padding="10,0,0,0" />
 
       <Border Grid.Row="2" MinHeight="120" Padding="10,10,8,10" CornerRadius="11" Background="#1A1D21"
               BoxShadow="inset 0 2 6 0 #99000000, 0 1 0 0 #08FFFFFF">

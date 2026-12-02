@@ -66,6 +66,8 @@ public sealed class FaderControl : Control
 
 
     private (double Y, double Pos, double Travel)? _drag;
+    private bool _changingFromInput;
+    private bool _changedWhileHeld;
     private long _lastPressAt = long.MinValue / 2;
     private Point _lastPressPoint;
     private bool _focusFromKeyboard;
@@ -156,9 +158,16 @@ public sealed class FaderControl : Control
         base.OnPropertyChanged(change);
         if (change.Property == ValueProperty)
         {
-            DisplayPosition = FaderLaw.DbToPosition(Value);
             var text = Value <= FaderLaw.MinDb ? "Silent" : Format.Db(Value) + " dB";
             Avalonia.Automation.AutomationProperties.SetHelpText(this, text);
+            // While the cap is held it follows the pointer and nothing else: a value arriving from outside then (the
+            // player echoing an older gain) must not pull it back. It is taken up when the cap is let go.
+            if (_drag is not null && !_changingFromInput)
+            {
+                _changedWhileHeld = true;
+                return;
+            }
+            DisplayPosition = FaderLaw.DbToPosition(Value);
         }
     }
 
@@ -174,7 +183,10 @@ public sealed class FaderControl : Control
         var v = FaderLaw.Snap(db);
         if (glide) Transitions = _jumpTransitions;
         else Transitions = null;
-        if (Math.Abs(v - Value) > 1e-9) Value = v;
+        if (Math.Abs(v - Value) <= 1e-9) return;
+        _changingFromInput = true;
+        try { Value = v; }
+        finally { _changingFromInput = false; }
     }
 
     // ------------------------------------------------------------------ input
@@ -208,6 +220,7 @@ public sealed class FaderControl : Control
             Change(FaderLaw.PositionToDb(PosOfY(p.Y)), glide: true);
         }
         _drag = (p.Y, FaderLaw.DbToPosition(Value), Travel);
+        _changedWhileHeld = false;
         e.Pointer.Capture(this);
         InvalidateVisual();
     }
@@ -235,8 +248,9 @@ public sealed class FaderControl : Control
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
     {
         base.OnPointerCaptureLost(e);
+        if (_drag is null) return;
         _drag = null;
-        InvalidateVisual();
+        SettleOnValue();
     }
 
     private void EndDrag(IPointer pointer)
@@ -244,6 +258,18 @@ public sealed class FaderControl : Control
         if (_drag is null) return;
         _drag = null;
         pointer.Capture(null);
+        SettleOnValue();
+    }
+
+    /// <summary>After a drag: if the value was changed from outside while the cap was held, the cap takes it up now.</summary>
+    private void SettleOnValue()
+    {
+        if (_changedWhileHeld)
+        {
+            _changedWhileHeld = false;
+            Transitions = _jumpTransitions;
+            DisplayPosition = FaderLaw.DbToPosition(Value);
+        }
         InvalidateVisual();
     }
 

@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Platform.Storage;
 using StemSplitter.ViewModels;
 
@@ -31,8 +32,8 @@ public sealed partial class MainWindow : Window
         AddHandler(DragDrop.DragLeaveEvent, OnDragLeave);
         AddHandler(DragDrop.DropEvent, OnDrop);
 
-        Waveform.SeekRequested += (_, seconds) => _ = Vm?.SeekTo(seconds);
-        RewindBar.SeekRequested += (_, seconds) => _ = Vm?.SeekTo(seconds);
+        Waveform.SeekRequested += (_, seconds) => { if (Vm is { } vm) Observe(vm.SeekTo(seconds), "Seeking failed."); };
+        RewindBar.SeekRequested += (_, seconds) => { if (Vm is { } vm) Observe(vm.SeekTo(seconds), "Seeking failed."); };
 
         if (OperatingSystem.IsMacOS())
         {
@@ -44,6 +45,23 @@ public sealed partial class MainWindow : Window
     }
 
     private MainWindowViewModel? Vm => DataContext as MainWindowViewModel;
+
+    /// <summary>
+    /// Where a failure the window caught is written down (the app's crash log). The window says so in the alert bar
+    /// itself. Null when there is no crash log (tests).
+    /// </summary>
+    public Action<string, Exception>? ReportFailure { get; set; }
+
+    /// <summary>Runs work the window starts and does not wait for, so a failure in it is shown and written down, not lost.</summary>
+    private void Observe(Task work, string what)
+    {
+        work.ContinueWith(t =>
+        {
+            var ex = t.Exception!.GetBaseException();
+            ReportFailure?.Invoke(what, ex);
+            Vm?.ShowError($"{what} ({ex.Message})");
+        }, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.FromCurrentSynchronizationContext());
+    }
 
     protected override void OnDataContextChanged(EventArgs e)
     {
@@ -80,7 +98,9 @@ public sealed partial class MainWindow : Window
         if (Vm is not { } vm) return;
         if (FocusManager?.GetFocusedElement() is TextBox) return;
         if (e.KeyModifiers.HasFlag(KeyModifiers.Meta) || e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Alt)) return;
-        if (FocusManager?.GetFocusedElement() is ComboBox { IsDropDownOpen: true }) return;
+        // An open list (a device selector) has the keys: Esc closes the list, not the sheet under it, and digits and
+        // arrows act on the list, not the mixer.
+        if (InOpenDropDown(FocusManager?.GetFocusedElement())) return;
 
         var shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
         var digit = Digit(e.Key);
@@ -96,6 +116,15 @@ public sealed partial class MainWindow : Window
             _ => false,
         };
         if (handled) e.Handled = true;
+    }
+
+    private static bool InOpenDropDown(object? focused)
+    {
+        for (var e = focused as ILogical; e is not null; e = e.LogicalParent)
+        {
+            if (e is ComboBox { IsDropDownOpen: true }) return true;
+        }
+        return false;
     }
 
     private static int Digit(Key key) => key switch
@@ -130,12 +159,37 @@ public sealed partial class MainWindow : Window
     {
         if (Vm is not { } vm) return;
         vm.IsDragOver = false;
-        var paths = (e.DataTransfer.TryGetFiles() ?? [])
-            .Select(f => f.TryGetLocalPath())
-            .OfType<string>()
-            .ToList();
-        if (paths.Count > 0) _ = vm.OpenPaths(paths);
         e.Handled = true;
+        // This runs inside a callback from the OS: an exception escaping here would stop the event loop and close the
+        // app. Whatever was dropped (a file promise from another app, an item with no local path), say so and carry on.
+        List<string> paths;
+        try
+        {
+            paths = DroppedPaths(e.DataTransfer);
+        }
+        catch (Exception ex)
+        {
+            vm.ShowError($"That could not be opened here ({ex.Message}). Save it as a file first, then drop the file.");
+            ReportFailure?.Invoke("Reading a drop failed.", ex);
+            return;
+        }
+        if (paths.Count == 0)
+        {
+            vm.ShowError("Nothing in that drop is a file on this computer. Drop an audio file from Finder.");
+            return;
+        }
+        Observe(vm.OpenPaths(paths), "Opening a dropped file failed.");
+    }
+
+    /// <summary>The local paths of the files in a drop; items with no local path are left out.</summary>
+    public static List<string> DroppedPaths(IDataTransfer data)
+    {
+        var paths = new List<string>();
+        foreach (var item in data.TryGetFiles() ?? [])
+        {
+            if (item.TryGetLocalPath() is { } path) paths.Add(path);
+        }
+        return paths;
     }
 
     private async Task<string?> PickFileAsync()

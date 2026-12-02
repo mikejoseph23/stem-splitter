@@ -8,6 +8,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using StemSplitter.App.Controls;
 using StemSplitter.App.Views;
+using StemSplitter.ViewModels.Display;
 using StemSplitter.ViewModels.State;
 
 namespace StemSplitter.App.Tests;
@@ -51,6 +52,32 @@ public class InteractionTests
         Assert.True(bass.GainDb < -3, $"bass is at {bass.GainDb} dB");
         Assert.Equal(bass.GainDb, ui.Vm.Strips[1].GainDb);
         Assert.Equal(0, ui.Mock.Current.Stems[0].GainDb); // only that strip moved
+    }
+
+    [AvaloniaFact]
+    public async Task A_held_fader_cap_stays_under_the_pointer_when_an_older_gain_arrives()
+    {
+        var ui = await Loaded();
+        var fader = StripFader(ui, 1);
+        var start = CapCenter(ui, fader);
+
+        ui.Window.MouseDown(start, MouseButton.Left);
+        ui.Window.MouseMove(start + new Point(0, 60));
+        var held = fader.DisplayPosition;
+        var heldDb = fader.Value;
+        Assert.True(heldDb < -3);
+
+        // The player's state from before the move reaches the strip (what a slow round trip looks like).
+        ui.Vm.Strips[1].Apply(new StemSnapshot("bass", 0, false, false), anySolo: false);
+        ui.Pump();
+        Assert.Equal(held, fader.DisplayPosition, 9);    // the cap did not jump back to 0 dB under the pointer
+
+        ui.Window.MouseMove(start + new Point(0, 70));    // and it keeps following the pointer from where it is
+        Assert.True(fader.DisplayPosition < held);
+        ui.Window.MouseUp(start + new Point(0, 70), MouseButton.Left);
+        ui.Pump();
+        Assert.Equal(FaderLaw.DbToPosition(fader.Value), fader.DisplayPosition, 9);
+        Assert.Equal(fader.Value, ui.Mock.Current.Stems[1].GainDb);
     }
 
     [AvaloniaFact]

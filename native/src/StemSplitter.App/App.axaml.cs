@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using StemSplitter.App.State;
 using StemSplitter.Core.Engine;
 using StemSplitter.Hosting;
@@ -15,15 +16,22 @@ public sealed class App : Application
 {
     private readonly AppHost _app;
     private readonly AppLaunchOptions _options;
+    private readonly CrashLog? _crashLog;
     private readonly CancellationTokenSource _stopping = new();
     private MockSession? _mock;
     private Task _startup = Task.CompletedTask;
 
     /// <summary>The app over a host that has been built but not started; the window starts it.</summary>
-    public App(AppHost app, AppLaunchOptions? options = null)
+    /// <remarks>
+    /// With a <paramref name="crashLog"/> (the real app), an exception that escapes on the UI thread is written to it and
+    /// shown in the alert bar, and the app keeps running; failures the window catches itself are written to it too.
+    /// Without one (tests), an exception on the UI thread is not caught.
+    /// </remarks>
+    public App(AppHost app, AppLaunchOptions? options = null, CrashLog? crashLog = null)
     {
         _app = app;
         _options = options ?? new AppLaunchOptions(false, false, false);
+        _crashLog = crashLog;
     }
 
     /// <summary>The app over a built container (tests): wraps it in an <see cref="AppHost"/>.</summary>
@@ -36,7 +44,18 @@ public sealed class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var vm = CreateViewModel(out var ready);
-            desktop.MainWindow = new MainWindow { DataContext = vm };
+            var window = new MainWindow { DataContext = vm };
+            desktop.MainWindow = window;
+            if (_crashLog is { } log)
+            {
+                window.ReportFailure = log.Write;
+                Dispatcher.UIThread.UnhandledException += (_, e) =>
+                {
+                    log.Write("Unhandled exception on the UI thread; the app kept running.", e.Exception);
+                    vm.ShowError($"Something went wrong ({e.Exception.Message}). Stem Splitter kept running; the details are in {log.FilePath}.");
+                    e.Handled = true;
+                };
+            }
             desktop.Exit += (_, _) =>
             {
                 _stopping.Cancel();
@@ -102,6 +121,7 @@ public sealed class App : Application
             catch (Exception ex)
             {
                 failure = $"Stem Splitter could not start: {ex.Message}";
+                _crashLog?.Write("The host could not start.", ex);
             }
             finally
             {

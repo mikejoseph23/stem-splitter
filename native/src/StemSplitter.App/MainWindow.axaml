@@ -211,9 +211,9 @@
                     <CheckBox Content="Model not installed" IsChecked="{Binding ModelMissing}" />
                     <CheckBox Content="App capture not supported" IsChecked="{Binding CaptureUnsupported}" />
                     <TextBlock Text="System audio permission" FontSize="12" Foreground="{StaticResource Ink3Brush}" />
-                    <ComboBox ItemsSource="{Binding PermissionStates}" SelectedItem="{Binding SystemAudioPermission}" HorizontalAlignment="Stretch" />
+                    <ComboBox Classes="inpopup" ItemsSource="{Binding PermissionStates}" SelectedItem="{Binding SystemAudioPermission}" HorizontalAlignment="Stretch" />
                     <TextBlock Text="Microphone permission" FontSize="12" Foreground="{StaticResource Ink3Brush}" />
-                    <ComboBox ItemsSource="{Binding PermissionStates}" SelectedItem="{Binding MicrophonePermission}" HorizontalAlignment="Stretch" />
+                    <ComboBox Classes="inpopup" ItemsSource="{Binding PermissionStates}" SelectedItem="{Binding MicrophonePermission}" HorizontalAlignment="Stretch" />
                     <Button Theme="{StaticResource GearButton}" Content="Make the next file fail" Command="{Binding FailNextLoadCommand}" HorizontalAlignment="Stretch" />
                     <Button Theme="{StaticResource GearButton}" Content="Show the first-run sheet" HorizontalAlignment="Stretch"
                             Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ShowFirstRunCommand}" />

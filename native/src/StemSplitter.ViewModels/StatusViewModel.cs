@@ -117,8 +117,9 @@ public sealed partial class StatusViewModel : ObservableObject
 
         // How far you can play from here without waiting.
         var chunkSec = track.ChunkSeconds;
-        var i = Math.Clamp((int)(s.Position / chunkSec), 0, total - 1);
-        while (i < total && ready[i]) i++;
+        // A track can be known before its chunk list is (the first snapshot of a load): then nothing is ready yet.
+        var i = chunkSec > 0 ? Math.Clamp((int)(s.Position / chunkSec), 0, total - 1) : 0;
+        while (i < ready.Count && ready[i]) i++;
         var until = Math.Min(track.Duration, i * chunkSec);
         Set(StatusKind.Separating,
             s.Status == PlayerStatus.Playing ? "Playing while separating" : "Separating stems",

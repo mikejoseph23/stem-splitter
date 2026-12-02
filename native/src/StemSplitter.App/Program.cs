@@ -1,4 +1,5 @@
 using Avalonia;
+using StemSplitter.Core.Platform;
 using StemSplitter.Hosting;
 
 namespace StemSplitter.App;
@@ -11,9 +12,17 @@ internal static class Program
         // The composition root builds every service once; the Application gets the host through its constructor, and
         // the window starts it (the model loads behind the window, not before it).
         var app = AppHost.Create(HostOptions.Production);
+        using var crashLog = new CrashLog(app.Host.Get<IAppPaths>().LogsRoot).StartWatching();
         try
         {
-            return BuildAvaloniaApp(app, AppLaunchOptions.Parse(args)).StartWithClassicDesktopLifetime(args);
+            return BuildAvaloniaApp(app, AppLaunchOptions.Parse(args), crashLog).StartWithClassicDesktopLifetime(args);
+        }
+        catch (Exception ex)
+        {
+            // An exception thrown inside a callback from the OS (a drop, a key, a mouse event) stops the event loop and
+            // surfaces here. Write it down before the process ends.
+            crashLog.Write("The window's event loop stopped on an exception; the app is closing.", ex);
+            throw;
         }
         finally
         {
@@ -21,8 +30,8 @@ internal static class Program
         }
     }
 
-    public static AppBuilder BuildAvaloniaApp(AppHost app, AppLaunchOptions? options = null) =>
-        AppBuilder.Configure(() => new App(app, options))
+    public static AppBuilder BuildAvaloniaApp(AppHost app, AppLaunchOptions? options = null, CrashLog? crashLog = null) =>
+        AppBuilder.Configure(() => new App(app, options, crashLog))
             .UsePlatformDetect()
             .WithInterFont()
             .LogToTrace();

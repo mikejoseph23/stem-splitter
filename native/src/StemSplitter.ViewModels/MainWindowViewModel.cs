@@ -34,25 +34,32 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private float[] _levels = new float[8];
     private Task _ready = Task.CompletedTask;
     private string _startupText = "Loading the model";
+    private readonly TimeSpan? _gainInterval;
 
+    /// <remarks>
+    /// <c>gainInterval</c> is the shortest gap between two gain commands while a fader moves
+    /// (<see cref="LatestValueSender{T}.DefaultInterval"/> when null; tests that want every move sent at once pass zero).
+    /// </remarks>
     public MainWindowViewModel(
         ICommandBus bus,
         IPlayerStateFeed feed,
         IUiDispatcher dispatcher,
         MockScenario? mock = null,
-        Func<DateTimeOffset>? now = null)
+        Func<DateTimeOffset>? now = null,
+        TimeSpan? gainInterval = null)
     {
         _bus = new BusClient(bus);
         _feed = feed;
         _dispatcher = dispatcher;
         _now = now ?? (() => DateTimeOffset.UtcNow);
+        _gainInterval = gainInterval;
 
         Status = new StatusViewModel();
-        Master = new MasterStripViewModel(_bus, ShowError, ClearMutesAndSolos);
+        Master = new MasterStripViewModel(_bus, ShowError, ClearMutesAndSolos, gainInterval);
         Library = new LibraryViewModel(_bus, ShowError, LoadTrack, _now);
         Live = new LiveViewModel(_bus, ShowError, () => Library.Refresh());
         Live.PickFile = () => PickFile is null ? Task.FromResult<string?>(null) : PickFile();
-        Input = new InputStripViewModel(_bus, ShowError);
+        Input = new InputStripViewModel(_bus, ShowError, gainInterval);
         Recorder = new RecorderViewModel(_bus, ShowError);
         Settings = new SettingsViewModel(_bus, ShowError);
         if (mock is not null) MockControls = new MockControlsViewModel(mock, Settings.Check);
@@ -499,7 +506,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             _stripKey = key;
             Strips.Clear();
-            for (var i = 0; i < names.Count; i++) Strips.Add(new StripViewModel(names[i], i, _bus, ShowError));
+            for (var i = 0; i < names.Count; i++) Strips.Add(new StripViewModel(names[i], i, _bus, ShowError, _gainInterval));
         }
         var anySolo = s.Stems.Any(x => x.Solo);
         foreach (var strip in Strips)

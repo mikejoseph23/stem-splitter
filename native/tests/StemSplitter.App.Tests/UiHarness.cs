@@ -16,7 +16,7 @@ internal sealed class UiHarness
     public UiHarness(double width = 1440, double height = 900, MockScenario? scenario = null)
     {
         Mock = new MockSession(scenario, () => Now);
-        Vm = new MainWindowViewModel(Mock, Mock, new AvaloniaUiDispatcher(), Mock.Scenario, () => Now);
+        Vm = new MainWindowViewModel(Mock, Mock, new AvaloniaUiDispatcher(), Mock.Scenario, () => Now, gainInterval: TimeSpan.Zero);
         Window = new MainWindow { DataContext = Vm, Width = width, Height = height };
         Window.Show();
         Pump();
