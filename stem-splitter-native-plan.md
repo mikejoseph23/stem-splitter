@@ -54,9 +54,9 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M9 Audio I/O shim | Opus (realtime lock-free C) | ✅ Complete | 41 | `536a312`, `ddb70c3`, `5543e33`; 60 s with 0 underruns, 17.3 ms latency |
 | M10 Player core and host | Sonnet | ✅ Complete | 26 | `fa498a8`; `StemPlayer`, `MixerLogic` with golden files, `SettingsStore`, `AppHost` |
 | M11 Commands, CLI and control channel | Sonnet | ✅ Complete | 29 | `6f0f22c`; catalog, control socket, `stem-splitter` CLI and `host`; starts without a model |
-| M12 Testing: player, CLI and control | Sonnet | 🔄 In Progress | — | |
+| M12 Testing: player, CLI and control | Sonnet | ✅ Complete | 27 | `435663c`; first audio about 1.5 s, separation about 28x with decode, drift -1.2 ms over 60 s |
 | M13 UI design and shell | Opus (new screens, look is the deliverable) | ✅ Complete | 40 | `ff91d65`; 3 screenshots; meters on the render thread |
-| M14 File player integration and hands-on sign-off | Sonnet | ⬜ Not Started | — | Owner pause |
+| M14 File player integration and hands-on sign-off | Sonnet | 🔄 In Progress | — | Owner pause auto-approved; checklist moves to M21 |
 | M15 Capture spike | Opus (unknown OS API behavior, go/no-go) | ⬜ Not Started | — | Owner present for a permission prompt |
 | M16 Live pipeline in the core | Opus (streaming and clock alignment) | ✅ Complete | 31 | `b17ae7b`; D = 8.495 s on Core ML; live vs file 63.5 to 68.4 dB |
 | M17 Capture sources and live sessions | Sonnet | ⬜ Not Started | — | |
@@ -738,14 +738,14 @@ Implement the [Command Catalog and Control Channel](#command-catalog-and-control
 
 Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] Fix `native/gate.sh slow` running the .NET slow tests twice (added after M8): `require_ran` runs the whole `Lane=Slow` set to check the filter matches, then `run_tests` runs it again, wasting about 88 s. Check the filter with `--list-tests` or count from the single run.
-- [ ] Fast, in-process host with fakes: load a fixture, play, mute and solo through the command bus, and check the rendered output of `FakeAudioEngine` sample by sample against the expected mix.
-- [ ] Fast: `subscribe` delivers every state change in order; a late subscriber gets the current state first.
-- [ ] Slow, real engine and real `ffmpeg`: `stem-splitter split test-tracks/1.m4a -o <temp>` writes four stems of the right length; `export` of a cached track matches the library samples; `library list --json` matches what the Python server's `GET /api/tracks` returns for the same root.
-- [ ] Slow: `stem-splitter host` with the real engine, driven only through the CLI: load, play 20 seconds, seek far ahead into an unseparated region (buffering, then resume), pause. No underruns reported.
-- [ ] Hardware, on the Mac Studio's output: the same script with the real audio engine; position advances at real time within 20 ms over 60 seconds; zero underruns.
-- [ ] Measure and record in the summary: seconds from `load` to first audio, and whole-track separation time against track length, for each `test-tracks/` file.
-- [ ] Fast lane green and under 3 minutes; slow lane green with its run time recorded.
+- [x] Fix `native/gate.sh slow` running the .NET slow tests twice (added after M8): `require_ran` runs the whole `Lane=Slow` set to check the filter matches, then `run_tests` runs it again, wasting about 88 s. Check the filter with `--list-tests` or count from the single run.
+- [x] Fast, in-process host with fakes: load a fixture, play, mute and solo through the command bus, and check the rendered output of `FakeAudioEngine` sample by sample against the expected mix.
+- [x] Fast: `subscribe` delivers every state change in order; a late subscriber gets the current state first.
+- [x] Slow, real engine and real `ffmpeg`: `stem-splitter split test-tracks/1.m4a -o <temp>` writes four stems of the right length; `export` of a cached track matches the library samples; `library list --json` matches what the Python server's `GET /api/tracks` returns for the same root.
+- [x] Slow: `stem-splitter host` with the real engine, driven only through the CLI: load, play 20 seconds, seek far ahead into an unseparated region (buffering, then resume), pause. No underruns reported.
+- [x] Hardware, on the Mac Studio's output: the same script with the real audio engine; position advances at real time within 20 ms over 60 seconds; zero underruns.
+- [x] Measure and record in the summary: seconds from `load` to first audio, and whole-track separation time against track length, for each `test-tracks/` file.
+- [x] Fast lane green and under 3 minutes; slow lane green with its run time recorded.
 
 **Done when:** all three lanes are green and the measurements are in the summary.
 
@@ -1102,6 +1102,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 19:40** - [M12](#m12-testing-player-cli-and-control) complete in 27 min (`435663c`). All three lanes green: fast 28 s (883 tests), slow 339 s (the double run is fixed), hardware 176 s. Sample-by-sample render check of load, play, mute, solo, gains, seek and end through the command bus; `subscribe` order and late subscribers; `split`, `export` and `library list` against the Python server; a host driven through the CLI with buffering and resume and 0 underruns; on the speakers, position drift -1.2 ms over 60 s. Measured on the native engine under load: first audio 1.0 to 1.5 s after `load` (1.1 to 1.8 s on the real device), separation about 28x including decode, seek into an unseparated region playing again in about 0.6 s, `stem-splitter split` of a 5.6 minute track 13.5 s. Two gaps go to M14: `channels` is missing from the CLI's track shape, and underruns are not in the snapshot. [M14](#m14-file-player-integration-and-hands-on-sign-off) dispatched (Sonnet) with its owner pause auto-approved per the owner's instruction; its checklist moves to the final sign-off. M14 also installs the native model into the owner's data root.
 
 **2026-12-01 19:35** - [M18](#m18-input-monitoring-and-recording) complete in 22 min (`346d89c`). Monitor state in the player (device, on or off, gain, meter, persisted), `monitor.set`, `Recorder` writing 24-bit 44.1 kHz WAV incrementally with a valid header, latency alignment, `record.start` and `record.stop` with optional MP3, clean stop on disk full or a lost device, reveal through `shell.reveal`. Fast gate green in 30 s (883 tests). Hardware: a 10 s recording of playback at -30 dBFS matched the frames played exactly with zero underruns, levels within 0.01 dB; no input device was opened, so no microphone prompt. MP3 slow tests pass. Small edits outside its list (in `StemPlayer*.cs` and `FakeAudioEngine.cs`), and `HostOptions.RecordingsRoot` keeps host tests out of `~/Music/Stem Splitter/`. Follow-ups: human-readable CLI output for the new commands (M17) and monitoring across live mode plus alignment on separate devices (M20).
 
