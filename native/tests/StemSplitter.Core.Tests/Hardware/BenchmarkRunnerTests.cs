@@ -39,6 +39,26 @@ public class BenchmarkRunnerTests : IDisposable
             new FixedMachine(TestMachine.Studio), _clock, () => memory);
 
     [Fact]
+    public async Task The_report_carries_the_live_delay_its_p99_gives_and_progress_runs_to_the_end()
+    {
+        var runner = Runner(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(0.5));
+        var fractions = new List<double>();
+
+        var r = await runner.RunAsync("htdemucs", new BenchmarkOptions { SyntheticClipSeconds = 30 }, progress: new Collect(fractions));
+
+        Assert.Equal(343980 / 44100.0 + 2 * 0.5 + 0.5, r.LiveDelaySeconds, 6); // window + 2 x p99 + margin
+        Assert.Null(r.ComputeUnits); // the fake engine does not say what it computes on
+        Assert.Equal(0, fractions[0]);
+        Assert.Equal(1, fractions[^1]);
+        Assert.True(fractions.Zip(fractions.Skip(1)).All(p => p.Second >= p.First), "progress never goes back");
+    }
+
+    private sealed class Collect(List<double> into) : IProgress<double>
+    {
+        public void Report(double value) => into.Add(value);
+    }
+
+    [Fact]
     public async Task The_report_carries_load_time_chunk_times_realtime_factor_and_percentiles()
     {
         var runner = Runner(TimeSpan.FromSeconds(2.5), TimeSpan.FromSeconds(0.5));

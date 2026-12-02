@@ -44,7 +44,7 @@ public readonly record struct NativeWindowTimings(int Windows, double SpecSecond
 /// from several threads queue on a lock). The same input gives bit-identical output, also while other GPU work runs:
 /// the slow lane checks that, because ONNX Runtime's Core ML provider failed exactly there.
 /// </remarks>
-public sealed class NativeWindowModel : IWindowModel
+public sealed class NativeWindowModel : IWindowModel, IDescribesCompute
 {
     /// <summary>The engine kind id, as written in the model manifest.</summary>
     public const string EngineKind = "coreml";
@@ -60,8 +60,15 @@ public sealed class NativeWindowModel : IWindowModel
     private NativeWindowTimings _timings;
     private bool _disposed;
 
-    private NativeWindowModel(CoreMLModelHandle handle, ISpectralPath spectral, ModelDescriptor descriptor, SpectralBackend backend, ILogger logger)
+    private NativeWindowModel(CoreMLModelHandle handle, ISpectralPath spectral, ModelDescriptor descriptor, SpectralBackend backend, ILogger logger,
+        CoreMLComputeUnits units)
     {
+        ComputeUnits = units switch
+        {
+            CoreMLComputeUnits.CpuOnly => "cpuOnly",
+            CoreMLComputeUnits.CpuAndGpu => "cpuAndGPU",
+            _ => units.ToString(),
+        };
         _handle = handle;
         _spectral = spectral;
         Descriptor = descriptor;
@@ -76,6 +83,9 @@ public sealed class NativeWindowModel : IWindowModel
 
     /// <summary>Which code runs the spectral steps.</summary>
     public SpectralBackend Spectral { get; }
+
+    /// <summary>The Core ML compute units the model was loaded with, as Core ML names them (<c>cpuAndGPU</c>).</summary>
+    public string ComputeUnits { get; }
 
     /// <inheritdoc />
     public ModelDescriptor Descriptor { get; }
@@ -136,7 +146,7 @@ public sealed class NativeWindowModel : IWindowModel
         }
         double loaded = watch.Elapsed.TotalSeconds - compile;
 
-        var model = new NativeWindowModel(handle, spectral, descriptor, options.Spectral, log) { CompileSeconds = compile, LoadSeconds = loaded };
+        var model = new NativeWindowModel(handle, spectral, descriptor, options.Spectral, log, options.ComputeUnits) { CompileSeconds = compile, LoadSeconds = loaded };
         if (options.WarmUp)
         {
             Report(EngineLoadStage.WarmingUp, "Warming up the separation engine.");

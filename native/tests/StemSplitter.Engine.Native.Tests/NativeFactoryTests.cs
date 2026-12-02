@@ -89,4 +89,20 @@ public class NativeFactoryTests : IDisposable
         string? probe = CoreMLInterop.Probe();
         if (probe is not null) Assert.Contains("native/shim/stemmodel-mac/build.sh", probe);
     }
+
+    [Theory]
+    [InlineData(System.Runtime.InteropServices.Architecture.Arm64)]
+    [InlineData(System.Runtime.InteropServices.Architecture.X64)] // Intel Macs run it since M23 (a 2017 iMac: 3.4x)
+    public void Apple_Silicon_and_Intel_on_macOS_14_or_later_are_supported(System.Runtime.InteropServices.Architecture arch)
+    {
+        Assert.Null(NativeWindowModelFactory.PlatformProblem(isMacOS: true, arch, atLeastMinimumMacOS: true));
+    }
+
+    [Fact]
+    public void Older_macOS_other_architectures_and_other_systems_are_refused_with_a_reason()
+    {
+        Assert.Contains("macOS 14", NativeWindowModelFactory.PlatformProblem(true, System.Runtime.InteropServices.Architecture.Arm64, false));
+        Assert.Contains("only on macOS", NativeWindowModelFactory.PlatformProblem(false, System.Runtime.InteropServices.Architecture.X64, true));
+        Assert.NotNull(NativeWindowModelFactory.PlatformProblem(true, System.Runtime.InteropServices.Architecture.X86, true));
+    }
 }

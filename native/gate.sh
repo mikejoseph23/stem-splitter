@@ -3,8 +3,10 @@
 #
 #   native/gate.sh fast      per-merge gate, no model, no device, no permission, no network. Budget: 3 minutes.
 #                            Builds the shims, builds the solution (warnings are errors), runs every test not
-#                            tagged Slow or Hardware, cross-builds the app and CLI for win-x64 and linux-x64, and
-#                            runs the Python and JS fast lane alongside.
+#                            tagged Slow or Hardware, cross-builds the app and CLI for win-x64 and linux-x64, builds
+#                            them for the other Mac architecture (osx-x64 on Apple Silicon; build only, and checks the
+#                            shim libraries that came along are that architecture), and runs the Python and JS fast
+#                            lane alongside.
 #   native/gate.sh slow      real model, the Python sidecar, real ffmpeg fixtures, wall-clock assertions. Serial.
 #   native/gate.sh hardware  needs an audio device, a granted permission or a person. The 30 minute live capture (M20) is
 #                            skipped unless STEM_LONG_RUN=1 is set, because it takes about 33 minutes; the other live
@@ -105,6 +107,28 @@ cross_build() {
   took "$t"
 }
 
+# The other Mac architecture (M23): build only, the lanes still run on this Mac. The shims are cross-compiled for it, and
+# the check fails if a build for it picked up this Mac's libraries (the trap the 2017 iMac found: the arm64 dylibs
+# shipped in an osx-x64 publish).
+other_mac_build() {
+  [[ "$(uname -s)" == "Darwin" ]] || return 0
+  local other arch
+  case "$(uname -m)" in arm64) other=osx-x64; arch=x86_64 ;; *) other=osx-arm64; arch=arm64 ;; esac
+  step "other Mac architecture ($other, build only)"
+  local t=$SECONDS proj lib
+  "$here/shim/stemaudio/build.sh" "$other" >/dev/null || return 1
+  "$here/shim/stemmodel-mac/build.sh" "$other" >/dev/null || return 1
+  "$here/shim/stemcapture-mac/build.sh" "$other" >/dev/null || return 1
+  for proj in StemSplitter.App StemSplitter.Cli; do
+    "$dotnet" build "$here/src/$proj" -r "$other" --no-self-contained -p:UseAppHost=false --nologo -v q || return 1
+  done
+  for lib in libstemaudio.dylib libstemmodel.dylib libstemcapture.dylib; do
+    local path="$here/artifacts/bin/StemSplitter.Cli/debug_$other/$lib"
+    [[ "$(lipo -archs "$path" 2>/dev/null)" == "$arch" ]] || { echo "gate: $path is not $arch ($(lipo -archs "$path" 2>&1))" >&2; return 1; }
+  done
+  took "$t"
+}
+
 # Python and JS fast lane, started in the background so it overlaps the .NET work.
 start_python_fast() {
   (
@@ -136,6 +160,7 @@ case "$mode" in
       build_solution || return 1
       run_tests "fast (not Slow, not Hardware)" --filter-not-trait "Lane=Slow" --filter-not-trait "Lane=Hardware" || return 1
       cross_build || return 1
+      other_mac_build || return 1
     }
     fast_dotnet || failed=1
     wait_python_fast || failed=1

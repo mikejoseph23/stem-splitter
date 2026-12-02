@@ -42,7 +42,13 @@ public static class UiCommandNames
 
     /// <summary>Addition: show the OS permission prompt for system audio or the microphone.</summary>
     public const string PermissionsRequest = "permissions.request";
+
+    /// <summary>Measure this machine (Help > Run Benchmark; the same command as <c>stem-splitter bench</c>).</summary>
+    public const string Bench = "bench";
 }
+
+/// <summary><c>bench</c>, as the benchmark window reads it: only the short report and its message (M23).</summary>
+public sealed record BenchShareResult(StemSplitter.Core.Hardware.BenchmarkShareMessage? Share);
 
 // ---- results ----
 

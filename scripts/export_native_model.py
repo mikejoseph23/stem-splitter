@@ -30,6 +30,11 @@ anything is replaced (``--min-snr``, default 90 dB; the spike measured 128.8),
 and the compile cache ``models/htdemucs/cache/`` is cleared. Model files never
 go into the repository.
 
+**macOS 14 (M23, ``--macos 14``).** Exports the same network for the iOS 17 opset
+(macOS 14 Sonoma) as ``htdemucs.macos14.net.mlpackage`` and adds a second
+``htdemucs`` entry for ``macos_min`` 14.0 up to ``macos_below`` 15.0; the macOS 15
+entry (``macos_min`` 15.0) is kept, and each Mac's app sees only its own.
+
 **Spike mode (M1, ``--out DIR``).** Writes the chosen targets and a summary
 ``manifest.json`` to ``DIR`` and installs nothing.
 
@@ -428,29 +433,66 @@ def default_python_entry(model_id: str, sources: list[str]) -> dict:
             "segment_samples": SEG, "files": [], "license_note": LICENSE_NOTE}
 
 
+def _macos(v: str | None) -> tuple[int, ...] | None:
+    return None if v is None else tuple(int(p) for p in str(v).split("."))
+
+
+def _overlaps(a: dict, b: dict) -> bool:
+    """Whether two entries' macOS ranges (``macos_min``, ``macos_below``; missing = open) share a version."""
+    a_min, a_below, b_min, b_below = (_macos(a.get("macos_min")), _macos(a.get("macos_below")),
+                                      _macos(b.get("macos_min")), _macos(b.get("macos_below")))
+    return (a_min is None or b_below is None or a_min < b_below) and (b_min is None or a_below is None or b_min < a_below)
+
+
 def update_manifest(manifest_path: Path, entry: dict) -> None:
-    """Add or replace ``entry`` (by id) in the local manifest, keeping every other model's entry."""
+    """Add or replace ``entry`` in the local manifest, keeping every other model's entry.
+
+    One model id may have one entry per macOS range (``macos_min``/``macos_below``, M23): the new entry replaces the
+    entries of its id whose range overlaps its own and keeps the rest, so installing the macOS 14 export leaves the
+    macOS 15 one in place and the other way round. An older native entry without a range, beside a new entry for older
+    macOS, keeps the newer versions (it gets ``macos_min``) instead of being dropped.
+    """
     if manifest_path.exists():
         manifest = json.loads(manifest_path.read_text())
         if manifest.get("format", 1) > MANIFEST_FORMAT:
             raise SystemExit(f"{manifest_path} uses manifest format {manifest['format']}, newer than this script writes")
     else:
         manifest = {"format": MANIFEST_FORMAT, "models": []}
-    models = [m for m in manifest.get("models", []) if m.get("id") != entry["id"]]
-    position = next((i for i, m in enumerate(manifest.get("models", [])) if m.get("id") == entry["id"]), len(models))
-    models.insert(position, entry)
+    models: list[dict] = []
+    position = None
+    for m in manifest.get("models", []):
+        if m.get("id") != entry["id"]:
+            models.append(m)
+            continue
+        if position is None:
+            position = len(models)
+        if not _overlaps(m, entry):
+            models.append(m)
+        elif "macos_min" not in m and "macos_below" not in m and m.get("engine") != "python" and entry.get("macos_below"):
+            models.append({**m, "macos_min": entry["macos_below"]})
+    models.insert(len(models) if position is None else position, entry)
     manifest["format"] = manifest.get("format", MANIFEST_FORMAT)
     manifest["models"] = models
     write_json_atomic(manifest_path, manifest)
 
 
+def package_name(model_id: str, macos: int) -> str:
+    """``htdemucs.net.mlpackage`` for macOS 15 (unchanged since M6), ``htdemucs.macos14.net.mlpackage`` for 14."""
+    return f"{model_id}.net.mlpackage" if macos == 15 else f"{model_id}.macos{macos}.net.mlpackage"
+
+
+def macos_range(macos: int) -> dict:
+    """The manifest range of an export: 15 and later, or 14 up to 15."""
+    return {"macos_min": "15.0"} if macos == 15 else {"macos_min": f"{macos}.0", "macos_below": f"{macos + 1}.0"}
+
+
 def install_coreml(model_id: str, model, x: torch.Tensor, spec: torch.Tensor, x_np, y_ref, data_root: Path,
-                   min_snr: float) -> dict:
+                   min_snr: float, macos: int = 15) -> dict:
     """Export the Core ML network, check it, and install it under ``data_root`` (see the module docstring)."""
     models_root = data_root / "models"
     model_dir = models_root / model_id
     archives = data_root / "model-archives"
-    name = f"{model_id}.net.mlpackage"
+    name = package_name(model_id, macos)
     model_dir.mkdir(parents=True, exist_ok=True)
     archives.mkdir(parents=True, exist_ok=True)
 
@@ -459,7 +501,7 @@ def install_coreml(model_id: str, model, x: torch.Tensor, spec: torch.Tensor, x_
     try:
         t0 = time.perf_counter()
         package = staging / name
-        export_coreml(NetOnly(model), x, spec, package)
+        export_coreml(NetOnly(model), x, spec, package, macos)
         export_seconds = time.perf_counter() - t0
         check = check_coreml(package, x_np, spec.numpy(), y_ref)
         gpu_snr = check["gpu_snr_db_vs_torch"]
@@ -497,6 +539,7 @@ def install_coreml(model_id: str, model, x: torch.Tensor, spec: torch.Tensor, x_
         "files": [{"name": name, "url": archive.resolve().as_uri(), "sha256": archive_sha,
                    "size": archive_size, "unpack": "zip"}],
         "license_note": LICENSE_NOTE,
+        **macos_range(macos),
     }
     manifest_path = models_root / "manifest.json"
     if not manifest_path.exists():
@@ -522,6 +565,8 @@ def main() -> int:
     p.add_argument("--min-snr", type=float, default=90.0,
                    help="install mode: refuse a package scoring below this against PyTorch on the GPU (dB)")
     p.add_argument("--opset", type=int, default=17)
+    p.add_argument("--macos", type=int, choices=MACOS_TARGETS, default=15,
+                   help="Core ML deployment target: 15 (default, the shipped model) or 14 (Sonoma, iOS 17 opset)")
     p.add_argument("--check", type=Path, default=None,
                    help="optional folder with window.in.f32 to score the export on (default: seeded noise)")
     a = p.parse_args()
@@ -546,7 +591,7 @@ def main() -> int:
     if a.out is None:
         data_root = (a.data_dir or default_data_root()).expanduser().resolve()
         t0 = time.perf_counter()
-        result = install_coreml(a.model, model, x, spec, x_np, y_ref, data_root, a.min_snr)
+        result = install_coreml(a.model, model, x, spec, x_np, y_ref, data_root, a.min_snr, a.macos)
         result["total_seconds"] = round(time.perf_counter() - t0, 1)
         print(json.dumps(result, indent=2))
         print(f"installed {a.model} for the coreml engine under {data_root}")
@@ -564,7 +609,7 @@ def main() -> int:
             io = {"inputs": {"mix": [1, 2, SEG]}, "outputs": {"stems": [1, len(sources), 2, SEG]}}
         elif target == "coreml-net":
             path = a.out / f"{a.model}.net.mlpackage"
-            export_coreml(NetOnly(model), x, spec, path)
+            export_coreml(NetOnly(model), x, spec, path, a.macos)
             io = {"inputs": {"mix": [1, 2, SEG], "spec": [1, 4, BINS, FRAMES]},
                   "outputs": {"spec_out": [1, len(sources), 4, BINS, FRAMES],
                               "wave_out": [1, len(sources), 2, SEG]}}
@@ -590,7 +635,12 @@ def main() -> int:
     return 0
 
 
-def export_coreml(module, x: torch.Tensor, spec: torch.Tensor, path: Path) -> None:
+# Core ML deployment targets ``--macos`` accepts: 15 (iOS 18 opset, the shipped model) and 14 (iOS 17 opset, for
+# macOS 14 Sonoma). Both are float32 ML Programs with the same inputs and outputs.
+MACOS_TARGETS = (15, 14)
+
+
+def export_coreml(module, x: torch.Tensor, spec: torch.Tensor, path: Path, macos: int = 15) -> None:
     import shutil
 
     import coremltools as ct
@@ -616,7 +666,7 @@ def export_coreml(module, x: torch.Tensor, spec: torch.Tensor, path: Path) -> No
                         inputs=[ct.TensorType(name="mix", shape=tuple(x.shape), dtype=np.float32),
                                 ct.TensorType(name="spec", shape=tuple(spec.shape), dtype=np.float32)],
                         convert_to="mlprogram", compute_precision=ct.precision.FLOAT32,
-                        minimum_deployment_target=ct.target.macOS15)
+                        minimum_deployment_target={15: ct.target.macOS15, 14: ct.target.macOS14}[macos])
     finally:
         ctops._cast = orig_cast
     # The traced tuple comes out as two generated names: rank 5 is spec_out, rank 4 wave_out.

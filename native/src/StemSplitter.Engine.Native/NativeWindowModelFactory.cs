@@ -9,9 +9,10 @@ namespace StemSplitter.Engine.Native;
 
 /// <summary>
 /// Builds the <c>coreml</c> engine kind from a manifest entry whose files include one <c>.mlpackage</c> directory
-/// (delivered as a zip, unpacked by the model store). Runs only on macOS 15 or later on Apple Silicon with
-/// <c>libstemmodel</c> built; anywhere else <see cref="CheckAsync"/> says why in one sentence, and the registry falls
-/// back to the Python engine.
+/// (delivered as a zip, unpacked by the model store). Runs on macOS 14 or later, on Apple Silicon or Intel, with
+/// <c>libstemmodel</c> built for that architecture; anywhere else <see cref="CheckAsync"/> says why in one sentence, and
+/// the registry falls back to the Python engine. Which package suits which macOS is the manifest's business (an entry
+/// can carry a macOS range); a 2017 Intel iMac with a Radeon ran the macOS 15 package at 3.4x realtime (M23).
 /// </summary>
 public sealed class NativeWindowModelFactory : IWindowModelFactory
 {
@@ -37,12 +38,19 @@ public sealed class NativeWindowModelFactory : IWindowModelFactory
     /// <inheritdoc />
     public string Kind => NativeWindowModel.EngineKind;
 
-    /// <summary>Whether this OS and machine can run Core ML ML Programs at all (macOS 15+, Apple Silicon). Null when they can.</summary>
-    public static string? PlatformProblem()
+    /// <summary>The oldest macOS the engine runs on: the Sonoma model is an iOS 17 opset ML Program.</summary>
+    public const int MinimumMacOS = 14;
+
+    /// <summary>Whether this OS and machine can run the Core ML engine at all (macOS 14+, Apple Silicon or Intel). Null when they can.</summary>
+    public static string? PlatformProblem() => PlatformProblem(
+        OperatingSystem.IsMacOS(), RuntimeInformation.ProcessArchitecture, OperatingSystem.IsMacOSVersionAtLeast(MinimumMacOS));
+
+    /// <summary>The rule behind <see cref="PlatformProblem()"/>, for tests.</summary>
+    internal static string? PlatformProblem(bool isMacOS, Architecture architecture, bool atLeastMinimumMacOS)
     {
-        if (!OperatingSystem.IsMacOS()) return "The Core ML engine runs only on macOS.";
-        if (RuntimeInformation.ProcessArchitecture != Architecture.Arm64) return "The Core ML engine needs an Apple Silicon Mac.";
-        if (!OperatingSystem.IsMacOSVersionAtLeast(15)) return "The Core ML engine needs macOS 15 or later.";
+        if (!isMacOS) return "The Core ML engine runs only on macOS.";
+        if (architecture is not (Architecture.Arm64 or Architecture.X64)) return $"The Core ML engine runs on Apple Silicon and Intel Macs; this process is {architecture}.";
+        if (!atLeastMinimumMacOS) return $"The Core ML engine needs macOS {MinimumMacOS} or later.";
         return null;
     }
 

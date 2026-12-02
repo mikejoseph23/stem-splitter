@@ -8,13 +8,17 @@
        no resolver, and the copy flows on to every project that references this one. A build with no library present
        is legal: MiniAudioEngine reports Capability(false, "audio library not built; ...") instead of crashing. -->
   <PropertyGroup>
-    <StemAudioRid>$(RuntimeIdentifier)</StemAudioRid>
+    <!-- The RID of the head being built (StemNativeRid, see native/Directory.Build.props), else this project's own, else
+         the SDK's. An osx-x64 publish therefore ships the x64 library, not this Mac's arm64 one. -->
+    <StemAudioRid Condition="'$(StemAudioRid)' == ''">$(StemNativeRid)</StemAudioRid>
+    <StemAudioRid Condition="'$(StemAudioRid)' == ''">$(RuntimeIdentifier)</StemAudioRid>
     <StemAudioRid Condition="'$(StemAudioRid)' == ''">$(NETCoreSdkRuntimeIdentifier)</StemAudioRid>
   </PropertyGroup>
   <ItemGroup>
     <None Include="runtimes/$(StemAudioRid)/native/*" Pack="false">
       <Link>%(Filename)%(Extension)</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <!-- Always: builds for another RID share this project's output folder, so a newer copy there may be the other architecture. -->
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
   </ItemGroup>
 </Project>

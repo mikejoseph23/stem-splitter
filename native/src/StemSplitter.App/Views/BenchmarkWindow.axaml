@@ -1,0 +1,50 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:StemSplitter.ViewModels"
+        x:Class="StemSplitter.App.Views.BenchmarkWindow"
+        x:DataType="vm:BenchmarkViewModel"
+        Title="Run Benchmark"
+        Width="560" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource DrawerBackground}">
+  <!-- Help > Run Benchmark (M23): one sentence, Start, a progress bar, then the result in plain words and two ways to send it. -->
+  <StackPanel Margin="28,24,28,22" Spacing="16">
+    <TextBlock Text="Benchmark" Classes="gear" FontSize="26" FontWeight="Bold" />
+
+    <TextBlock Name="BenchMessage" Text="{Binding Message}" FontSize="15" LineHeight="22" TextWrapping="Wrap"
+               Foreground="{StaticResource Ink2Brush}" />
+
+    <ProgressBar Name="BenchProgress" Minimum="0" Maximum="1" Value="{Binding Progress}" Height="6" MinHeight="6" CornerRadius="3"
+                 Foreground="{StaticResource InkBrush}" Background="#24282D" IsVisible="{Binding ShowsProgress}" />
+    <ProgressBar IsIndeterminate="True" Height="6" MinHeight="6" CornerRadius="3" IsVisible="{Binding IsChecking}"
+                 Foreground="{StaticResource InkBrush}" Background="#24282D" />
+
+    <!-- The result, in plain words. -->
+    <Border Classes="well" Padding="18,16" CornerRadius="12" IsVisible="{Binding IsDone}">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+        <Panel VerticalAlignment="Top" Margin="0,6,0,0">
+          <Ellipse Classes="lamp green" IsVisible="{Binding LiveKeepsUp}" />
+          <Ellipse Classes="lamp amber" IsVisible="{Binding LiveFallsBehind}" />
+        </Panel>
+        <SelectableTextBlock Name="BenchResult" Grid.Column="1" Text="{Binding ResultText}" FontSize="15.5" LineHeight="23" TextWrapping="Wrap" />
+      </Grid>
+    </Border>
+
+    <TextBlock Name="BenchNote" Text="{Binding Note}" FontSize="13.5" TextWrapping="Wrap" Foreground="{StaticResource OkBrush}"
+               IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+    <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <Button Name="BenchEmail" Theme="{StaticResource GearButton}" Classes="primary" Content="Email Results"
+                Command="{Binding EmailResultsCommand}" IsVisible="{Binding IsDone}" />
+        <Button Name="BenchCopy" Theme="{StaticResource GearButton}" Content="Copy Results"
+                Command="{Binding CopyResultsCommand}" IsVisible="{Binding IsDone}" />
+        <Button Name="BenchDownload" Theme="{StaticResource GearButton}" Classes="primary" Content="Download the model"
+                Command="{Binding DownloadModelCommand}" IsVisible="{Binding NeedsModel}" />
+        <Button Name="BenchStart" Theme="{StaticResource GearButton}" Classes="primary" Content="Start"
+                Command="{Binding StartCommand}" IsVisible="{Binding CanStart}" />
+      </StackPanel>
+      <Button Name="BenchClose" Grid.Column="1" Theme="{StaticResource GearButton}" Content="Close" Click="OnClose" />
+    </Grid>
+  </StackPanel>
+</Window>

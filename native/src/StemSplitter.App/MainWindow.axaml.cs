@@ -35,6 +35,11 @@ public sealed partial class MainWindow : Window
         Waveform.SeekRequested += (_, seconds) => { if (Vm is { } vm) Observe(vm.SeekTo(seconds), "Seeking failed."); };
         RewindBar.SeekRequested += (_, seconds) => { if (Vm is { } vm) Observe(vm.SeekTo(seconds), "Seeking failed."); };
 
+        // Help > Run Benchmark… (M23). On macOS the window's menu shows in the menu bar.
+        var benchmark = new NativeMenuItem("Run Benchmark…");
+        benchmark.Click += (_, _) => ShowBenchmark();
+        NativeMenu.SetMenu(this, new NativeMenu { new NativeMenuItem("Help") { Menu = new NativeMenu { benchmark } } });
+
         if (OperatingSystem.IsMacOS())
         {
             // The top bar runs under the traffic lights, like a native toolbar.
@@ -45,6 +50,18 @@ public sealed partial class MainWindow : Window
     }
 
     private MainWindowViewModel? Vm => DataContext as MainWindowViewModel;
+
+    private Views.BenchmarkWindow? _benchmark;
+
+    /// <summary>Opens the benchmark window, or brings it to the front when it is already open.</summary>
+    public void ShowBenchmark()
+    {
+        if (Vm is not { } vm) return;
+        if (_benchmark is { } open) { open.Activate(); return; }
+        _benchmark = new Views.BenchmarkWindow { DataContext = vm.Benchmark };
+        _benchmark.Closed += (_, _) => _benchmark = null;
+        _benchmark.Show(this);
+    }
 
     /// <summary>
     /// Where a failure the window caught is written down (the app's crash log). The window says so in the alert bar

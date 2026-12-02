@@ -37,13 +37,17 @@ public sealed class BusClient
     }
 
     /// <summary>Runs a command and reads its result as <typeparamref name="T"/>.</summary>
-    public async Task<CommandOutcome<T>> RunAsync<T>(string name, object? args = null, CancellationToken ct = default)
+    public Task<CommandOutcome<T>> RunAsync<T>(string name, object? args = null, CancellationToken ct = default) =>
+        RunAsync<T>(name, args, progress: null, ct);
+
+    /// <summary>Runs a command, passing on its progress reports, and reads its result as <typeparamref name="T"/>.</summary>
+    public async Task<CommandOutcome<T>> RunAsync<T>(string name, object? args, IProgress<CommandProgress>? progress, CancellationToken ct = default)
     {
         JsonElement result;
         try
         {
             var element = JsonSerializer.SerializeToElement(args ?? new { }, Json);
-            result = await _bus.ExecuteAsync(name, element, progress: null, ct).ConfigureAwait(false);
+            result = await _bus.ExecuteAsync(name, element, progress, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {

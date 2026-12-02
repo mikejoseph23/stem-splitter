@@ -13,4 +13,22 @@
     <!-- Build output is gitignored and kept out of the source tree. -->
     <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
   </PropertyGroup>
+  <!-- BenchmarkReportEmail: where the app's Help > Run Benchmark "Email Results" addresses the message. Empty (the
+       default) leaves the To: line blank for the tester to fill in. Set it here, or for one build with the environment
+       variable of the same name (MSBuild reads it): BenchmarkReportEmail=you@example.com native/build/make-app.sh -->
+  <PropertyGroup>
+    <BenchmarkReportEmail Condition="'$(BenchmarkReportEmail)' == ''"></BenchmarkReportEmail>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="BenchmarkReportEmail" Value="$(BenchmarkReportEmail)" />
+  </ItemGroup>
+  <!-- The SDK strips RuntimeIdentifier from project references (libraries are built RID-agnostic), so a head published
+       for osx-x64 would pick up the arm64 shim libraries that Platform and Engine.Native copy. A head built for a RID
+       passes it on as StemNativeRid, a global property that reaches every project below it; those two projects choose
+       their dylibs by it (StemAudioRid, StemModelRid). -->
+  <ItemDefinitionGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <ProjectReference>
+      <AdditionalProperties>StemNativeRid=$(RuntimeIdentifier)</AdditionalProperties>
+    </ProjectReference>
+  </ItemDefinitionGroup>
 </Project>

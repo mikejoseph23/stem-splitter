@@ -31,6 +31,12 @@ public sealed record ModelFileEntry(string Name, string Url, string Sha256, long
 /// <param name="SegmentSamples">The model's window length, 343980 for Demucs.</param>
 /// <param name="Files">The files to download; empty only for the <c>python</c> engine, which needs none.</param>
 /// <param name="LicenseNote">Free text shown next to the model.</param>
+/// <param name="MacOSMin">
+/// Optional (M23): the oldest macOS this entry is for (<c>"macos_min"</c>). With <paramref name="MacOSBelow"/> it lets
+/// one model id have an entry per macOS range, such as the Sonoma export for 14 and today's export for 15 and later; each
+/// Mac sees (and downloads) only the entry for its own version.
+/// </param>
+/// <param name="MacOSBelow">Optional: the first macOS this entry is no longer for (<c>"macos_below"</c>), exclusive.</param>
 public sealed record ModelEntry(
     string Id,
     string Engine,
@@ -39,7 +45,44 @@ public sealed record ModelEntry(
     int Channels,
     int SegmentSamples,
     IReadOnlyList<ModelFileEntry> Files,
-    string? LicenseNote);
+    string? LicenseNote,
+    Version? MacOSMin = null,
+    Version? MacOSBelow = null)
+{
+    /// <summary>True when the entry names a macOS range.</summary>
+    public bool HasMacOSRange => MacOSMin is not null || MacOSBelow is not null;
+
+    /// <summary>Whether the entry is for this macOS version; an entry without a range is for every system.</summary>
+    public bool IsFor(Version macOS) =>
+        (MacOSMin is null || Compare(macOS, MacOSMin) >= 0) && (MacOSBelow is null || Compare(macOS, MacOSBelow) < 0);
+
+    /// <summary>True when the two entries' macOS ranges share a version (an entry without a range covers them all).</summary>
+    public bool OverlapsMacOS(ModelEntry other)
+    {
+        // [a, b) and [c, d) overlap when a < d and c < b, with a missing bound open-ended.
+        bool startsBeforeOtherEnds = MacOSMin is null || other.MacOSBelow is null || Compare(MacOSMin, other.MacOSBelow) < 0;
+        bool otherStartsBeforeThisEnds = other.MacOSMin is null || MacOSBelow is null || Compare(other.MacOSMin, MacOSBelow) < 0;
+        return startsBeforeOtherEnds && otherStartsBeforeThisEnds;
+    }
+
+    /// <summary>"macOS 14.0 to before 15.0", for messages.</summary>
+    public string MacOSRangeText => (MacOSMin, MacOSBelow) switch
+    {
+        (null, null) => "every macOS",
+        ({ } min, null) => $"macOS {min} and later",
+        (null, { } below) => $"macOS before {below}",
+        ({ } min, { } below) => $"macOS {min} up to {below}",
+    };
+
+    /// <summary>Compares major, minor and build, treating a missing part as 0 (so 15 equals 15.0.0).</summary>
+    private static int Compare(Version a, Version b)
+    {
+        int c = a.Major.CompareTo(b.Major);
+        if (c == 0) c = Math.Max(0, a.Minor).CompareTo(Math.Max(0, b.Minor));
+        if (c == 0) c = Math.Max(0, a.Build).CompareTo(Math.Max(0, b.Build));
+        return c;
+    }
+}
 
 /// <summary>The model manifest: <c>&lt;data&gt;/models/manifest.json</c>, or an https URL.</summary>
 /// <param name="Format">1.</param>
@@ -54,4 +97,22 @@ public sealed record ModelManifest(int Format, IReadOnlyList<ModelEntry> Models)
 
     /// <summary>Finds a model by id (ordinal, case-sensitive: ids are file names and track-id suffixes).</summary>
     public ModelEntry? Find(string id) => Models.FirstOrDefault(m => string.Equals(m.Id, id, StringComparison.Ordinal));
+
+    /// <summary>
+    /// The manifest as one system sees it: one entry per id. On macOS (<paramref name="macOS"/> set) an id's entry is the
+    /// one whose macOS range holds that version, and an id with none that does is left out. Elsewhere (null) an entry
+    /// without a range wins, else the id's first entry, so the engine can still explain why it cannot run.
+    /// </summary>
+    public ModelManifest ForSystem(Version? macOS)
+    {
+        var chosen = new List<ModelEntry>();
+        foreach (var group in Models.GroupBy(m => m.Id, StringComparer.Ordinal))
+        {
+            ModelEntry? pick = macOS is not null
+                ? group.FirstOrDefault(m => m.IsFor(macOS))
+                : group.FirstOrDefault(m => !m.HasMacOSRange) ?? group.First();
+            if (pick is not null) chosen.Add(pick);
+        }
+        return chosen.Count == Models.Count ? this : this with { Models = chosen };
+    }
 }

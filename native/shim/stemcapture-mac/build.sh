@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Builds libstemcapture (macOS process taps) into native/src/StemSplitter.Platform/runtimes/osx-arm64/native/ (gitignored),
-# and the small tap inspector `tapctl` into native/artifacts/stemcapture/ (also gitignored).
+# Builds libstemcapture (macOS process taps) into native/src/StemSplitter.Platform/runtimes/<rid>/native/ (gitignored),
+# and the small tap inspector `tapctl` (for this Mac's own architecture) into native/artifacts/stemcapture/ (also gitignored).
 #
 #   native/shim/stemcapture-mac/build.sh
+#   native/shim/stemcapture-mac/build.sh osx-x64     # the Intel library, built on either kind of Mac (no tapctl)
 #   native/shim/stemcapture-mac/build.sh --force     # rebuild even when the library is newer than its sources
 #
 # Incremental: nothing happens when the library is newer than its source and this script, so native/gate.sh can call it on
@@ -17,17 +18,32 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 native="$(cd "$here/../.." && pwd)"
 force=0
-for arg in "$@"; do [[ "$arg" == "--force" ]] && force=1; done
+want=""
+for arg in "$@"; do
+  case "$arg" in
+    --force) force=1 ;;
+    *) want="$arg" ;;
+  esac
+done
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
   echo "stemcapture-mac: macOS only; nothing to build on $(uname -s)"
   exit 0
 fi
 case "$(uname -m)" in
-  arm64)  rid=osx-arm64; arch=arm64 ;;
-  x86_64) rid=osx-x64;   arch=x86_64 ;;
+  arm64)  host_rid=osx-arm64 ;;
+  x86_64) host_rid=osx-x64 ;;
   *) echo "stemcapture-mac: unsupported machine $(uname -m)" >&2; exit 2 ;;
 esac
+rid="${want:-$host_rid}"
+case "$rid" in
+  osx-arm64) arch=arm64 ;;
+  osx-x64)   arch=x86_64 ;;
+  *) echo "stemcapture-mac: unsupported RID '$rid' (osx-arm64 or osx-x64)" >&2; exit 2 ;;
+esac
+# tapctl is a tool for this Mac; a cross-architecture build makes the library only.
+build_tapctl=0
+[[ "$rid" == "$host_rid" ]] && build_tapctl=1
 
 out_dir="$native/src/StemSplitter.Platform/runtimes/$rid/native"
 out="$out_dir/libstemcapture.dylib"
@@ -35,7 +51,7 @@ tools="$native/artifacts/stemcapture"
 tapctl="$tools/tapctl"
 spike_tapctl="$native/spikes/capture/probe/tapctl.m"
 
-if [[ $force -eq 0 && -f "$out" && "$out" -nt "$here/StemCapture.m" && "$out" -nt "$here/build.sh" && -x "$tapctl" ]]; then
+if [[ $force -eq 0 && -f "$out" && "$out" -nt "$here/StemCapture.m" && "$out" -nt "$here/build.sh" && ( $build_tapctl -eq 0 || -x "$tapctl" ) ]]; then
   echo "libstemcapture ($rid) is up to date"
   exit 0
 fi
@@ -49,7 +65,7 @@ tmp="$out.tmp.$$"
 mv -f "$tmp" "$out"
 echo "built $out"
 
-if [[ -f "$spike_tapctl" ]]; then
+if [[ $build_tapctl -eq 1 && -f "$spike_tapctl" ]]; then
   "$cc" -fobjc-arc -O2 -arch "$arch" -mmacosx-version-min=14.2 -Wall -o "$tapctl" "$spike_tapctl" \
     -framework Foundation -framework CoreAudio
   echo "built $tapctl"

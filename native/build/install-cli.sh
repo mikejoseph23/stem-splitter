@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
-# Publishes the `stem-splitter` command line for Apple Silicon into native/artifacts/cli/ and links it into a folder
+# Publishes the `stem-splitter` command line for this Mac into native/artifacts/cli/ and links it into a folder
 # on PATH that needs no admin rights: ~/.local/bin by default, or the folder given as the first argument.
 #
 #   native/build/install-cli.sh [link-folder]
+#   native/build/install-cli.sh --rid osx-x64      # an Intel build into native/artifacts/cli-osx-x64/, not linked
+#
+# --rid publishes for another Mac architecture (osx-arm64 or osx-x64) from either kind of Mac: it builds that RID's shim
+# libraries first and leaves the folder for copying to the other Mac (it is not linked here, because it may not run
+# here). Apple Silicon and Intel get separate builds, not one universal one: .NET publishes a self-contained program per
+# RID, and a universal bundle would mean hand-merging two runtimes and doubling every download.
 #
 # The published program is self-contained (no .NET install needed to run it) and sits next to the two shared
 # libraries it loads (libstemaudio, libstemmodel). Run it from anywhere through the link: it finds the Python engine's
@@ -12,17 +18,43 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 native="$(cd "$here/.." && pwd)"
-out="$native/artifacts/cli"
-link_dir="${1:-$HOME/.local/bin}"
 
-if [[ "$(uname -s)" != "Darwin" || "$(uname -m)" != "arm64" ]]; then
-  echo "install-cli.sh publishes for Apple Silicon (osx-arm64) only; this machine is $(uname -s) $(uname -m)." >&2
+rid=""
+link_dir=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --rid) rid="${2:-}"; shift 2 ;;
+    *) link_dir="$1"; shift ;;
+  esac
+done
+link_dir="${link_dir:-$HOME/.local/bin}"
+
+if [[ "$(uname -s)" != "Darwin" ]]; then
+  echo "install-cli.sh publishes for macOS (osx-arm64 or osx-x64); this machine is $(uname -s) $(uname -m)." >&2
   exit 1
 fi
+case "$(uname -m)" in
+  arm64)  host_rid=osx-arm64 ;;
+  x86_64) host_rid=osx-x64 ;;
+  *) echo "install-cli.sh: unsupported machine $(uname -m)." >&2; exit 1 ;;
+esac
+rid="${rid:-$host_rid}"
+case "$rid" in
+  osx-arm64|osx-x64) ;;
+  *) echo "install-cli.sh: --rid must be osx-arm64 or osx-x64, not '$rid'." >&2; exit 2 ;;
+esac
+
+out="$native/artifacts/cli"
+[[ "$rid" != "$host_rid" ]] && out="$native/artifacts/cli-$rid"
+
+# The shim libraries for that RID (incremental; the publish copies them from where these scripts leave them).
+"$native/shim/stemaudio/build.sh" "$rid" >/dev/null
+"$native/shim/stemmodel-mac/build.sh" "$rid" >/dev/null
+"$native/shim/stemcapture-mac/build.sh" "$rid" >/dev/null
 
 rm -rf "$out"
 "$native/dotnet.sh" publish "$native/src/StemSplitter.Cli" \
-  -c Release -r osx-arm64 --self-contained true \
+  -c Release -r "$rid" --self-contained true \
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=false \
   -p:DebugType=none -p:GenerateDocumentationFile=false \
   -o "$out" --nologo -v q
@@ -31,6 +63,12 @@ rm -rf "$out"
 for lib in libstemaudio.dylib libstemmodel.dylib; do
   [[ -f "$out/$lib" ]] || { echo "$lib is missing from $out. Build the shims first: native/gate.sh fast (or each native/shim/*/build.sh), then run this again." >&2; exit 1; }
 done
+
+if [[ "$rid" != "$host_rid" ]]; then
+  echo "Published $out/stem-splitter for $rid (not linked: it is for another kind of Mac)."
+  echo "Copy the whole folder to that Mac and run ./stem-splitter from it."
+  exit 0
+fi
 
 mkdir -p "$link_dir"
 ln -sfn "$out/stem-splitter" "$link_dir/stem-splitter"

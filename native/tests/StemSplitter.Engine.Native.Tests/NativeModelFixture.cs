@@ -20,15 +20,20 @@ internal static class NativeTestModel
     public static string RepoDir { get; } = Path.GetDirectoryName(NativeDir)!;
     public static string ExportDataRoot { get; } = Path.Combine(NativeDir, "artifacts", "test-data");
     public static string ExportVenvPython { get; } = Path.Combine(NativeDir, "spikes", "engine", ".venv-export", "bin", "python");
-    private static string ExportedHashFile => Path.Combine(ExportDataRoot, "models", "htdemucs", "htdemucs.net.mlpackage.tree.sha256");
+    private static string ExportedHashFile(int macOS) => Path.Combine(ExportDataRoot, "models", "htdemucs",
+        macOS == 15 ? "htdemucs.net.mlpackage.tree.sha256" : $"htdemucs.macos{macOS}.net.mlpackage.tree.sha256");
 
-    /// <summary>Exports the model once per machine. Fails the test with the command to run if the export venv is missing.</summary>
-    public static async Task EnsureExportedAsync()
+    /// <summary>
+    /// Exports the model once per machine: the macOS 15 package by default, or the macOS 14 (Sonoma) one beside it
+    /// (M23; the manifest then holds an entry per macOS range). Fails the test with the command to run if the export
+    /// venv is missing.
+    /// </summary>
+    public static async Task EnsureExportedAsync(int macOS = 15)
     {
         await Gate.WaitAsync();
         try
         {
-            if (File.Exists(ExportedHashFile) && File.Exists(Path.Combine(ExportDataRoot, "models", "manifest.json"))) return;
+            if (File.Exists(ExportedHashFile(macOS)) && File.Exists(Path.Combine(ExportDataRoot, "models", "manifest.json"))) return;
             if (!File.Exists(ExportVenvPython))
                 Assert.Fail($"The native model is not exported and the export venv is missing. Create it and export once:\n" +
                             "  uv venv --python 3.12 native/spikes/engine/.venv-export\n" +
@@ -41,7 +46,8 @@ internal static class NativeTestModel
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
             };
-            foreach (string arg in new[] { "scripts/export_native_model.py", "--data-dir", ExportDataRoot }) psi.ArgumentList.Add(arg);
+            foreach (string arg in new[] { "scripts/export_native_model.py", "--data-dir", ExportDataRoot, "--macos", macOS.ToString(System.Globalization.CultureInfo.InvariantCulture) })
+                psi.ArgumentList.Add(arg);
             using var process = Process.Start(psi)!;
             var stdout = process.StandardOutput.ReadToEndAsync();
             var stderr = process.StandardError.ReadToEndAsync();

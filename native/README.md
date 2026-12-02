@@ -33,7 +33,7 @@ native/
   shim/                             C and Swift shims (M9, M15); gate.sh runs shim/*/build.sh
   golden/                           language-neutral golden files (golden/generated/ is gitignored)
   spikes/                           engine and capture spikes, outside the solution, with their own build props
-  build/                            install-cli.sh and make-app.sh (both work), package.sh (the signed-installer stub)
+  build/                            install-cli.sh and make-app.sh (both work, either Mac architecture), package.sh (the signed-installer stub)
   artifacts/                        build output, gitignored (ArtifactsPath in Directory.Build.props)
 ```
 
@@ -59,9 +59,14 @@ Cli ──► Hosting
 ## The app
 
 ```bash
-native/build/make-app.sh                       # publishes for osx-arm64, builds and signs native/artifacts/Stem Splitter.app
+native/build/make-app.sh                       # publishes for this Mac (osx-arm64 here), builds and signs native/artifacts/Stem Splitter.app
 open "native/artifacts/Stem Splitter.app"      # always launch with `open`, never the binary inside it
+STEM_APP_RID=osx-x64 native/build/make-app.sh  # the Intel app, into native/artifacts/app-osx-x64/
 ```
+
+**Intel Macs and macOS 14 (M23).** The app runs on Apple Silicon and Intel Macs with macOS 14.2 or later (`LSMinimumSystemVersion` 14.2; process taps need 14.2). They are two builds, not one universal app: .NET publishes a self-contained program per RID, and a universal bundle would mean hand-merging two runtimes and doubling every download. `install-cli.sh --rid osx-x64` and `STEM_APP_RID=osx-x64 make-app.sh` cross-build the Intel one here (the shim scripts take a RID: `native/shim/*/build.sh osx-x64`), and the fast gate builds it on every merge (build only). A head built for a RID passes it to every project below it as `StemNativeRid` (`native/Directory.Build.props`), so `Platform` and `Engine.Native` copy that RID's dylibs (`StemAudioRid`, `StemModelRid`). The model manifest can hold one entry per macOS range (`macos_min`, `macos_below`): the macOS 14 export (`scripts/export_native_model.py --macos 14`, package `htdemucs.macos14.net.mlpackage`) beside today's one for 15 and later; each Mac sees and downloads only its own.
+
+**Help > Run Benchmark.** Runs `bench` through the command catalog and builds a short report (hardware and timing only) that "Email Results" opens in the mail app, addressed to the build setting `BenchmarkReportEmail` (empty by default, so the To: line is blank; set it in `native/Directory.Build.props` or as an environment variable for one build: `BenchmarkReportEmail=you@example.com native/build/make-app.sh`). `stem-splitter bench --report <file>` writes the same report. See "How to send a benchmark" in `hardware-benchmarks.md`.
 
 `make-app.sh` signs with the first "Apple Development" identity in the keychain (`STEM_CODESIGN_IDENTITY` overrides it), so macOS keeps the microphone and system-audio grants across rebuilds. With no identity it signs ad hoc and prints a warning that the prompts will come back after every rebuild. For a try-out on other folders, `open --env STEM_CACHE_DIR=<dir> --env STEM_DATA_DIR=<dir> "native/artifacts/Stem Splitter.app"` (the defaults are the real library and settings). Keep the checkout where it is: the Python engine's `.venv` is found by walking up from the bundle to `pyproject.toml`.
 
@@ -75,6 +80,7 @@ The window comes up at once and the host starts behind it (`AppHost.StartWithCon
 
 ```bash
 native/build/install-cli.sh          # publishes to native/artifacts/cli/ and links ~/.local/bin/stem-splitter (no admin)
+native/build/install-cli.sh --rid osx-x64   # an Intel build in native/artifacts/cli-osx-x64/ to copy to that Mac (not linked)
 stem-splitter doctor                 # ffmpeg, model, tier, audio, library, socket
 stem-splitter split song.mp3 -o stems [--mp3] [-m htdemucs]
 stem-splitter host                   # headless host in the foreground; other terminals then control it
@@ -101,7 +107,7 @@ native/gate.sh slow       # real model, sidecar, real ffmpeg fixtures, wall-cloc
 native/gate.sh hardware   # needs an audio device, a granted permission or a person
 ```
 
-- **fast** builds the shims, builds the solution with warnings as errors, runs every test not tagged `Slow` or `Hardware`, cross-builds the app and CLI for `win-x64` and `linux-x64`, and runs `.venv/bin/pytest` and the JS tests alongside. No model, no device, no permission, no network.
+- **fast** builds the shims, builds the solution with warnings as errors, runs every test not tagged `Slow` or `Hardware`, cross-builds the app and CLI for `win-x64` and `linux-x64`, builds them for the other Mac architecture (`osx-x64` on Apple Silicon; it checks the dylibs that came along are x86_64), and runs `.venv/bin/pytest` and the JS tests alongside. No model, no device, no permission, no network.
 - **slow** and **hardware** run only the tagged tests (plus `pytest -m slow` for slow), and fail if nothing carries the tag, so a broken filter cannot pass silently.
 - Tag a test with `[Slow]` or `[Hardware]` (from `StemSplitter.Tests`, in `tests/TestSupport/Lanes.cs`). Under the hood they set the trait `Lane`, and the gate passes `--filter-trait` and `--filter-not-trait` to the xUnit v3 test executables through `dotnet test --solution` (Microsoft.Testing.Platform mode is switched on in `global.json`). Exit code 8 (a project with no tests) is ignored.
 - Test settings are shared: `xunit.runner.json` caps `maxParallelThreads` at 8 with the conservative algorithm. Classes that open a socket, a process or a device share one named collection per resource.

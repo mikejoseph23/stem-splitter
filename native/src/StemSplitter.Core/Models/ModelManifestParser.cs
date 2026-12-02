@@ -42,13 +42,20 @@ public static class ModelManifestParser
                 throw new ModelManifestException("The model manifest has no \"models\" list.");
 
             var models = new List<ModelEntry>();
-            var seen = new HashSet<string>(StringComparer.Ordinal);
             int position = 0;
             foreach (var m in modelsEl.EnumerateArray())
             {
                 position++;
                 var entry = ParseModel(m, position);
-                if (!seen.Add(entry.Id)) throw new ModelManifestException($"The model id \"{entry.Id}\" appears twice in the manifest.");
+                // One entry per id, or one per macOS range: a second entry for an id needs a range of its own that
+                // shares no version with the first.
+                foreach (var other in models.Where(o => string.Equals(o.Id, entry.Id, StringComparison.Ordinal)))
+                {
+                    if (!entry.HasMacOSRange || !other.HasMacOSRange)
+                        throw new ModelManifestException($"The model id \"{entry.Id}\" appears twice in the manifest; a second entry needs \"macos_min\" or \"macos_below\" on both.");
+                    if (entry.OverlapsMacOS(other))
+                        throw new ModelManifestException($"The model id \"{entry.Id}\" has two entries for the same macOS ({entry.MacOSRangeText} and {other.MacOSRangeText}).");
+                }
                 models.Add(entry);
             }
             return new ModelManifest(format, models);
@@ -95,6 +102,8 @@ public static class ModelManifestParser
                 }
                 w.WriteEndArray();
                 if (m.LicenseNote is not null) w.WriteString("license_note", m.LicenseNote);
+                if (m.MacOSMin is not null) w.WriteString("macos_min", m.MacOSMin.ToString());
+                if (m.MacOSBelow is not null) w.WriteString("macos_below", m.MacOSBelow.ToString());
                 w.WriteEndObject();
             }
             w.WriteEndArray();
@@ -168,7 +177,22 @@ public static class ModelManifestParser
             throw new ModelManifestException($"The {where} uses the \"{engine}\" engine but lists no files; only the python engine runs without downloaded files.");
 
         string? note = m.TryGetProperty("license_note", out var noteEl) && noteEl.ValueKind == JsonValueKind.String ? noteEl.GetString() : null;
-        return new ModelEntry(id, engine, sources, rate, channels, segment, files, note);
+        var min = OptionalVersion(m, "macos_min", where);
+        var below = OptionalVersion(m, "macos_below", where);
+        if (min is not null && below is not null && min >= below)
+            throw new ModelManifestException($"The {where} has \"macos_min\" {min} at or after \"macos_below\" {below}, so it is for no macOS at all.");
+        return new ModelEntry(id, engine, sources, rate, channels, segment, files, note, min, below);
+    }
+
+    /// <summary>A version such as "14" or "14.2" (written back as "14.0" or "14.2"), or null when the key is absent.</summary>
+    private static Version? OptionalVersion(JsonElement o, string key, string where)
+    {
+        if (!o.TryGetProperty(key, out var el) || el.ValueKind == JsonValueKind.Null) return null;
+        string? text = el.ValueKind == JsonValueKind.String ? el.GetString()?.Trim() : null;
+        if (text is not null && !text.Contains('.', StringComparison.Ordinal)) text += ".0";
+        if (text is null || !Version.TryParse(text, out var v) || v.Major < 1)
+            throw new ModelManifestException($"The {where} has a \"{key}\" that is not a macOS version such as \"14.0\".");
+        return v;
     }
 
     private static ModelFileEntry ParseFile(JsonElement f, string where)

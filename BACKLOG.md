@@ -19,6 +19,8 @@
 
 - Intel Mac support for the native app: moved into the native plan as M23.
 
+- Benchmark upload endpoint (from M23): the Run Benchmark window and `stem-splitter bench --report` only email or copy the short report in v1; there is no server. A later phase could add an https endpoint that takes the same JSON (hardware and timing only), so testers press one button and the rows in `hardware-benchmarks.md` can be gathered without a mailbox.
+
 ## Deferred from the build
 
 - Meters read a mono mix, so a hard-panned stem reads low. Decide whether meters should follow each stem's channels.
@@ -29,4 +31,4 @@
 - Native app GPU use while playing (about 40 percent of the Mac Studio's GPU, down from about 80 percent; idle is under 1 percent). Not the model: file playback and a live session cost the same. Found by taking out parts of the UI: the six level meters redraw the recessed wells and the bay behind them (inset blurred `BoxShadow`s) up to 60 times a second. M21b moved the meters to plain controls at 30 updates a second. Taking out the shadows behind the meters too would reach about 14 percent: replace the inset blurs on the strip wells and the bay with a cheap gradient, or draw them once into a cached bitmap. A look change, so for the owner to decide.
 - Live restart at the live edge adds 20 to 50 ms (the player reads the edge, then the output takes that long to start). The fix would be to read the edge after the output has started, which means starting the device on a silent first queue and priming it; that is a change to the start sequence in `Core/Player/StemPlayer.Live.cs` (`BeginLiveRunLocked`), too big for an optional item. A learned skip would misplace the playhead for a rewound kept session, so it was not done.
 - Loopback checks for live delay and monitor round trip: needs a cable from the Scarlett's output to its input, then `Whether_the_scarletts_input_hears_its_own_output_loopback_probe` should report a loopback and a click-alignment check can be added.
-
+- Benchmark window follow-ups (M23): the report address is a build setting (`BenchmarkReportEmail`, empty for now, so the To: line is blank until the owner sets it); a tester on battery or with a busy Mac gets a floor, and the window does not ask about either (the email can say). A Sonoma Mac has never run the macOS 14 model: the first tester report from macOS 14 is its first real check.

@@ -99,7 +99,14 @@ internal static class Formatter
         o.WriteLine($"  {"window p50 / p99",-22} {b.WindowP50Seconds,8:0.000} / {b.WindowP99Seconds:0.000} s");
         o.WriteLine($"  {"peak memory",-22} {Megabytes(b.PeakMemoryBytes),10}");
         o.WriteLine($"  {"tier",-22} {b.Tier.ToString().ToLowerInvariant(),10}");
+        if (b.LiveDelaySeconds > 0) o.WriteLine($"  {"live delay",-22} {b.LiveDelaySeconds,8:0.00} s");
         o.WriteLine($"Report written to {r.Path}");
+        if (r.Share is { } share)
+        {
+            o.WriteLine();
+            o.WriteLine(share.Summary);
+        }
+        if (r.SharePath is not null) o.WriteLine($"Short report (hardware and timing only, to send back) written to {r.SharePath}");
     }
 
     private static void Doctor(DoctorResult r, TextWriter o)

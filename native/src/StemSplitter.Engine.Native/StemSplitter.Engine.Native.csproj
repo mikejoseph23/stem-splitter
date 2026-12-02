@@ -10,15 +10,19 @@
   <!-- libstemmodel (Core ML over a C ABI), built by native/shim/stemmodel-mac/build.sh into its build/<rid>/ folder
        (gitignored). The library for the RID being built is copied next to this assembly, where DllImport finds it, and
        flows on to every project that references this one. A build without it is legal: the coreml engine then reports
-       Capability(false, "...not built; run native/shim/stemmodel-mac/build.sh"). Only osx-arm64 exists. -->
+       Capability(false, "...not built; run native/shim/stemmodel-mac/build.sh"). osx-arm64 and osx-x64 exist. -->
   <PropertyGroup>
-    <StemModelRid>$(RuntimeIdentifier)</StemModelRid>
+    <!-- The RID of the head being built (StemNativeRid, see native/Directory.Build.props), else this project's own, else
+         the SDK's. An osx-x64 publish therefore ships the x64 library, not this Mac's arm64 one. -->
+    <StemModelRid Condition="'$(StemModelRid)' == ''">$(StemNativeRid)</StemModelRid>
+    <StemModelRid Condition="'$(StemModelRid)' == ''">$(RuntimeIdentifier)</StemModelRid>
     <StemModelRid Condition="'$(StemModelRid)' == ''">$(NETCoreSdkRuntimeIdentifier)</StemModelRid>
   </PropertyGroup>
   <ItemGroup>
     <None Include="..\..\shim\stemmodel-mac\build\$(StemModelRid)\*.dylib" Pack="false">
       <Link>%(Filename)%(Extension)</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <!-- Always: builds for another RID share this project's output folder, so a newer copy there may be the other architecture. -->
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
   </ItemGroup>
 </Project>

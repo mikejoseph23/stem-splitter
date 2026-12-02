@@ -62,6 +62,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Input = new InputStripViewModel(_bus, ShowError, gainInterval);
         Recorder = new RecorderViewModel(_bus, ShowError);
         Settings = new SettingsViewModel(_bus, ShowError);
+        Benchmark = new BenchmarkViewModel(_bus, dispatcher);
         if (mock is not null) MockControls = new MockControlsViewModel(mock, Settings.Check);
 
         Library.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(LibraryViewModel.IsOpen)) OnPropertyChanged(nameof(IsOverlayOpen)); };
@@ -82,6 +83,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public InputStripViewModel Input { get; }
     public RecorderViewModel Recorder { get; }
     public SettingsViewModel Settings { get; }
+
+    /// <summary>Help > Run Benchmark (its own small window).</summary>
+    public BenchmarkViewModel Benchmark { get; }
 
     /// <summary>The mock's switches, or null when running against the real player.</summary>
     public MockControlsViewModel? MockControls { get; }

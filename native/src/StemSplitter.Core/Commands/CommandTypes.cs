@@ -194,12 +194,20 @@ public sealed record BenchArgs
 
     [CommandArg("How many warm chunks to time.")]
     public int? Runs { get; init; }
+
+    [CommandArg("Also write the short report a tester sends back (hardware and timing only) to this file.", IsPath = true)]
+    public string? Report { get; init; }
 }
 
 /// <summary><c>bench</c>.</summary>
 /// <param name="Report">The measurements.</param>
 /// <param name="Path">The file the report was written to.</param>
-public sealed record BenchResult(BenchmarkReport Report, string Path);
+/// <param name="Share">
+/// The short report a tester sends (hardware and timing only), its plain words and the mail message; the app's Run
+/// Benchmark window shows it. Added in M23.
+/// </param>
+/// <param name="SharePath">Where <c>--report</c> wrote the short report, or null.</param>
+public sealed record BenchResult(BenchmarkReport Report, string Path, BenchmarkShareMessage? Share = null, string? SharePath = null);
 
 /// <summary>One check in <c>doctor</c>.</summary>
 /// <param name="Ok">True when nothing needs doing.</param>

@@ -22,6 +22,11 @@ public sealed record BenchmarkOptions
 }
 
 /// <summary>The result of <see cref="BenchmarkRunner"/>; <see cref="ToJson"/> is what <c>stem-splitter bench</c> writes.</summary>
+/// <remarks>
+/// <see cref="ComputeUnits"/> is what the engine computes on, when it says (<see cref="IDescribesCompute"/>), and
+/// <see cref="LiveDelaySeconds"/> is the live delay D this run's window p99 gives (<see cref="Live.LiveDelay"/>). Both
+/// were added in M23; a report from before has null and 0.
+/// </remarks>
 public sealed record BenchmarkReport(
     int Format,
     DateTimeOffset MeasuredAt,
@@ -41,7 +46,9 @@ public sealed record BenchmarkReport(
     double WindowP50Seconds,
     double WindowP99Seconds,
     int WindowCount,
-    HardwareTier Tier)
+    HardwareTier Tier,
+    string? ComputeUnits = null,
+    double LiveDelaySeconds = 0)
 {
     /// <summary>Indented JSON, camelCase.</summary>
     public string ToJson() => JsonSerializer.Serialize(this, HardwareJson.Options) + "\n";
@@ -77,26 +84,35 @@ public sealed class BenchmarkRunner
     /// Loads the model through the registry (timing the load), benchmarks it and disposes it. Throws
     /// <see cref="EngineException"/> with the reason when the model cannot run.
     /// </summary>
+    /// <remarks>
+    /// The optional progress is told the fraction done, 0 to 1: loading is the first tenth, the probe chunks the next
+    /// fifth, the clip the rest.
+    /// </remarks>
     public async Task<BenchmarkReport> RunAsync(string modelId, BenchmarkOptions? options = null, AudioBuffer? clip = null,
-        string? clipSource = null, CancellationToken ct = default)
+        string? clipSource = null, CancellationToken ct = default, IProgress<double>? progress = null)
     {
+        progress?.Report(0);
         var t0 = _clock.UtcNow;
         using var model = await _registry.CreateAsync(modelId, ct).ConfigureAwait(false);
         double load = (_clock.UtcNow - t0).TotalSeconds;
-        return await RunAsync(model, load, options, clip, clipSource, ct).ConfigureAwait(false);
+        progress?.Report(LoadShare);
+        return await RunAsync(model, load, options, clip, clipSource, ct, progress).ConfigureAwait(false);
     }
 
     /// <summary>Benchmarks a model that is already loaded; <paramref name="loadSeconds"/> is what loading it took.</summary>
     public async Task<BenchmarkReport> RunAsync(IWindowModel model, double loadSeconds, BenchmarkOptions? options = null,
-        AudioBuffer? clip = null, string? clipSource = null, CancellationToken ct = default)
+        AudioBuffer? clip = null, string? clipSource = null, CancellationToken ct = default, IProgress<double>? progress = null)
     {
         options ??= new BenchmarkOptions();
         var machine = await _machine.GetAsync(ct).ConfigureAwait(false);
-        return await Task.Run(() => Run(model, loadSeconds, machine, options, clip, clipSource, ct), ct).ConfigureAwait(false);
+        return await Task.Run(() => Run(model, loadSeconds, machine, options, clip, clipSource, progress, ct), ct).ConfigureAwait(false);
     }
 
+    private const double LoadShare = 0.1;
+    private const double ProbeShare = 0.2;
+
     private BenchmarkReport Run(IWindowModel model, double loadSeconds, MachineInfo machine, BenchmarkOptions options,
-        AudioBuffer? clip, string? clipSource, CancellationToken ct)
+        AudioBuffer? clip, string? clipSource, IProgress<double>? progress, CancellationToken ct)
     {
         var d = model.Descriptor;
         var timed = new TimedWindowModel(model, _clock);
@@ -108,8 +124,10 @@ public sealed class BenchmarkRunner
         double cold = BenchmarkChunks.TimeChunk(_clock, probe, separator);
         ct.ThrowIfCancellationRequested();
         var warmRuns = new List<double>();
-        for (int i = 0; i < Math.Max(1, options.WarmRuns); i++)
+        int warmCount = Math.Max(1, options.WarmRuns);
+        for (int i = 0; i < warmCount; i++)
         {
+            progress?.Report(LoadShare + ProbeShare * (i + 1) / (warmCount + 1));
             warmRuns.Add(BenchmarkChunks.TimeChunk(_clock, probe, separator));
             ct.ThrowIfCancellationRequested();
         }
@@ -124,8 +142,10 @@ public sealed class BenchmarkRunner
         for (int index = 0; index < run.Plan.NumChunks; index++)
         {
             ct.ThrowIfCancellationRequested();
+            progress?.Report(LoadShare + ProbeShare + (1 - LoadShare - ProbeShare) * index / run.Plan.NumChunks);
             BenchmarkChunks.TimeChunk(_clock, run, separator, index);
         }
+        progress?.Report(1);
         double elapsed = (_clock.UtcNow - start).TotalSeconds;
         double clipSeconds = audio.Length / (double)d.SampleRate;
         double factor = elapsed <= 0 ? 0 : clipSeconds / elapsed;
@@ -151,7 +171,9 @@ public sealed class BenchmarkRunner
             WindowP50Seconds: Percentile(sorted, 0.50),
             WindowP99Seconds: Percentile(sorted, 0.99),
             WindowCount: sorted.Length,
-            Tier: tier);
+            Tier: tier,
+            ComputeUnits: (model as IDescribesCompute)?.ComputeUnits,
+            LiveDelaySeconds: Live.LiveDelay.Compute(d.SegmentSamples, d.SampleRate, Percentile(sorted, 0.99)).Seconds);
         _logger.LogInformation("Benchmark: {Engine}/{Model} {Factor:0.0}x realtime over {Clip:0.#}s, warm chunk {Warm:0.00}s.", d.EngineKind, d.Id, factor, clipSeconds, warm);
         return report;
     }

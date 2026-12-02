@@ -45,6 +45,12 @@ public sealed partial class StemSplitterHost
             sp.GetRequiredService<IClock>(),
             options.UseFakes ? _ => null : Environment.GetEnvironmentVariable));
         services.AddSingleton<BenchmarkRunner>();
+        // The short report a tester sends back (M23): the OS version and GPU, and the build's report address.
+        if (options.UseFakes)
+            services.AddSingleton<ISystemDetailsProvider>(new FixedSystemDetailsProvider(new SystemDetails("macOS", "15.0", "Test GPU")));
+        else
+            services.AddSingleton<ISystemDetailsProvider, SystemDetailsProvider>();
+        services.AddSingleton(BuildSettings.BenchmarkShare());
 
         // Tests get FakeWindowModel from RegisterFakes, and a python factory that builds fakes.
         if (options.UseFakes)

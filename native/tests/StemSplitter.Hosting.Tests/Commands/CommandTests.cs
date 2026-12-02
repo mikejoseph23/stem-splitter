@@ -246,6 +246,24 @@ public class CommandTests : IAsyncLifetime
         Assert.Contains("at least 10 seconds", await _rig.Fail("bench", new { seconds = 2.0 }));
     }
 
+    [Fact]
+    public async Task Bench_report_writes_the_short_hardware_and_timing_report_a_tester_sends_back()
+    {
+        string share = Path.Combine(_rig.Temp, "sub", "share.json");
+        var result = await _rig.Ok<BenchResult>("bench", new { output = Path.Combine(_rig.Temp, "full"), seconds = 10.0, runs = 1, report = share });
+
+        Assert.Equal(share, result.SharePath);
+        var line = File.ReadAllText(share).Trim();
+        Assert.DoesNotContain('\n', line); // one line of JSON
+        var read = StemSplitter.Core.Hardware.BenchmarkShareReport.FromJson(line)!;
+        Assert.Equal("htdemucs", read.Model);
+        Assert.Equal("macOS 15.0", read.Os);   // the fake host's fixed system details
+        Assert.Equal("Test GPU", read.Gpu);
+        Assert.NotNull(result.Share);
+        Assert.StartsWith("mailto:?subject=", result.Share!.MailtoUrl); // no address is built in, so the To: line is blank
+        Assert.Contains(line, result.Share.Body);
+    }
+
     private sealed class Inline : IProgress<CommandProgress>
     {
         private readonly Action<CommandProgress> _handler;

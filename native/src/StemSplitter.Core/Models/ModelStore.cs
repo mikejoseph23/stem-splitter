@@ -17,6 +17,12 @@ public sealed record ModelStoreOptions(string? ManifestUrl = null)
 {
     /// <summary>The environment variable the composition root reads for <see cref="ManifestUrl"/>.</summary>
     public const string ManifestEnvironmentVariable = "STEM_MODEL_MANIFEST";
+
+    /// <summary>
+    /// The macOS version the store picks manifest entries for (<see cref="ModelManifest.ForSystem"/>): this Mac's own by
+    /// default, null on other systems. Tests set it.
+    /// </summary>
+    public Version? MacOSVersion { get; init; } = OperatingSystem.IsMacOS() ? Environment.OSVersion.Version : null;
 }
 
 /// <summary>A manifest and where it came from.</summary>
@@ -106,9 +112,17 @@ public sealed class ModelStore : IDisposable
 
     /// <summary>
     /// Loads the manifest: the configured URL (with a saved copy to fall back on), else
-    /// <c>manifest.json</c> in the models folder, which is written with the default entry if it does not exist.
+    /// <c>manifest.json</c> in the models folder, which is written with the default entry if it does not exist. The
+    /// result holds one entry per model id, the one for this macOS version (<see cref="ModelStoreOptions.MacOSVersion"/>),
+    /// so every caller sees, installs and loads only this Mac's model.
     /// </summary>
     public async Task<ModelManifestResult> LoadManifestAsync(CancellationToken ct = default)
+    {
+        var result = await LoadFullManifestAsync(ct).ConfigureAwait(false);
+        return result with { Manifest = result.Manifest.ForSystem(_options.MacOSVersion) };
+    }
+
+    private async Task<ModelManifestResult> LoadFullManifestAsync(CancellationToken ct)
     {
         string? location = _options.ManifestUrl;
         if (string.IsNullOrWhiteSpace(location)) return await LoadLocalManifestAsync(ct).ConfigureAwait(false);

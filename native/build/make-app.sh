@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Builds "Stem Splitter.app" for Apple Silicon into native/artifacts/ and signs it.
+# Builds "Stem Splitter.app" for this Mac into native/artifacts/ and signs it.
 #
 #   native/build/make-app.sh
+#   STEM_APP_RID=osx-x64 native/build/make-app.sh      # the Intel app, into native/artifacts/app-osx-x64/
+#   BenchmarkReportEmail=you@example.com native/build/make-app.sh   # address the benchmark window's email to you
 #   open "native/artifacts/Stem Splitter.app"       # always launch with `open`, never the binary inside it
 #   STEM_APP_DIR=native/artifacts/fixcheck native/build/make-app.sh   # a second bundle, leaving the main one alone
 #
-# Publishes StemSplitter.App self-contained for osx-arm64 (no .NET install needed to run it), wraps the output in a
+# Publishes StemSplitter.App self-contained for osx-arm64 or osx-x64 (no .NET install needed to run it), wraps the output in a
 # bundle (bundle id net.iadev.stem-splitter, the version from Directory.Build.props, the microphone and system-audio
 # usage strings macOS shows in its permission prompts), checks the shim libraries (libstemaudio, libstemmodel, libstemcapture) came
 # along, and signs the bundle.
@@ -36,9 +38,23 @@ sign_err="$(dirname "$app")/codesign.err"
 bundle_id="net.iadev.stem-splitter"
 exe="StemSplitter.App"
 
-if [[ "$(uname -s)" != "Darwin" || "$(uname -m)" != "arm64" ]]; then
-  echo "make-app.sh builds for Apple Silicon (osx-arm64) only; this machine is $(uname -s) $(uname -m)." >&2
+if [[ "$(uname -s)" != "Darwin" ]]; then
+  echo "make-app.sh builds for macOS only; this machine is $(uname -s) $(uname -m)." >&2
   exit 1
+fi
+# Apple Silicon and Intel get two builds, not one universal app: .NET publishes a self-contained program per RID, and a
+# universal bundle would mean hand-merging two runtimes and doubling every download.
+case "$(uname -m)" in arm64) host_rid=osx-arm64 ;; *) host_rid=osx-x64 ;; esac
+rid="${STEM_APP_RID:-$host_rid}"
+case "$rid" in
+  osx-arm64|osx-x64) ;;
+  *) echo "make-app.sh: STEM_APP_RID must be osx-arm64 or osx-x64, not '$rid'." >&2; exit 2 ;;
+esac
+if [[ "$rid" != "$host_rid" && -z "${STEM_APP_DIR:-}" ]]; then
+  mkdir -p "$artifacts/app-$rid"
+  publish="$artifacts/app-$rid/app-publish"
+  app="$artifacts/app-$rid/Stem Splitter.app"
+  sign_err="$(dirname "$app")/codesign.err"
 fi
 
 version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$native/Directory.Build.props" | head -n 1)"
@@ -47,13 +63,13 @@ version="${version:-0.3.0}"
 # --- the shims: the publish copies them next to the program from where their build scripts leave them ---
 for shim in "$native"/shim/*/; do
   [[ -f "$shim/build.sh" ]] || continue
-  "$shim/build.sh" >/dev/null
+  "$shim/build.sh" "$rid" >/dev/null
 done
 
 # --- publish ---
 rm -rf "$publish" "$app"
 "$native/dotnet.sh" publish "$native/src/StemSplitter.App" \
-  -c Release -r osx-arm64 --self-contained true \
+  -c Release -r "$rid" --self-contained true \
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=false \
   -p:DebugType=none -p:GenerateDocumentationFile=false \
   -o "$publish" --nologo -v q
@@ -88,7 +104,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>CFBundleVersion</key><string>$version</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
 $icon_key
-  <key>LSMinimumSystemVersion</key><string>15.0</string>
+  <key>LSMinimumSystemVersion</key><string>14.2</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
@@ -146,6 +162,6 @@ rm -f "$sign_err"
 
 codesign --verify --deep --strict "$app"
 echo "Built    $app"
-echo "Version  $version, bundle id $bundle_id"
+echo "Version  $version, bundle id $bundle_id, $rid"
 echo "Signed   $signed_with"
 echo "Start it with: open \"$app\""

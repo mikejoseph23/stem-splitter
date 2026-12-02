@@ -16,3 +16,13 @@ public interface IWindowModel : IDisposable
     /// <param name="stems">Planar float32 <c>[S * 2 * SegmentSamples]</c>, normalized.</param>
     void Infer(ReadOnlySpan<float> mix, Span<float> stems);
 }
+
+/// <summary>
+/// Optional: an engine that can say which processors it computes on (Core ML's compute units, say). Benchmark reports
+/// carry it; an engine that does not implement it reports nothing there.
+/// </summary>
+public interface IDescribesCompute
+{
+    /// <summary>A short name such as <c>cpuAndGPU</c>.</summary>
+    string ComputeUnits { get; }
+}

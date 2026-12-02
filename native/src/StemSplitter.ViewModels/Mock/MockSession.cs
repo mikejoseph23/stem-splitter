@@ -389,6 +389,9 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             case UiCommandNames.Doctor:
                 return (Doctor(), false);
 
+            case UiCommandNames.Bench:
+                return (new BenchShareResult(MockBenchShare()), false);
+
             case UiCommandNames.DevicesList:
                 return (new DevicesResult(Str(a, "kind") == "input" ? Inputs : Outputs), false);
 
@@ -461,6 +464,17 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             default:
                 throw new MockCommandException($"The mock does not know the command \"{name}\".");
         }
+    }
+
+    /// <summary>A benchmark result in the mock: the MacBook Air's measured numbers (M23), no address built in.</summary>
+    private StemSplitter.Core.Hardware.BenchmarkShareMessage MockBenchShare()
+    {
+        bool gpu = Scenario.Tier == HardwareTier.Gpu;
+        var report = new StemSplitter.Core.Hardware.BenchmarkShareReport(1, "0.3.0", "macOS 27.2.1", "arm64", "Apple M4", 10, 24,
+            "Apple M4 (10 cores)", "coreml", "cpuAndGPU", "htdemucs", gpu ? 10.3 : 2.1, 0.59, 0.71, gpu ? 0.69 : 4.6,
+            gpu ? 0.340 : 2.2, gpu ? 0.348 : 2.3, 713, gpu ? 8.99 : 12.9, gpu ? "gpu" : "cpu", gpu, 60,
+            _now().UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        return StemSplitter.Core.Hardware.BenchmarkShare.Build(report, null);
     }
 
     private void RequireTrack()
@@ -779,6 +793,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             (UiCommandNames.LibraryDelete, "Delete a track from the library.", CommandScope.Batch),
             (UiCommandNames.ModelsInstall, "Install a model.", CommandScope.Batch),
             (UiCommandNames.Doctor, "Check this machine.", CommandScope.Batch),
+            (UiCommandNames.Bench, "Measure this machine.", CommandScope.Batch),
             (UiCommandNames.DevicesList, "List audio devices.", CommandScope.Remote),
             (UiCommandNames.CaptureSources, "List what can be captured.", CommandScope.Remote),
             (UiCommandNames.CaptureStart, "Start a live capture.", CommandScope.Remote),
