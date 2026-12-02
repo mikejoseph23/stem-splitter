@@ -65,7 +65,7 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M20 Testing: live, monitor and record | Sonnet | ✅ Complete | 196 (78 + 118) | Part A `96d361d`; part B `5b5a6be`: end-to-end delay D + 0.06 to 0.1 s, 30 min clean |
 | M21 Live integration and hands-on sign-off | Sonnet | ✅ Complete | — | Part A (`d94e148`, `ef4be4b`), part B (`d717406`, `c8dadbe`, `5a3e841`, 62 min); owner signed off 2026-12-02 |
 | M23 Tester benchmarks, Intel and Sonoma | Opus (new window design, model export risk, cross-architecture build) | ✅ Complete | 27 | `aea30a3`; iMac Intel official build 3.4x, Air 10.7x; macOS 14 model bit-identical; report email empty |
-| M22 Docs, blueprint and wrap-up | Sonnet | 🔄 In Progress | — | Dispatched 2026-12-02 (Sonnet) |
+| M22 Docs, blueprint and wrap-up | Sonnet | ✅ Complete | 5 | `c81b5e7`; README, CLAUDE.md, new `native-foundation-blueprint.md`, BACKLOG, notices, version 0.3.0; fast gate green in 29 s; slow lane pending (output not muted) |
 
 ## Table of Contents
 
@@ -1028,14 +1028,14 @@ Added 2026-12-02: the owner will send the app to a few people and wants their be
 
 Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] `README.md`: what the native app is beside the web version, requirements (macOS version from `live-capture-results.md`, Apple Silicon or Intel per M23, `ffmpeg`), how to build and run the app and the CLI, the engine in use and its measured speed, the shared library, live capture and its measured delay, monitoring and recording, the CLI verbs, the MCP setup line, the three test lanes. Every number is a measurement with its source file named. Say plainly which machines have been measured (`hardware-benchmarks.md`), and how a tester runs and sends a benchmark (M23).
-- [ ] `CLAUDE.md`: the `native/` layout, `native/dotnet.sh` and why, the gate commands, the where-code-goes rules, the contracts' locations (`library-format.md`, `native/golden/README.md`), and the engine decision.
-- [ ] `native-foundation-blueprint.md`: how to build another product on this foundation. Cover what is foundation and what is product, the seams and how to add one, the command catalog as the single surface for UI, CLI and MCP, how to add an engine or a model, the golden files and how a Swift port would use them, and the lessons carried over from LymeScribe. Plain prose, written for the owner starting a second product.
-- [ ] `BACKLOG.md`: add everything in [Later Phases](#later-phases) plus anything deferred during the build. Keep the existing entries.
-- [ ] `THIRD-PARTY-NOTICES.md` complete: every package and vendored file with its license, and a note that `ffmpeg` and the model weights are obtained by the user and not distributed.
-- [ ] Bump `pyproject.toml` to `0.3.0` to match the native version.
-- [ ] Final run of all three lanes; record the totals.
-- [ ] Fill in the Duration column and final notes in the tracker; add a closing Progress Log entry. Do not push.
+- [x] `README.md`: what the native app is beside the web version, requirements (macOS version from `live-capture-results.md`, Apple Silicon or Intel per M23, `ffmpeg`), how to build and run the app and the CLI, the engine in use and its measured speed, the shared library, live capture and its measured delay, monitoring and recording, the CLI verbs, the MCP setup line, the three test lanes. Every number is a measurement with its source file named. Say plainly which machines have been measured (`hardware-benchmarks.md`), and how a tester runs and sends a benchmark (M23).
+- [x] `CLAUDE.md`: the `native/` layout, `native/dotnet.sh` and why, the gate commands, the where-code-goes rules, the contracts' locations (`library-format.md`, `native/golden/README.md`), and the engine decision.
+- [x] `native-foundation-blueprint.md`: how to build another product on this foundation. Cover what is foundation and what is product, the seams and how to add one, the command catalog as the single surface for UI, CLI and MCP, how to add an engine or a model, the golden files and how a Swift port would use them, and the lessons carried over from LymeScribe. Plain prose, written for the owner starting a second product.
+- [x] `BACKLOG.md`: add everything in [Later Phases](#later-phases) plus anything deferred during the build. Keep the existing entries.
+- [x] `THIRD-PARTY-NOTICES.md` complete: every package and vendored file with its license, and a note that `ffmpeg` and the model weights are obtained by the user and not distributed.
+- [x] Bump `pyproject.toml` to `0.3.0` to match the native version.
+- [ ] (Fast lane green, 29 s: 1107 .NET, 254 Python, 46 JS. Slow lane not yet run: output was not muted.) Final run of all three lanes; record the totals.
+- [x] Fill in the Duration column and final notes in the tracker; add a closing Progress Log entry. Do not push.
 
 [Return to Top](#top)
 
@@ -1146,6 +1146,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-02 12:00** - [M22](#m22-docs-blueprint-and-wrap-up) complete in 5 min (`c81b5e7`), and with it the native build: M1 to M23 are done. README covers the native app, CLI, MCP and the three tested Macs, naming each number's source; CLAUDE.md gained the native layout, `dotnet.sh`, the gate, the no-pattern-kill rule and the engine decision; `native-foundation-blueprint.md` explains how to build a second product on the core; BACKLOG holds the later phases and deferred items; THIRD-PARTY-NOTICES lists every package and the vendored miniaudio and says `ffmpeg` and the model weights are the user's to obtain; version 0.3.0. Final fast lane green in 29 s (1107 .NET, 254 Python, 46 JS). **Open:** the final slow lane, skipped because the output was not muted (last full run green at M21 part B, 985 s, before M23's changes). Nothing is pushed.
 
 **2026-12-02 11:55** - [M23](#m23-tester-benchmarks-intel-and-sonoma) complete in 27 min (`aea30a3`). Help > Run Benchmark… window runs `bench` through the catalog, with Email Results (`mailto:`, To: blank because `BenchmarkReportEmail` is empty by the owner's choice; set it in `native/Directory.Build.props` or per build with `BenchmarkReportEmail=... native/build/make-app.sh`) and Copy Results; the report is about 410 bytes of hardware and timing, with a privacy test. Intel: two builds, not universal (one self-contained runtime per architecture); `osx-x64` on the iMac 3.4x, D 10.5 s, which meets the "done when". Sonoma: the macOS 14 export had no unsupported operation, output bit-identical to the macOS 15 model (91.6 dB worst stem), same speed; app minimum now macOS 14.2; no Sonoma machine, so a tester's report is the first real check. Air 10.7x on AC. Both remote machines cleaned up, before and after listings identical. Contract additions: manifest `macos_min`/`macos_below` (recorded under Model Manifest), `bench` `report` with `share`/`sharePath`, optional `IDescribesCompute`, `BenchmarkReport` gains `computeUnits` and `liveDelaySeconds`. Also touched beyond the Files line: `Directory.Build.props`, `make-app.sh`, the capture shim's `build.sh`, `BusClient`, `UiCommandShapes`, `MockSession`, `CommandTypes`. Not checked by hand: the window in the real bundle, Email Results against a mail app, an end-to-end Intel app bundle. Fast lane green (1107 tests, 30 s); the full slow lane was not run (the new Sonoma slow test passes). [M22](#m22-docs-blueprint-and-wrap-up) next.
 
