@@ -24,4 +24,4 @@ Always launch the probe with `open` (the scripts do this). macOS attributes the 
 
 ## Warning
 
-`08-owner-session.sh` and `09-orphan.sh` SIGKILL the probe while a muted tap runs. A killed probe leaves its tap behind, still muting, and a leftover whole-system tap mutes every app on the Mac. Run `native/artifacts/capture-probe/tapctl reap` afterwards, and check that `tapctl list` shows no taps. Don't run the owner sessions unattended.
+`08-owner-session.sh`, `09-orphan.sh` and `11-owner-session-3.sh` SIGKILL the probe while a muted tap runs. A killed probe leaves its tap behind, still muting, and a leftover whole-system tap mutes every app on the Mac. Run `native/artifacts/capture-probe/tapctl reap` afterwards, and check that `tapctl list` shows no taps. Don't run the owner sessions unattended.

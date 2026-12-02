@@ -4,7 +4,7 @@ Measurements and evaluations for live capture on the Mac Studio (Apple M3 Ultra,
 
 ## Capture spike (M15)
 
-Run on 2026-12-02 (UTC) on the owner's non-admin account. The probe and the scripts are in `native/spikes/capture/` (see its README). **Status: partial.** The owner stopped the session before the last checks, so the whole-system silencing, the device change and the denied permission were not settled.
+Run on 2026-12-02 (UTC) on the owner's non-admin account. The probe and the scripts are in `native/spikes/capture/` (see its README). **The gate passes.** A third listening session settled whole-system silencing and crash cleanup by ear. Not tested, and left for the M21 sign-off: changing the output device, a denied permission, and the prompts' exact wording.
 
 ### Gate result
 
@@ -13,9 +13,9 @@ Run on 2026-12-02 (UTC) on the owner's non-admin account. The probe and the scri
 | One app (afplay) into .NET, correct audio | **Pass.** Exactly -20.00 dBFS, 440 Hz, no gaps (below). |
 | One app, original silenced (owner listening) | **Pass.** Silent while tapped, back after a normal stop. |
 | Whole system into .NET, correct audio, own playback excluded | **Pass.** The source arrives at -20 dBFS; the probe's own 660 Hz beeps are absent (-127.5 dB). They are present (-50 dB) when not excluded. |
-| Whole system, original silenced (owner listening) | **Not confirmed.** The owner heard the probe's own beeps and no tone, which is the expected result. But the tone was already muted by a leftover tap from the test before (see "Taps outlive a killed process"), so the check proves nothing. |
+| Whole system, original silenced (owner listening) | **Pass** (session 3, no leftover taps beforehand). With `CATapMuted` and the probe beeping: "beeps only". The tone came back after a normal stop. `CATapMutedWhenTapped` also silenced it while read. The capture held the tone at -20 dBFS with no gaps and no beeps. |
 | Non-admin account | **Pass.** The owner approved both prompts without a password. |
-| Safe on a crash | **Fails as built.** A muted tap outlives a killed creator and keeps muting. A killed whole-system tap muted every app on the Mac until it was destroyed by hand. The shim design below has to fix this. |
+| Safe on a crash | **Pass with the recommended settings.** A `CATapMutedWhenTapped` tap left by a killed probe (app or whole system) stops muting, and a private `CATapMuted` tap goes away with its creator. A public `CATapMuted` tap keeps muting after a kill (in session 1 a whole-system one muted every app on the Mac) until any other process destroys it. |
 
 ### What works, with the exact calls
 
@@ -41,7 +41,7 @@ Process lookup: `kAudioHardwarePropertyProcessObjectList`, then per object `kAud
 - **When the prompt appears:** not at tap or aggregate creation. While the prompt waited, `AudioDeviceCreateIOProcID` blocked for 60.0 s and then returned `noErr`, and `AudioDeviceStart` blocked for 30.0 s and then returned `noErr`. After that there were **no IO callbacks at all**. Callbacks began in the same process the moment the owner clicked Allow, with no relaunch. So the product must never call these on the UI thread, and must show "waiting for permission" while no callbacks arrive.
 - **Rebuilds:** the grant survived four rebuilds signed with the same Apple Development identity and bundle id (new code hashes each time); capture started in about 4 ms with no prompt. A copy of the probe renamed `Stem Splitter.app`, in another folder, was also granted with no prompt. So the real app should inherit the grant. It was not launched (orchestrator rule). Whether Settings would then show one row or two was not checked.
 - **Checking the state:** there is no public API. The private `TCCAccessPreflight("kTCCServiceAudioCapture")` (loaded with `dlopen`, read only) returned 2 before the grant and 0 in every process started after it. The granting process itself still read 2, so the value is cached per process. It is a usable hint but private.
-- **Denied delivers silence: not verified.** The owner's attempt to switch the permission off did not take effect: the preflight still read 0 and capture still delivered audio. The owner answered "Quit this debugging process" in the location field; that is unexplained. Recommended detection: IO started but no callbacks for more than 2 s means waiting for or blocked by permission. Callbacks whose samples are all exactly 0.0 while a tapped process reports `kAudioProcessPropertyIsRunningOutput = 1` for more than 3 s raise `SilenceSuspected` ("the permission may be off, or the source is silent"). Optionally add the private preflight.
+- **Denied delivers silence: not verified.** The owner's attempt to switch the permission off did not take effect: the preflight still read 0 and capture still delivered audio. The owner then found that the switch would not turn back on. That is unexplained and should be looked at in the sign-off. Recommended detection: IO started but no callbacks for more than 2 s means waiting for or blocked by permission. Callbacks whose samples are all exactly 0.0 while a tapped process reports `kAudioProcessPropertyIsRunningOutput = 1` for more than 3 s raise `SilenceSuspected` ("the permission may be off, or the source is silent"). Optionally add the private preflight.
 
 ### One app: afplay
 
@@ -63,7 +63,22 @@ A global tap excluding the probe's own process object, muted. afplay played 440 
 
 ### Silencing (the owner listening)
 
-Session 1 played a steady tone from afplay, about a quarter volume.
+**Session 3** started with no public taps (checked with `tapctl list` before each test) and reaped after every kill. Every answer is valid:
+
+| Test | Heard |
+|---|---|
+| No tap | yes |
+| System tap excluding the probe, `CATapMuted`, read, probe beeping | **beeps only** (source silenced, own playback audible) |
+| ...after a normal stop | **yes** |
+| System tap, `CATapMutedWhenTapped`, read | **no** |
+| App tap, `CATapMutedWhenTapped`, probe SIGKILLed (the tap stays listed with mute 2) | **yes**: a leftover muted-when-tapped tap mutes nothing |
+| App tap, private, `CATapMuted`, probe SIGKILLed (not in the public list) | **yes**: a private tap does not outlive its creator's mute |
+| App tap, public, `CATapMuted`, probe SIGKILLed | **no** (still muted) |
+| ...after another process destroyed the tap (`tapctl reap`) | **yes** |
+| System tap, `CATapMutedWhenTapped`, probe SIGKILLed (left listed with an empty exclusion list) | **yes** |
+| ...after the reap | yes |
+
+**Session 1** played a steady tone from afplay, about a quarter volume.
 
 | Test | Heard | Valid |
 |---|---|---|
@@ -83,7 +98,7 @@ Session 1 played a steady tone from afplay, about a quarter volume.
 
 ### Taps outlive a killed process (pitfall)
 
-After a SIGKILL, the public tap stayed in `kAudioHardwarePropertyTapList` with its mute on. That held even after the tapped process quit and its process list became empty. The probe's private aggregate device did go away. The worst case was a global tap whose only excluded process was the dead probe: it was left excluding nothing and **muted every app on the Mac**. That happened to the owner's machine for about two minutes. Any other process can destroy such a tap with `AudioHardwareDestroyProcessTap`, with no permission needed (`native/spikes/capture/probe/tapctl.m`, `tapctl reap`). The tap list was then empty and the device list clean; the owner's audio being back was not confirmed by ear. A private tap is invisible to other processes. Whether it dies with its creator was not settled.
+After a SIGKILL, the public tap stayed in `kAudioHardwarePropertyTapList` with its mute on. That held even after the tapped process quit and its process list became empty. The probe's private aggregate device did go away. That held in session 3 as well. The worst case was a global tap whose only excluded process was the dead probe: it was left excluding nothing and **muted every app on the Mac**. That happened to the owner's machine for about two minutes. Any other process can destroy such a tap with `AudioHardwareDestroyProcessTap`, with no permission needed (`native/spikes/capture/probe/tapctl.m`, `tapctl reap`). After the reap the owner heard the source again (session 3). A private tap is invisible to other processes, and a killed creator's private `CATapMuted` tap stopped muting at once. A leftover `CATapMutedWhenTapped` tap, public, app or whole system, stays listed but mutes nothing, because nothing reads it.
 
 ### Format and device change
 
@@ -123,12 +138,12 @@ The pid-only tap following a restart is undocumented, so the shim should not rel
   - `sc_tap_set_processes`, `sc_poll_event`, `sc_tap_destroy`, `sc_reap(prefix, pid)`.
 
   Build with `clang -fobjc-arc`, frameworks Foundation, CoreAudio and AudioToolbox, minimum macOS 14.2.
-- **Mute with `CATapMutedWhenTapped`**, not `CATapMuted`. It silences while the app reads (owner confirmed) and stops silencing when nothing reads (owner confirmed). A tap left behind by a crash therefore stops muting once its reader is gone. This was inferred from the not-read case; a killed reader with this behavior was not tested.
+- **Mute with `CATapMutedWhenTapped`**, not `CATapMuted`. It silences while the app reads, for one app and for the whole system, and it stops silencing the moment the reader dies, including on a SIGKILL. The owner confirmed all of these by ear. Make the taps private as well: a killed private `CATapMuted` tap also stopped muting, so the two settings protect each other.
 - **Clean up taps whatever happens.**
   - Name every tap `net.iadev.stem-splitter capture <pid>`, public.
   - At startup, destroy listed taps with that prefix whose pid is dead.
-  - While a muted tap exists, keep a small guard process (`stem-splitter capture-guard --parent <pid>`, waiting on the parent with kqueue `NOTE_EXIT`) that destroys those taps if the app dies.
-  - Never leave a global tap whose exclusion list could become empty.
+  - With muted-when-tapped plus private taps, a crash no longer leaves the Mac silent, so a guard process is optional. The startup reaper keeps the tap list tidy if a public tap is ever used.
+  - Never leave a global `CATapMuted` tap whose exclusion list could become empty.
 - **App targets:** resolve process objects by bundle id (the app's id, or the id plus "."), owned by the current user. Listen to `kAudioHardwarePropertyProcessObjectList` and retarget the running tap with `kAudioTapPropertyDescription`. This covers helpers that start later, browsers, and restarts with or without a bundle id. Don't use `bundleIDs` taps (no IO for Chrome).
 - **System target:** a global tap excluding the app's own process object and the guard's.
 - **Aggregate device:** private, not stacked, `TapAutoStart`, drift compensation on, the default system output as the main sub-device.
@@ -150,8 +165,6 @@ The pid-only tap following a restart is undocumented, so the shim should not rel
 
 ### Still open (M17 or M20 part B, with the owner)
 
-- Whole-system silencing by ear.
-- Restore after a crash with `CATapMutedWhenTapped`, and with private taps.
 - Changing the output device mid-capture.
 - A denied permission giving silence, and what switching it off in Settings does to a running app.
 - The two prompts' exact wording.
