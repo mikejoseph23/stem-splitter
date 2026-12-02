@@ -200,7 +200,9 @@ public class CaptureHardwareTests(IntegrationEnvironment env, ITestOutputHelper 
             await ReapAsync(); // never start on top of a leftover tap
             string library = env.NewFolder("lib");
             string logs = env.NewFolder("applog");
-            var before = Pids();
+            // Never signal a process this test did not start: the owner may have their own copy of the same bundle open. The copy
+            // launched here carries a unique marker in its environment, and only a process that shows the marker is ever taken as ours.
+            string marker = Guid.NewGuid().ToString("N");
 
             var open = new ProcessStartInfo("/usr/bin/open");
             var arguments = new List<string>
@@ -211,15 +213,16 @@ public class CaptureHardwareTests(IntegrationEnvironment env, ITestOutputHelper 
             };
             if (forceGpuTier) { arguments.Add("--env"); arguments.Add("STEM_TIER=gpu"); }
             if (appEnvironment is not null) foreach (var (name, value) in appEnvironment) { arguments.Add("--env"); arguments.Add(name + "=" + value); }
+            arguments.Add("--env"); arguments.Add(MarkerVariable + "=" + marker);
             arguments.Add(Bundle);
             foreach (string a in arguments) open.ArgumentList.Add(a);
             using (var p = System.Diagnostics.Process.Start(open)!) await p.WaitForExitAsync();
 
             var watch = Stopwatch.StartNew();
             int pid = 0;
-            while (watch.Elapsed < TimeSpan.FromSeconds(60) && pid == 0) { pid = Pids().Except(before).FirstOrDefault(); await Task.Delay(200); }
+            while (watch.Elapsed < TimeSpan.FromSeconds(60) && pid == 0) { pid = Pids(marker).FirstOrDefault(); await Task.Delay(200); }
             Assert.True(pid != 0, "the app did not start");
-            var app = new AppBundle(env, output, library, pid, forceGpuTier ? Tier : null) { LogFolder = logs };
+            var app = new AppBundle(env, output, library, pid, forceGpuTier ? Tier : null) { LogFolder = logs, _marker = marker };
             try
             {
                 while (true)
@@ -239,13 +242,28 @@ public class CaptureHardwareTests(IntegrationEnvironment env, ITestOutputHelper 
             return app;
         }
 
-        private static List<int> Pids()
+        private const string MarkerVariable = "STEM_TEST_MARKER";
+        private string _marker = "";
+
+        /// <summary>Processes running the bundle's binary whose environment carries <paramref name="marker"/>: the copies this test started and no others.</summary>
+        private static List<int> Pids(string marker)
         {
             var psi = new ProcessStartInfo("/usr/bin/pgrep", new[] { "-f", Process_ }) { RedirectStandardOutput = true };
             using var p = System.Diagnostics.Process.Start(psi)!;
             string text = p.StandardOutput.ReadToEnd();
             p.WaitForExit();
-            return text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToList();
+            return text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).Where(pid => CarriesMarker(pid, marker)).ToList();
+        }
+
+        /// <summary>True when the process's environment (as <c>ps eww</c> shows it) holds the marker this test launched its copy with.</summary>
+        private static bool CarriesMarker(int pid, string marker)
+        {
+            if (marker.Length == 0) return false;
+            var psi = new ProcessStartInfo("/bin/ps", new[] { "eww", "-p", pid.ToString(CultureInfo.InvariantCulture) }) { RedirectStandardOutput = true, RedirectStandardError = true };
+            using var p = System.Diagnostics.Process.Start(psi)!;
+            string text = p.StandardOutput.ReadToEnd();
+            p.WaitForExit();
+            return text.Contains(MarkerVariable + "=" + marker, StringComparison.Ordinal);
         }
 
         public async Task<JsonElement> Json(params string[] args)
@@ -357,6 +375,8 @@ public class CaptureHardwareTests(IntegrationEnvironment env, ITestOutputHelper 
             try
             {
                 using var process = System.Diagnostics.Process.GetProcessById(_pid);
+                // Only ever the copy this test launched: the pid must still carry the marker (it could have been reused, and the owner may have their own copy open).
+                if (!CarriesMarker(_pid, _marker)) { _out.WriteLine($"pid {_pid} is no longer the app this test started; leaving it alone"); await ReapAsync(); return; }
                 using (var term = System.Diagnostics.Process.Start("/bin/kill", $"-TERM {_pid}")) await term!.WaitForExitAsync();
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
                 try { await process.WaitForExitAsync(cts.Token); }
