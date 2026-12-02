@@ -63,7 +63,7 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M18 Input monitoring and recording | Sonnet | ✅ Complete | 22 | `346d89c`; 24-bit WAV recorder, hardware recording exact to 0.01 dB |
 | M19 MCP server | Sonnet | ✅ Complete | 23 | `ff680eb`; tools registered at runtime from the catalog |
 | M20 Testing: live, monitor and record | Sonnet | ⬜ Not Started | — | Measures the live delay |
-| M21 Live integration and hands-on sign-off | Sonnet | 🔄 In Progress | — | Part A (live UI wiring on simulate) now; part B and the owner pause after M20 |
+| M21 Live integration and hands-on sign-off | Sonnet | 🔄 In Progress | — | Part A done (`d94e148`, `ef4be4b`); part B and the owner pause after M20 |
 | M22 Docs, blueprint and wrap-up | Sonnet | ⬜ Not Started | — | |
 
 ## Table of Contents
@@ -953,11 +953,11 @@ This milestone replaces estimates with measurements. Workers must complete ALL i
 
 Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] Also read `live.notice` and `live.noticeKind` (added by M17 part A: capture changes and suspected silence) and show them in the live status.
-- [ ] Add `SecondsCaptured`, `AtLiveEdge` and `LateWindows` to `ViewModels.State.LiveSnapshot`, wire the live view model to them (it counts fill progress itself today), and make `SnapshotShapeTests` an exact match again (added after M16).
-- [ ] Wire the source picker, live status, input strip, record button and the keep-live-stems setting to the real bus. Permission-needed and not-supported states show the real reasons.
-- [ ] The live status shows the measured delay for the session in plain words.
-- [ ] Captured sessions appear in the library drawer when keep-stems is on, and replay like any track.
+- [x] Also read `live.notice` and `live.noticeKind` (added by M17 part A: capture changes and suspected silence) and show them in the live status.
+- [x] Add `SecondsCaptured`, `AtLiveEdge` and `LateWindows` to `ViewModels.State.LiveSnapshot`, wire the live view model to them (it counts fill progress itself today), and make `SnapshotShapeTests` an exact match again (added after M16).
+- [x] Wire the source picker, live status, input strip, record button and the keep-live-stems setting to the real bus. Permission-needed and not-supported states show the real reasons.
+- [x] The live status shows the measured delay for the session in plain words.
+- [x] Captured sessions appear in the library drawer when keep-stems is on, and replay like any track.
 - [ ] Rebuild the bundle and CLI (`native/build/make-app.sh`, `native/build/install-cli.sh`) and walk the checklist yourself as far as an agent can; fix what you find.
 - [ ] Fast lane green and under 3 minutes; slow lane green.
 - [ ] **Pause for owner sign-off.** The orchestrator hands the owner the commands and the checklist exactly as written here.
@@ -1115,6 +1115,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 21:20** - [M21](#m21-live-integration-and-hands-on-sign-off) part A done (`d94e148`, `ef4be4b`). The live UI is on the real bus: source picker, live status (delay in plain words, seconds captured, live edge, late windows, notices), input strip, record button, keep-live-stems, and kept sessions in the library drawer that replay like tracks. A simulated source appears in the picker only with `--simulate-source`, `STEM_SIMULATE_SOURCE=1` or `--mock`. Found and fixed: `seek` refused in live mode ("Open a track first"), so rewinding a kept session could never have worked from the UI, CLI or MCP. Fast gate green in 29 s (983 tests); the App slow tests passed six runs in a row. The delay shown is the calibrated figure until M20 measures it. Nothing real has been captured yet: M15, M17 part B, M20, M21 part B and M22 wait for the owner.
 
 **2026-12-01 20:55** - [M21](#m21-live-integration-and-hands-on-sign-off) split the same way as M17 while the owner is away: part A (Sonnet) wires the live UI to the real bus and tests it on simulated sessions; part B (bundle rebuild, the walk, the lanes and the owner's final sign-off) follows M15, M17 part B and M20.
 
