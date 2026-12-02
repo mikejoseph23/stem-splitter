@@ -60,7 +60,7 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M15 Capture spike | Opus (unknown OS API behavior, go/no-go) | ⬜ Not Started | — | Owner present for a permission prompt |
 | M16 Live pipeline in the core | Opus (streaming and clock alignment) | ✅ Complete | 31 | `b17ae7b`; D = 8.495 s on Core ML; live vs file 63.5 to 68.4 dB |
 | M17 Capture sources and live sessions | Sonnet | ⬜ Not Started | — | |
-| M18 Input monitoring and recording | Sonnet | 🔄 In Progress | — | |
+| M18 Input monitoring and recording | Sonnet | ✅ Complete | 60 | `346d89c`; 24-bit WAV recorder, hardware recording exact to 0.01 dB |
 | M19 MCP server | Sonnet | ✅ Complete | 23 | `ff680eb`; tools registered at runtime from the catalog |
 | M20 Testing: live, monitor and record | Sonnet | ⬜ Not Started | — | Measures the live delay |
 | M21 Live integration and hands-on sign-off | Sonnet | ⬜ Not Started | — | Owner pause |
@@ -872,6 +872,7 @@ Read first: `live-capture-results.md`.
 - [ ] Keep the job worker off the model during a live session (added after M16): the live worker calls `IWindowModel.Infer` from its own thread, `GridSeparator` serializes only its own calls, and `JobManager` has no pause. Pause separation while a session runs (a `JobManager` pause and resume) or put one shared gate around the host's model, with live windows first, so a file chunk never eats into the delay budget. Test it.
 - [ ] Register `capture.start` and `capture.stop` per M16's notes: `LiveSessionFactory.StartSimulated(path)` for `--simulate <file>`, `LiveSessionFactory.Start(stream, displayName)` for real captures, then `StemPlayer.EnterLive(session)`; stop is `player.ExitLive()`, `session.Stop()` (returns the kept `TrackInfo` or null), `session.Dispose()`, then reload the previous file track. Surface `LiveSession.Failed` and `CaptureChanged` in the player state.
 - [ ] Store the window inference p99 in the tier calibration record (`Core/Hardware`, settings key `tierCalibration`) and compute the live delay from it (added after M16): today `D` uses the warm 10 s chunk time divided by its two windows, which agreed with the measured p99 (0.098 s) but is an estimate.
+- [ ] Human-readable CLI output for the `monitor.*`, `record.*` and `capture.*` commands in `Cli/Formatter.cs` (added after M18; they print JSON today).
 - [ ] At startup, recover or delete `.live-*` folders a crash left in the library root (added after M16): a folder with enough finished audio is finalized as a kept session, anything else is removed. Both libraries ignore these folders today, but they use disk space.
 - [ ] `libstemcapture` for macOS following the design M15 recommends: create and destroy taps and the private aggregate device, a lock-free ring filled by the IO callback, a flat C ABI, `build.sh` into `runtimes/osx-arm64/native/`, binaries gitignored.
 - [ ] `MacCaptureProvider : ICaptureProvider`: list audible apps by display name (including their helper processes), "System" (a global tap that always excludes this app's own process), and input devices (through `IAudioEngine`). Source muting on by default. The original is restored when the stream stops, and on any exit path including a crash where the OS allows it.
@@ -892,14 +893,14 @@ Read first: `live-capture-results.md`.
 
 Deliverables 5 and 6: hear yourself with no stream delay, and record the result. Both work in file mode and in live mode. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] Monitor state in the player: input device choice (persisted), on or off, gain, meter. The input goes straight to the output inside the audio shim; it never passes through the model or the live delay.
-- [ ] `monitor.set` and `devices.list` commands with CLI verbs. Microphone permission checked before the device opens, with a readable state when it is missing.
-- [ ] `Recorder`: reads the post-master tap on a managed thread and writes a WAV file (24-bit, 44.1 kHz stereo) under the Recordings path, named `yyyy-MM-dd HH.mm.ss <track title or source name>.wav` through the core's file-name sanitizer. Written incrementally with a valid header at all times, so a crash leaves a playable file.
-- [ ] Alignment: what the player heard and what they played are offset by the input plus output latency. Shift the stems in the recording by the reported round-trip latency so the file lines up as performed. Document the method and its limits in the summary.
-- [ ] `record.start` and `record.stop` with CLI verbs; `record.stop` returns the path. Optional `--mp3` converts through `ffmpeg` after stopping and keeps the WAV on failure.
-- [ ] Disk full or a vanished device stops the recording cleanly and reports it in the player state.
-- [ ] Reveal-in-Finder through `IShellIntegration`.
-- [ ] Fast tests with `FakeAudioEngine`: the recorded file equals the expected mix sample for sample (stems at their gains and mutes, plus the monitor input); the alignment shift; file naming; crash-safe header; error paths. Hardware-lane test: record 10 seconds of playback and check the file's length and level.
+- [x] Monitor state in the player: input device choice (persisted), on or off, gain, meter. The input goes straight to the output inside the audio shim; it never passes through the model or the live delay.
+- [x] `monitor.set` and `devices.list` commands with CLI verbs. Microphone permission checked before the device opens, with a readable state when it is missing.
+- [x] `Recorder`: reads the post-master tap on a managed thread and writes a WAV file (24-bit, 44.1 kHz stereo) under the Recordings path, named `yyyy-MM-dd HH.mm.ss <track title or source name>.wav` through the core's file-name sanitizer. Written incrementally with a valid header at all times, so a crash leaves a playable file.
+- [x] Alignment: what the player heard and what they played are offset by the input plus output latency. Shift the stems in the recording by the reported round-trip latency so the file lines up as performed. Document the method and its limits in the summary.
+- [x] `record.start` and `record.stop` with CLI verbs; `record.stop` returns the path. Optional `--mp3` converts through `ffmpeg` after stopping and keeps the WAV on failure.
+- [x] Disk full or a vanished device stops the recording cleanly and reports it in the player state.
+- [x] Reveal-in-Finder through `IShellIntegration`.
+- [x] Fast tests with `FakeAudioEngine`: the recorded file equals the expected mix sample for sample (stems at their gains and mutes, plus the monitor input); the alignment shift; file naming; crash-safe header; error paths. Hardware-lane test: record 10 seconds of playback and check the file's length and level.
 
 **Done when:** `native/gate.sh fast` is green and a hardware-lane recording plays back correctly.
 
@@ -930,6 +931,7 @@ Read first: [Sources](#sources) S17 and S18.
 
 This milestone replaces estimates with measurements. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
+- [ ] Monitoring across a switch into and out of live mode (added after M18: the audio reopen in live mode has no test of its own), and the recording's alignment shift measured with input and output on separate devices (M18's shift is exact only on one duplex device and uses the input buffer as the input latency).
 - [ ] Fast: a full simulated session through the host (`capture.start --simulate`, mixer changes, monitor on, record, stop), with the recorded file checked against the expected mix.
 - [ ] Slow, real engine: a 10 minute simulated capture at real time. Record window inference p50 and p99, late windows (expect zero), and memory growth (expect none).
 - [ ] Hardware (app bundle started with `open`, driven through the CLI): capture `afplay` of a click track by app and by system. **Measure the end-to-end delay** from a sample entering the tap to the same sample leaving the output, from timestamps inside the pipeline, over at least 50 clicks. Report the mean and the spread, and compare with the session's stated `D`.
@@ -1100,6 +1102,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 19:35** - [M18](#m18-input-monitoring-and-recording) complete (`346d89c`). Monitor state in the player (device, on or off, gain, meter, persisted), `monitor.set`, `Recorder` writing 24-bit 44.1 kHz WAV incrementally with a valid header, latency alignment, `record.start` and `record.stop` with optional MP3, clean stop on disk full or a lost device, reveal through `shell.reveal`. Fast gate green in 30 s (883 tests). Hardware: a 10 s recording of playback at -30 dBFS matched the frames played exactly with zero underruns, levels within 0.01 dB; no input device was opened, so no microphone prompt. MP3 slow tests pass. Small edits outside its list (in `StemPlayer*.cs` and `FakeAudioEngine.cs`), and `HostOptions.RecordingsRoot` keeps host tests out of `~/Music/Stem Splitter/`. Follow-ups: human-readable CLI output for the new commands (M17) and monitoring across live mode plus alignment on separate devices (M20).
 
 **2026-12-01 19:15** - [M19](#m19-mcp-server) complete in 23 min (`ff680eb`). `stem-splitter mcp` is a stdio server with one tool per catalog command, registered at runtime from the catalog through the SDK's list and call handlers (the plan's open question is settled; no build-time generation). Same routing as the CLI, readable error results, progress and cancellation, nothing but protocol on stdout; the tool-list test reads the catalog at run time, so M17 and M18 commands appear by themselves. 800 tests green. The README draft section is in M19's summary for M22. M19 also allowed `mcp` beside `host` in `VerbTests.cs`.
 
