@@ -48,6 +48,9 @@ internal static class StemCaptureNative
     [DllImport(Lib, EntryPoint = "sc_tap_poll_event")] internal static extern int sc_tap_poll_event(IntPtr tap, out int code);
     [DllImport(Lib, EntryPoint = "sc_tap_stats")] internal static extern int sc_tap_stats(IntPtr tap, [Out] byte[] stats);
 
+    /// <summary>Test hook: which buffer of an <c>AudioBufferList</c> holds the tap, and its samples. No Core Audio, no permission.</summary>
+    [DllImport(Lib, EntryPoint = "sc_extract_tap")] internal static extern uint sc_extract_tap(IntPtr bufferList, int channels, [Out] float[] output, uint maxFrames);
+
     [DllImport(Lib, EntryPoint = "sc_reap")] internal static extern int sc_reap(int deadOnly);
     [DllImport(Lib, EntryPoint = "sc_count_public_taps")] internal static extern int sc_count_public_taps();
 

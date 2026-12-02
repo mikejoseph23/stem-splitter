@@ -349,6 +349,61 @@ SC_API int sc_tap_poll_event(sc_tap* t, int* code)
     return got;
 }
 
+// Where the tap's samples sit inside the aggregate device's input buffers.
+//
+// The aggregate's input is the main sub-device's own input streams (the default output is an audio interface with
+// inputs, say) followed by the tap, which comes last. Reading buffer 0 then captured the interface's microphone inputs
+// (as two buffers read as planar, at twice the frame count). So the tap is the trailing buffer when that is interleaved
+// (two channels), or the trailing two buffers when they are planar; inside one wide interleaved buffer it is the last
+// channels. The tap is always stereo, so a mono trailing buffer means planar.
+typedef struct {
+    const float* data;   // interleaved: the buffer; planar: the left channel
+    const float* right;  // planar only
+    int interleaved;
+    int stride;          // floats per frame in `data` (interleaved)
+    int offset;          // first tap channel inside a frame (interleaved)
+    int width;           // tap channels available inside a frame (interleaved)
+    uint32_t frames;
+} tap_view;
+
+static int tap_view_of(const AudioBufferList* in, int ch, tap_view* v)
+{
+    if (in == NULL || in->mNumberBuffers == 0) return 0;
+    uint32_t nb = in->mNumberBuffers;
+    const AudioBuffer* tapBuf = &in->mBuffers[nb - 1];
+    int interleaved = nb == 1 || tapBuf->mNumberChannels >= 2;
+    int bch = interleaved ? (int)tapBuf->mNumberChannels : 1;
+    if (bch <= 0 || tapBuf->mData == NULL) return 0;
+    const AudioBuffer* left = nb >= 2 ? &in->mBuffers[nb - 2] : tapBuf;
+    if (!interleaved && left->mData == NULL) return 0;
+    v->interleaved = interleaved;
+    v->stride = bch;
+    v->offset = interleaved && bch > ch ? bch - ch : 0;
+    v->width = bch - v->offset;
+    v->data = (const float*)(interleaved ? tapBuf->mData : left->mData);
+    v->right = (const float*)tapBuf->mData;
+    v->frames = tapBuf->mDataByteSize / (uint32_t)(sizeof(float) * (uint32_t)bch);
+    return 1;
+}
+
+static inline float tap_sample(const tap_view* v, uint32_t i, int c)
+{
+    if (v->interleaved) return v->data[i * (uint32_t)v->stride + (uint32_t)v->offset + (uint32_t)(c < v->width ? c : v->width - 1)];
+    return (c == 0 ? v->data : v->right)[i];
+}
+
+// Test hook: runs the layout choice above on a caller-built AudioBufferList and writes `ch` floats per frame (the tap's
+// samples, as the IO callback would put them in its ring). Returns the frames in the tap's buffer (at most max_frames are
+// written), or 0 when the list holds no usable tap. No Core Audio, no permission.
+SC_API uint32_t sc_extract_tap(const void* buffer_list, int ch, float* out, uint32_t max_frames)
+{
+    tap_view v;
+    if (ch <= 0 || !tap_view_of((const AudioBufferList*)buffer_list, ch, &v)) return 0;
+    for (uint32_t i = 0; i < v.frames && i < max_frames; i++)
+        for (int c = 0; c < ch; c++) out[i * (uint32_t)ch + (uint32_t)c] = tap_sample(&v, i, c);
+    return v.frames;
+}
+
 static OSStatus io_proc(AudioObjectID dev, const AudioTimeStamp* now, const AudioBufferList* in, const AudioTimeStamp* inTime,
                         AudioBufferList* out, const AudioTimeStamp* outTime, void* ctx)
 {
@@ -358,19 +413,9 @@ static OSStatus io_proc(AudioObjectID dev, const AudioTimeStamp* now, const Audi
     if (in == NULL || in->mNumberBuffers == 0) return noErr;
 
     const int ch = t->channels;
-    // The aggregate's input is the main sub-device's own input streams (the default output is an audio interface with
-    // inputs, say) followed by the tap, which comes last. Reading buffer 0 then captured the interface's microphone
-    // inputs, as two buffers read as planar, at twice the frame count. So: the tap is the trailing buffer (interleaved,
-    // two channels) or, if the buffers are planar, the trailing two; inside one wide interleaved buffer it is the last
-    // channels.
-    uint32_t nb = in->mNumberBuffers;
-    const AudioBuffer* tapBuf = &in->mBuffers[nb - 1];
-    int interleaved = nb == 1 || tapBuf->mNumberChannels >= 2;
-    int bch = interleaved ? (int)tapBuf->mNumberChannels : 1;
-    if (bch <= 0) return noErr;
-    int offset = interleaved && bch > ch ? bch - ch : 0;
-    const AudioBuffer* planar0 = nb >= 2 ? &in->mBuffers[nb - 2] : tapBuf;
-    uint32_t frames = tapBuf->mDataByteSize / (uint32_t)(sizeof(float) * (uint32_t)bch);
+    tap_view view;
+    if (!tap_view_of(in, ch, &view)) return noErr;
+    uint32_t frames = view.frames;
 
     uint64_t w = atomic_load_explicit(&t->w, memory_order_relaxed);
     uint64_t r = atomic_load_explicit(&t->r, memory_order_acquire);
@@ -383,12 +428,7 @@ static OSStatus io_proc(AudioObjectID dev, const AudioTimeStamp* now, const Audi
     for (uint32_t i = 0; i < frames; i++) {
         float* dst = t->ring + ((w + i) % t->cap) * (uint32_t)ch;
         for (int c = 0; c < ch; c++) {
-            float v;
-            if (interleaved) v = ((const float*)tapBuf->mData)[i * (uint32_t)bch + (uint32_t)offset + (uint32_t)(c < bch - offset ? c : bch - offset - 1)];
-            else {
-                const AudioBuffer* pb = c == 0 ? planar0 : tapBuf;
-                v = ((const float*)pb->mData)[i];
-            }
+            float v = tap_sample(&view, i, c);
             if (v != 0.f) all_zero = 0;
             float a = v < 0 ? -v : v;
             if (a > peak) peak = a;
