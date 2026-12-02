@@ -200,4 +200,29 @@ public class CaptureCommandTests : IAsyncLifetime
         Assert.True(kept.Complete);
         Assert.Contains(_rig.App.Library.List(), t => t.Id == kept.Id);
     }
+    [Fact]
+    public async Task A_kept_live_session_can_be_rewound_and_followed_again_through_the_seek_command()
+    {
+        await _rig.Ok<CaptureStartResult>("capture.start", new { app = "Tone Player", keepStems = true });
+        var delay = (await Status()).Live!.DelaySeconds;
+        await Capture(delay + 4);
+
+        await _rig.Ok<TransportResult>("seek", new { seconds = 1.0 });
+        var back = await Status();
+        Assert.False(back.Live!.AtLiveEdge);
+        Assert.InRange(back.Position, 0.9, 1.5);
+
+        await _rig.Ok<TransportResult>("seek", new { seconds = 1.0e6 }); // past the edge: follow it again
+        Assert.True((await Status()).Live!.AtLiveEdge);
+        await _rig.Ok<CaptureStopResult>("capture.stop");
+    }
+
+    [Fact]
+    public async Task Rewinding_a_session_that_is_not_kept_says_how_to_keep_it()
+    {
+        await _rig.Ok<CaptureStartResult>("capture.start", new { app = "Tone Player" });
+        await Capture((await Status()).Live!.DelaySeconds + 2);
+        Assert.Equal(StemPlayer.RewindNeedsKeptStems, await _rig.Fail("seek", new { seconds = 0.2 }));
+        await _rig.Ok<CaptureStopResult>("capture.stop");
+    }
 }

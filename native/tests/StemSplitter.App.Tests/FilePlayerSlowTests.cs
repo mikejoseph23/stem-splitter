@@ -103,7 +103,7 @@ public class FilePlayerSlowTests
     }
 
     /// <summary>Plays the part of a sound card: moves the fake engine's clock at the pace of a real one.</summary>
-    private sealed class RealTimeDevice : IDisposable
+    internal sealed class RealTimeDevice : IDisposable
     {
         private readonly ManualClock _clock;
         private readonly Thread _thread;
@@ -136,7 +136,7 @@ public class FilePlayerSlowTests
         }
     }
 
-    private sealed record Paths(string Native, string ModelDataRoot)
+    internal sealed record Paths(string Native, string ModelDataRoot)
     {
         public static Paths Find()
         {
@@ -153,7 +153,7 @@ public class FilePlayerSlowTests
     }
 
     /// <summary>A few seconds of tagged, music-like audio made once with ffmpeg and kept under <c>native/artifacts/test-fixtures/m14</c>.</summary>
-    private static class Fixture
+    internal static class Fixture
     {
         public static async Task<string> EnsureAsync(Paths paths, double seconds)
         {

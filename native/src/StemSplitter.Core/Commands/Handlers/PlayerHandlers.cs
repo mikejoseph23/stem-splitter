@@ -121,7 +121,9 @@ public sealed class SeekHandler : CommandHandler<SeekArgs, TransportResult>
     protected override Task<TransportResult> RunAsync(SeekArgs args, CommandContext context)
     {
         double seconds = Need(args.Seconds, "A position in seconds");
-        if (_player.Value.Current.Track is null) throw new PlayerRefusedException("Open a track first.");
+        // A live session has no track, but it has a timeline: a kept one can be rewound, and seeking to its edge follows it again.
+        var current = _player.Value.Current;
+        if (current.Track is null && current.Live is null) throw new PlayerRefusedException("Open a track first.");
         _player.Value.Seek(seconds);
         return Task.FromResult(PlayHandler.Transport(_player.Value));
     }

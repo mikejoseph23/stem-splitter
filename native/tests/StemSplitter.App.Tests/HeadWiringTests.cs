@@ -4,6 +4,7 @@ using StemSplitter.App.State;
 using StemSplitter.Core.Commands;
 using StemSplitter.Core.Hardware;
 using StemSplitter.Core.Library;
+using StemSplitter.Core.Platform;
 using StemSplitter.Core.Player;
 using Ui = StemSplitter.ViewModels.State;
 
@@ -98,6 +99,35 @@ public class HeadWiringTests
 
         player.Current = player.Current with { Track = CoreTrack() };
         Assert.NotSame(first.Track, feed.Current.Track);
+    }
+
+    [Fact]
+    public void The_live_block_maps_every_field_including_the_capture_notice()
+    {
+        var player = new StubPlayer
+        {
+            Current = new PlayerSnapshot
+            {
+                Mode = PlayerMode.Live,
+                Status = PlayerStatus.Playing,
+                Live = new PlayerLive("Safari", 8.5, true, SecondsCaptured: 31.25, AtLiveEdge: false, LateWindows: 2,
+                    Notice: "The captured app quit.", NoticeKind: CaptureEventKind.SourceQuit),
+            },
+        };
+        var feed = new CorePlayerFeed();
+        feed.Attach(player);
+
+        var live = feed.Current.Live!;
+        Assert.Equal(new Ui.LiveSnapshot("Safari", 8.5, true, 31.25, false, 2, "The captured app quit.", Ui.LiveNoticeKind.SourceQuit), live);
+        Assert.Equal(Ui.PlayerMode.Live, feed.Current.Mode);
+
+        player.Current = player.Current with { Live = new PlayerLive("System", 8.5, false) };
+        Assert.Equal(new Ui.LiveSnapshot("System", 8.5, false, 0, true, 0, null, null), feed.Current.Live);
+        foreach (var kind in Enum.GetValues<CaptureEventKind>())
+        {
+            player.Current = player.Current with { Live = new PlayerLive("x", 1, false, NoticeKind: kind, Notice: "n") };
+            Assert.Equal(kind.ToString(), feed.Current.Live!.NoticeKind.ToString());
+        }
     }
 
     [Fact]

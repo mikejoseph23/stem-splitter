@@ -108,6 +108,23 @@
             </Border>
             <ItemsControl ItemsSource="{Binding Live.Inputs}" ItemTemplate="{StaticResource SourceRow}" IsVisible="{Binding Live.InputsReady}" />
           </StackPanel>
+
+          <!-- Testing only (launched with the simulate-source switch): a file plays in as if it were captured. Nothing is opened or silenced. -->
+          <StackPanel Name="SimulateSection" Spacing="4" IsVisible="{Binding Live.SimulateEnabled}">
+            <TextBlock Classes="section" Text="For testing" />
+            <Button Name="SimulateButton" Classes="row" Command="{Binding Live.StartSimulatedCommand}" Padding="14,10" MinHeight="64"
+                    AutomationProperties.Name="Play a file as if it were captured">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <Border Width="40" Height="40" CornerRadius="10" Background="#24282D" BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
+                  <c:StrokeIcon Data="{StaticResource IconApp}" Foreground="{StaticResource Ink2Brush}" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                  <TextBlock Text="Play a file as if captured" FontSize="16" FontWeight="SemiBold" />
+                  <TextBlock Text="Nothing is captured or silenced" FontSize="13" Foreground="{StaticResource Ink3Brush}" />
+                </StackPanel>
+              </Grid>
+            </Button>
+          </StackPanel>
         </StackPanel>
       </ScrollViewer>
     </Grid>

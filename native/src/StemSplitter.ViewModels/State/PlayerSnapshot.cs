@@ -88,11 +88,40 @@ public sealed record TrackInfo
 /// <summary>One stem's mixer settings.</summary>
 public sealed record StemSnapshot(string Name, double GainDb, bool Mute, bool Solo);
 
+/// <summary>What a live session's latest notice is about. Mirrors the core's capture event kinds.</summary>
+public enum LiveNoticeKind
+{
+    /// <summary>The source's sample rate or channel count changed; the capture carries on.</summary>
+    FormatChanged,
+
+    /// <summary>The device behind the capture changed; the capture carries on.</summary>
+    DeviceChanged,
+
+    /// <summary>The captured app quit.</summary>
+    SourceQuit,
+
+    /// <summary>Only silence has arrived for a while (a denied permission looks like this).</summary>
+    SilenceSuspected,
+}
+
 /// <summary>The live session, or null in file mode.</summary>
 /// <param name="Source">What is captured, by its display name ("System", an app, a device).</param>
 /// <param name="DelaySeconds">The session's fixed delay, decided when it started.</param>
 /// <param name="KeepingStems">True when the session's stems are being written to the library.</param>
-public sealed record LiveSnapshot(string Source, double DelaySeconds, bool KeepingStems);
+/// <param name="SecondsCaptured">Seconds captured since the session started. While it is under the delay, nothing has come out yet.</param>
+/// <param name="AtLiveEdge">True while playback follows the live edge; false while replaying earlier audio of a kept session.</param>
+/// <param name="LateWindows">Model windows that were not separated in time (played as silence where late).</param>
+/// <param name="Notice">The latest thing the capture reported, as a sentence, or null.</param>
+/// <param name="NoticeKind">What <paramref name="Notice"/> is about.</param>
+public sealed record LiveSnapshot(
+    string Source,
+    double DelaySeconds,
+    bool KeepingStems,
+    double SecondsCaptured = 0,
+    bool AtLiveEdge = true,
+    long LateWindows = 0,
+    string? Notice = null,
+    LiveNoticeKind? NoticeKind = null);
 
 /// <summary>Input monitoring.</summary>
 public sealed record MonitorSnapshot(string? Device, bool On, double GainDb)

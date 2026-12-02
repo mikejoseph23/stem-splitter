@@ -65,10 +65,13 @@ public sealed partial class StatusViewModel : ObservableObject
 
         if (s.Mode == PlayerMode.Live && s.Live is { } live)
         {
+            var behind = Format.Seconds(live.DelaySeconds);
             if (s.Status == PlayerStatus.Error) Set(StatusKind.Error, "Live capture stopped", "See the message above");
-            else if (s.Status == PlayerStatus.Buffering && s.Position <= 0) Set(StatusKind.Buffering, $"Listening to {live.Source}", "Filling the delay before sound starts");
-            else if (s.Status == PlayerStatus.Buffering) Set(StatusKind.Buffering, "Catching up", "A window ran late; back in a moment");
-            else Set(StatusKind.Live, $"Live from {live.Source}", $"{Format.Seconds(live.DelaySeconds)} behind, original silenced");
+            else if (live.SecondsCaptured < live.DelaySeconds) Set(StatusKind.Buffering, $"Listening to {live.Source}", $"Sound starts in {Math.Max(1, (int)Math.Ceiling(live.DelaySeconds - live.SecondsCaptured))} s, {behind} behind");
+            else if (live.Notice is { Length: > 0 } notice && live.NoticeKind is LiveNoticeKind.SourceQuit or LiveNoticeKind.SilenceSuspected) Set(StatusKind.Buffering, $"Live from {live.Source}", notice);
+            else if (!live.AtLiveEdge) Set(StatusKind.Live, $"Replaying {live.Source}", $"{Format.Time(Math.Max(0, s.Duration - s.Position))} behind live");
+            else if (s.Status == PlayerStatus.Paused) Set(StatusKind.Live, $"Paused on {live.Source}", "Still listening; resume to catch up");
+            else Set(StatusKind.Live, $"Live from {live.Source}", $"{behind} behind");
             return;
         }
 

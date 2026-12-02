@@ -32,6 +32,7 @@ public sealed partial class MainWindow : Window
         AddHandler(DragDrop.DropEvent, OnDrop);
 
         Waveform.SeekRequested += (_, seconds) => _ = Vm?.SeekTo(seconds);
+        RewindBar.SeekRequested += (_, seconds) => _ = Vm?.SeekTo(seconds);
 
         if (OperatingSystem.IsMacOS())
         {

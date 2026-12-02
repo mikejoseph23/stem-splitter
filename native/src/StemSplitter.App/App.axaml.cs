@@ -67,7 +67,9 @@ public sealed class App : Application
                 Tier = _options.CpuTier ? HardwareTier.Cpu : HardwareTier.Gpu,
             });
             _mock.StartTicking();
-            return new MainWindowViewModel(_mock, _mock, dispatcher, _mock.Scenario);
+            var mockVm = new MainWindowViewModel(_mock, _mock, dispatcher, _mock.Scenario);
+            mockVm.Live.SimulateEnabled = true; // the mock is for trying the screens out
+            return mockVm;
         }
 
         var feed = new CorePlayerFeed();
@@ -76,6 +78,7 @@ public sealed class App : Application
         var started = new TaskCompletionSource();
         var bus = new GatedCommandBus(() => _app.Commands, started.Task, () => failure);
         vm = new MainWindowViewModel(bus, feed, dispatcher);
+        vm.Live.SimulateEnabled = _options.SimulateSource;
 
         // What the engine is doing, in the status window and the first-run sheet while it loads.
         _app.Host.Get<EngineLoadMonitor>().Changed += (_, step) =>

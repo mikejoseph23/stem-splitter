@@ -50,7 +50,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Status = new StatusViewModel();
         Master = new MasterStripViewModel(_bus, ShowError, ClearMutesAndSolos);
         Library = new LibraryViewModel(_bus, ShowError, LoadTrack, _now);
-        Live = new LiveViewModel(_bus, ShowError);
+        Live = new LiveViewModel(_bus, ShowError, () => Library.Refresh());
+        Live.PickFile = () => PickFile is null ? Task.FromResult<string?>(null) : PickFile();
         Input = new InputStripViewModel(_bus, ShowError);
         Recorder = new RecorderViewModel(_bus, ShowError);
         Settings = new SettingsViewModel(_bus, ShowError);
@@ -267,7 +268,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(CanPlay))]
     public async Task TogglePlay()
     {
-        if (_state.Track is null || _state.Status == PlayerStatus.Error) return;
+        if (!CanPlay) return;
         if (PlayBlockedReason is not null) { ShowError(PlayBlockedReason); return; }
         var pause = IsRolling;
         _playIntent = !pause;
@@ -290,7 +291,17 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// <summary>Seek to a time (the seek bar).</summary>
     public async Task SeekTo(double seconds)
     {
-        if (_state.Track is null || IsLiveView) return;
+        if (IsLiveView)
+        {
+            // Only a kept session can be rewound; the end of the bar follows the live edge again.
+            if (!Live.CanRewind) { ShowError(StemSplitter.Core.Player.StemPlayer.RewindNeedsKeptStems); return; }
+            var edge = _feed.Current.Duration;
+            if (seconds >= edge - 0.25) await Live.BackToLive();
+            else if (await _bus.RunAsync(UiCommandNames.Seek, new { seconds = Math.Max(0, seconds) }) is { } liveError) ShowError(liveError);
+            Apply(_feed.Current);
+            return;
+        }
+        if (_state.Track is null) return;
         var t = Math.Clamp(seconds, 0, _state.Duration);
         if (await _bus.RunAsync(UiCommandNames.Seek, new { seconds = t }) is { } error) ShowError(error);
         Apply(_feed.Current);
@@ -417,11 +428,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             case Shortcut.PlayPause:
                 // Always handled, so a focused button never also takes Space.
-                if (_state.Track is not null && !IsLiveView) _ = TogglePlay();
+                if (CanPlay) _ = TogglePlay();
                 return true;
             case Shortcut.SeekBack:
             case Shortcut.SeekForward:
-                if (_state.Track is null || IsLiveView) return false;
+                if (!CanPlay) return false;
                 _ = SeekTo(_feed.Current.Position + (shortcut == Shortcut.SeekBack ? -SeekStep : SeekStep));
                 return true;
             case Shortcut.Mute:
@@ -456,6 +467,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Position = s.Position;
         Recorder.Apply(s.Recording);
         Live.OnFrame(s, dt);
+        if (IsLiveView)
+        {
+            // The live edge and the captured seconds move without a change event; so does what the status window says about them.
+            Duration = s.Duration;
+            Status.Apply(s, OpeningName);
+        }
         Library.OnFrame(dt);
 
         if (_levels.Length < Strips.Count) _levels = new float[Strips.Count];
@@ -533,7 +550,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (s.Status == PlayerStatus.Playing) _playIntent = true;
         IsRolling = s.Status is PlayerStatus.Playing or PlayerStatus.Buffering || (s.Status == PlayerStatus.Loading && _playIntent);
         IsWaiting = s.Status == PlayerStatus.Buffering || (s.Status == PlayerStatus.Loading && _playIntent);
-        CanPlay = track is not null && s.Status != PlayerStatus.Error;
+        CanPlay = (track is not null || (live && Live.CanRewind)) && s.Status != PlayerStatus.Error;
         PlayBlockedReason = s.Status == PlayerStatus.Splitting
             ? "This Mac splits the whole song before it plays. Playback starts when splitting finishes."
             : null;

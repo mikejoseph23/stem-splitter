@@ -33,6 +33,39 @@
     <Style Selector="Window.narrow TextBlock.wide">
       <Setter Property="IsVisible" Value="False" />
     </Style>
+    <!-- Live status on small windows: the delay readout loses its explanation, the rewind bar gets slimmer. -->
+    <Style Selector="Window.short StackPanel.explain">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Window.narrow StackPanel.explain">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Border#LiveWell">
+      <Setter Property="Height" Value="104" />
+    </Style>
+    <Style Selector="Border#LiveTransport">
+      <Setter Property="Padding" Value="22,16,20,16" />
+    </Style>
+    <Style Selector="c|RewindBarControl#RewindBar">
+      <Setter Property="Height" Value="52" />
+    </Style>
+    <Style Selector="Window.short Border#LiveWell">
+      <Setter Property="Height" Value="74" />
+      <Setter Property="Padding" Value="20,4" />
+    </Style>
+    <Style Selector="Window.short c|RewindBarControl#RewindBar">
+      <Setter Property="Height" Value="38" />
+    </Style>
+    <Style Selector="Window.short StackPanel#LiveStack">
+      <Setter Property="Spacing" Value="6" />
+    </Style>
+    <Style Selector="Window.short Border#LiveTransport">
+      <Setter Property="Padding" Value="20,8,18,8" />
+    </Style>
+    <Style Selector="Window.short Button#LivePlayButton">
+      <Setter Property="Width" Value="46" />
+      <Setter Property="Height" Value="38" />
+    </Style>
     <!-- Short windows: a smaller play key and clock, as the web version does under 820 px. -->
     <Style Selector="Window.short Button#PlayButton">
       <Setter Property="Width" Value="74" />
@@ -406,7 +439,8 @@
           </Border>
 
           <!-- Live transport: what is captured, how far behind, whether it is kept. -->
-          <Border Name="LiveTransport" Classes="panel" Padding="22,16,20,16" IsVisible="{Binding IsLiveView}">
+          <Border Name="LiveTransport" Classes="panel" IsVisible="{Binding IsLiveView}">
+           <StackPanel Name="LiveStack" Spacing="14">
             <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="26">
               <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
                 <Panel Width="46" Height="46">
@@ -420,7 +454,7 @@
               </StackPanel>
 
               <!-- The delay readout: an LCD, because it is the one number a karaoke host needs. -->
-              <Border Grid.Column="1" Classes="well" Padding="22,12" Height="104" VerticalAlignment="Center">
+              <Border Name="LiveWell" Grid.Column="1" Classes="well" Padding="22,12" VerticalAlignment="Center">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="22">
                   <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                     <TextBlock Name="DelayNumber" Text="{Binding Live.DelayNumber}" Classes="gear" FontSize="52" FontWeight="Bold" Foreground="{StaticResource InkBrush}" />
@@ -428,22 +462,24 @@
                   </StackPanel>
                   <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="6">
                     <TextBlock Text="{Binding Live.DelayText}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="The original is silenced while Stem Splitter plays it back, separated. The delay is fixed for the session."
-                               FontSize="13" Foreground="{StaticResource Ink3Brush}" TextWrapping="Wrap" MaxWidth="460" HorizontalAlignment="Left"
-                               IsVisible="{Binding !Live.IsFilling}" />
+                    <StackPanel Classes="explain">
+                      <TextBlock Name="DelayExplain" Text="{Binding Live.DelayExplain}" IsVisible="{Binding !Live.IsFilling}"
+                                 FontSize="13" Foreground="{StaticResource Ink3Brush}" TextWrapping="Wrap" MaxWidth="460" HorizontalAlignment="Left" />
+                    </StackPanel>
                     <StackPanel Spacing="6" IsVisible="{Binding Live.IsFilling}">
                       <TextBlock Text="{Binding Live.FillText}" FontSize="13" Foreground="{StaticResource WarnBrush}" />
                       <ProgressBar Minimum="0" Maximum="1" Value="{Binding Live.FillProgress}" Height="4" MinHeight="4" CornerRadius="2" MaxWidth="460" HorizontalAlignment="Stretch"
                                    Foreground="{StaticResource WarnBrush}" Background="#24282D" />
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="16">
-                      <StackPanel Orientation="Horizontal" Spacing="7">
+                    <WrapPanel Orientation="Horizontal">
+                      <StackPanel Orientation="Horizontal" Spacing="7" Margin="0,0,16,0">
                         <Ellipse Width="8" Height="8" Fill="{StaticResource OkBrush}" IsVisible="{Binding Live.KeepingStems}" VerticalAlignment="Center" />
                         <Ellipse Width="8" Height="8" Fill="{StaticResource Ink4Brush}" IsVisible="{Binding !Live.KeepingStems}" VerticalAlignment="Center" />
                         <TextBlock Name="KeepStemsText" Text="{Binding Live.KeepStemsText}" FontSize="13" Foreground="{StaticResource Ink2Brush}" />
                       </StackPanel>
-                      <TextBlock Text="{Binding Live.ElapsedText, StringFormat='{}{0} played'}" FontSize="13" Foreground="{StaticResource Ink3Brush}" Classes="gear" />
-                    </StackPanel>
+                      <TextBlock Name="CapturedText" Text="{Binding Live.ElapsedText, StringFormat='{}{0} captured'}" FontSize="13" Foreground="{StaticResource Ink3Brush}" Classes="gear" />
+                      <TextBlock Name="LateText" Text="{Binding Live.LateText}" FontSize="13" Foreground="{StaticResource WarnBrush}" IsVisible="{Binding Live.HasLateWindows}" Margin="16,0,0,0" />
+                    </WrapPanel>
                   </StackPanel>
                 </Grid>
               </Border>
@@ -458,6 +494,38 @@
 
               <v:RecorderView Grid.Column="3" DataContext="{Binding Recorder}" VerticalAlignment="Center" />
             </Grid>
+
+            <!-- What the capture reported: the device changed, the app quit, only silence is arriving. -->
+            <Border Name="LiveNotice" Classes="card" Classes.warn="{Binding Live.NoticeIsWarning}" IsVisible="{Binding Live.HasNotice}" Padding="14,10">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <c:StrokeIcon Data="{StaticResource IconWarning}" Foreground="{StaticResource WarnBrush}" VerticalAlignment="Center" IsVisible="{Binding Live.NoticeIsWarning}" />
+                <c:StrokeIcon Data="{StaticResource IconSpeaker}" Foreground="{StaticResource Ink2Brush}" VerticalAlignment="Center" IsVisible="{Binding !Live.NoticeIsWarning}" />
+                <TextBlock Name="LiveNoticeText" Grid.Column="1" Text="{Binding Live.Notice}" TextWrapping="Wrap" FontSize="15" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+
+            <!-- Rewind: only a kept session can be replayed. -->
+            <Grid Name="RewindRow" IsVisible="{Binding Live.CanRewind}" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="18" Margin="0,2,0,0">
+              <Button Name="LivePlayButton" Theme="{StaticResource TransportButton}" Command="{Binding TogglePlayCommand}" VerticalAlignment="Center"
+                      AutomationProperties.Name="Pause or resume the replay">
+                <Panel>
+                  <c:StrokeIcon Data="{StaticResource IconPlay}" Filled="True" Width="24" Height="24" IsVisible="{Binding !IsRolling}" />
+                  <c:StrokeIcon Data="{StaticResource IconPause}" Filled="True" Width="24" Height="24" IsVisible="{Binding IsRolling}" />
+                </Panel>
+              </Button>
+              <c:RewindBarControl Name="RewindBar" Grid.Column="1" VerticalAlignment="Center"
+                                  Duration="{Binding Duration}" Position="{Binding Position}" AtLiveEdge="{Binding Live.AtLiveEdge}"
+                                  AutomationProperties.Name="Rewind the live session" />
+              <StackPanel Grid.Column="2" VerticalAlignment="Center" MinWidth="150" Spacing="2">
+                <TextBlock Name="BehindEdgeText" Text="{Binding Live.BehindEdgeText}" Classes="gear" FontSize="20" FontWeight="Bold" />
+                <StackPanel Classes="explain">
+                  <TextBlock Text="Left and Right keys step 5 seconds" FontSize="12" Foreground="{StaticResource Ink3Brush}" IsVisible="{Binding Live.AtLiveEdge}" />
+                </StackPanel>
+                <Button Name="BackToLiveButton" Theme="{StaticResource GearButton}" Content="Back to live" Command="{Binding Live.BackToLiveCommand}"
+                        IsVisible="{Binding !Live.AtLiveEdge}" HorizontalAlignment="Left" />
+              </StackPanel>
+            </Grid>
+           </StackPanel>
           </Border>
 
           <!-- Mixer: one strip per stem, then the input, then the master. -->

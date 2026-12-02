@@ -38,6 +38,10 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
     private double _masterDb;
     private LiveSnapshot? _live;
     private double _liveElapsed;
+    private bool _liveAtEdge = true;
+    private bool _livePaused;
+    private string? _liveNotice;
+    private LiveNoticeKind? _liveNoticeKind;
     private TrackInfo? _trackBeforeLive;
     private MonitorSnapshot _monitor = MonitorSnapshot.Off;
     private RecordingSnapshot _recording = RecordingSnapshot.Idle;
@@ -113,10 +117,21 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
 
         if (_live is not null)
         {
+            // As the real player: playing from the first second (silence while the delay fills), the playhead on the
+            // session's timeline, the live edge a delay behind what has been captured.
             _liveElapsed += dt;
-            var next = _liveElapsed < _live.DelaySeconds ? PlayerStatus.Buffering : PlayerStatus.Playing;
+            var edge = LiveEdge;
+            if (!_livePaused)
+            {
+                if (_liveAtEdge) _position = edge;
+                else
+                {
+                    _position += dt;
+                    if (_position >= edge) { _position = edge; _liveAtEdge = true; }
+                }
+            }
+            var next = _livePaused ? PlayerStatus.Paused : PlayerStatus.Playing;
             if (next != _status) { _status = next; changed = true; }
-            _position = Math.Max(0, _liveElapsed - _live.DelaySeconds);
         }
         else if (_track is not null && _status != PlayerStatus.Error)
         {
@@ -182,6 +197,20 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             _recording = _recording with { Seconds = _recording.Seconds + dt };
         }
         return changed;
+    }
+
+    private double LiveEdge => _live is null ? 0 : Math.Max(0, _liveElapsed - _live.DelaySeconds);
+
+    /// <summary>Tests and the mock menu: the capture reports something (the app quit, only silence arrives, the device changed).</summary>
+    public void RaiseLiveNotice(string message, LiveNoticeKind kind)
+    {
+        lock (_gate)
+        {
+            if (_live is null) return;
+            _liveNotice = message;
+            _liveNoticeKind = kind;
+        }
+        Publish(raise: true);
     }
 
     private int NextToSeparate()
@@ -286,6 +315,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
 
             case UiCommandNames.Play:
                 RequireTrack();
+                if (_live is not null) { _livePaused = false; _status = PlayerStatus.Playing; return (null, true); }
                 if (Scenario.Tier == HardwareTier.Cpu && _status == PlayerStatus.Splitting)
                     throw new MockCommandException("This Mac splits the whole song before it plays. Playback starts when splitting finishes.");
                 if (_status == PlayerStatus.Error) throw new MockCommandException(_error ?? "The player stopped because of an error.");
@@ -297,6 +327,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
 
             case UiCommandNames.Pause:
                 RequireTrack();
+                if (_live is not null) { _livePaused = _live.KeepingStems; if (_livePaused) _status = PlayerStatus.Paused; return (null, true); }
                 _wantPlay = false;
                 if (_status is PlayerStatus.Playing or PlayerStatus.Buffering) _status = PlayerStatus.Paused;
                 return (null, true);
@@ -304,7 +335,14 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             case UiCommandNames.Seek:
             {
                 RequireTrack();
-                if (_live is not null) throw new MockCommandException("A live session plays at a fixed delay and cannot seek.");
+                if (_live is not null)
+                {
+                    var target = Num(a, "seconds") ?? 0;
+                    if (target >= LiveEdge) { _liveAtEdge = true; _position = LiveEdge; }
+                    else if (!_live.KeepingStems) throw new MockCommandException(StemSplitter.Core.Player.StemPlayer.RewindNeedsKeptStems);
+                    else { _liveAtEdge = false; _position = Math.Max(0, target); }
+                    return (null, true);
+                }
                 _position = Math.Clamp(Num(a, "seconds") ?? 0, 0, _track!.Duration);
                 _priority = ChunkAt(_position);
                 if (_status == PlayerStatus.Ended) _status = PlayerStatus.Paused;
@@ -358,11 +396,11 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 return (CaptureSources(), false);
 
             case UiCommandNames.CaptureStart:
+                if (Str(a, "simulate") is { } file) return (BeginLive(Path.GetFileNameWithoutExtension(file)), true);
                 return (StartCapture(Str(a, "kind") ?? "system", Str(a, "id") ?? "system"), true);
 
             case UiCommandNames.CaptureStop:
-                StopCapture();
-                return (null, true);
+                return (StopCapture(), true);
 
             case UiCommandNames.MonitorSet:
                 _monitor = _monitor with
@@ -549,28 +587,42 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
         if (kind != "input" && Scenario.SystemAudioPermission != "granted") throw new MockCommandException(SystemAudioSentence());
         if (kind == "input" && Scenario.MicrophonePermission != "granted") throw new MockCommandException(MicrophoneSentence());
 
+        return BeginLive(target.Name);
+    }
+
+    private object? BeginLive(string name)
+    {
         if (_live is null) _trackBeforeLive = _track;
-        _live = new LiveSnapshot(target.Name, Scenario.LiveDelaySeconds, _settings.KeepLiveStems);
+        _live = new LiveSnapshot(name, Scenario.LiveDelaySeconds, _settings.KeepLiveStems);
         _liveElapsed = 0;
+        _liveAtEdge = true;
+        _livePaused = false;
+        _liveNotice = null;
+        _liveNoticeKind = null;
         _track = null;
         _ready = [];
         _position = 0;
-        _status = PlayerStatus.Buffering;
+        _status = PlayerStatus.Playing;
         _error = null;
         return null;
     }
 
-    private void StopCapture()
+    private CaptureStopInfo? StopCapture()
     {
-        if (_live is null) return;
+        if (_live is null) return null;
+        var source = _live.Source;
+        var captured = _liveElapsed;
+        TrackInfo? kept = null;
         if (_live.KeepingStems)
         {
-            var kept = NewTrack("live" + ((uint)StableHash(_live.Source + _liveElapsed)).ToString("x8", CultureInfo.InvariantCulture) + "0000-htdemucs",
+            kept = NewTrack("live" + ((uint)StableHash(_live.Source + _liveElapsed)).ToString("x8", CultureInfo.InvariantCulture) + "0000-htdemucs",
                 $"Live: {_live.Source}", Math.Max(1, _liveElapsed - _live.DelaySeconds), readyFraction: 1) with { Kind = "capture", LastUsed = _now() };
             _library.Insert(0, kept);
         }
         _live = null;
         _liveElapsed = 0;
+        _liveNotice = null;
+        _liveNoticeKind = null;
         _track = null;
         _status = PlayerStatus.Empty;
         _position = 0;
@@ -579,7 +631,9 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             Load(null, back.Id);
             if (_library.All(t => t.Id != back.Id)) { _track = null; _status = PlayerStatus.Empty; }
         }
+        var restored = _track?.Id;
         _trackBeforeLive = null;
+        return new CaptureStopInfo(source, captured, 0, kept, restored);
     }
 
     private static string SystemAudioSentence() =>
@@ -601,7 +655,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 Mode = _live is null ? PlayerMode.File : PlayerMode.Live,
                 Status = _status,
                 Position = _position,
-                Duration = _track?.Duration ?? 0,
+                Duration = _live is not null ? LiveEdge : _track?.Duration ?? 0,
                 Track = _track,
                 ChunksReady = _ready.ToArray(),
                 Stems = sources.Select(n =>
@@ -611,7 +665,13 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 }).ToList(),
                 MasterDb = _masterDb,
                 Tier = Scenario.Tier,
-                Live = _live,
+                Live = _live is null ? null : _live with
+                {
+                    SecondsCaptured = _liveElapsed,
+                    AtLiveEdge = _liveAtEdge,
+                    Notice = _liveNotice,
+                    NoticeKind = _liveNoticeKind,
+                },
                 Monitor = _monitor,
                 Recording = _recording,
                 Error = _status == PlayerStatus.Error ? _error : null,

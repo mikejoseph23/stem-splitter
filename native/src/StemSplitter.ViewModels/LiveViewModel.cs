@@ -15,11 +15,16 @@ public sealed partial class LiveViewModel : ObservableObject
 {
     private readonly BusClient _bus;
     private readonly Action<string> _onError;
+    private readonly Func<Task>? _onStopped;
 
-    public LiveViewModel(BusClient bus, Action<string> onError)
+    /// <param name="bus">The command bus.</param>
+    /// <param name="onError">Shows a sentence to the user.</param>
+    /// <param name="onStopped">Runs after a session stops (the window reads the library again, so a kept session shows up in the drawer).</param>
+    public LiveViewModel(BusClient bus, Action<string> onError, Func<Task>? onStopped = null)
     {
         _bus = bus;
         _onError = onError;
+        _onStopped = onStopped;
     }
 
     // ---------------------------------------------------------------- picker
@@ -131,16 +136,70 @@ public sealed partial class LiveViewModel : ObservableObject
     internal async Task Start(CaptureSourceItemViewModel source)
     {
         var error = await _bus.RunAsync(UiCommandNames.CaptureStart, new { kind = source.Kind, id = source.Id });
-        if (error is not null) { _onError(error); return; }
+        if (error is not null)
+        {
+            _onError(error);
+            await RefreshSources(); // a refused permission or a vanished source changes what the picker offers
+            return;
+        }
         IsPickerOpen = false;
     }
 
-    /// <summary>Stops the live session; the original sound returns.</summary>
+    // ---------------------------------------------------------------- test-only simulated source
+
+    /// <summary>
+    /// Shows the "play a file as if it were captured" row in the picker. Off in a normal build: the app turns it on only
+    /// when it is launched with <c>--simulate-source</c> or <c>STEM_SIMULATE_SOURCE=1</c>, for testing without
+    /// capturing anything or raising a permission prompt.
+    /// </summary>
+    [ObservableProperty]
+    private bool _simulateEnabled;
+
+    /// <summary>Set by the window: shows the file picker and returns a path, or null if cancelled.</summary>
+    public Func<Task<string?>>? PickFile { get; set; }
+
+    /// <summary>Test-only: asks for a file, then plays it into a live session as if it were being captured.</summary>
+    [RelayCommand]
+    public async Task StartSimulated()
+    {
+        if (PickFile is null) return;
+        var path = await PickFile();
+        if (path is not null) await StartSimulated(path);
+    }
+
+    /// <summary>Test-only: plays <paramref name="path"/> into a live session as if it were being captured.</summary>
+    public async Task StartSimulated(string path)
+    {
+        if (await _bus.RunAsync(UiCommandNames.CaptureStart, new { simulate = path }) is { } error) { _onError(error); return; }
+        IsPickerOpen = false;
+    }
+
+    // ---------------------------------------------------------------- stop and rewind
+
+    /// <summary>Stops the live session; the original sound returns, and a session that kept its stems joins the library.</summary>
     [RelayCommand]
     public async Task Stop()
     {
-        if (await _bus.RunAsync(UiCommandNames.CaptureStop) is { } error) _onError(error);
+        var result = await _bus.RunAsync<CaptureStopInfo>(UiCommandNames.CaptureStop);
+        if (!result.Ok) { _onError(result.Error!); return; }
+        KeptTitle = result.Value!.Kept?.Title;
+        if (_onStopped is not null) await _onStopped();
     }
+
+    /// <summary>The title the last stopped session was saved under in the library, or null when it was not kept.</summary>
+    [ObservableProperty]
+    private string? _keptTitle;
+
+    /// <summary>Jumps to the live edge and follows it again.</summary>
+    [RelayCommand]
+    public async Task BackToLive()
+    {
+        // Seeking at or past the edge follows it; the edge moves while the command travels, so ask for well past it.
+        if (await _bus.RunAsync(UiCommandNames.Seek, new { seconds = FollowEdgeSeconds }) is { } error) _onError(error);
+    }
+
+    /// <summary>A position far past any live edge: seeking there follows the edge.</summary>
+    public const double FollowEdgeSeconds = 1.0e7;
 
     private void Fill(ObservableCollection<CaptureSourceItemViewModel> target, IEnumerable<CaptureSourceInfo> sources)
     {
@@ -161,22 +220,48 @@ public sealed partial class LiveViewModel : ObservableObject
     // ---------------------------------------------------------------- status
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(DelayText), nameof(KeepStemsText))]
+    [NotifyPropertyChangedFor(nameof(DelayText), nameof(KeepStemsText), nameof(CanRewind))]
     private bool _isLive;
 
     /// <summary>What is captured, by its display name.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DelayText))]
     private string _sourceName = string.Empty;
 
     /// <summary>The session's fixed delay in seconds.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(DelayText), nameof(DelayNumber))]
+    [NotifyPropertyChangedFor(nameof(DelayText), nameof(DelayNumber), nameof(DelayExplain))]
     private double _delaySeconds;
 
     /// <summary>True while the stems are being kept in the library.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(KeepStemsText))]
+    [NotifyPropertyChangedFor(nameof(KeepStemsText), nameof(CanRewind))]
     private bool _keepingStems;
+
+    /// <summary>Seconds captured since the session started, as the player reports it.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ElapsedText))]
+    private double _secondsCaptured;
+
+    /// <summary>True while playback follows the live edge; false while replaying earlier audio of a kept session.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DelayExplain))]
+    private bool _atLiveEdge = true;
+
+    /// <summary>Model windows that were late (played as silence where late).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLateWindows), nameof(LateText))]
+    private long _lateWindows;
+
+    /// <summary>The latest thing the capture reported (the device changed, the app quit, only silence is arriving), or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotice))]
+    private string? _notice;
+
+    /// <summary>What the notice is about.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NoticeIsWarning))]
+    private LiveNoticeKind? _noticeKind;
 
     /// <summary>True until the first separated audio comes out (the delay is still filling).</summary>
     [ObservableProperty]
@@ -190,50 +275,92 @@ public sealed partial class LiveViewModel : ObservableObject
     [ObservableProperty]
     private double _fillProgress;
 
-    /// <summary>Seconds of separated audio played so far in this session.</summary>
+    /// <summary>The seekable length of a kept session: up to the live edge, in seconds.</summary>
     [ObservableProperty]
-    private string _elapsedText = "0:00";
+    private double _edgeSeconds;
+
+    /// <summary>The playhead on the session's timeline, in seconds.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BehindEdgeText))]
+    private double _playheadSeconds;
+
+    /// <summary>Playback is paused (a kept session can be paused and resumed).</summary>
+    [ObservableProperty]
+    private bool _isPaused;
+
+    /// <summary>How much of the session has been captured: "1:12".</summary>
+    public string ElapsedText => Format.Time(SecondsCaptured);
 
     /// <summary>The delay as a big number: "8.6".</summary>
     public string DelayNumber => DelaySeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
 
-    /// <summary>The delay in plain words.</summary>
+    /// <summary>The delay in plain words: "8.6 seconds behind Safari".</summary>
     public string DelayText => $"{Format.Seconds(DelaySeconds)} behind {SourceName}";
+
+    /// <summary>What the delay means, said once and plainly; while replaying, where the playhead is instead.</summary>
+    public string DelayExplain => AtLiveEdge
+        ? $"What you hear happened {Format.Seconds(DelaySeconds)} ago. The delay is fixed for the whole session."
+        : "Replaying the session. Back to live follows the sound again.";
 
     /// <summary>Whether the session is being kept.</summary>
     public string KeepStemsText => KeepingStems ? "Keeping stems" : "Not keeping stems";
 
-    private double _filled;
+    /// <summary>A kept session can be rewound and replayed.</summary>
+    public bool CanRewind => IsLive && KeepingStems;
+
+    /// <summary>Some windows were late.</summary>
+    public bool HasLateWindows => LateWindows > 0;
+
+    /// <summary>What late windows mean to the listener.</summary>
+    public string LateText => LateWindows == 1
+        ? "1 stretch of sound was late and played as silence"
+        : $"{LateWindows} stretches of sound were late and played as silence";
+
+    /// <summary>A capture notice is on screen.</summary>
+    public bool HasNotice => !string.IsNullOrWhiteSpace(Notice);
+
+    /// <summary>The notice means something is wrong (the app quit, only silence arrives) rather than a change that was handled.</summary>
+    public bool NoticeIsWarning => NoticeKind is LiveNoticeKind.SourceQuit or LiveNoticeKind.SilenceSuspected;
+
+    /// <summary>While replaying: how far behind the live edge the playhead is, "0:42 behind live".</summary>
+    public string BehindEdgeText => AtLiveEdge ? "Live" : $"{Format.Time(Math.Max(0, EdgeSeconds - PlayheadSeconds))} behind live";
 
     /// <summary>Takes the live part of the player state.</summary>
-    public void Apply(PlayerSnapshot s)
-    {
-        var wasLive = IsLive;
-        IsLive = s.Mode == PlayerMode.Live && s.Live is not null;
-        if (IsLive && !wasLive) _filled = 0;
-        if (s.Live is { } live)
-        {
-            SourceName = live.Source;
-            DelaySeconds = live.DelaySeconds;
-            KeepingStems = live.KeepingStems;
-        }
-        OnFrame(s, 0);
-    }
+    public void Apply(PlayerSnapshot s) => OnFrame(s, 0);
 
-    /// <summary>The parts that move every frame. <paramref name="dt"/> is the time since the last frame.</summary>
+    /// <summary>Takes the live part of the state; called on every change and every frame (the captured seconds move without a change event).</summary>
     public void OnFrame(PlayerSnapshot s, double dt)
     {
-        if (s.Live is null) { IsFilling = false; return; }
-        IsFilling = s.Status == PlayerStatus.Buffering && s.Position <= 0;
+        var live = s.Mode == PlayerMode.Live ? s.Live : null;
+        var wasLive = IsLive;
+        IsLive = live is not null;
+        if (live is null)
+        {
+            IsFilling = false;
+            if (wasLive) { Notice = null; NoticeKind = null; LateWindows = 0; SecondsCaptured = 0; AtLiveEdge = true; }
+            return;
+        }
+
+        SourceName = live.Source;
+        DelaySeconds = live.DelaySeconds;
+        KeepingStems = live.KeepingStems;
+        SecondsCaptured = live.SecondsCaptured;
+        AtLiveEdge = live.AtLiveEdge;
+        LateWindows = live.LateWindows;
+        Notice = live.Notice;
+        NoticeKind = live.NoticeKind;
+        EdgeSeconds = s.Duration;
+        PlayheadSeconds = s.Position;
+        IsPaused = s.Status == PlayerStatus.Paused;
+
+        // The delay fills from the start of the session; the player says how much has been captured.
+        IsFilling = s.Status != PlayerStatus.Error && live.SecondsCaptured < live.DelaySeconds;
         if (IsFilling)
         {
-            // The delay fills at real time from the start of the session; the snapshot has no field for it.
-            _filled += dt;
-            FillProgress = DelaySeconds > 0 ? Math.Clamp(_filled / DelaySeconds, 0, 1) : 1;
-            var left = Math.Max(0, Math.Ceiling(DelaySeconds - _filled));
+            FillProgress = live.DelaySeconds > 0 ? Math.Clamp(live.SecondsCaptured / live.DelaySeconds, 0, 1) : 1;
+            var left = Math.Max(0, Math.Ceiling(live.DelaySeconds - live.SecondsCaptured));
             FillText = left <= 0 ? "Sound in a moment" : $"Sound in {left:0} s";
         }
-        ElapsedText = Format.Time(s.Position);
     }
 }
 

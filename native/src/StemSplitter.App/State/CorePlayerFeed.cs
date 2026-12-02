@@ -97,12 +97,22 @@ public sealed class CorePlayerFeed : IPlayerStateFeed
             Stems = stems,
             MasterDb = s.MasterDb,
             Tier = s.Tier == Core.Hardware.HardwareTier.Gpu ? HardwareTier.Gpu : HardwareTier.Cpu,
-            Live = s.Live is { } live ? new LiveSnapshot(live.Source, live.DelaySeconds, live.KeepingStems) : null,
+            Live = s.Live is { } live ? MapLive(live) : null,
             Monitor = new MonitorSnapshot(s.Monitor.Device, s.Monitor.On, s.Monitor.GainDb),
             Recording = new RecordingSnapshot(s.Recording.Active, s.Recording.Path, s.Recording.Seconds, s.Recording.Error),
             Error = s.Error,
         };
     }
+
+    private static LiveSnapshot MapLive(PlayerLive live) => new(
+        live.Source,
+        live.DelaySeconds,
+        live.KeepingStems,
+        live.SecondsCaptured,
+        live.AtLiveEdge,
+        live.LateWindows,
+        live.Notice,
+        live.NoticeKind is { } kind ? (LiveNoticeKind)Enum.Parse(typeof(LiveNoticeKind), kind.ToString()) : null);
 
     /// <summary>The core's track as the UI's <see cref="TrackInfo"/>: the one place the two are mapped.</summary>
     public static TrackInfo MapTrack(PlayerTrack t) => new()

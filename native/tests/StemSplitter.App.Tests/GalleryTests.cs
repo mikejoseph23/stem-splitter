@@ -150,6 +150,57 @@ public class GalleryTests
     }
 
     [AvaloniaFact]
+    public async Task Live_kept_session_rewound_with_a_capture_notice()
+    {
+        var ui = new UiHarness();
+        await ui.Vm.Settings.Open();
+        ui.Vm.Settings.KeepLiveStems = true;
+        await ui.Vm.Settings.Close();
+        await ui.Vm.Live.OpenPicker();
+        await ui.Vm.Live.SystemSources[0].StartCommand.ExecuteAsync(null);
+        ui.Advance(34, 0.25);
+        Assert.True(ui.Vm.Live.CanRewind);
+        Assert.True(ui.Find<Avalonia.Controls.Control>("RewindRow").IsVisible);
+        Shot(ui, "live-kept");
+
+        await ui.Vm.SeekTo(9);
+        ui.Mock.RaiseLiveNotice("Only silence is arriving from the source. It may be paused, or the system may be refusing the capture.",
+            StemSplitter.ViewModels.State.LiveNoticeKind.SilenceSuspected);
+        ui.Advance(2.5, 0.25);
+        Assert.False(ui.Vm.Live.AtLiveEdge);
+        Assert.True(ui.Find<Avalonia.Controls.Control>("LiveNotice").IsVisible);
+        Assert.True(ui.Find<Avalonia.Controls.Control>("BackToLiveButton").IsVisible);
+        Shot(ui, "live-rewound-notice");
+
+        // The smallest window the app allows: the rewind row and the mixer still fit.
+        var small = new UiHarness(980, 660);
+        await small.Vm.Settings.Open();
+        small.Vm.Settings.KeepLiveStems = true;
+        await small.Vm.Settings.Close();
+        await small.Vm.Live.OpenPicker();
+        await small.Vm.Live.SystemSources[0].StartCommand.ExecuteAsync(null);
+        small.Advance(30, 0.25);
+        Shot(small, "live-kept-small");
+        small.Mock.RaiseLiveNotice("The audio device changed; the capture carries on.", StemSplitter.ViewModels.State.LiveNoticeKind.DeviceChanged);
+        small.Advance(0.5, 0.25);
+        Shot(small, "live-kept-small-notice");
+    }
+
+    [AvaloniaFact]
+    public async Task The_simulated_source_row_shows_only_when_switched_on()
+    {
+        var ui = new UiHarness();
+        await ui.Vm.Live.OpenPicker();
+        ui.Advance(0.6, 0.1);
+        Assert.False(ui.Find<Avalonia.Controls.Control>("SimulateSection").IsVisible);
+
+        ui.Vm.Live.SimulateEnabled = true;
+        ui.Advance(0.2, 0.1);
+        Assert.True(ui.Find<Avalonia.Controls.Control>("SimulateSection").IsVisible);
+        Shot(ui, "picker-simulate");
+    }
+
+    [AvaloniaFact]
     public async Task First_run_and_settings()
     {
         var ui = new UiHarness(scenario: new MockScenario { FirstRun = true, FFmpegMissing = true, ModelMissing = true });

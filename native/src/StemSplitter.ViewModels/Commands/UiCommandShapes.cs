@@ -111,6 +111,14 @@ public sealed record CaptureSourcesResult(
     string MicrophonePermission,
     string? TierRefusal = null);
 
+/// <summary><c>capture.stop</c>.</summary>
+/// <param name="Source">What was captured.</param>
+/// <param name="SecondsCaptured">How much was captured.</param>
+/// <param name="LateWindows">Model windows that were not separated in time.</param>
+/// <param name="Kept">The library track the session became (it kept its stems), or null.</param>
+/// <param name="RestoredTrack">The id of the file track that is open again, or null.</param>
+public sealed record CaptureStopInfo(string Source, double SecondsCaptured, long LateWindows, TrackInfo? Kept, string? RestoredTrack);
+
 /// <summary><c>record.start</c> and <c>record.stop</c>.</summary>
 public sealed record RecordResult(string? Path);
 
