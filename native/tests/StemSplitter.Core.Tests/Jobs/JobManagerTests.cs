@@ -40,6 +40,22 @@ public class JobManagerTests
     }
 
     [Fact]
+    public void A_file_with_no_title_is_named_from_its_tags_and_falls_back_to_its_name_when_they_cannot_be_read()
+    {
+        using var rig = new JobRig();
+        var named = new JobManager(rig.Library, rig.Separator, rig.Decoder,
+            new JobManagerOptions { ChunkSamples = 1000, TitleOf = path => $"Tagged: {Path.GetFileNameWithoutExtension(path)}" });
+        Assert.Equal("Tagged: track-1-1000", named.Submit(rig.Source(1, 1000)).Title);
+        named.Dispose();
+
+        using var rig2 = new JobRig();
+        var broken = new JobManager(rig2.Library, rig2.Separator, rig2.Decoder,
+            new JobManagerOptions { ChunkSamples = 1000, TitleOf = _ => throw new IOException("ffprobe is not installed") });
+        Assert.Equal("track-2-1000", broken.Submit(rig2.Source(2, 1000)).Title);
+        broken.Dispose();
+    }
+
+    [Fact]
     public void Submitting_a_finished_track_again_returns_at_once_without_decoding()
     {
         using var rig = new JobRig();

@@ -30,7 +30,7 @@ public class SnapshotShapeTests
         var ui = Props(typeof(Ui.PlayerSnapshot));
         var core = Props(typeof(PlayerSnapshot));
         Assert.Empty(ui.Except(core));                       // nothing the UI reads is missing
-        Assert.Equal(new[] { "PositionSamples" }, core.Except(ui)); // the core adds the exact sample position
+        Assert.Equal(new[] { "PositionSamples", "Underruns" }, core.Except(ui)); // the core adds the exact sample position and the dropout count (the UI shows neither)
     }
 
     [Fact]

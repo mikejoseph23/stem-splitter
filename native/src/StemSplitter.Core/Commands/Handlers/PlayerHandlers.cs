@@ -1,3 +1,4 @@
+using StemSplitter.Core.Audio;
 using StemSplitter.Core.Commands.Shapes;
 using StemSplitter.Core.Platform;
 using StemSplitter.Core.Player;
@@ -49,7 +50,8 @@ public sealed class LoadHandler : CommandHandler<LoadArgs, LoadResult>
         if (!string.IsNullOrWhiteSpace(args.Path))
         {
             if (!File.Exists(args.Path)) throw new CommandException($"There is no file at {args.Path}.");
-            track = await _player.Value.LoadFileAsync(args.Path, ct: context.Ct).ConfigureAwait(false);
+            try { track = await _player.Value.LoadFileAsync(args.Path, ct: context.Ct).ConfigureAwait(false); }
+            catch (AudioDecodeException ex) { throw new CommandException(Readable(ex), ex); }
         }
         else if (!string.IsNullOrWhiteSpace(args.Id))
         {
@@ -57,6 +59,25 @@ public sealed class LoadHandler : CommandHandler<LoadArgs, LoadResult>
         }
         else throw new CommandException("Give a file to open, or the id of a track in the library.");
         return new LoadResult(CommandWire.Track(track ?? throw new CommandException("Another track was opened first, so this one was not opened.")));
+    }
+
+    /// <summary>
+    /// "could not decode notes.txt: Invalid data found when processing input" as a sentence for a dropped file, the way the
+    /// web version words it: "The file notes.txt is not a readable audio file (Invalid data found when processing input)."
+    /// </summary>
+    public static string Readable(AudioDecodeException ex)
+    {
+        const string prefix = "could not decode ";
+        string text = ex.Message;
+        if (!text.StartsWith(prefix, StringComparison.Ordinal)) return text;
+        int colon = text.IndexOf(": ", prefix.Length, StringComparison.Ordinal);
+        if (colon < 0) return text;
+        string name = text[prefix.Length..colon];
+        string reason = text[(colon + 2)..].TrimEnd('.');
+        // ffmpeg repeats the path in front of its own message ("/etc/hosts: Invalid data ..."); the person knows which file.
+        int inner = reason.IndexOf(": ", StringComparison.Ordinal);
+        if (inner > 0 && reason[..inner].EndsWith(name, StringComparison.Ordinal)) reason = reason[(inner + 2)..];
+        return $"The file {name} is not a readable audio file ({reason}).";
     }
 }
 

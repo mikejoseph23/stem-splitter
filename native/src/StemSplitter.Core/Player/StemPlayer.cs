@@ -144,6 +144,8 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
         get
         {
             var snapshot = _snapshot;
+            long underruns = Volatile.Read(ref _underruns);
+            if (snapshot.Underruns != underruns) snapshot = snapshot with { Underruns = underruns };
             var live = _live;
             var feed = _liveFeed;
             if (feed is not null)
@@ -171,11 +173,8 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
     public void ReadLevels(Span<float> stemPeaks, out float monitorPeak, out float masterPeak) =>
         _audio.ReadLevels(stemPeaks, out monitorPeak, out masterPeak);
 
-    /// <summary>How many times the audio device ran dry while playing since this player started (diagnostics; not in the snapshot).</summary>
-    public long Underruns
-    {
-        get { lock (_gate) return _underruns; }
-    }
+    /// <summary>How many times the audio device ran dry while playing since this player started (also in the snapshot).</summary>
+    public long Underruns => Volatile.Read(ref _underruns);
 
     /// <summary>The playhead from the audio clock: the anchor plus the frames played, less the output latency, never before the anchor.</summary>
     private long LivePosition(LiveRun live)
@@ -220,7 +219,7 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
         {
             track = new PlayerTrack(
                 info.Id, info.Title, info.Model, _sources, info.SampleRate, info.NumSamples, info.Duration,
-                info.ChunkSamples, info.NumChunks, _ready.ToArray(), IsComplete, info.Kind, TryLastUsed(info.Id));
+                info.ChunkSamples, info.NumChunks, _ready.ToArray(), IsComplete, info.Kind, TryLastUsed(info.Id), info.Channels);
         }
         long pos = PositionLocked();
         var feed = _liveFeed;
@@ -241,6 +240,7 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
             Monitor = _monitor,
             Recording = _recording,
             Error = _failure ?? _deviceError,
+            Underruns = _underruns,
         };
     }
 

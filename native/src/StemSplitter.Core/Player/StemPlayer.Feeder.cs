@@ -93,15 +93,20 @@ public sealed partial class StemPlayer
 
         var clock = _audio.Clock;
         if (clock.Generation != _generation) return null; // a flush is still taking effect
-        if (clock.Underruns > _underrunsSeen)
-        {
-            _underruns += clock.Underruns - _underrunsSeen;
-            _underrunsSeen = clock.Underruns;
-            _log.LogWarning("the audio device ran out of audio ({Count} so far)", _underruns);
-        }
-
         long played = clock.FramesPlayed;
         long queued = _fed - _anchor - played;
+        if (clock.Underruns > _underrunsSeen)
+        {
+            // The device running dry after the last sample of the track is the end of the track, not a dropout.
+            bool atEnd = _fed >= _numSamples && queued <= 0;
+            if (!atEnd)
+            {
+                _underruns += clock.Underruns - _underrunsSeen;
+                _log.LogWarning("the audio device ran out of audio ({Count} so far)", _underruns);
+            }
+            _underrunsSeen = clock.Underruns;
+        }
+
         if (queued < TargetFrames && _fed < _numSamples) FeedLocked(TargetFrames - queued);
         if (_failure is not null) return PublishLocked();
 

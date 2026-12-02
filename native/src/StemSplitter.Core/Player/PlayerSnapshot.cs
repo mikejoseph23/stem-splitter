@@ -62,6 +62,7 @@ public enum PlayerStatus
 /// <param name="Complete">True when every chunk is separated.</param>
 /// <param name="Kind">A file, or a kept live capture.</param>
 /// <param name="Used">When the track was last used (UTC), or null when unknown.</param>
+/// <param name="Channels">Channels of the stems (2).</param>
 public sealed record PlayerTrack(
     string Id,
     string Title,
@@ -75,7 +76,8 @@ public sealed record PlayerTrack(
     IReadOnlyList<bool> ChunksReady,
     bool Complete,
     TrackKind Kind,
-    DateTimeOffset? Used);
+    DateTimeOffset? Used,
+    int Channels = 2);
 
 /// <summary>One stem's mixer settings.</summary>
 public sealed record PlayerStem(string Name, double GainDb, bool Mute, bool Solo);
@@ -160,6 +162,12 @@ public sealed record PlayerSnapshot
     /// (the audio device went away: choose another).
     /// </summary>
     public string? Error { get; init; }
+
+    /// <summary>
+    /// How many times the audio device ran out of audio while playing since the player started (dropouts). Moves
+    /// without a change event, like the position, so a reader that polls sees it.
+    /// </summary>
+    public long Underruns { get; init; }
 
     /// <summary>The empty player.</summary>
     public static PlayerSnapshot Empty { get; } = new();

@@ -21,6 +21,7 @@ public static class CommandWire
         NumChunks = t.NumChunks,
         ChunksReady = t.ChunksReady,
         Complete = t.Complete,
+        Channels = t.Channels,
         Kind = t.Kind == TrackKind.Capture ? "capture" : "file",
         Used = used,
     };
@@ -39,6 +40,7 @@ public static class CommandWire
         NumChunks = t.NumChunks,
         ChunksReady = t.ChunksReady,
         Complete = t.Complete,
+        Channels = t.Channels,
         Kind = t.Kind == TrackKind.Capture ? "capture" : "file",
         Used = t.Used,
     };
@@ -60,5 +62,6 @@ public static class CommandWire
         Monitor = s.Monitor,
         Recording = s.Recording,
         Error = s.Error,
+        Underruns = s.Underruns,
     };
 }

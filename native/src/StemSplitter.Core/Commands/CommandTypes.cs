@@ -60,6 +60,9 @@ public sealed record TrackWire
     [JsonPropertyName("chunks_ready")] public IReadOnlyList<bool> ChunksReady { get; init; } = [];
     [JsonPropertyName("complete")] public bool Complete { get; init; }
 
+    /// <summary>Channels of the stems, as the web contract's <c>TrackInfo</c> sends it (2).</summary>
+    [JsonPropertyName("channels")] public int Channels { get; init; } = 2;
+
     /// <summary><c>"file"</c> or <c>"capture"</c>.</summary>
     [JsonPropertyName("kind")] public string Kind { get; init; } = "file";
 
@@ -84,6 +87,9 @@ public sealed record PlayerSnapshotWire
     public Player.PlayerMonitor Monitor { get; init; } = Player.PlayerMonitor.Off;
     public Player.PlayerRecording Recording { get; init; } = Player.PlayerRecording.Idle;
     public string? Error { get; init; }
+
+    /// <summary>Audio dropouts since the player started (the device ran out of audio).</summary>
+    public long Underruns { get; init; }
 }
 
 // ---------------------------------------------------------------------------------------------------- batch
@@ -212,6 +218,7 @@ public sealed record DoctorCheck(bool Ok, string Summary, string? Fix = null, st
 /// <param name="Audio">The audio output check.</param>
 /// <param name="Library">The library folder.</param>
 /// <param name="Socket">The control socket.</param>
+/// <param name="Underruns">Audio dropouts since the running player started; 0 when this process has no player.</param>
 public sealed record DoctorResult(
     HardwareTier Tier,
     string TierSentence,
@@ -221,7 +228,8 @@ public sealed record DoctorResult(
     [property: JsonPropertyName("ffmpeg")] DoctorCheck FFmpeg,
     DoctorCheck Audio,
     DoctorCheck Library,
-    DoctorCheck Socket);
+    DoctorCheck Socket,
+    long Underruns = 0);
 
 // --------------------------------------------------------------------------------------------------- remote
 

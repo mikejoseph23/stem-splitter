@@ -65,6 +65,10 @@ public class InteractionTests
         ui.Window.MouseUp(start + new Point(0, 1), MouseButton.Left);
         Assert.Equal(0, ui.Vm.Strips[0].GainDb); // the soft detent at unity
 
+        // Two presses on the same spot are a double-click unless they are far enough apart. The headless platform used to
+        // be slow enough to separate them by itself (the meters kept it rendering); now that a settled meter draws nothing,
+        // they would land milliseconds apart, so the test waits out the double-click time.
+        ui.Settle(0.6);
         ui.Window.MouseDown(start, MouseButton.Left, RawInputModifiers.Shift);
         ui.Window.MouseMove(start + new Point(0, 30), RawInputModifiers.Shift);
         ui.Window.MouseUp(start + new Point(0, 30), MouseButton.Left, RawInputModifiers.Shift);

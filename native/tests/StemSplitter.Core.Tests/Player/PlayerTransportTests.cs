@@ -54,6 +54,31 @@ public class PlayerTransportTests
     }
 
     [Fact]
+    public async Task Dropouts_are_counted_in_the_snapshot_and_the_end_of_the_track_is_not_one()
+    {
+        using var rig = new PlayerRig();
+        await rig.LoadAsync(2, 150_000);
+        rig.Jobs.WaitIdle(); // every chunk separated, so only the feeder can run dry
+        rig.Player.Play();
+        rig.Tick(1000);
+        Assert.Equal(0, rig.Now.Underruns); // everything queued has played: nothing ran dry
+
+        // The device asks for more than the player has queued (a stalled feeder): the shortfall is counted, and the
+        // snapshot a reader polls (status, doctor) carries it without waiting for a change event.
+        rig.Clock.Advance(TimeSpan.FromSeconds(2));
+        rig.Player.Pump();
+        Assert.True(rig.Audio.Clock.Underruns > 0);
+        long dropouts = rig.Now.Underruns;
+        Assert.True(dropouts > 0);
+        Assert.Equal(rig.Player.Underruns, dropouts);
+
+        // Playing on to the end adds nothing: the device emptying after the last sample is the track ending.
+        for (int i = 0; i < 30 && rig.Now.Status != PlayerStatus.Ended; i++) rig.Tick(10_000);
+        Assert.Equal(PlayerStatus.Ended, rig.Now.Status);
+        Assert.Equal(dropouts, rig.Now.Underruns);
+    }
+
+    [Fact]
     public async Task Loading_does_not_start_playback_and_a_second_load_stops_the_first_and_leaves_the_second_paused()
     {
         using var rig = new PlayerRig();

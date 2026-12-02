@@ -172,9 +172,8 @@ public class CliBatchSlowTests(IntegrationEnvironment env, ITestOutputHelper out
             foreach (var property in python[i].EnumerateObject())
                 if (!native[i].TryGetProperty(property.Name, out _)) missing.Add(property.Name);
         }
-        // The web contract's TrackInfo also has "channels". The command wire (CommandTypes.TrackWire) leaves it out: reported in
-        // the M12 summary. Any other field the Python server sends that the CLI does not is a new difference and fails here.
-        Assert.Equal(new[] { "channels" }, missing);
+        // Every field the Python server sends is also in the CLI's list (the wire has "channels" since M14).
+        Assert.Empty(missing);
     }
 
     private static bool JsonEquals(JsonElement a, JsonElement b)

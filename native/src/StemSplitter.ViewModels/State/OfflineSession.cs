@@ -9,8 +9,13 @@ namespace StemSplitter.ViewModels.State;
 /// </summary>
 public sealed class OfflineSession : ICommandBus, IPlayerStateFeed
 {
-    /// <summary>The sentence every command returns.</summary>
+    /// <summary>The sentence every command returns when none was given.</summary>
     public const string Message = "This build has no player connected yet. Start it with --mock to try the screens on pretend data.";
+
+    private readonly string _message;
+
+    /// <summary>An offline session that answers every command with <paramref name="message"/> (or the default sentence).</summary>
+    public OfflineSession(string? message = null) => _message = message ?? Message;
 
     /// <inheritdoc />
     public IReadOnlyList<CommandSpec> Catalog { get; } = [];
@@ -23,7 +28,7 @@ public sealed class OfflineSession : ICommandBus, IPlayerStateFeed
 
     /// <inheritdoc />
     public Task<JsonElement> ExecuteAsync(string name, JsonElement args, IProgress<CommandProgress>? progress, CancellationToken ct) =>
-        Task.FromResult(JsonSerializer.SerializeToElement(new { error = new { message = Message } }));
+        Task.FromResult(JsonSerializer.SerializeToElement(new { error = new { message = _message } }));
 
     /// <inheritdoc />
     public void ReadLevels(Span<float> stemPeaks, out float monitorPeak, out float masterPeak)

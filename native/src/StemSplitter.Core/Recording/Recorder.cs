@@ -126,14 +126,22 @@ public sealed class Recorder : IDisposable
             _audio.ResetTaps();
             _session = session;
             _stop = false;
-            if (_options.RunThread)
-            {
-                _thread = new Thread(Loop) { Name = "recorder", IsBackground = true };
-                _thread.Start();
-            }
         }
         _log.LogInformation("recording to {Path}, stems shifted {Shift:F1} ms", session.Path, session.ShiftFrames * 1000.0 / SampleRate);
+        // Announce the start before the recording thread exists. The thread announces too, and whichever notifies first
+        // wins; if it were the thread, this call could return before anybody had been told a recording is running.
         Notify(session);
+        if (_options.RunThread)
+        {
+            lock (_gate)
+            {
+                if (ReferenceEquals(_session, session) && !_stop)
+                {
+                    _thread = new Thread(Loop) { Name = "recorder", IsBackground = true };
+                    _thread.Start();
+                }
+            }
+        }
         return session.Path;
     }
 

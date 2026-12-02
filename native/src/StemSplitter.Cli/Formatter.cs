@@ -104,6 +104,7 @@ internal static class Formatter
         Check(o, "audio", r.Audio);
         Check(o, "library", r.Library);
         Check(o, "socket", r.Socket);
+        if (r.Underruns > 0) o.WriteLine($"[FIX!] playback: the audio device ran out of audio {r.Underruns} time{(r.Underruns == 1 ? "" : "s")} since the player started.");
     }
 
     private static void Check(TextWriter o, string name, DoctorCheck c)
@@ -127,6 +128,7 @@ internal static class Formatter
             o.WriteLine($"  {"master",-8} {Db(s.MasterDb),9}");
         }
         o.WriteLine($"Tier:   {s.Tier.ToString().ToLowerInvariant()}");
+        o.WriteLine($"Dropouts: {s.Underruns}");
         if (s.Error is not null) o.WriteLine($"Problem: {s.Error}");
     }
 

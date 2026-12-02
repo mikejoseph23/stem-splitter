@@ -206,11 +206,18 @@ public sealed partial class JobManager : IJobManager, IDisposable
         }
         var wav = DecodeOrReport(trackId, sourcePath);
         var info = _library.CreateTrack(new NewTrack(
-            trackId, title ?? FileNames.Stem(sourcePath), separator.Name, separator.Sources.ToArray(),
+            trackId, title ?? TitleFor(sourcePath), separator.Name, separator.Sources.ToArray(),
             wav.Length, sourcePath, _options.ChunkSamples));
         wav = FitLength(wav, info.NumSamples); // an existing track keeps its stored length
         _library.EnsurePeaks(trackId, wav);
         return Register(trackId, wav, info);
+    }
+
+    private string TitleFor(string sourcePath)
+    {
+        try { if (_options.TitleOf?.Invoke(sourcePath) is { Length: > 0 } label) return label; }
+        catch (Exception ex) when (ex is not OperationCanceledException) { _log.LogDebug(ex, "could not read the tags of {Path}", sourcePath); }
+        return FileNames.Stem(sourcePath);
     }
 
     private ISeparator Separator()

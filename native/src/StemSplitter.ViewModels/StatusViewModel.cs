@@ -123,6 +123,9 @@ public sealed partial class StatusViewModel : ObservableObject
             (double)done / total);
     }
 
+    /// <summary>The app is starting: loading the model and measuring this computer (first launch only). Shown until the first snapshot is applied.</summary>
+    public void ApplyStarting(string text, string sub) => Set(StatusKind.Busy, text, sub);
+
     private void Set(StatusKind kind, string text, string sub, double? progress = null)
     {
         Kind = kind;

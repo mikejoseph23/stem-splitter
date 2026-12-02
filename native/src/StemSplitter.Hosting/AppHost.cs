@@ -123,6 +123,18 @@ public sealed class AppHost : IAsyncDisposable
     }
 
     /// <summary>
+    /// Starts what a foreground process needs (the window app, the headless host): refuses to run beside another copy,
+    /// starts everything, then opens the control socket so other terminals and tools can drive this one.
+    /// </summary>
+    /// <exception cref="ControlEndpointException">Another copy is running on the same data folder. The host has not been started.</exception>
+    public async Task StartWithControlAsync(CancellationToken ct = default)
+    {
+        await Control.EnsureFreeAsync(ct).ConfigureAwait(false); // a second copy must not load a second model
+        await StartAsync(ct).ConfigureAwait(false);
+        await Control.StartAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Loads the model and sets the tier: loading takes a fraction of a second with a compiled Core ML cache and a few
     /// seconds otherwise, and the measurement runs with the job worker idle. No model is not an error here.
     /// </summary>

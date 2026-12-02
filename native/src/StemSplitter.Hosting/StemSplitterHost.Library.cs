@@ -31,7 +31,12 @@ public sealed partial class StemSplitterHost
         // One worker. It does not start until something calls JobManager.Start(), so resolving it is cheap. The
         // separator (and with it the model) is resolved by the first job that needs it, so a host with no model installed
         // still lists, opens and plays tracks that are already separated; a job that needs the model fails with the reason.
-        services.AddSingleton(new JobManagerOptions { FallbackModelId = DefaultManifest.DefaultModelId });
+        services.AddSingleton(sp => new JobManagerOptions
+        {
+            FallbackModelId = DefaultManifest.DefaultModelId,
+            // A file opened with no title is named from its tags, as the web version does.
+            TitleOf = path => sp.GetRequiredService<FfmpegProbe>().TrackLabel(path, Path.GetFileName(path)),
+        });
         services.AddSingleton(sp => new JobManager(
             sp.GetRequiredService<StemLibrary>(),
             () => sp.GetRequiredService<ISeparator>(),

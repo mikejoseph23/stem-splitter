@@ -59,6 +59,13 @@ public sealed record JobManagerOptions
     /// </summary>
     public string? FallbackModelId { get; init; }
 
+    /// <summary>
+    /// The title for a file that is submitted without one: its tags (<c>Artist - Title</c>), else its file name. Null means
+    /// the file name without its extension. The composition root sets it to the ffprobe label, the same rule the web version
+    /// uses, so a track is named the same whichever version opened it first.
+    /// </summary>
+    public Func<string, string>? TitleOf { get; init; }
+
     /// <summary>How often a followed track's <c>meta.json</c> is re-read (about twice a second).</summary>
     public TimeSpan FollowPoll { get; init; } = TimeSpan.FromMilliseconds(500);
 }

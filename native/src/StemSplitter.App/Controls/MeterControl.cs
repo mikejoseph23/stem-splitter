@@ -127,6 +127,9 @@ internal sealed class MeterVisualHandler : CompositionCustomVisualHandler
                 break;
             case Level l:
                 _target = l.Peak > 0 ? 20 * Math.Log10(l.Peak) : double.NegativeInfinity;
+                // A silent meter that has already settled has nothing to redraw. The UI thread sends a level every frame, and
+                // waking the compositor for each of them kept a paused deck rendering at 60 fps (a third of a core).
+                if (!_animating && _target <= Floor && _db <= Floor && _peak <= Floor) break;
                 if (_target >= _db) _db = _target; // instant attack
                 var now = _clock.Elapsed.TotalSeconds;
                 if (_db >= _peak) { _peak = _db; _peakAt = now; }

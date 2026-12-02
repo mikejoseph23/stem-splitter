@@ -32,6 +32,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private bool _playIntent;
     private string? _shownError;
     private float[] _levels = new float[8];
+    private Task _ready = Task.CompletedTask;
+    private string _startupText = "Loading the model";
 
     public MainWindowViewModel(
         ICommandBus bus,
@@ -202,13 +204,61 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     // ---------------------------------------------------------------- start up
 
-    /// <summary>Reads the library and settings; opens the first-run sheet the first time.</summary>
-    public async Task InitializeAsync()
+    /// <summary>The host is still starting (the model loads and, on the first launch, the machine is measured).</summary>
+    [ObservableProperty]
+    private bool _isStarting;
+
+    /// <summary>
+    /// Reads the library and settings; opens the first-run sheet the first time. <paramref name="ready"/> is the host's
+    /// start-up: while it runs the window is already on screen, shows what is happening in the status window (and, on the
+    /// first launch, in the first-run sheet), and holds back anything that needs the model. It completes when the host is
+    /// ready; the app reports a failure itself, so a faulted task is only noted here.
+    /// </summary>
+    public async Task InitializeAsync(Task? ready = null)
     {
+        var settings = await _bus.RunAsync<UiSettings>(UiCommandNames.SettingsGet);
+        var firstRun = settings.Ok && !settings.Value!.FirstRunDone;
+        if (ready is not null)
+        {
+            _ready = ready;
+            if (!ready.IsCompleted)
+            {
+                IsStarting = true;
+                Status.ApplyStarting("Starting up", _startupText);
+                if (firstRun) Settings.BeginFirstRun(_startupText);
+            }
+            try { await ready; }
+            catch (Exception ex) { ShowError(ex.Message); }
+            finally
+            {
+                IsStarting = false;
+                Status.Apply(_state, OpeningName);
+            }
+        }
         await Library.Refresh();
         await Input.RefreshDevices();
-        var settings = await _bus.RunAsync<UiSettings>(UiCommandNames.SettingsGet);
-        if (settings.Ok && !settings.Value!.FirstRunDone) await Settings.OpenFirstRun();
+        if (firstRun) await Settings.OpenFirstRun();
+    }
+
+    /// <summary>Says what the host is doing while it starts. Safe from any thread; ignored once the host is ready.</summary>
+    public void ReportStartup(string text)
+    {
+        void Show()
+        {
+            _startupText = text;
+            if (!IsStarting) return;
+            Status.ApplyStarting("Starting up", text);
+            Settings.CheckingText = text;
+        }
+        if (_dispatcher.CheckAccess()) Show();
+        else _dispatcher.Post(Show);
+    }
+
+    /// <summary>Waits for the host to be ready (a command that needs the model must not run before it).</summary>
+    private async Task WaitForHost()
+    {
+        try { await _ready; }
+        catch { /* reported by whoever started the host */ }
     }
 
     // ---------------------------------------------------------------- actions
@@ -275,6 +325,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Status.Apply(_state, OpeningName);
         try
         {
+            await WaitForHost();
             var result = await _bus.RunAsync(UiCommandNames.Load, new { path });
             if (result is not null)
             {
@@ -296,6 +347,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         DismissAlert();
         _shownError = null;
         _playIntent = false;
+        await WaitForHost();
         if (await _bus.RunAsync(UiCommandNames.Load, new { id = track.Id }) is { } error) ShowError(error);
         Apply(_feed.Current);
         await Library.Refresh();
@@ -404,6 +456,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Position = s.Position;
         Recorder.Apply(s.Recording);
         Live.OnFrame(s, dt);
+        Library.OnFrame(dt);
 
         if (_levels.Length < Strips.Count) _levels = new float[Strips.Count];
         _feed.ReadLevels(_levels.AsSpan(0, Strips.Count), out var monitor, out var master);

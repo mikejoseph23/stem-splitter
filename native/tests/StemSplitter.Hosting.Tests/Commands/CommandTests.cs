@@ -99,6 +99,8 @@ public class CommandTests : IAsyncLifetime
         var status = await _rig.Ok<PlayerSnapshotWire>("status");
         Assert.Equal(PlayerStatus.Ready, status.Status);
         Assert.Equal(track.Id, status.Track!.Id);
+        Assert.Equal(2, status.Track.Channels);
+        Assert.Equal(0, status.Underruns);
         Assert.Equal(CommandRig.Stems, status.Stems.Select(s => s.Name));
         Assert.Equal(HardwareTier.Gpu, status.Tier);
 
@@ -140,6 +142,18 @@ public class CommandTests : IAsyncLifetime
         Assert.Contains("There is no file at", await _rig.Fail("load", new { path = Path.Combine(_rig.Temp, "nope.mp3") }));
         Assert.Equal("Give a file to open, or the id of a track in the library.", await _rig.Fail("load"));
         Assert.Contains("nope-htdemucs", await _rig.Fail("load", new { id = "nope-htdemucs" }));
+    }
+
+    [Fact]
+    public void A_file_that_is_not_audio_is_described_as_a_sentence_for_the_person_who_dropped_it()
+    {
+        Assert.Equal("The file notes.txt is not a readable audio file (Invalid data found when processing input).",
+            StemSplitter.Core.Commands.Handlers.LoadHandler.Readable(new StemSplitter.Core.Audio.AudioDecodeException("could not decode notes.txt: Invalid data found when processing input")));
+        Assert.Equal("The file movie.mp4 is not a readable audio file (no audio stream in file).",
+            StemSplitter.Core.Commands.Handlers.LoadHandler.Readable(new StemSplitter.Core.Audio.AudioDecodeException("could not decode movie.mp4: no audio stream in file")));
+        Assert.Equal("The file hosts is not a readable audio file (Invalid data found when processing input).",
+            StemSplitter.Core.Commands.Handlers.LoadHandler.Readable(new StemSplitter.Core.Audio.AudioDecodeException("could not decode hosts: /etc/hosts: Invalid data found when processing input")));
+        Assert.Equal("something else", StemSplitter.Core.Commands.Handlers.LoadHandler.Readable(new StemSplitter.Core.Audio.AudioDecodeException("something else")));
     }
 
     // ---------------------------------------------------------------------------------- settings and seams
@@ -204,6 +218,7 @@ public class CommandTests : IAsyncLifetime
         Assert.Equal(HardwareTier.Gpu, doctor.Tier);
         Assert.Contains("play a track while it is still being split", doctor.TierSentence);
         Assert.NotEmpty(doctor.FFmpeg.Summary);
+        Assert.Equal(0, doctor.Underruns);
     }
 
     [Fact]

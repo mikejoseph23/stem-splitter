@@ -24,9 +24,10 @@ public sealed class DoctorHandler : CommandHandler<NoArgs, DoctorResult>
     private readonly IAppPaths _paths;
     private readonly StemLibrary _library;
     private readonly Lazy<IControlStatus> _control;
+    private readonly Lazy<IPlayer> _player;
 
     public DoctorHandler(IToolLocator tools, WindowModelRegistry registry, ModelStore store, ITierPolicySource tier,
-        TierCalibrator calibrator, Lazy<IAudioEngine> audio, IAppPaths paths, StemLibrary library, Lazy<IControlStatus> control) : base(CommandNames.Doctor)
+        TierCalibrator calibrator, Lazy<IAudioEngine> audio, IAppPaths paths, StemLibrary library, Lazy<IControlStatus> control, Lazy<IPlayer> player) : base(CommandNames.Doctor)
     {
         _tools = tools;
         _registry = registry;
@@ -37,6 +38,7 @@ public sealed class DoctorHandler : CommandHandler<NoArgs, DoctorResult>
         _paths = paths;
         _library = library;
         _control = control;
+        _player = player;
     }
 
     protected override async Task<DoctorResult> RunAsync(NoArgs args, CommandContext context)
@@ -60,7 +62,9 @@ public sealed class DoctorHandler : CommandHandler<NoArgs, DoctorResult>
             FFmpegCheck(),
             AudioCheck(),
             LibraryCheck(),
-            SocketCheck());
+            SocketCheck(),
+            // A process that has not built the player (a batch-only run) has played nothing; asking would load the model.
+            _player.IsValueCreated ? _player.Value.Current.Underruns : 0);
     }
 
     private async Task<(DoctorCheck Check, string Engine)> ModelCheckAsync(string modelId, EngineChoice choice, CancellationToken ct)

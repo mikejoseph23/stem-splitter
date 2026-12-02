@@ -8,20 +8,21 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        // The composition root builds every service once; the Application gets the host through its constructor.
-        var host = StemSplitterHost.Create(HostOptions.Production);
+        // The composition root builds every service once; the Application gets the host through its constructor, and
+        // the window starts it (the model loads behind the window, not before it).
+        var app = AppHost.Create(HostOptions.Production);
         try
         {
-            return BuildAvaloniaApp(host, AppLaunchOptions.Parse(args)).StartWithClassicDesktopLifetime(args);
+            return BuildAvaloniaApp(app, AppLaunchOptions.Parse(args)).StartWithClassicDesktopLifetime(args);
         }
         finally
         {
-            host.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            app.DisposeAsync().AsTask().GetAwaiter().GetResult();
         }
     }
 
-    public static AppBuilder BuildAvaloniaApp(StemSplitterHost host, AppLaunchOptions? options = null) =>
-        AppBuilder.Configure(() => new App(host, options))
+    public static AppBuilder BuildAvaloniaApp(AppHost app, AppLaunchOptions? options = null) =>
+        AppBuilder.Configure(() => new App(app, options))
             .UsePlatformDetect()
             .WithInterFont()
             .LogToTrace();

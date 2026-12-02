@@ -66,15 +66,48 @@ public sealed partial class LibraryViewModel : ObservableObject
         return Task.CompletedTask;
     }
 
+    /// <summary>How often the open drawer reads the library again, so a track the other version made (or one still separating) shows up.</summary>
+    public const double RefreshSeconds = 2;
+
+    private double _sinceRefresh;
+    private bool _refreshing;
+    private string _signature = string.Empty;
+
+    /// <summary>Called once per frame: while the drawer is open, reads the library again every <see cref="RefreshSeconds"/>.</summary>
+    public void OnFrame(double dt)
+    {
+        if (!IsOpen) { _sinceRefresh = 0; return; }
+        _sinceRefresh += dt;
+        if (_sinceRefresh < RefreshSeconds || _refreshing) return;
+        _sinceRefresh = 0;
+        _ = Refresh();
+    }
+
     /// <summary>Reads the library again.</summary>
     [RelayCommand]
     public async Task Refresh()
     {
-        var result = await _bus.RunAsync<LibraryListResult>(UiCommandNames.LibraryList);
-        if (!result.Ok) { _onError(result.Error!); return; }
+        if (_refreshing) return;
+        _refreshing = true;
+        try
+        {
+            var result = await _bus.RunAsync<LibraryListResult>(UiCommandNames.LibraryList);
+            if (!result.Ok) { _onError(result.Error!); return; }
+            Show(result.Value!.Tracks);
+        }
+        finally { _refreshing = false; }
+    }
+
+    private void Show(IReadOnlyList<TrackInfo> tracks)
+    {
         var now = _now();
+        // Nothing changed since the last reading: leave the rows alone, so a scrolled list and an open delete prompt stay put.
+        var signature = ActiveId + "#" + string.Join('|', tracks.Select(t => $"{t.Id}:{t.ChunksReady.Count(r => r)}/{t.NumChunks}:{t.LastUsed?.ToUnixTimeSeconds()}:{t.Title}"));
+        if (signature == _signature && Items.Count == tracks.Count) return;
+        _signature = signature;
+        var confirming = Items.FirstOrDefault(i => i.IsConfirmingDelete)?.Track.Id;
         Items.Clear();
-        foreach (var t in result.Value!.Tracks) Items.Add(new LibraryItemViewModel(t, now, this));
+        foreach (var t in tracks) Items.Add(new LibraryItemViewModel(t, now, this) { IsConfirmingDelete = t.Id == confirming });
         Recent.Clear();
         foreach (var item in Items.Where(i => i.Track.Id != ActiveId).Take(4)) Recent.Add(item);
         MarkActive(ActiveId);

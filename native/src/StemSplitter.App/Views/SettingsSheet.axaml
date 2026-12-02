@@ -49,7 +49,9 @@
                 <Ellipse Classes="lamp green" IsVisible="{Binding Settings.IsGpuTier}" VerticalAlignment="Top" Margin="0,6,0,0" />
                 <Ellipse Classes="lamp amber" IsVisible="{Binding Settings.IsCpuTier}" VerticalAlignment="Top" Margin="0,6,0,0" />
                 <StackPanel Grid.Column="1" Spacing="4">
-                  <TextBlock Text="Checking this computer" FontSize="15" IsVisible="{Binding Settings.IsChecking}" Foreground="{StaticResource Ink3Brush}" />
+                  <TextBlock Name="CheckingText" Text="{Binding Settings.CheckingText}" FontSize="15" TextWrapping="Wrap" IsVisible="{Binding Settings.IsChecking}" Foreground="{StaticResource Ink3Brush}" />
+                  <ProgressBar Name="CheckingBar" IsIndeterminate="True" Height="5" MinHeight="5" CornerRadius="3" Margin="0,6,0,2" IsVisible="{Binding Settings.IsChecking}"
+                               Foreground="{StaticResource InkBrush}" Background="#24282D" />
                   <TextBlock Name="TierSentence" Text="{Binding Settings.TierSentence}" FontSize="16.5" LineHeight="24" TextWrapping="Wrap" />
                 </StackPanel>
               </Grid>
@@ -96,7 +98,8 @@
 
         <Border Grid.Row="2" BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="0,1,0,0" Padding="28,14">
           <Button Name="SettingsDone" Theme="{StaticResource GearButton}" Classes="primary large" HorizontalAlignment="Right"
-                  Content="{Binding Settings.DoneText}" Command="{Binding Settings.CloseCommand}" />
+                  Content="{Binding Settings.DoneText}" Command="{Binding Settings.CloseCommand}"
+                  IsEnabled="{Binding !Settings.IsChecking}" />
         </Border>
       </Grid>
     </Border>

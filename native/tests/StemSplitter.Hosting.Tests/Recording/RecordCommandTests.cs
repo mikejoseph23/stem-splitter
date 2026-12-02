@@ -83,7 +83,8 @@ public class RecordCommandTests : IAsyncLifetime
         var started = await _rig.Ok<RecordResult>("record.start");
         Assert.StartsWith(Path.Combine(_rig.Temp, "recordings") + Path.DirectorySeparatorChar, started.Path);
         Assert.EndsWith(" take one.wav", started.Path);
-        Assert.True((await _rig.Ok<PlayerSnapshotWire>("status")).Recording.Active);
+        var recording = (await _rig.Ok<PlayerSnapshotWire>("status")).Recording;
+        Assert.True(recording.Active, $"right after record.start the status says {recording}");
 
         await _rig.Ok<TransportResult>("play");
         clock.Advance(TimeSpan.FromSeconds(0.25));

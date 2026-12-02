@@ -35,6 +35,13 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private bool _isChecking;
 
+    /// <summary>What the sheet says while it checks: a plain default, or the host's start-up step on the first launch.</summary>
+    [ObservableProperty]
+    private string _checkingText = DefaultCheckingText;
+
+    /// <summary>The sentence shown while the checks run.</summary>
+    public const string DefaultCheckingText = "Checking this computer";
+
     private HardwareTier _tier;
 
     /// <summary>The measured tier. Read-only: the tier is measured, never chosen.</summary>
@@ -109,6 +116,19 @@ public sealed partial class SettingsViewModel : ObservableObject
         await Check();
     }
 
+    /// <summary>
+    /// Opens the first-run sheet at once, in its checking state, while the host is still starting (the model loads and the
+    /// machine is measured, which takes a few seconds on the very first launch). <see cref="OpenFirstRun"/> fills it in
+    /// when the host is ready.
+    /// </summary>
+    public void BeginFirstRun(string text)
+    {
+        IsFirstRun = true;
+        IsOpen = true;
+        CheckingText = text;
+        IsChecking = true;
+    }
+
     /// <summary>Opens the sheet as the first-run greeting.</summary>
     public Task OpenFirstRun()
     {
@@ -132,6 +152,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     public async Task Check()
     {
+        CheckingText = DefaultCheckingText;
         IsChecking = true;
         try
         {

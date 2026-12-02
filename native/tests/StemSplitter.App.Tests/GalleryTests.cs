@@ -32,6 +32,28 @@ public class GalleryTests
     }
 
     [AvaloniaFact]
+    public async Task First_launch_while_the_host_starts_shows_the_checking_sheet()
+    {
+        var ui = new UiHarness(scenario: new MockScenario { FirstRun = true });
+        var starting = new TaskCompletionSource();
+        var init = ui.Vm.InitializeAsync(starting.Task);
+        ui.Vm.ReportStartup("Preparing the model for this Mac");
+        ui.Pump();
+        Assert.True(ui.Vm.IsStarting);
+        Assert.True(ui.Vm.Settings.IsOpen);
+        Assert.True(ui.Vm.Settings.IsChecking);
+        Assert.Equal("Preparing the model for this Mac", ui.Find<Avalonia.Controls.TextBlock>("CheckingText").Text);
+        Assert.Equal("Starting up", ui.Vm.Status.Text);
+        Shot(ui, "first-launch-starting");
+        starting.SetResult();
+        await init;
+        ui.Pump();
+        Assert.False(ui.Vm.IsStarting);
+        Assert.False(ui.Vm.Settings.IsChecking);
+        Assert.NotEmpty(ui.Vm.Settings.TierSentence);
+    }
+
+    [AvaloniaFact]
     public async Task Drag_over_a_loaded_deck()
     {
         var ui = new UiHarness();

@@ -33,7 +33,7 @@ native/
   shim/                             C and Swift shims (M9, M15); gate.sh runs shim/*/build.sh
   golden/                           language-neutral golden files (golden/generated/ is gitignored)
   spikes/                           engine and capture spikes, outside the solution, with their own build props
-  build/                            install-cli.sh (works), make-app.sh and package.sh (stubs until M14)
+  build/                            install-cli.sh and make-app.sh (both work), package.sh (the signed-installer stub)
   artifacts/                        build output, gitignored (ArtifactsPath in Directory.Build.props)
 ```
 
@@ -55,6 +55,17 @@ Cli ──► Hosting
 - Constructor injection only. No static mutable state, no service locator, no `.Install()` seams. A seam that cannot work on this OS reports `Capability(false, "a sentence a user can read")`.
 
 `StemSplitter.Core.Tests/ArchitectureTests.cs` fails the build when any of this breaks.
+
+## The app
+
+```bash
+native/build/make-app.sh                       # publishes for osx-arm64, builds and signs native/artifacts/Stem Splitter.app
+open "native/artifacts/Stem Splitter.app"      # always launch with `open`, never the binary inside it
+```
+
+`make-app.sh` signs with the first "Apple Development" identity in the keychain (`STEM_CODESIGN_IDENTITY` overrides it), so macOS keeps the microphone and system-audio grants across rebuilds. With no identity it signs ad hoc and prints a warning that the prompts will come back after every rebuild. For a try-out on other folders, `open --env STEM_CACHE_DIR=<dir> --env STEM_DATA_DIR=<dir> "native/artifacts/Stem Splitter.app"` (the defaults are the real library and settings). Keep the checkout where it is: the Python engine's `.venv` is found by walking up from the bundle to `pyproject.toml`.
+
+The window comes up at once and the host starts behind it (`AppHost.StartWithControlAsync`: refuse a second copy, load the model, measure the machine on the first launch, open the control socket). The status window and the first-run sheet say what it is doing; the first command that needs the model waits for it. A second copy opens a window that says another one is running and does nothing else. The head's wiring is `App/State/`: `CorePlayerFeed` (the core player's state as the view models read it, the one place the core track is mapped to the UI's) and `GatedCommandBus`.
 
 ## The command line
 
