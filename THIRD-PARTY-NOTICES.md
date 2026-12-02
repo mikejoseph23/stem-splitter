@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-The native solution (`native/`) uses the packages below. Only permissive licenses are allowed (MIT, BSD, Apache-2.0, zlib, public domain); no GPL or LGPL code is linked or bundled. Versions are pinned in `native/Directory.Packages.props`. Adding a package means one line there and one line here.
+This project is MIT licensed (`LICENSE`). The native solution (`native/`) uses the packages below. Only permissive licenses are allowed (MIT, BSD, Apache-2.0, zlib, public domain); no GPL or LGPL code is linked or bundled. Versions are pinned in `native/Directory.Packages.props`. Adding a package means one line there and one line here.
 
 ## Direct packages
 
@@ -19,15 +19,13 @@ The native solution (`native/`) uses the packages below. Only permissive license
 | Microsoft.Extensions.Logging.Abstractions | 10.0.15 | MIT | Core |
 | xunit.v3 | 3.2.2 | Apache-2.0 | every test project |
 
-## Pinned now, referenced by later milestones
+## Control channel, command line and MCP (direct, native)
 
-These versions are in `native/Directory.Packages.props` already so the milestones that first reference them do not edit the shared file. All three resolved on 2026-12-01.
-
-| Package | Version | License | First referenced by |
+| Package | Version | License | Used by |
 |---|---|---|---|
-| System.CommandLine | 3.0.0 | MIT | M11 (CLI) |
-| StreamJsonRpc | 2.26.150 | MIT | M11 (control channel) |
-| ModelContextProtocol | 2.4.0 | Apache-2.0 | M19 (MCP server) |
+| System.CommandLine | 3.0.0 | MIT | Cli |
+| StreamJsonRpc | 2.26.150 | MIT | Hosting (control socket), Cli |
+| ModelContextProtocol | 2.4.0 | Apache-2.0 | Cli (`stem-splitter mcp`) |
 
 ## Notable transitive packages
 
@@ -46,8 +44,49 @@ These versions are in `native/Directory.Packages.props` already so the milestone
 | Newtonsoft.Json (via StreamJsonRpc) | MIT |
 | Microsoft.Extensions.AI.Abstractions, ModelContextProtocol.Core (via ModelContextProtocol) | MIT, Apache-2.0 |
 
-## Vendored or downloaded, not yet present
+## Vendored files
 
-- miniaudio 0.11.26 (public domain or MIT-0), vendored unmodified into `native/shim/stemaudio/` by M9 (present now) and compiled into `libstemaudio`.
-- The Demucs model weights are never bundled or committed. They are a user-installed download behind a manifest with a mandatory SHA-256; the Demucs author states they carry no clear license grant and are for research use.
-- `ffmpeg` is a user-installed program run as a separate process. Nothing from it is linked or bundled.
+| File | Version | License | Notes |
+|---|---|---|---|
+| `native/shim/stemaudio/miniaudio.h` | 0.11.26 | public domain or MIT-0 (the author's choice) | Vendored unmodified, compiled into `libstemaudio`. `stemaudio.c` is this project's own and replaces miniaudio's default resampler through its custom-resampler hook. |
+
+Nothing else is vendored. The player UI in `stem_splitter/web/` is hand-written vanilla JavaScript with no libraries and no fonts. The native app's font is Inter, delivered by the `Avalonia.Fonts.Inter` package above (SIL OFL 1.1).
+
+## Native shims and system frameworks
+
+`libstemmodel` (Swift) links Apple's Core ML, `libstemcapture` (Objective-C) links Core Audio and AudioToolbox, and `libstemaudio` (C) uses Core Audio through miniaudio. These are macOS system frameworks that ship with the operating system and are not redistributed. The three shims' own source is this project's, under the project license (MIT); built shim binaries are never committed.
+
+## Python (the web version, the sidecar and the model export)
+
+Installed from PyPI into the user's own venv; none is bundled or committed. Licenses read from each package's metadata.
+
+| Package | Version seen | License | Used for |
+|---|---|---|---|
+| demucs | 4.0.1 | MIT | The model code and the Python engine (code only; the weights are below) |
+| torch | 2.6.0 | BSD-3-Clause | Inference on MPS |
+| torchaudio | 2.6.0 | BSD (BSD-2-Clause) | Audio I/O for Demucs |
+| numpy | 2.4.4 | BSD-3-Clause (its bundled parts: 0BSD, MIT, Zlib, CC0-1.0) | Arrays |
+| scipy | 1.17.1 | BSD-3-Clause | Signal processing |
+| fastapi | 0.165.0 | MIT | The player server |
+| uvicorn | 0.55.0 | BSD-3-Clause | The player server |
+| python-multipart | 0.0.34 | Apache-2.0 | Uploads |
+| pytest, httpx | 9.0.2, 0.29.0 | MIT, BSD-3-Clause | Tests (the `dev` extra) |
+
+Model export only (the `export` extra, in its own venv `native/spikes/engine/.venv-export`, run once to convert the model on the user's machine):
+
+| Package | Version seen | License |
+|---|---|---|
+| coremltools | 9.0 | BSD-3-Clause |
+| onnx | 1.23.2 | Apache-2.0 |
+| onnxruntime | 1.32.0 | MIT |
+| onnxscript | 0.7.2 | MIT |
+| einops | 0.8.2 | MIT |
+
+## Spikes (outside the solution, not shipped)
+
+`native/spikes/engine/Harness` references `Microsoft.ML.OnnxRuntime` 1.32.0 (MIT) to measure the ONNX Runtime routes. It has its own package file, is not built by the gate and is not part of the app or the CLI. ONNX Runtime stays only as a possible portable CPU tier.
+
+## Obtained by the user, not distributed
+
+- **The Demucs model weights** are never bundled, committed or hosted by this project. The user downloads the official weights (Demucs does this itself, into the user's torch cache) and converts them on their own machine with `scripts/export_native_model.py`; the converted package is installed under the user's data folder behind a manifest with a mandatory SHA-256. The Demucs author states that the weights are not covered by the MIT license, that they are for research purposes, and that their license is unclear; training used MUSDB18, which is academic-use only. A converted model carries the same terms as the weights it came from. Anyone other than the owner running this app needs their own answer on those terms first. Community exports of converted weights, whatever license tag they carry, are not used and never committed.
+- **`ffmpeg` and `ffprobe`** are user-installed programs (for example `brew install ffmpeg`), found on the PATH and run as separate processes for decoding and tags. Nothing from them is linked, bundled or distributed, so their license (which depends on how the user's copy was built) never reaches this project's code.
