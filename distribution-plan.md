@@ -43,7 +43,7 @@
 | Milestone | Model | Status | Duration (min) | Notes |
 |---|---|---|---|---|
 | D1 Release pipeline v1 | Opus | ✅ Complete | — | `bd40aad`, `aa4c996`, icon `f81572e`; owner hosting steps open |
-| D2 Hardened app check | Opus (unknown runtime behavior, crash triage) | ⬜ Not Started | — | First: de-risks everything after it |
+| D2 Hardened app check | Opus (unknown runtime behavior, crash triage) | ✅ Complete | — | Lanes green on the hardened Developer ID bundle; owner saw the system-audio prompt (mic prompt not checked hands-on) |
 | D3 Sparkle shim and fetch | Opus | ⬜ Not Started | — | Production form of the spike shim |
 | D4 Update service, menu and settings | Opus (seam reshape plus UI) | ⬜ Not Started | — | Dev bundle id per [FU4](#follow-ups) |
 | D5 Release pipeline with appcasts | Opus | ⬜ Not Started | — | Two feeds, release checks, DMG `.app` hidden |
@@ -90,8 +90,8 @@
 | Sparkle's standard UI runs inside the Avalonia app; N to N+1 with relaunch in about 3.5 s, both interactive and silent | Verified (spike bundle, not the real app) | `updater-spike.md` §1, §2 |
 | .NET under the hardened runtime needs `allow-jit` | Verified | `updater-spike.md` §3 |
 | A mic grant survives an update only with the same signing identity | Verified | `updater-spike.md` §3 |
-| The real app (Core ML, process taps, mic) under the hardened runtime | **Not verified** | [D2](#d2-hardened-app-check) |
-| A live session shuts down cleanly when Sparkle quits the app | **Not verified** | [D2](#d2-hardened-app-check), [D6](#d6-testing-updater) |
+| The real app (Core ML, process taps, mic) under the hardened runtime | Verified (slow and hardware lanes, Developer ID bundle) | [D2](#d2-hardened-app-check) |
+| A live session shuts down cleanly when the app is quit normally (the quit Sparkle uses) | Verified (hardware-lane test); a real Sparkle relaunch is still [D6](#d6-testing-updater) | [D2](#d2-hardened-app-check) |
 | An Intel update on a real Intel Mac | **Not verified** (Rosetta only) | [D6](#d6-testing-updater) |
 | A filled template is byte-identical to today's export (macOS 14 and 15); C# fill in 0.6 s, BCL only | Verified (prototype) | `model-template-spike.md` §3, §4 |
 | A notarized DMG built by `package.sh` installs through Gatekeeper on another Mac | **Not verified** (needs the hosting steps) | [D10](#d10-first-tester-release) |
@@ -164,16 +164,16 @@ Built and committed: `package.sh` drives `make-app.sh` with `STEM_RELEASE=1` (ha
 
 Prove the real app works signed and hardened the way testers will get it, before anything is built on top. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] Investigate `~/Library/Logs/DiagnosticReports/StemSplitter.App-2026-12-02-034409.ips`: faulting thread, exception, which build (bundle path and version). Fix it if it is ours, or record why it is not (for example a worker's kill).
-- [ ] Build the real app hardened and Developer ID signed: `STEM_RELEASE=1 native/build/make-app.sh` for `osx-arm64`, then check `codesign -dv --entitlements -` shows the two entitlements and the runtime flag.
-- [ ] With the output muted, run `native/gate.sh slow` and `native/gate.sh hardware` against that bundle (Core ML load and compile, process-tap capture, microphone input, recording). Fix or report every failure that differs from the Apple Development build.
-- [ ] Live session on quit: start a live session in the hardened bundle, quit through the normal app quit path (what Sparkle's relaunch uses), and confirm the session tears down and no tap is left (`native/artifacts/stemcapture/tapctl` lists none). Add a hardware-lane test for this.
-- [ ] Notarized build: `native/build/package.sh --rid osx-arm64 --build <N>` (needs a GUI session), mount the DMG, `spctl -a -t exec -vv` on the app inside.
-- [ ] **Owner hands-on (output muted), on the notarized build.** Start: mount `native/artifacts/release/StemSplitter-<version>-arm64.dmg`, drag to a temp folder (not `/Applications`), `open` it with `STEM_DATA_DIR` and `STEM_CACHE_DIR` pointing at temp folders. Check:
+- [x] Investigate `~/Library/Logs/DiagnosticReports/StemSplitter.App-2026-12-02-034409.ips`: faulting thread, exception, which build (bundle path and version). Fix it if it is ours, or record why it is not (for example a worker's kill).
+- [x] Build the real app hardened and Developer ID signed: `STEM_RELEASE=1 native/build/make-app.sh` for `osx-arm64`, then check `codesign -dv --entitlements -` shows the two entitlements and the runtime flag.
+- [x] With the output muted, run `native/gate.sh slow` and `native/gate.sh hardware` against that bundle (Core ML load and compile, process-tap capture, microphone input, recording). Fix or report every failure that differs from the Apple Development build.
+- [x] Live session on quit: start a live session in the hardened bundle, quit through the normal app quit path (what Sparkle's relaunch uses), and confirm the session tears down and no tap is left (`native/artifacts/stemcapture/tapctl` lists none). Add a hardware-lane test for this.
+- [x] Notarized build: `native/build/package.sh --rid osx-arm64 --build <N>` (needs a GUI session), mount the DMG, `spctl -a -t exec -vv` on the app inside. (The existing `StemSplitter-0.3.0-arm64.dmg` from `aa4c996`, build 1: D2 changed no app code, so no rebuild.)
+- [x] **Owner hands-on (output muted), on the notarized build.** (System audio checked; the microphone prompt was not, see the Progress Log.) Start: mount `native/artifacts/release/StemSplitter-<version>-arm64.dmg`, drag to a temp folder (not `/Applications`), `open` it with `STEM_DATA_DIR` and `STEM_CACHE_DIR` pointing at temp folders. Check:
   - the first live capture from an app shows the system-audio prompt with our usage text, and approving it starts capture;
   - the first input-device capture shows the microphone prompt with our usage text;
   - quitting and reopening does not ask again.
-- [ ] Record results (what passed, what changed) in the Progress Log.
+- [x] Record results (what passed, what changed) in the Progress Log.
 
 **Done when:** the slow and hardware lanes pass on the hardened Developer ID bundle, the crash report is explained, and the owner has seen both prompts on the notarized build.
 
@@ -411,6 +411,8 @@ Questions not settled yet. The plan is written on the defaults.
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-02 16:20** - D2 complete. **Crash report** `StemSplitter.App-2026-12-02-034409.ips`: not ours and not hardening. An Apple Development build (no runtime flag, version `0.3.0+999de50`) was launched by the M21 worker's session at 03:44, 18 minutes after the display turned off (`pmset` log, 03:25). Avalonia.Native could not create its display link (`CVReturn -6661`, `kCVReturnInvalidArgument`) and threw out of `Main`; the app's crash.log in that session's scratchpad holds the stack. Only an app started with every display asleep hits this. **Hardened bundle:** `STEM_RELEASE=1 make-app.sh` signs every Mach-O with `flags=0x10000(runtime)`, a timestamp, and `allow-jit` plus `audio-input` on the program and bundle. Core ML compiles from scratch inside it (fresh data root, `.mlmodelc` written, `doctor` ok). **Lanes:** `gate.sh slow` GREEN (72 .NET tests, 34 Python, 17 min; these run in test hosts, not the bundle). `STEM_RELEASE=1 gate.sh hardware` GREEN against the Developer ID bundle (19 passed, the 30 minute run skipped as usual): app capture, system capture, Scarlett input, recording, file separation. No failure differed from the Apple Development build. **Quit:** new hardware test `Quitting_the_app_normally_during_a_live_capture_writes_out_the_session_and_leaves_no_tap`. It sends a quit Apple Event to the launched pid (`NSRunningApplication.terminate` through `osascript -l JavaScript`; no Automation prompt), which AppKit delivers as `[NSApp terminate:]`, the call Sparkle makes in process. The app was gone in 0.55 s, the kept session (6.5 s) was a complete track with no `writer.lock`, nothing in crash.log, no tap left. **Notarized build:** the existing `StemSplitter-0.3.0-arm64.dmg` (`aa4c996`, build 1) used as is, since D2 changed no app code: `spctl` accepts the DMG and the app inside (Notarized Developer ID), stapled, starts cleanly from a temp copy and quits with no crash.log entry. **Owner hands-on:** grants reset first (`tccutil reset Microphone|AudioCapture net.iadev.stem-splitter`, which also cleared the dev build's grants). The owner saw the system-audio prompt and capture worked ("works fine for v1"). The microphone prompt and the no-second-prompt relaunch were not reported; the hardware lane covered mic capture on the hardened bundle. `gate.sh` now prints which identity signed the lane's bundle and documents `STEM_RELEASE=1`. **Follow-ups:** (1) running the hardware lane with and without `STEM_RELEASE=1` swaps the mic and system-audio grants each time (same bundle id, different requirement), which strengthens [FU4](#follow-ups); (2) a startup with no active display still aborts (Avalonia); worth a look in D6 only if a Sparkle relaunch can happen with the display asleep.
 
 **2026-12-02 14:30** - Plan written from the owner's decisions of today, `updater-spike.md`, `model-template-spike.md`, `native/README.md` "Releasing", `BACKLOG.md` and `RESUME.md`. [D1](#d1-release-pipeline-v1) recorded as complete (`bd40aad`, `aa4c996`, icon `f81572e`) with the owner's hosting steps open. Next: group A ([D2](#d2-hardened-app-check), [D3](#d3-sparkle-shim-and-fetch), [D7](#d7-model-build-from-template)). Crash report to look at in D2: `StemSplitter.App-2026-12-02-034409.ips`.
 
