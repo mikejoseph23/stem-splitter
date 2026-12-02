@@ -63,7 +63,7 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M18 Input monitoring and recording | Sonnet | ✅ Complete | 22 | `346d89c`; 24-bit WAV recorder, hardware recording exact to 0.01 dB |
 | M19 MCP server | Sonnet | ✅ Complete | 23 | `ff680eb`; tools registered at runtime from the catalog |
 | M20 Testing: live, monitor and record | Sonnet | ⬜ Not Started | — | Measures the live delay |
-| M21 Live integration and hands-on sign-off | Sonnet | ⬜ Not Started | — | Owner pause |
+| M21 Live integration and hands-on sign-off | Sonnet | 🔄 In Progress | — | Part A (live UI wiring on simulate) now; part B and the owner pause after M20 |
 | M22 Docs, blueprint and wrap-up | Sonnet | ⬜ Not Started | — | |
 
 ## Table of Contents
@@ -1115,6 +1115,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 20:55** - [M21](#m21-live-integration-and-hands-on-sign-off) split the same way as M17 while the owner is away: part A (Sonnet) wires the live UI to the real bus and tests it on simulated sessions; part B (bundle rebuild, the walk, the lanes and the owner's final sign-off) follows M15, M17 part B and M20.
 
 **2026-12-01 20:50** - [M17](#m17-capture-sources-and-live-sessions) part A done in 35 min (`046bc24`). `JobManager.Pause` leases keep file separation off the model for the whole of a live session (and `split` is refused meanwhile); `capture.sources`, `capture.start` (`--app`, `--system`, `--input`, `--simulate`, `--keep-stems`) and `capture.stop`, with `--simulate` working end to end and the real kinds answering with the macOS placeholder's reason; the tier calibration stores a window p99 and the live delay is computed from it; readable CLI output for the monitor, record and capture commands; crashed `.live-*` folders (which now carry `session.json`) are recovered or removed at startup; Windows and Linux stubs; host wiring with one of file or live at a time. Fast gate green (961 tests, 29 s); the slow simulate test passes. Additive contract changes: `IJobManager.Pause`/`IsPaused`, `TierCalibration.WindowP99Seconds`, `live.notice`/`noticeKind` (M21 shows them). Part B still waits for M15 and the owner.
 
