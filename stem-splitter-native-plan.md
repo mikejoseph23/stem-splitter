@@ -64,7 +64,7 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M19 MCP server | Sonnet | ✅ Complete | 23 | `ff680eb`; tools registered at runtime from the catalog |
 | M20 Testing: live, monitor and record | Sonnet | 🔄 In Progress | 78 (part A) | Part A done (`96d361d`): computed D 8.464 s, 10 min simulated capture clean; part B measures the real delay after M15 |
 | M21 Live integration and hands-on sign-off | Sonnet | 🔄 In Progress | — | Part A done (`d94e148`, `ef4be4b`); part B and the owner pause after M20 |
-| M23 Tester benchmarks, Intel and Sonoma | Sonnet | ⬜ Not Started | — | Added 2026-12-02 at the owner's request; runs after M21, before M22 |
+| M23 Tester benchmarks, Intel and Sonoma | Opus (new window design, model export risk, cross-architecture build) | ⬜ Not Started | — | Added 2026-12-02 at the owner's request; runs after M21, before M22 |
 | M22 Docs, blueprint and wrap-up | Sonnet | ⬜ Not Started | — | |
 
 ## Table of Contents
@@ -1001,7 +1001,7 @@ Start: `cd ~/git/stem-splitter && native/build/make-app.sh && native/build/insta
 
 ## M23 Tester Benchmarks, Intel and Sonoma
 
-**Model:** Sonnet. **Depends on:** M21 signed off. Runs before M22 so the docs cover it. **Files:** `native/src/StemSplitter.Core/Commands/Bench*.cs` and shapes, the bench code it calls, the settings or help screen in `StemSplitter.App` and its view model, `native/shim/stemmodel-mac/build.sh`, `native/src/StemSplitter.Engine.Native/**` (the platform check only), the `StemAudioRid`/`StemModelRid` properties in the Platform and Engine.Native project files, `native/build/install-cli.sh`, `native/gate.sh`, `hardware-benchmarks.md`, and their tests.
+**Model:** Opus (new window design, a model export that may fail, cross-architecture build changes; switched from Sonnet on 2026-12-02 after the planning rule went back to Opus as the implementation default). **Depends on:** M21 signed off. Runs before M22 so the docs cover it. **Files:** `native/src/StemSplitter.Core/Commands/Bench*.cs` and shapes, the bench code it calls, the settings or help screen in `StemSplitter.App` and its view model, `native/shim/stemmodel-mac/build.sh`, `native/src/StemSplitter.Engine.Native/**` (the platform check only), the `StemAudioRid`/`StemModelRid` properties in the Platform and Engine.Native project files, `native/build/install-cli.sh`, `native/gate.sh`, `hardware-benchmarks.md`, and their tests.
 
 Added 2026-12-02: the owner will send the app to a few people and wants their benchmark results back, the official build should run on Intel Macs (a 2017 iMac ran the engine at 3.4x with correct output from a scratch build), and on macOS 14 Sonoma (a tester's Intel i5 Mac may be on it). Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
