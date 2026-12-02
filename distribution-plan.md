@@ -1,0 +1,417 @@
+# Stem Splitter Distribution Plan
+
+<a id="top"></a>
+
+## Summary
+
+**Goal:** get the native app (`native/`, v0.3.0) onto other people's Macs as a notarized download that updates itself, and gets its model without us ever hosting Meta's weights. The first round is the Mac only, for testers (a friend first). Windows and Linux follow as a later phase that starts with an engine spike. Selling anything waits behind an explicit licence gate on the Demucs weights.
+
+**Key objectives, in delivery order:**
+
+1. A release pipeline that builds, signs, notarizes and publishes two DMGs (osx-arm64 and osx-x64, not universal) to `https://www.iadev.net/stem-splitter/` through LymeDeploy. **Done** ([D1](#d1-release-pipeline-v1)); the owner's one-time hosting steps remain.
+2. Auto-update with Sparkle 2 through a Swift shim, one appcast per architecture, behind one `IUpdateService` that a Linux installer can later sit behind too.
+3. Model delivery by "option 3": the app ships a weightless Core ML template plus a mapping file, downloads Meta's `htdemucs` checkpoint itself after the user consents, fills the template in C# and compiles it on the device.
+4. A first tester release that a friend installs from the download page and that updates from N to N+1 on its own.
+5. A Windows and Linux engine spike that decides whether those builds are worth shipping.
+
+**Critical success factors:**
+
+- The real app (three shims, Core ML, process taps, microphone) works under the hardened runtime with Developer ID signing. This is untested today and is checked first ([D2](#d2-hardened-app-check)).
+- An update never interrupts or breaks a live session: Sparkle's quit tears the session down cleanly and leaves no muting tap behind.
+- Permission grants (microphone, system audio) survive every update, which means one signing identity per bundle id.
+- No Meta weight is ever bundled, committed, mirrored or hosted by us. The app fetches the checkpoint from Meta's URL, pinned by SHA-256, only after the user agrees.
+- **No sale and no customer release before the [licence gate](#g1-customer-release-gate-licence) passes.**
+
+**In scope:** the Mac tester round (both architectures, macOS 14.2 or later), auto-update, model delivery by option 3, the Windows and Linux engine spike.
+
+**Out of scope (deferred):** licensing (`ILicenseService`, `~/git/licensing-server`), paid distribution, finished Windows and Linux builds (sketched in [Later Phase](#later-phase-windows-and-linux)), a native Mac app (it will reuse this plan's feed and keys), a benchmark upload endpoint (`BACKLOG.md`).
+
+### Decisions (2026-12-02, by the owner)
+
+| Area | Decision | Source |
+|---|---|---|
+| First round | Mac only, testers (a friend first); two builds, two DMGs, not universal | this plan |
+| Release pipeline | MikeDirStat's shape: local scripts on the Mac, LymeDeploy "downloads file-drop" (project `stem-splitter-downloads`); Developer ID, `mikedown-notary`; done in `bd40aad`, `aa4c996`, icon `f81572e` | `native/README.md` "Releasing", `deploy/deploy.yaml` |
+| Updater | Sparkle 2 via a Swift shim (spike GO, `eebf777`); one `IUpdateService` with an installer per platform (the LymeScribe pattern); two appcasts; EdDSA key account `stem-splitter`; XPC services dropped; silent download only with automatic checks on | `updater-spike.md` |
+| Model | Option 3: bundled weightless template (about 3.1 MB per macOS target) plus mapping, app downloads Meta's `.th` and fills it in C# (BCL only, SHA-256 pinned); manifest `build` entry, notice wording and a consent step approved in principle | `model-template-spike.md` |
+| Licence gate | Testers may use option 3 with consent. Before selling: a legal opinion on the Demucs weights, or weights with a clear licence | [G1](#g1-customer-release-gate-licence) |
+| Licensing | Deferred. The Avalonia app (the one that also runs on Linux) is the product the owner would sell | `BACKLOG.md` |
+| Windows and Linux | Later phase, starting with an ONNX Runtime engine spike; a native Windows app is planned later, so the spike decides whether an Avalonia Windows build is worth shipping meanwhile | [D12](#d12-windows-and-linux-engine-spike) |
+
+### Milestone Progress Tracker
+
+| Milestone | Model | Status | Duration (min) | Notes |
+|---|---|---|---|---|
+| D1 Release pipeline v1 | Opus | ✅ Complete | — | `bd40aad`, `aa4c996`, icon `f81572e`; owner hosting steps open |
+| D2 Hardened app check | Opus (unknown runtime behavior, crash triage) | ⬜ Not Started | — | First: de-risks everything after it |
+| D3 Sparkle shim and fetch | Opus | ⬜ Not Started | — | Production form of the spike shim |
+| D4 Update service, menu and settings | Opus (seam reshape plus UI) | ⬜ Not Started | — | Dev bundle id per [FU4](#follow-ups) |
+| D5 Release pipeline with appcasts | Opus | ⬜ Not Started | — | Two feeds, release checks, DMG `.app` hidden |
+| D6 Testing: updater | Sonnet | ⬜ Not Started | — | Includes a real Intel update on the iMac |
+| D7 Model build from template | Opus (byte-exact numerics, contract change) | ⬜ Not Started | — | Manifest `build` entry |
+| D8 Model consent and setup UI | Opus (UI design) | ⬜ Not Started | — | |
+| D9 Testing: model delivery | Sonnet | ⬜ Not Started | — | Slow lane against Meta's real checkpoint |
+| D10 First tester release | Opus (owner pauses, live publish) | ⬜ Not Started | — | Owner says go before any publish |
+| D11 Docs and wrap-up | Sonnet | ⬜ Not Started | — | |
+| G1 Customer release gate (licence) | Owner | ⬜ Open | — | Blocks any sale or customer release |
+| D12 Windows and Linux engine spike | Opus (go/no-go spike) | ⬜ Not Started | — | Later phase |
+
+**Estimates (agent days):** updater (D3 to D6 plus its share of D2) 4 to 5; model delivery (D7 to D9) 3 to 4.
+
+## Table of Contents
+
+- [Summary](#summary)
+- [What Is Verified and What Is Not](#what-is-verified-and-what-is-not)
+- [Contracts](#contracts)
+- [Shared Worker Rules](#shared-worker-rules)
+- [D1 Release Pipeline v1](#d1-release-pipeline-v1)
+- [D2 Hardened App Check](#d2-hardened-app-check)
+- [D3 Sparkle Shim and Fetch](#d3-sparkle-shim-and-fetch)
+- [D4 Update Service, Menu and Settings](#d4-update-service-menu-and-settings)
+- [D5 Release Pipeline with Appcasts](#d5-release-pipeline-with-appcasts)
+- [D6 Testing: Updater](#d6-testing-updater)
+- [D7 Model Build from Template](#d7-model-build-from-template)
+- [D8 Model Consent and Setup UI](#d8-model-consent-and-setup-ui)
+- [D9 Testing: Model Delivery](#d9-testing-model-delivery)
+- [D10 First Tester Release](#d10-first-tester-release)
+- [D11 Docs and Wrap-Up](#d11-docs-and-wrap-up)
+- [G1 Customer Release Gate (Licence)](#g1-customer-release-gate-licence)
+- [D12 Windows and Linux Engine Spike](#d12-windows-and-linux-engine-spike)
+- [Later Phase: Windows and Linux](#later-phase-windows-and-linux)
+- [Parallel Development Recommendations](#parallel-development-recommendations)
+- [Sources](#sources)
+- [Follow Ups](#follow-ups)
+- [Progress Log / Notes](#progress-log--notes)
+
+## What Is Verified and What Is Not
+
+| Claim | State | Where |
+|---|---|---|
+| Sparkle's standard UI runs inside the Avalonia app; N to N+1 with relaunch in about 3.5 s, both interactive and silent | Verified (spike bundle, not the real app) | `updater-spike.md` §1, §2 |
+| .NET under the hardened runtime needs `allow-jit` | Verified | `updater-spike.md` §3 |
+| A mic grant survives an update only with the same signing identity | Verified | `updater-spike.md` §3 |
+| The real app (Core ML, process taps, mic) under the hardened runtime | **Not verified** | [D2](#d2-hardened-app-check) |
+| A live session shuts down cleanly when Sparkle quits the app | **Not verified** | [D2](#d2-hardened-app-check), [D6](#d6-testing-updater) |
+| An Intel update on a real Intel Mac | **Not verified** (Rosetta only) | [D6](#d6-testing-updater) |
+| A filled template is byte-identical to today's export (macOS 14 and 15); C# fill in 0.6 s, BCL only | Verified (prototype) | `model-template-spike.md` §3, §4 |
+| A notarized DMG built by `package.sh` installs through Gatekeeper on another Mac | **Not verified** (needs the hosting steps) | [D10](#d10-first-tester-release) |
+
+[Return to Top](#top)
+
+## Contracts
+
+Fixed once written. A change is reported and decided, not made in passing. The native plan's contracts (`stem-splitter-native-plan.md`, Contracts) still hold; this section adds to them.
+
+### Update Feed
+
+- **Feeds:** one per architecture, chosen at build time through `SUFeedURL`: `https://www.iadev.net/stem-splitter/appcast-osx-arm64.xml` and `https://www.iadev.net/stem-splitter/appcast-osx-x64.xml` (`updater-spike.md` §4). https only. A future native Mac app reuses these feeds and the same key, so the URLs never change once published.
+- **Item:** `CFBundleShortVersionString` shown, `CFBundleVersion` (`<StemBuildNumber>`) compared and always rising, `minimumSystemVersion` 14.2, `sparkle:edSignature` and `length` of the enclosure. The enclosure is the versioned DMG (`StemSplitter-<version>-arm64.dmg` / `-x64.dmg`), never reused under the same name.
+- **Key:** EdDSA, `generate_keys --account stem-splitter` (never the default account, which holds LymeScribe's key). `SUPublicEDKey` in Info.plist; the private key stays in the owner's login keychain and a backup in the password manager. No worker ever exports, prints or commits it.
+- **Publish order:** DMGs first, appcasts after them, `index.html` last (`publishLast`), then a Cloudflare purge of the appcasts and the page.
+
+### Update Seam
+
+`IUpdateService` grows as in `updater-spike.md`, Design Sketch: `Availability`, a quiet `CheckAsync`, `CanCheckInteractively` and `CheckInteractively()`, an `AutomaticChecks` setting, and a `StatusChanged` event. `MacSparkleUpdates` (Platform, macOS) is registered for the app only; the CLI and MCP keep `NoUpdates("Updates come through the app.")`. A Linux installer (`latest.json` plus AppImage) later sits behind the same interface. The shim ABI is the spike's `ssu_*` set, with every call hopping to the main queue itself.
+
+### Signing and Bundle Identity
+
+- Release: bundle id `net.iadev.stem-splitter`, Developer ID Application, `--options runtime --timestamp`, entitlements `allow-jit` and `audio-input` (`native/build/StemSplitter.entitlements`), signed inside out (Sparkle's helpers, then dylibs, then the executable, then the app), never `--deep`. Sparkle's XPC services are removed before signing.
+- Dev builds: a separate identity or bundle id so they stop taking the permission grants from installed tester builds. Default `net.iadev.stem-splitter.dev` ([FU4](#follow-ups)).
+
+### Model Manifest: `build` Entry
+
+Approved in principle; D7 writes the final shape into the native plan's Model Manifest contract. A `coreml` file entry may carry `build` instead of a plain download: `checkpoint` (Meta's URL, SHA-256, size), `template` and `mapping` (a `bundle:` source inside the app, each with its SHA-256), and `tree_sha256` of the finished model, supplied by the publisher. Every input is hashed before use; a mismatch fails safely. Sketch and install steps: `model-template-spike.md` §5. `license_note` and `THIRD-PARTY-NOTICES.md` change from "the user converts the weights" to "the app downloads Meta's official checkpoint on your Mac and builds the model there"; "never bundled, committed or hosted" stays true for the weights.
+
+### Consent
+
+The app never fetches the checkpoint without an explicit yes in a step that names the source (Meta's server), quotes the author's statement on the weights (not MIT, scientific purposes only) and says the file is not ours. The yes is saved with a UTC timestamp so it is asked once per data root.
+
+[Return to Top](#top)
+
+## Shared Worker Rules
+
+Every milestone prompt includes these, plus the native plan's [Shared Worker Rules](stem-splitter-native-plan.md#shared-worker-rules) (branch, commits with no AI attribution, no admin, `native/dotnet.sh`, where code goes, injection, capabilities, licences, never commit, test lanes, docs, finish steps). Workers must complete ALL items in their milestone. Workers should not skip an item because it looks low priority or slightly out of scope; if an item should be removed or deferred, say so in the summary for the orchestrator to decide, and still attempt it unless truly blocked.
+
+- **Nothing public without the owner's say-so:** no `git push`, no `lymedeploy apply`, no `pack-for-lymedeploy.sh` without `--dry-run`, no release creation, no Cloudflare purge. Notarization submissions to Apple are allowed.
+- **Keys and profiles:** the owner creates and holds the EdDSA key and any notary profile. Workers use them through the keychain and never read, print, export or commit a private key.
+- **Sound:** mute the output before the slow or hardware lane, and never unmute or change the output device. Ask before playing anything.
+- **Processes:** never `pkill` or `killall`. Kill only a pid you started. Launch the app with `open` (or `open -n --env STEM_TEST_MARKER=…` in tests).
+- **Data:** set `STEM_DATA_DIR` and `STEM_CACHE_DIR` to temp folders for every experiment, including update tests. A test install goes to a temp folder, never over `/Applications/Stem Splitter.app`, unless the milestone says so.
+- **DMG builds need a logged-in GUI session** (Finder AppleScript in `make-dmg.sh`). A worker without one builds with `--skip-notarize` checks only and reports it.
+- **Downloads:** Sparkle's release tarball and Meta's checkpoint go to gitignored folders, pinned by SHA-256. Neither is ever committed.
+- **Remote Macs** (`Mikes-iMac.local`, `Macs-MacBook-Air.local`): confirm with the owner before writing anything there, and clean up after (`~/Library/Caches/stem-splitter`, `$TMPDIR/TemporaryItems/NSIRD_stem-splitter_*`, test installs, Sparkle's caches).
+- **Gate budget:** the fast lane stays under 3 minutes (about 30 s today). Anything that signs, notarizes, downloads or updates goes in the slow or hardware lane.
+
+[Return to Top](#top)
+
+## D1 Release Pipeline v1
+
+**Model:** Opus. **Status:** complete (`bd40aad`, `aa4c996`; icon `f81572e`). **Files:** `native/build/*`, `deploy/*`.
+
+Built and committed: `package.sh` drives `make-app.sh` with `STEM_RELEASE=1` (hardened runtime, `allow-jit` and `audio-input`), Developer ID signing, notarization with `mikedown-notary`, a styled DMG from `make-dmg.sh`, `stage-release.sh`, `pack-for-lymedeploy.sh` and `verify-published.sh`. How to run it: `native/README.md`, "Releasing".
+
+- [x] Release scripts, entitlements, DMG styling, LymeDeploy project file.
+- [x] App icon.
+- [ ] **Owner:** one-time IIS folder and `/stem-splitter` virtual directory on iadev-prod (steps at the top of `deploy/deploy.yaml`).
+- [ ] **Owner:** `lymedeploy apply -f deploy/deploy.yaml` (after `--dry-run`), then `lymedeploy doctor --project stem-splitter-downloads`.
+- [ ] **Owner:** first `pack-for-lymedeploy.sh` run (happens in [D10](#d10-first-tester-release)).
+
+[Return to Top](#top)
+
+## D2 Hardened App Check
+
+**Model:** Opus (unknown runtime behavior under the hardened runtime, crash triage). **Depends on:** nothing. **Blocks:** D6, D10. **Files:** fixes only, wherever they land. Findings go in the worker summary and the [Progress Log](#progress-log--notes).
+
+Prove the real app works signed and hardened the way testers will get it, before anything is built on top. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+
+- [ ] Investigate `~/Library/Logs/DiagnosticReports/StemSplitter.App-2026-12-02-034409.ips`: faulting thread, exception, which build (bundle path and version). Fix it if it is ours, or record why it is not (for example a worker's kill).
+- [ ] Build the real app hardened and Developer ID signed: `STEM_RELEASE=1 native/build/make-app.sh` for `osx-arm64`, then check `codesign -dv --entitlements -` shows the two entitlements and the runtime flag.
+- [ ] With the output muted, run `native/gate.sh slow` and `native/gate.sh hardware` against that bundle (Core ML load and compile, process-tap capture, microphone input, recording). Fix or report every failure that differs from the Apple Development build.
+- [ ] Live session on quit: start a live session in the hardened bundle, quit through the normal app quit path (what Sparkle's relaunch uses), and confirm the session tears down and no tap is left (`native/artifacts/stemcapture/tapctl` lists none). Add a hardware-lane test for this.
+- [ ] Notarized build: `native/build/package.sh --rid osx-arm64 --build <N>` (needs a GUI session), mount the DMG, `spctl -a -t exec -vv` on the app inside.
+- [ ] **Owner hands-on (output muted), on the notarized build.** Start: mount `native/artifacts/release/StemSplitter-<version>-arm64.dmg`, drag to a temp folder (not `/Applications`), `open` it with `STEM_DATA_DIR` and `STEM_CACHE_DIR` pointing at temp folders. Check:
+  - the first live capture from an app shows the system-audio prompt with our usage text, and approving it starts capture;
+  - the first input-device capture shows the microphone prompt with our usage text;
+  - quitting and reopening does not ask again.
+- [ ] Record results (what passed, what changed) in the Progress Log.
+
+**Done when:** the slow and hardware lanes pass on the hardened Developer ID bundle, the crash report is explained, and the owner has seen both prompts on the notarized build.
+
+[Return to Top](#top)
+
+## D3 Sparkle Shim and Fetch
+
+**Model:** Opus. **Depends on:** nothing. **Blocks:** D4, D5. **Files:** `native/shim/stemupdater-mac/**`, a Sparkle fetch script under `native/build/`, `.gitignore`, `THIRD-PARTY-NOTICES.md`, `native/gate.sh` (shim build only).
+
+Turn the spike shim (`native/spikes/sparkle/shim/StemUpdater.swift`) into a production shim built like `stemmodel-mac`. Workers must complete ALL items.
+
+- [ ] Fetch script: download Sparkle's release tarball at a pinned version (2.10.1 or newer stable, re-checked) and SHA-256 into a gitignored folder; fail on a hash mismatch. Expose `Sparkle.framework` and `sign_update` to the build.
+- [ ] `native/shim/stemupdater-mac/build.sh <rid>`: `swiftc -F <Sparkle> -framework Sparkle`, rpath `@executable_path/../Frameworks`, both RIDs.
+- [ ] The `ssu_*` ABI from the [Update Seam](#update-seam) contract, every call hopping to the main queue; remove the spike-only window-clicking calls (keep them only in the spike).
+- [ ] `ssu_abi_version` checked by the C# side at load.
+- [ ] The fast gate builds the shim for both RIDs without needing a network after the first fetch (cache the tarball).
+- [ ] Sparkle (MIT) in `THIRD-PARTY-NOTICES.md`; the framework and tarball never committed.
+
+**Done when:** the shim builds for both RIDs from a clean checkout through the gate, and loads in a test host that calls `ssu_abi_version`.
+
+[Return to Top](#top)
+
+## D4 Update Service, Menu and Settings
+
+**Model:** Opus (seam reshape plus UI). **Depends on:** D3. **Blocks:** D5, D6. **Files:** `Core/Platform/IUpdateService.cs`, `Platform` (macOS `MacSparkleUpdates`, stubs for Windows and Linux), `Hosting/StemSplitterHost.*.cs`, `ViewModels`, `App` (menu item, settings toggle, the lifecycle hook), `native/build/make-app.sh` (dev bundle id only).
+
+Workers must complete ALL items. UI work follows the existing app's look (the M13 design): the menu item and toggle should feel native to the app and to macOS, not bolted on.
+
+- [ ] Reshape `IUpdateService` per the [Update Seam](#update-seam) contract; `NoUpdates` keeps working for the CLI, MCP and dev builds.
+- [ ] `MacSparkleUpdates` in Platform over the shim; Windows and Linux return `Capability(false, "one sentence")`.
+- [ ] Register it for the app only, in the Hosting registration files; start it once Avalonia is up through a small lifecycle hook, so `App` holds no logic.
+- [ ] "Check for Updates…" in the application menu; disabled with the capability's sentence when updates are unavailable.
+- [ ] One "Check for updates automatically" toggle in `SettingsSheet`. Defaults: `SUEnableAutomaticChecks` true, 1-day interval; automatic download left to Sparkle's own alert. Silent download only takes effect when automatic checks are on: make the UI say so if download is on and checks are off.
+- [ ] Install happens on quit when automatic download is on, so a practice session is never interrupted. If the user picks "Install and Relaunch" during a live session, the normal quit path tears it down (proved in D2).
+- [ ] Dev builds: `make-app.sh` without `STEM_RELEASE=1` uses `net.iadev.stem-splitter.dev` and has no `SUFeedURL`, so `Availability` reports "This build has no update feed." (default per [FU4](#follow-ups)).
+- [ ] Tests with a fake updater: availability, menu enablement, toggle round trip, status events reaching the view model.
+
+**Done when:** a dev build shows the menu item disabled with its reason, a release-mode build with a local feed shows Sparkle's alert, and the fast lane is green.
+
+[Return to Top](#top)
+
+## D5 Release Pipeline with Appcasts
+
+**Model:** Opus. **Depends on:** D3, D4. **Blocks:** D6, D10. **Files:** `native/build/make-app.sh`, `package.sh`, `stage-release.sh`, `release-common.sh`, `verify-published.sh`, `make-dmg.sh`, `pack-for-lymedeploy.sh`, `deploy/deploy.yaml`, `deploy/index.html`.
+
+Add the updater to the pipeline D1 built, following LymeScribe's release checks (`updater-spike.md` §5). Workers must complete ALL items.
+
+- [ ] `make-app.sh` (release mode): embed `Sparkle.framework` in `Contents/Frameworks` with XPC services removed; `SUFeedURL` per RID; `SUPublicEDKey`; `SUEnableAutomaticChecks`; sign inside out per the [Signing](#signing-and-bundle-identity) contract (dylibs before the executable, not `find` order).
+- [ ] `package.sh` checks: Sparkle's helpers signed with the runtime flag, no `XPCServices/`, feed URL matches the RID.
+- [ ] `stage-release.sh`: `sign_update --account stem-splitter` on each DMG; write or append the item in `appcast-osx-<arch>.xml` (keep earlier items); check that the hash, signature and size in the appcast match the staged DMG.
+- [ ] `deploy/deploy.yaml`: both appcasts in `publishLast` ahead of `index.html`, a smoke test for each, both in the purge list.
+- [ ] `verify-published.sh`: fetch each published appcast, check the newest item's URL, length and signature against the staged DMG.
+- [ ] `make-dmg.sh`: hide the `.app` extension in the DMG window.
+- [ ] Owner step written into the script's gate message: `generate_keys --account stem-splitter`, back up with `-x` into the password manager.
+- [ ] Dry run end to end: `package.sh --build <N>`, `stage-release.sh`, `pack-for-lymedeploy.sh --dry-run`.
+
+**Done when:** a dry run produces both DMGs, both appcasts and a `.nupkg` whose contents pass the release checks, with nothing published.
+
+[Return to Top](#top)
+
+## D6 Testing: Updater
+
+**Model:** Sonnet. **Depends on:** D2, D4, D5. **Modes:** unit (release-check logic, appcast writing), slow lane (local-feed update), hardware lane (live session during update), hands-on on the iMac. **Files:** tests, `native/spikes/sparkle/run.sh` ideas moved into a slow-lane test.
+
+Workers must complete ALL items.
+
+- [ ] Unit tests: appcast writer (append keeps earlier items, versions rise), the hash, signature and size check rejects each kind of mismatch.
+- [ ] Slow lane: build N and N+1 in release mode with a throwaway key and a localhost feed, install N to a temp folder, check, update and relaunch; N+1 reports its version. Both interactive (Sparkle's UI) and silent paths.
+- [ ] Slow lane: a tampered `sparkle:edSignature` is rejected and the app stays on N.
+- [ ] Hardware lane (output muted): a live session running when the update installs ends cleanly, no tap is left, and the mic grant is still `authorized` after the relaunch.
+- [ ] Real Intel update on the iMac (confirm with the owner first): install an x64 N, update to N+1 from a local feed, check the version and clean up.
+- [ ] Fast lane still under 3 minutes; record its time.
+
+**Done when:** all of the above pass, and the iMac result is in the Progress Log.
+
+[Return to Top](#top)
+
+## D7 Model Build from Template
+
+**Model:** Opus (byte-exact fill, streaming writes, a contract change). **Depends on:** nothing. **Blocks:** D8, D9. **Files:** `scripts/make_template.py` (from `native/spikes/model-template/`), `Core/Models/**`, `native/build/make-app.sh` (bundling the templates), `THIRD-PARTY-NOTICES.md`, `DefaultManifest.cs`, the Model Manifest contract in `stem-splitter-native-plan.md` (the `build` entry only).
+
+Implement option 3 as in `model-template-spike.md` §5. Workers must complete ALL items.
+
+- [ ] Release step `scripts/make_template.py`: build `HTDemucs` from its architecture kwargs stored in the repo (never loading Meta's weights), seeded random weights, write the template zip and `mapping.<15|14>.json` with their hashes; pinned to torch 2.6.0, demucs 4.0.1, coremltools 9.0; keep `--real` and `--compare` as its gate.
+- [ ] Core filler: mapping types, the four region kinds (identity, slice, the `freq_emb` fold, inline floats), streaming `weight.bin` region by region (no 300 MB in memory), BCL only.
+- [ ] Golden tests on a tiny synthetic template, mapping and checkpoint, committed under `native/golden/` (no Meta data).
+- [ ] Manifest `build` entry: parser and rejection rules (every input has a 64-hex SHA-256; `bundle:` sources only resolve inside the app bundle).
+- [ ] `ModelStore` install flow: download the `.th` with resume, verify hash and size, verify template and mapping, fill into staging, check `tree_sha256`, move into place, write `<name>.tree.sha256`. Delete the `.th` after success by default.
+- [ ] Fetching only happens after recorded consent (the [Consent](#consent) contract); without it the store reports why.
+- [ ] `make-app.sh` bundles both templates and mappings (macOS 14 and 15) for both RIDs; `package.sh` still fails if any weights are in the bundle.
+- [ ] Update `license_note`, `THIRD-PARTY-NOTICES.md` (the template's provenance: our export of MIT model code with random weights, coremltools BSD-3) and the native plan's Model Manifest contract.
+
+**Done when:** the fast lane covers the filler and the manifest rules, and a local fill from the real checkpoint (cached in a gitignored folder) matches the spike's tree hashes (`0a958e9f…` for macOS 15, `b67ef7f3…` for macOS 14).
+
+[Return to Top](#top)
+
+## D8 Model Consent and Setup UI
+
+**Model:** Opus (UI design). **Depends on:** D7. **Blocks:** D9. **Files:** `ViewModels`, `App` (the first-run sheet), `Core/Commands` if the CLI gets a matching command.
+
+A first-run step that sets up the model. Apply real design craft: spacing, hierarchy, calm wording, a progress state that feels like the rest of the app. Workers must complete ALL items.
+
+- [ ] Extend the existing first-run sheet: explain what will be downloaded (about 84 MB from Meta's server), quote the author's statement on the weights, link the source, and ask for a yes.
+- [ ] Progress for download, check, build and compile; cancel and resume; plain-language errors (no network, hash mismatch, Meta's URL gone, disk full).
+- [ ] A catalog command for the same flow (with an explicit `--accept` style flag) so the CLI and MCP can set up a model; a test asserts the CLI verb and MCP tool match.
+- [ ] Settings shows the installed model and its source, and can rebuild it.
+- [ ] View-model tests for each state and the consent record.
+
+**Done when:** a fresh data root walks from the consent step to a playable model through the UI, and the fast lane is green.
+
+[Return to Top](#top)
+
+## D9 Testing: Model Delivery
+
+**Model:** Sonnet. **Depends on:** D8. **Modes:** unit, slow lane, hands-on. **Files:** tests only, plus fixes.
+
+Workers must complete ALL items.
+
+- [ ] Slow lane: end to end against Meta's real checkpoint into a temp data root; tree hash equals the manifest's; the model separates a golden clip within the existing quality bar.
+- [ ] Slow lane: the macOS 14 entry builds and matches its tree hash.
+- [ ] Failure paths with a fake server: truncated download resumes, wrong hash fails safely, 404 gives the "source gone" message.
+- [ ] Peak memory and disk during the fill recorded in the Progress Log.
+- [ ] **Owner hands-on.** Start: `native/build/make-app.sh`, then `open -n --env STEM_DATA_DIR=<temp> --env STEM_CACHE_DIR=<temp> "native/artifacts/Stem Splitter.app"` from the repo root (the worker creates the temp folders and hands over the exact command). Check: the consent wording reads right, declining leaves the app usable with a clear "no model" state, accepting builds the model and a dropped track plays.
+
+**Done when:** the slow tests pass and the owner signs off the consent flow.
+
+[Return to Top](#top)
+
+## D10 First Tester Release
+
+**Model:** Opus (owner pauses, live publish). **Depends on:** D1 owner steps, D2, D6, D9. **Files:** `native/Directory.Build.props` (version, build number, `BenchmarkReportEmail`), `deploy/index.html`.
+
+Workers must complete ALL items. Every publishing step waits for the owner's go.
+
+- [ ] Owner decisions recorded: benchmark report address ([FU1](#follow-ups)), download page wording about the model ([FU3](#follow-ups)), notary profile ([FU5](#follow-ups)).
+- [ ] Set `BenchmarkReportEmail`, bump to 0.4.0, `package.sh --build <N>` (GUI session), `stage-release.sh`, `pack-for-lymedeploy.sh --dry-run`.
+- [ ] **Owner go**, then `pack-for-lymedeploy.sh`; `verify-published.sh` passes; Cloudflare purged.
+- [ ] Gatekeeper on another Mac: download from the page on the Air, open, no warnings beyond the normal first-open prompt.
+- [ ] Real N to N+1 through the hosted feed: publish 0.4.1 (owner go), confirm the Air updates and keeps its permission grants.
+- [ ] Owner sends the friend the link. Record the friend's architecture, macOS version and first benchmark report.
+
+**Done when:** the friend has the app running with a model and has received one update.
+
+[Return to Top](#top)
+
+## D11 Docs and Wrap-Up
+
+**Model:** Sonnet. **Depends on:** D10. **Files:** `native/README.md` (Releasing), `README.md`, `CLAUDE.md`, `RESUME.md`, `BACKLOG.md`, `THIRD-PARTY-NOTICES.md`, this plan.
+
+- [ ] "Releasing" covers the appcast step, the key, the purge and the update test.
+- [ ] README and CLAUDE.md describe model setup by option 3 and auto-update; the Engine Decision text in CLAUDE.md drops "user-converted".
+- [ ] BACKLOG: remove the done auto-update and installer items; keep licensing and the licence gate.
+- [ ] Fast lane green; slow lane green with the output muted.
+
+[Return to Top](#top)
+
+## G1 Customer Release Gate (Licence)
+
+**Owner gate, not a worker milestone.** Testers may use option 3 with the consent step. **Nothing is sold and no customer release ships until one of these is true:**
+
+- [ ] A legal opinion says distributing an app that fetches the Demucs weights on the user's machine is acceptable for a paid product, or
+- [ ] The app ships weights with a clear licence (our own training, or another model).
+
+Why: the author says the weights are "not covered by the MIT license" and are "provided only for scientific purposes" (`model-template-spike.md` §1). Meta's URL has no permanence promise (the repo was archived in January 2025) and we cannot mirror the file, so the feature can also stop without notice. Licensing (`ILicenseService`, `~/git/licensing-server`) is planned only after this gate.
+
+[Return to Top](#top)
+
+## D12 Windows and Linux Engine Spike
+
+**Model:** Opus (go/no-go spike). **Depends on:** nothing (lowest priority; start after D10 unless the owner says otherwise). **Files:** `native/spikes/onnx/**`, a results doc `onnx-engine-spike.md`.
+
+Decide whether Avalonia Windows and Linux builds are worth shipping, given a native Windows app is planned later.
+
+- [ ] ONNX Runtime with DirectML on Windows and CPU on Linux, network only (STFT in C#), checked against `native/golden/` at the same quality bar as the Core ML engine.
+- [ ] Measure speed (realtime factor, warm chunk) on the Windows box and a Linux machine (or WSL, noting it); compare with `hardware-benchmarks.md`.
+- [ ] Check that option 3 carries over: an ONNX template plus mapping filled from the same checkpoint.
+- [ ] Recommendation: ship an Avalonia Windows build before the native Windows app, or not; same for Linux.
+
+[Return to Top](#top)
+
+## Later Phase: Windows and Linux
+
+Detailed into milestones only after D12. Sketch:
+
+- Capture: WASAPI loopback on Windows; PipeWire or Pulse monitor on Linux.
+- Model: an ONNX template, the same option 3 approach.
+- Packaging: the LymeScribe shape: an MSI built on BEAST, an AppImage built under WSL, `latest.json` as the feed; the Linux installer behind `IUpdateService`.
+
+[Return to Top](#top)
+
+## Parallel Development Recommendations
+
+**Sequential blockers:** D3 blocks D4 and D5; D7 blocks D8; D2, D6 and D9 block D10; D10 pauses for the owner before every publish; D11 runs last. G1 blocks any sale.
+
+| Group | Milestones | Starts after | Notes |
+|---|---|---|---|
+| A | D2, D3, D7 | now | Disjoint: fixes from the hardened run, `native/shim/stemupdater-mac`, `Core/Models` and `scripts/`. D2 and D7 may both touch `make-app.sh`; merge in order. |
+| B | D4, D8 | D4: D3. D8: D7 | Both touch `SettingsSheet` and Hosting registration; keep changes in separate regions and merge in order. |
+| C | D5 | D3, D4 | Release scripts and `deploy/`. |
+| D | D6, D9 | D6: D2, D4, D5. D9: D8 | Both run the slow lane; run serially (one slow lane at a time, output muted). |
+| E | D10, then D11 | D10: D1 owner steps, D6, D9 | Owner pauses. |
+| Later | D12 | any time | `native/spikes/onnx/` only. |
+
+Shared files to watch: `native/build/make-app.sh` (D2, D4, D5, D7), `THIRD-PARTY-NOTICES.md`, `Directory.Packages.props`, Hosting registration.
+
+**Gap-filling prompts.** When a milestone comes back with items skipped or partly done, the follow-up prompt follows the original structure (header, mission, a reference to this plan, the shared worker rules), is labeled "Worker Context: D? Name - Gap Fill", states what was done and which files changed, lists other active workers and their files, and ends with: commit first, write `.orchestrator/worker-summary-[milestone-slug]-gap.md`, then prompt the user to close or clear the context.
+
+**Orchestrator context management.** If dispatching several prompts fills the orchestrator's context, it asks the user to run `/compact` while workers are busy, and resumes from `.orchestrator/state.json`.
+
+[Return to Top](#top)
+
+## Sources
+
+- `updater-spike.md`: Sparkle verdict, signing order, entitlements, permissions across updates, two feeds, LymeScribe reuse, design sketch, risks, estimate.
+- `model-template-spike.md`: checkpoint facts, mapping, C# fill, manifest sketch, licence statements, risks, estimate.
+- `native/README.md`, "Releasing": the v1 pipeline as built.
+- `deploy/deploy.yaml`: hosting, one-time IIS steps, where the appcast goes.
+- `BACKLOG.md`: "Native app auto-update", "Licensing and a signed installer", "Model licensing and hosting".
+- `stem-splitter-native-plan.md`: contracts and shared worker rules this plan builds on.
+
+[Return to Top](#top)
+
+## Follow Ups
+
+Questions not settled yet. The plan is written on the defaults.
+
+- **FU1. Benchmark report address (`BenchmarkReportEmail`).** Matters for D10. **Default:** left empty until the owner names one; D10 cannot finish without it. **Alternatives:** a dedicated mailbox; the owner's own address.
+- **FU2. How does the first friend get a model before option 3 ships?** Converting it themselves needs Python and the export venv. Matters for D10's timing. **Default:** the friend's release waits for D9 (3 to 4 agent days). **Alternatives:** the friend converts it with the owner's help (`scripts/export_native_model.py`); release the app with the updater first so option 3 arrives as an update.
+- **FU3. Download page wording about the model.** Matters for D10 and `deploy/index.html`. **Default:** one short paragraph: the app downloads Meta's research model on first run after asking, it is not ours and not covered by our licence. **Alternative:** the owner's own wording, or a link to a separate page.
+- **FU4. Dev versus tester identity.** The mic grant moves between builds signed differently. Matters for D4 and D5. **Default:** dev builds use `net.iadev.stem-splitter.dev`. **Alternative:** sign dev builds with Developer ID too and keep one bundle id.
+- **FU5. Notary profile.** Matters for D10. **Default:** keep `mikedown-notary`. **Alternative:** a profile of the app's own (`stem-splitter-notary`, one owner step).
+
+[Return to Top](#top)
+
+## Progress Log / Notes
+
+Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-02 14:30** - Plan written from the owner's decisions of today, `updater-spike.md`, `model-template-spike.md`, `native/README.md` "Releasing", `BACKLOG.md` and `RESUME.md`. [D1](#d1-release-pipeline-v1) recorded as complete (`bd40aad`, `aa4c996`, icon `f81572e`) with the owner's hosting steps open. Next: group A ([D2](#d2-hardened-app-check), [D3](#d3-sparkle-shim-and-fetch), [D7](#d7-model-build-from-template)). Crash report to look at in D2: `StemSplitter.App-2026-12-02-034409.ips`.
+
+[Return to Top](#top)
