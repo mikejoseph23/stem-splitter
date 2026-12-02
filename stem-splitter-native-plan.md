@@ -65,7 +65,7 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M20 Testing: live, monitor and record | Sonnet | ✅ Complete | 196 (78 + 118) | Part A `96d361d`; part B `5b5a6be`: end-to-end delay D + 0.06 to 0.1 s, 30 min clean |
 | M21 Live integration and hands-on sign-off | Sonnet | ✅ Complete | — | Part A (`d94e148`, `ef4be4b`), part B (`d717406`, `c8dadbe`, `5a3e841`, 62 min); owner signed off 2026-12-02 |
 | M23 Tester benchmarks, Intel and Sonoma | Opus (new window design, model export risk, cross-architecture build) | ✅ Complete | 27 | `aea30a3`; iMac Intel official build 3.4x, Air 10.7x; macOS 14 model bit-identical; report email empty |
-| M22 Docs, blueprint and wrap-up | Sonnet | ⬜ Not Started | — | |
+| M22 Docs, blueprint and wrap-up | Sonnet | 🔄 In Progress | — | Dispatched 2026-12-02 (Sonnet) |
 
 ## Table of Contents
 
