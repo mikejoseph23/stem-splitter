@@ -63,8 +63,8 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M18 Input monitoring and recording | Sonnet | ✅ Complete | 22 | `346d89c`; 24-bit WAV recorder, hardware recording exact to 0.01 dB |
 | M19 MCP server | Sonnet | ✅ Complete | 23 | `ff680eb`; tools registered at runtime from the catalog |
 | M20 Testing: live, monitor and record | Sonnet | ✅ Complete | 196 (78 + 118) | Part A `96d361d`; part B `5b5a6be`: end-to-end delay D + 0.06 to 0.1 s, 30 min clean |
-| M21 Live integration and hands-on sign-off | Sonnet | 🔄 In Progress | — | Part A (`d94e148`, `ef4be4b`) and part B (`d717406`, `c8dadbe`, `5a3e841`, 62 min) done; waiting on the owner sign-off |
-| M23 Tester benchmarks, Intel and Sonoma | Opus (new window design, model export risk, cross-architecture build) | ⬜ Not Started | — | Added 2026-12-02 at the owner's request; runs after M21, before M22 |
+| M21 Live integration and hands-on sign-off | Sonnet | ✅ Complete | — | Part A (`d94e148`, `ef4be4b`), part B (`d717406`, `c8dadbe`, `5a3e841`, 62 min); owner signed off 2026-12-02 |
+| M23 Tester benchmarks, Intel and Sonoma | Opus (new window design, model export risk, cross-architecture build) | 🔄 In Progress | — | Added 2026-12-02 at the owner's request; dispatched 2026-12-02 (Opus). Report email left empty; remote runs on the iMac and Air approved |
 | M22 Docs, blueprint and wrap-up | Sonnet | ⬜ Not Started | — | |
 
 ## Table of Contents
@@ -966,40 +966,40 @@ Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)
 - [ ] (Not done: not small, it changes `BeginLiveRunLocked`; in `BACKLOG.md`.) (Optional, after M20.) Read the live edge after the output has started, so a restart at the live edge does not add 20 to 50 ms. Do it only if it is small and contained in `Core/Player`; otherwise record it in `BACKLOG.md`.
 - [ ] (Not done: no cable; in `BACKLOG.md`.) (Optional, after M20; needs the owner to connect a cable from the Scarlett's output to its input.) The loopback checks: the probe reports a loopback is connected, then a click-alignment check of a recording made during a live session. Otherwise record as not done.
 - [x] Fast lane green and under 3 minutes; slow lane green.
-- [ ] **Pause for owner sign-off.** The orchestrator hands the owner the commands and the checklist exactly as written here.
+- [x] **Pause for owner sign-off.** The orchestrator hands the owner the commands and the checklist exactly as written here.
 
 **Hands-on checklist (owner).**
 
 Start: `cd ~/git/stem-splitter && native/build/make-app.sh && native/build/install-cli.sh && open "native/artifacts/Stem Splitter.app"`. Have music playing in any app (a browser tab or a music app), and your bass plugged into the interface.
 
-- [ ] Open the source picker and choose the app that is playing. Expected: the first time, macOS asks for permission; after you allow it, the app's own sound goes quiet and a few seconds later the same music plays from Stem Splitter. The status line says how many seconds behind it is.
-- [ ] Pull the vocals fader down, then mute it. Expected: the singer fades and disappears; the band carries on. This is the karaoke case.
-- [ ] Switch the source to System. Expected: everything the computer plays comes through delayed and mixable; Stem Splitter's own output does not feed back.
-- [ ] Stop the capture. Expected: the app's own sound returns at once.
-- [ ] Mute the bass, choose your interface in the input strip and turn monitoring on. Play along. Expected: you hear yourself immediately, with no delay, over the delayed band.
-- [ ] Press record, play for a minute, stop. Expected: a file appears in `~/Music/Stem Splitter/`; it opens from the reveal link and sounds like what you heard, with your bass in time.
-- [ ] In Settings turn on "keep live stems", capture for a minute, then drag the seek bar back. Expected: it replays the last minute with the mixer still working, and the session is in the library afterwards.
-- [ ] Choose your interface as the capture source (an instrument or a microphone). Expected: it is separated and played back delayed, like an app.
-- [ ] In a terminal: `stem-splitter status`, then `stem-splitter stem mute vocals on`. Expected: the app reacts instantly.
-- [ ] MCP: run `claude mcp add stem-splitter -- stem-splitter mcp`, start Claude Code, and ask it to mute the bass and tell you what is playing. Expected: it does both.
-- [ ] Judge the live screens: source, delay and recording state are obvious at a glance from playing distance.
+- [x] Open the source picker and choose the app that is playing. Expected: the first time, macOS asks for permission; after you allow it, the app's own sound goes quiet and a few seconds later the same music plays from Stem Splitter. The status line says how many seconds behind it is.
+- [x] Pull the vocals fader down, then mute it. Expected: the singer fades and disappears; the band carries on. This is the karaoke case.
+- [x] Switch the source to System. Expected: everything the computer plays comes through delayed and mixable; Stem Splitter's own output does not feed back.
+- [x] Stop the capture. Expected: the app's own sound returns at once.
+- [x] Mute the bass, choose your interface in the input strip and turn monitoring on. Play along. Expected: you hear yourself immediately, with no delay, over the delayed band.
+- [x] Press record, play for a minute, stop. Expected: a file appears in `~/Music/Stem Splitter/`; it opens from the reveal link and sounds like what you heard, with your bass in time.
+- [x] In Settings turn on "keep live stems", capture for a minute, then drag the seek bar back. Expected: it replays the last minute with the mixer still working, and the session is in the library afterwards.
+- [x] Choose your interface as the capture source (an instrument or a microphone). Expected: it is separated and played back delayed, like an app.
+- [x] In a terminal: `stem-splitter status`, then `stem-splitter stem mute vocals on`. Expected: the app reacts instantly.
+- [x] MCP: run `claude mcp add stem-splitter -- stem-splitter mcp`, start Claude Code, and ask it to mute the bass and tell you what is playing. Expected: it does both.
+- [x] Judge the live screens: source, delay and recording state are obvious at a glance from playing distance.
 
 **Carried from M15 (the capture spike, cut short when a leftover tap muted the Mac).**
 
-- [ ] With live capture running, switch the output to the Scarlett 2i2 in Control Center > Sound, then back to Mac Studio Speakers. Expected: live playback follows each switch within a second or two and keeps going.
-- [ ] In System Settings > Privacy & Security > Screen & System Audio Recording > "System Audio Recording Only", turn Stem Splitter off. Expected: the app says plainly that system audio is blocked (not just silence). Turn it back on. Expected: the switch turns back on (in M15 it would not) and capture works again. Note whether either asked for a password.
-- [ ] Note the exact wording of the system-audio and microphone prompts the first time the real app asks, and whether the real app gets its own row in Settings or inherits the probe's.
+- [x] With live capture running, switch the output to the Scarlett 2i2 in Control Center > Sound, then back to Mac Studio Speakers. Expected: live playback follows each switch within a second or two and keeps going.
+- [x] In System Settings > Privacy & Security > Screen & System Audio Recording > "System Audio Recording Only", turn Stem Splitter off. Expected: the app says plainly that system audio is blocked (not just silence). Turn it back on. Expected: the switch turns back on (in M15 it would not) and capture works again. Note whether either asked for a password.
+- [x] Note the exact wording of the system-audio and microphone prompts the first time the real app asks, and whether the real app gets its own row in Settings or inherits the probe's.
 
 **Carried from M14 (auto-approved there; a worker checked what it could through the control socket on a locked screen, see M14's log entry).** Start the same way, with one or two songs you know well.
 
-- [ ] First launch shows the hardware check, then the empty window with the one-sentence tier result. (The first-run sheet has not been dismissed on your data root yet.)
-- [ ] Drag a song from Finder onto the window, press Space. Expected: playback within a few seconds and the seek bar's separated region growing ahead of the playhead.
-- [ ] Press `2`. Expected: the bass drops out at once with no click.
-- [ ] Solo each stem, move faders while playing. Expected: only that stem is heard, smooth level changes, meters match what you hear.
-- [ ] Compare one song with the web version by ear. Expected: the stems sound the same.
-- [ ] With the library drawer open, drop a new song into the web version (`stem-player`). Expected: it appears in the drawer by itself.
-- [ ] Judge the file player's look: strips readable and buttons hittable from playing distance; it feels like gear, nothing generic or cramped.
-- [ ] Watch for playback pausing by itself (M14 saw one unexplained pause at 84 s while another user session was active; a rerun was clean).
+- [x] First launch shows the hardware check, then the empty window with the one-sentence tier result. (The first-run sheet has not been dismissed on your data root yet.)
+- [x] Drag a song from Finder onto the window, press Space. Expected: playback within a few seconds and the seek bar's separated region growing ahead of the playhead.
+- [x] Press `2`. Expected: the bass drops out at once with no click.
+- [x] Solo each stem, move faders while playing. Expected: only that stem is heard, smooth level changes, meters match what you hear.
+- [x] Compare one song with the web version by ear. Expected: the stems sound the same.
+- [x] With the library drawer open, drop a new song into the web version (`stem-player`). Expected: it appears in the drawer by itself.
+- [x] Judge the file player's look: strips readable and buttons hittable from playing distance; it feels like gear, nothing generic or cramped.
+- [x] Watch for playback pausing by itself (M14 saw one unexplained pause at 84 s while another user session was active; a rerun was clean).
 
 [Return to Top](#top)
 
@@ -1146,6 +1146,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-02 11:19** - [M21](#m21-live-integration-and-hands-on-sign-off) complete: the owner signed off the hands-on checklist, including the M15 and M14 carried items. [M23](#m23-tester-benchmarks-intel-and-sonoma) next.
 
 **2026-12-02 10:40** - [M21](#m21-live-integration-and-hands-on-sign-off) part B done in 62 min (`d717406`, `c8dadbe`, `5a3e841`); the owner sign-off is next. The first part B worker (dispatched 02:55) stalled at 03:27 with its duplex capture edit uncommitted; a new orchestrator session took over at 09:30 and a fresh worker finished it: the tap buffer choice is one testable function with 7 fast tests. **GPU use explained:** not the model (file playback costs the same as live); the six level meters repainted the shadowed wells behind them every frame. Meters are now plain controls at 30 updates a second: 52 to 22 percent in a clean window, about 80 to 40 percent on the owner's desktop; the rest needs a look change (inset blurs), in `BACKLOG.md`. Live-edge rejoin fix and loopback checks not done, in `BACKLOG.md`. Walked by CLI against its own copy and passed: app capture of `afplay` (8.57 s, 0 late windows), vocals mute, system capture, input capture, monitor plus a 62 s recording (shift 27.3 ms), keep live stems with a seek back and replay from the library, CLI and MCP control, first-run sheet. Bundle and CLI rebuilt at `c8dadbe`. Fast lane green in 30 s; slow lane green in 985 s. **Incident:** at 09:48 the worker ran `pkill -f "x"` by mistake and restarted many of the owner's helper processes (Chrome, Slack, Discord, VS Code, Docker, Dropbox, some launchd agents); main apps survived; told to kill only recorded pids from then on. The GPU item ran as an open-ended rebuild and play loop the owner could hear (output found unmuted at 10:08, muted again); the owner had it wrapped up at about 10:00. Also logged: `999de50` (03:03), hardware tests stop only the app copy they launched (`STEM_TEST_MARKER`).
 
