@@ -64,6 +64,7 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M19 MCP server | Sonnet | ✅ Complete | 23 | `ff680eb`; tools registered at runtime from the catalog |
 | M20 Testing: live, monitor and record | Sonnet | 🔄 In Progress | 78 (part A) | Part A done (`96d361d`): computed D 8.464 s, 10 min simulated capture clean; part B measures the real delay after M15 |
 | M21 Live integration and hands-on sign-off | Sonnet | 🔄 In Progress | — | Part A done (`d94e148`, `ef4be4b`); part B and the owner pause after M20 |
+| M23 Tester benchmarks and Intel build | Sonnet | ⬜ Not Started | — | Added 2026-12-02 at the owner's request; runs after M21, before M22 |
 | M22 Docs, blueprint and wrap-up | Sonnet | ⬜ Not Started | — | |
 
 ## Table of Contents
@@ -94,6 +95,7 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 - [M19 MCP Server](#m19-mcp-server)
 - [M20 Testing: Live, Monitor and Record](#m20-testing-live-monitor-and-record)
 - [M21 Live Integration and Hands-On Sign-Off](#m21-live-integration-and-hands-on-sign-off)
+- [M23 Tester Benchmarks and Intel Build](#m23-tester-benchmarks-and-intel-build)
 - [M22 Docs, Blueprint and Wrap-Up](#m22-docs-blueprint-and-wrap-up)
 - [Later Phases](#later-phases)
 - [Parallel Development Recommendations](#parallel-development-recommendations)
@@ -991,13 +993,30 @@ Start: `cd ~/git/stem-splitter && native/build/make-app.sh && native/build/insta
 
 [Return to Top](#top)
 
+## M23 Tester Benchmarks and Intel Build
+
+**Model:** Sonnet. **Depends on:** M21 signed off. Runs before M22 so the docs cover it. **Files:** `native/src/StemSplitter.Core/Commands/Bench*.cs` and shapes, the bench code it calls, the settings or help screen in `StemSplitter.App` and its view model, `native/shim/stemmodel-mac/build.sh`, `native/src/StemSplitter.Engine.Native/**` (the platform check only), the `StemAudioRid`/`StemModelRid` properties in the Platform and Engine.Native project files, `native/build/install-cli.sh`, `native/gate.sh`, `hardware-benchmarks.md`, and their tests.
+
+Added 2026-12-02: the owner will send the app to a few people and wants their benchmark results back, and the official build should run on Intel Macs (a 2017 iMac ran the engine at 3.4x with correct output from a scratch build). Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+
+- [ ] **Benchmark report a tester can send.** A "Run benchmark" action in the app (settings or help area, built to the existing design) that runs the same measurement as `stem-splitter bench`, shows the result in plain words (speed, live delay, whether live mode fits), and offers "Copy report" and "Save report" (the JSON plus a short text header). Through the command catalog, so `stem-splitter bench --report <file>` and MCP get it too.
+- [ ] The report holds hardware and timing only: OS version, chip, RAM, GPU, engine kind and compute units, speeds, window p50 and p99, peak memory, D, app version. No user name, host name, paths, library contents or serial numbers; a test asserts that.
+- [ ] No server in v1: the tester emails or messages the saved report. Note an upload endpoint as a later phase.
+- [ ] **Intel build:** relax the Arm64 check in `NativeWindowModelFactory.PlatformProblem()`; add an `osx-x64` mode to the Core ML shim's `build.sh` (`-target x86_64-apple-macos15.0`); make `StemAudioRid` and `StemModelRid` follow `RuntimeIdentifier` so an `osx-x64` publish ships x64 dylibs; `install-cli.sh` and an x64 build check in `gate.sh` (build only; the lanes still run on the Mac Studio). Decide universal app versus two builds and say why.
+- [ ] Re-run the benchmark on the iMac (`Mikes-iMac.local`) and the MacBook Air (`Macs-MacBook-Air.local`) with the official builds through `bench --report`, over SSH, in a temp folder deleted afterwards along with any Core ML caches it writes under `~/Library/Caches` and `$TMPDIR` (the owner requires a full clean-up; nothing installed). Update their rows in `hardware-benchmarks.md` and add a "How to send a benchmark" section.
+- [ ] Fast lane green.
+
+**Done when:** a saved report from the official Intel build on the iMac is in `hardware-benchmarks.md`.
+
+[Return to Top](#top)
+
 ## M22 Docs, Blueprint and Wrap-Up
 
-**Model:** Sonnet. **Depends on:** M21 signed off. **Files:** `README.md`, `CLAUDE.md`, `BACKLOG.md`, `native-foundation-blueprint.md`, `THIRD-PARTY-NOTICES.md`, `pyproject.toml`, this plan.
+**Model:** Sonnet. **Depends on:** M21 signed off, M23. **Files:** `README.md`, `CLAUDE.md`, `BACKLOG.md`, `native-foundation-blueprint.md`, `THIRD-PARTY-NOTICES.md`, `pyproject.toml`, this plan.
 
 Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] `README.md`: what the native app is beside the web version, requirements (macOS version from `live-capture-results.md`, Apple Silicon, `ffmpeg`), how to build and run the app and the CLI, the engine in use and its measured speed, the shared library, live capture and its measured delay, monitoring and recording, the CLI verbs, the MCP setup line, the three test lanes. Every number is a measurement with its source file named. Say plainly that only the Mac Studio has been measured.
+- [ ] `README.md`: what the native app is beside the web version, requirements (macOS version from `live-capture-results.md`, Apple Silicon, `ffmpeg`), how to build and run the app and the CLI, the engine in use and its measured speed, the shared library, live capture and its measured delay, monitoring and recording, the CLI verbs, the MCP setup line, the three test lanes. Every number is a measurement with its source file named. Say plainly which machines have been measured (`hardware-benchmarks.md`), and how a tester runs and sends a benchmark (M23).
 - [ ] `CLAUDE.md`: the `native/` layout, `native/dotnet.sh` and why, the gate commands, the where-code-goes rules, the contracts' locations (`library-format.md`, `native/golden/README.md`), and the engine decision.
 - [ ] `native-foundation-blueprint.md`: how to build another product on this foundation. Cover what is foundation and what is product, the seams and how to add one, the command catalog as the single surface for UI, CLI and MCP, how to add an engine or a model, the golden files and how a Swift port would use them, and the lessons carried over from LymeScribe. Plain prose, written for the owner starting a second product.
 - [ ] `BACKLOG.md`: add everything in [Later Phases](#later-phases) plus anything deferred during the build. Keep the existing entries.
@@ -1115,6 +1134,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-02 00:20** - [M23](#m23-tester-benchmarks-and-intel-build) added at the owner's request: a benchmark report testers can run in the app and send back (copy or save, no server in v1, hardware and timing only), and the Intel build so the official app runs on the iMac; it re-benchmarks the iMac and Air with the official builds. Runs after M21, before M22. Intel support moves from `BACKLOG.md` into M23.
 
 **2026-12-02 00:12** - Side task at the owner's request: `stem-splitter bench` on two more Macs (`570ab94`, `hardware-benchmarks.md` only). MacBook Air M4: 10.3x realtime, D 8.99 s, about 25 percent slower after 5.5 min of heat (window p99 0.34 to 0.50 s), live still fits. iMac i7-7700K with Radeon Pro 580 on macOS 15.7: 3.4x, D 10.35 s, output matches the Mac Studio at 122 dB, but only from a scratch build, because `NativeWindowModelFactory.PlatformProblem()` refuses non-arm64 and the Core ML shim build, the RID defaults and `install-cli.sh` are arm64 only (listed in `BACKLOG.md`). Temporary builds were copied over SSH and fully removed afterwards, including Core ML caches under `~/Library/Caches`.
 
