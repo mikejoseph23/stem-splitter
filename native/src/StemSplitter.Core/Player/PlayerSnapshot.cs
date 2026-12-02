@@ -89,13 +89,17 @@ public sealed record PlayerStem(string Name, double GainDb, bool Mute, bool Solo
 /// <param name="SecondsCaptured">Seconds captured since the session started (moves without a change event, like the position).</param>
 /// <param name="AtLiveEdge">True while playback follows the live edge; false while replaying earlier audio of a kept session.</param>
 /// <param name="LateWindows">Model windows that were not separated in time (played as silence where late).</param>
+/// <param name="Notice">The latest thing the capture reported (the device changed, the source quit, only silence is arriving), as a sentence; null when nothing has been.</param>
+/// <param name="NoticeKind">What <paramref name="Notice"/> is about.</param>
 public sealed record PlayerLive(
     string Source,
     double DelaySeconds,
     bool KeepingStems,
     double SecondsCaptured = 0,
     bool AtLiveEdge = true,
-    long LateWindows = 0);
+    long LateWindows = 0,
+    string? Notice = null,
+    Platform.CaptureEventKind? NoticeKind = null);
 
 /// <summary>Input monitoring.</summary>
 public sealed record PlayerMonitor(string? Device, bool On, double GainDb)

@@ -31,6 +31,12 @@ internal static class Formatter
             case CommandNames.SettingsGet or CommandNames.SettingsSet: Settings(Read<SettingsResult>(result), output); break;
             case CommandNames.ShellReveal: output.WriteLine("Shown in the file manager."); break;
             case CommandNames.PermissionsRequest: output.WriteLine($"Permission: {Read<PermissionsResult>(result).State}."); break;
+            case CommandNames.CaptureSources: CaptureSources(Read<CaptureSourcesResult>(result), output); break;
+            case CommandNames.CaptureStart: CaptureStart(Read<CaptureStartResult>(result), output); break;
+            case CommandNames.CaptureStop: CaptureStop(Read<CaptureStopResult>(result), output); break;
+            case CommandNames.MonitorSet: Monitor(Read<MonitorSetResult>(result), output); break;
+            case CommandNames.RecordStart: output.WriteLine($"Recording to {Read<RecordResult>(result).Path}"); break;
+            case CommandNames.RecordStop: RecordStop(Read<RecordResult>(result), output); break;
             default: output.WriteLine(Pretty(result)); break;
         }
     }
@@ -163,6 +169,58 @@ internal static class Formatter
         o.WriteLine($"  output device    {r.OutputDevice ?? "(system default)"}");
         o.WriteLine($"  input device     {r.InputDevice ?? "(none)"}");
         o.WriteLine($"  first run done   {(r.FirstRunDone ? "yes" : "no")}");
+    }
+
+    private static void CaptureSources(CaptureSourcesResult r, TextWriter o)
+    {
+        if (r.TierRefusal is not null) o.WriteLine($"Live capture is not offered on this computer: {r.TierRefusal}");
+        if (r.Sources.Count == 0) o.WriteLine("Nothing can be captured right now.");
+        foreach (var s in r.Sources) o.WriteLine($"  {s.Kind,-7} {s.Name}{(string.Equals(s.Name, s.Id, StringComparison.OrdinalIgnoreCase) ? "" : $"  ({s.Id})")}");
+        if (!r.App.Supported) o.WriteLine($"Capturing an app: {r.App.Reason ?? "not available."}");
+        if (!r.System.Supported) o.WriteLine($"Capturing the system: {r.System.Reason ?? "not available."}");
+        if (!r.Input.Supported) o.WriteLine($"Capturing an input device: {r.Input.Reason ?? "not available."}");
+        o.WriteLine($"System audio permission: {PermissionWords(r.SystemAudioPermission)}");
+        o.WriteLine($"Microphone permission:   {PermissionWords(r.MicrophonePermission)}");
+    }
+
+    private static string PermissionWords(string state) => state switch
+    {
+        "granted" => "allowed",
+        "denied" => "denied (turn it on in the system's privacy settings)",
+        "notDetermined" => "not asked yet (the app asks the first time you capture)",
+        "unsupported" => "not available here",
+        _ => "not known",
+    };
+
+    private static void CaptureStart(CaptureStartResult r, TextWriter o)
+    {
+        string what = r.Kind == "simulate" ? $"Simulating a capture of {r.Source}" : $"Capturing {r.Source}";
+        o.WriteLine($"{what}. The separated stems play {r.DelaySeconds:0.0} s behind{(r.SourceMuted ? ", and the original sound is silenced" : "")}.");
+        if (r.KeepingStems) o.WriteLine("The session is added to the library when you stop.");
+        o.WriteLine("Mix it with `stem mute`, `stem gain` and `stem solo`; end it with `capture stop`.");
+    }
+
+    private static void CaptureStop(CaptureStopResult r, TextWriter o)
+    {
+        o.WriteLine($"Stopped capturing {r.Source} after {Clock(r.SecondsCaptured)}{(r.LateWindows > 0 ? $"; {r.LateWindows} part{(r.LateWindows == 1 ? "" : "s")} arrived late and played as silence" : "")}.");
+        if (r.Kept is { } kept) o.WriteLine($"Kept in the library as \"{kept.Title}\" ({kept.Id}).");
+        if (r.RestoredTrack is not null) o.WriteLine($"Back to the track that was open ({r.RestoredTrack}).");
+    }
+
+    private static void Monitor(MonitorSetResult r, TextWriter o)
+    {
+        o.WriteLine($"Monitoring: {(r.On ? "on" : "off")}");
+        o.WriteLine($"  input       {r.Device ?? "(system default)"}");
+        o.WriteLine($"  level       {Db(r.GainDb)}");
+        o.WriteLine($"  microphone  {PermissionWords(r.Microphone)}");
+    }
+
+    private static void RecordStop(RecordResult r, TextWriter o)
+    {
+        o.WriteLine($"Saved {r.Path} ({Clock(r.Seconds)})");
+        if (r.Mp3Path is not null) o.WriteLine($"MP3 copy: {r.Mp3Path}");
+        if (r.Aligned) o.WriteLine($"The stems were shifted by {r.ShiftMs:0.#} ms to line up with what you played.");
+        foreach (var warning in r.Warnings ?? []) o.WriteLine($"Note: {warning}");
     }
 
     internal static string Clock(double seconds)

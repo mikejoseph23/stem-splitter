@@ -20,6 +20,13 @@ public sealed record HostOptions
     public bool FakeModelMissing { get; init; }
 
     /// <summary>
+    /// With <see cref="UseFakes"/>: register a scriptable <see cref="FakeCaptureProvider"/> (resolve it from the host to
+    /// set its targets, permissions and audio) instead of one that reports capture is switched off. Ignored without
+    /// <see cref="UseFakes"/>.
+    /// </summary>
+    public bool FakeCaptureSources { get; init; }
+
+    /// <summary>
     /// Without <see cref="UseFakes"/>: swap only the audio device for a <see cref="FakeAudioEngine"/> on a
     /// <see cref="ManualClock"/> (resolve both from the host to drive it), and keep every other seam real: the real
     /// model, ffmpeg and library. For slow tests that need the real engine but no speaker. Ignored with <see cref="UseFakes"/>.

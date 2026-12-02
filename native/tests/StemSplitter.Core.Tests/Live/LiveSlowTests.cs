@@ -58,6 +58,8 @@ public class LiveSlowTests(ITestOutputHelper output) : IDisposable
         // D as a session on this machine would get it: from the tier calibration of this engine.
         var calibration = await host.Get<TierCalibrator>().EnsureAsync(model);
         var delay = LiveDelay.FromCalibration(calibration, model.Descriptor);
+        Assert.True(calibration.WindowP99Seconds > 0, "the calibration should have stored the window p99");
+        Assert.Equal("calibration", delay.Basis);
         Say($"LIVE D = {delay.Seconds:0.000} s ({delay.Samples} samples): window {delay.WindowSeconds:0.000} s + 2 x {delay.WindowP99Seconds:0.000} s + {LiveDelay.MarginSeconds:0.0} s " +
             $"(basis {delay.Basis}; calibration {calibration.Tier}, warm 10 s chunk {calibration.WarmChunkSeconds:0.000} s, {calibration.RealtimeFactor:0.0}x)");
 
@@ -123,7 +125,7 @@ public class LiveSlowTests(ITestOutputHelper output) : IDisposable
         double fileSeconds = watch.Elapsed.TotalSeconds;
 
         var times = session.Stats.WindowSeconds.Order().ToArray();
-        Say($"LIVE windows: {times.Length}, p50 {BenchmarkRunner.Percentile(times, 0.5):0.000} s, p99 {BenchmarkRunner.Percentile(times, 0.99):0.000} s; " +
+        Say($"LIVE windows: {times.Length}, p50 {BenchmarkRunner.Percentile(times, 0.5):0.000} s, p99 {BenchmarkRunner.Percentile(times, 0.99):0.000} s (the calibration stored {calibration.WindowP99Seconds:0.000} s); " +
             $"live path {liveSeconds:0.0} s, file path {fileSeconds:0.0} s for {n / 44100.0:0.0} s of audio; track mean {prepared.Mean:0.000000}, std {prepared.Std:0.0000}");
         double worst = double.PositiveInfinity;
         for (int s = 0; s < 4; s++)

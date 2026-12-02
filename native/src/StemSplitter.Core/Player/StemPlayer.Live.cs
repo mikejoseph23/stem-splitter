@@ -15,7 +15,11 @@ public sealed partial class StemPlayer
     public const string RewindNeedsKeptStems = "Turn on \"keep live stems\" in Settings to rewind a live session.";
 
     private volatile ILiveFeed? _liveFeed;
+    private volatile LiveNote? _liveNote;
     private bool _liveAtEdge;
+
+    /// <summary>The latest capture event, as the snapshot shows it.</summary>
+    private sealed record LiveNote(string Message, Platform.CaptureEventKind Kind);
 
     private int LiveTargetFrames => Math.Max(1, (int)(_options.LiveQueuedSeconds * _sampleRate));
 
@@ -41,6 +45,7 @@ public sealed partial class StemPlayer
             _opening = false;
             _failure = null;
             _liveFeed = feed;
+            _liveNote = null;
             _sources = feed.Sources.ToArray();
             _sampleRate = feed.SampleRate;
             _numSamples = long.MaxValue;
@@ -76,12 +81,59 @@ public sealed partial class StemPlayer
             if (_disposed || _liveFeed is null) return;
             StopRunLocked();
             _liveFeed = null;
+            _liveNote = null;
+            _failure = null; // a failed session's message goes with the session
             _liveAtEdge = false;
             ClearTrackLocked();
             published = PublishLocked();
         }
         Raise(published);
     }
+
+    /// <summary>
+    /// The live session stopped working (separation failed): pause, and show the sentence as the player's error until
+    /// the session is stopped. Does nothing in file mode.
+    /// </summary>
+    public void FailLive(string message)
+    {
+        (PlayerSnapshot, long) published;
+        lock (_gate)
+        {
+            if (_disposed || _liveFeed is null) return;
+            StopRunLocked();
+            _wantPlay = false;
+            _rest = Rest.Paused;
+            _failure = string.IsNullOrWhiteSpace(message) ? "Live capture stopped working." : message;
+            published = PublishLocked();
+        }
+        Raise(published);
+    }
+
+    /// <summary>
+    /// Shows what the capture reported (device or format change, the source quit, only silence arriving) in the live
+    /// block of the snapshot, until the next event or the end of the session. Does nothing in file mode.
+    /// </summary>
+    public void ReportLiveEvent(Platform.CaptureEvent e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        (PlayerSnapshot, long) published;
+        lock (_gate)
+        {
+            if (_disposed || _liveFeed is null) return;
+            _liveNote = new LiveNote(e.Message ?? DefaultNotice(e.Kind), e.Kind);
+            published = PublishLocked();
+        }
+        Raise(published);
+    }
+
+    private static string DefaultNotice(Platform.CaptureEventKind kind) => kind switch
+    {
+        Platform.CaptureEventKind.FormatChanged => "The audio format of the source changed; the capture carries on.",
+        Platform.CaptureEventKind.DeviceChanged => "The audio device changed; the capture carries on.",
+        Platform.CaptureEventKind.SourceQuit => "The captured app quit. Nothing is captured until it plays again; stop the capture to leave live mode.",
+        Platform.CaptureEventKind.SilenceSuspected => "Only silence is arriving from the source. It may be paused, or the system may be refusing the capture.",
+        _ => "The capture reported a change.",
+    };
 
     /// <summary>Jumps to the live edge and plays (live mode only).</summary>
     /// <exception cref="PlayerRefusedException">Not in live mode, or the device cannot play.</exception>
@@ -115,6 +167,7 @@ public sealed partial class StemPlayer
 
     private void PlayLiveLocked(ILiveFeed feed)
     {
+        if (_failure is not null) throw new PlayerRefusedException(_failure);
         if (_deviceError is not null) throw new PlayerRefusedException(_deviceError);
         if (_wantPlay) return;
         if (!feed.KeepingStems) _liveAtEdge = true;
@@ -214,11 +267,17 @@ public sealed partial class StemPlayer
     }
 
     /// <summary>The live block of the snapshot, with the counters as they are now.</summary>
-    private static PlayerLive LiveInfo(ILiveFeed feed, bool atEdge) => new(
-        feed.SourceName,
-        (double)feed.DelaySamples / feed.SampleRate,
-        feed.KeepingStems,
-        SecondsCaptured: (double)feed.CapturedSamples / feed.SampleRate,
-        AtLiveEdge: atEdge,
-        LateWindows: feed.LateWindows);
+    private PlayerLive LiveInfo(ILiveFeed feed, bool atEdge)
+    {
+        var note = _liveNote;
+        return new PlayerLive(
+            feed.SourceName,
+            (double)feed.DelaySamples / feed.SampleRate,
+            feed.KeepingStems,
+            SecondsCaptured: (double)feed.CapturedSamples / feed.SampleRate,
+            AtLiveEdge: atEdge,
+            LateWindows: feed.LateWindows,
+            Notice: note?.Message,
+            NoticeKind: note?.Kind);
+    }
 }

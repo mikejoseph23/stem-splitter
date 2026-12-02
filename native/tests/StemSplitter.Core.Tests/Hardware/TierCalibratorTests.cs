@@ -33,8 +33,10 @@ public class TierCalibratorTests : IDisposable
         Assert.Equal(TierCalibration.MeasuredSource, cal.Source);
         Assert.Equal(0.8, cal.WarmChunkSeconds, 6);
         Assert.Equal(12.5, cal.RealtimeFactor, 6);
-        Assert.Equal(4, cal.Windows);
-        Assert.Equal(4, model.InferCount);
+        // A cold chunk, a warm one and three more warm ones, two windows each.
+        Assert.Equal(10, cal.Windows);
+        Assert.Equal(10, model.InferCount);
+        Assert.Equal(0.4, cal.WindowP99Seconds, 6);
         Assert.Equal("python", cal.Engine);
         Assert.Equal("htdemucs", cal.Model);
         Assert.Equal(TestMachine.Studio.Fingerprint, cal.Machine.Fingerprint);

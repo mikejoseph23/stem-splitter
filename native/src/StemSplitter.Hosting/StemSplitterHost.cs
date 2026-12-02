@@ -74,7 +74,7 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
         services.AddSingleton<IProcessRunner, SystemProcessRunner>();
         services.AddSingleton<IToolLocator>(new SystemToolLocator(os));
 
-        if (options.UseFakes) RegisterFakes(services);
+        if (options.UseFakes) RegisterFakes(services, options);
         else RegisterPlatform(services, os);
         if (!options.UseFakes && options.FakeAudioDevice) RegisterFakeAudioDevice(services);
 
@@ -87,14 +87,19 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
         RegisterLive(services, options, os);
     }
 
-    private static void RegisterFakes(IServiceCollection services)
+    private static void RegisterFakes(IServiceCollection services, HostOptions options)
     {
         var clock = new ManualClock();
         services.AddSingleton(clock);
         services.AddSingleton<IClock>(clock);
         services.AddSingleton<FakeAudioEngine>(_ => new FakeAudioEngine(clock));
         services.AddSingleton<IAudioEngine>(sp => sp.GetRequiredService<FakeAudioEngine>());
-        services.AddSingleton<ICaptureProvider>(new UnsupportedCaptureProvider("Capture is switched off in tests."));
+        if (options.FakeCaptureSources)
+        {
+            services.AddSingleton<FakeCaptureProvider>(_ => new FakeCaptureProvider(clock));
+            services.AddSingleton<ICaptureProvider>(sp => sp.GetRequiredService<FakeCaptureProvider>());
+        }
+        else services.AddSingleton<ICaptureProvider>(new UnsupportedCaptureProvider("Capture is switched off in tests."));
         services.AddSingleton<IPermissions>(new UnsupportedPermissions("Permission prompts are switched off in tests."));
         services.AddSingleton<IShellIntegration>(new UnsupportedShellIntegration("The file manager and browser are switched off in tests."));
         services.AddSingleton<IWindowModel>(_ => new FakeWindowModel());

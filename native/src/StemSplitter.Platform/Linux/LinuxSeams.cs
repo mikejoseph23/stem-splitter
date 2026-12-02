@@ -15,8 +15,12 @@ public sealed class LinuxAudioEngine : UnsupportedAudioEngine
 /// <summary>Capture is not built for Linux yet.</summary>
 public sealed class LinuxCaptureProvider : UnsupportedCaptureProvider
 {
+    /// <summary>What a port needs, as the sentence users and the commands show.</summary>
+    public const string Reason =
+        "Capturing app or system audio is not available on Linux yet; it needs a PipeWire capture of the app's output and rerouting its links so only the separated sound is heard.";
+
     /// <summary>Creates the stub.</summary>
-    public LinuxCaptureProvider() : base("Capturing app or system audio is not available on Linux in this version.") { }
+    public LinuxCaptureProvider() : base(Reason) { }
 }
 
 /// <summary>Permissions are not wired for Linux yet.</summary>

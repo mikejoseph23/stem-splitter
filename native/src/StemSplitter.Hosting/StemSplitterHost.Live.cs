@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using StemSplitter.Core.Audio;
 using StemSplitter.Core.Engine;
 using StemSplitter.Core.Hardware;
+using StemSplitter.Core.Jobs;
 using StemSplitter.Core.Library;
 using StemSplitter.Core.Live;
 using StemSplitter.Core.Platform;
@@ -31,5 +32,23 @@ public sealed partial class StemSplitterHost
             sp.GetRequiredService<IClock>(),
             sp.GetRequiredService<LiveSessionOptions>(),
             sp.GetRequiredService<ILoggerFactory>()));
+
+        // M17: capture sessions. One controller turns the player into a live player on the same audio engine and mixer
+        // as file playback, keeps the job worker off the model while the session runs, and puts the file track back
+        // when it stops. The commands take it lazily, so a process that only splits files never builds it.
+        services.AddSingleton(sp => new CaptureController(
+            sp.GetRequiredService<ICaptureProvider>(),
+            sp.GetRequiredService<LiveSessionFactory>(),
+            sp.GetRequiredService<StemPlayer>(),
+            sp.GetRequiredService<IJobManager>(),
+            sp.GetRequiredService<IPermissions>(),
+            sp.GetRequiredService<ITierPolicySource>(),
+            sp.GetRequiredService<ILogger<CaptureController>>()));
+        services.AddSingleton<ICaptureControl>(sp => sp.GetRequiredService<CaptureController>());
+
+        // What a crash leaves in the library root: the AppHost runs it once at startup.
+        services.AddSingleton(sp => new LiveSessionRecovery(
+            sp.GetRequiredService<StemLibrary>(),
+            sp.GetRequiredService<ILogger<LiveSessionRecovery>>()));
     }
 }

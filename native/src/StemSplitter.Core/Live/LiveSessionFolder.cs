@@ -1,8 +1,20 @@
 using System.Buffers.Binary;
+using System.Text.Json;
 using Microsoft.Win32.SafeHandles;
 using StemSplitter.Core.Library;
 
 namespace StemSplitter.Core.Live;
+
+/// <summary>
+/// What a crashed session's folder needs to become a library track again: written next to the audio when the session
+/// starts (<see cref="LiveSessionFolder.MetaFile"/>), because the audio files alone do not say which model made them or
+/// what the stems are called.
+/// </summary>
+/// <param name="Title">The track title the session would be kept under.</param>
+/// <param name="Model">The model id.</param>
+/// <param name="Sources">Stem names in model order.</param>
+/// <param name="SampleRate">Frames per second of the stems.</param>
+public sealed record LiveSessionMeta(string Title, string Model, IReadOnlyList<string> Sources, int SampleRate);
 
 /// <summary>
 /// The growing folder a live session writes when it keeps its stems: <c>stems.i16</c> (the separated stems as int16
@@ -23,6 +35,9 @@ public sealed class LiveSessionFolder : IDisposable
     /// <summary>The captured mix file name.</summary>
     public const string SourceFile = "source.wav";
 
+    /// <summary>The recovery notes: title, model and stem names (<see cref="LiveSessionMeta"/> as JSON).</summary>
+    public const string MetaFile = "session.json";
+
     private const int Channels = 2;
     private const int WavHeader = 44;
 
@@ -36,8 +51,11 @@ public sealed class LiveSessionFolder : IDisposable
     private long _mixFrames;
     private bool _closed;
 
-    /// <summary>Creates the folder for a session that will become track <paramref name="trackId"/>.</summary>
-    public LiveSessionFolder(string libraryRoot, string trackId, int stems, int sampleRate)
+    /// <summary>
+    /// Creates the folder for a session that will become track <paramref name="trackId"/>. With <paramref name="meta"/> the
+    /// folder can be turned into a track again after a crash (<see cref="Reopen"/>); without it a crashed folder is deleted.
+    /// </summary>
+    public LiveSessionFolder(string libraryRoot, string trackId, int stems, int sampleRate, LiveSessionMeta? meta = null)
     {
         TrackId = trackId;
         StemCount = stems;
@@ -48,6 +66,52 @@ public sealed class LiveSessionFolder : IDisposable
         _stems = new FileStream(System.IO.Path.Combine(Path, StemsFile), FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete, 1 << 16);
         _source = new FileStream(System.IO.Path.Combine(Path, SourceFile), FileMode.Create, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete, 1 << 16);
         _source.Write(WavHeaderBytes(0, sampleRate));
+        _source.Flush();
+        if (meta is not null) File.WriteAllText(System.IO.Path.Combine(Path, MetaFile), JsonSerializer.Serialize(meta));
+    }
+
+    private LiveSessionFolder(string path, string trackId, LiveSessionMeta meta, long frames)
+    {
+        Path = path;
+        TrackId = trackId;
+        StemCount = meta.Sources.Count;
+        SampleRate = meta.SampleRate;
+        _width = StemCount * Channels;
+        _stems = new FileStream(System.IO.Path.Combine(path, StemsFile), FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete, 1 << 16);
+        _source = new FileStream(System.IO.Path.Combine(path, SourceFile), FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete, 1 << 16);
+        _stems.SetLength(frames * _width * 2);
+        _source.SetLength(WavHeader + frames * Channels * 2);
+        _stems.Seek(0, SeekOrigin.End);
+        _source.Seek(0, SeekOrigin.End);
+        _stemFrames = frames;
+        _mixFrames = frames;
+    }
+
+    /// <summary>
+    /// Opens the folder a crashed session left behind, cut back to the audio that was both captured and separated (the
+    /// shorter of the two files, whole frames only). Null when the folder has no readable recovery notes or no audio
+    /// files; the caller deletes it then. <see cref="Finalize"/> turns the result into a library track.
+    /// </summary>
+    public static LiveSessionFolder? Reopen(string folderPath, out LiveSessionMeta? meta)
+    {
+        meta = null;
+        string trackId = System.IO.Path.GetFileName(folderPath.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar));
+        if (!trackId.StartsWith(Prefix, StringComparison.Ordinal)) return null;
+        trackId = trackId[Prefix.Length..];
+        string metaPath = System.IO.Path.Combine(folderPath, MetaFile);
+        string stemsPath = System.IO.Path.Combine(folderPath, StemsFile);
+        string sourcePath = System.IO.Path.Combine(folderPath, SourceFile);
+        if (!File.Exists(metaPath) || !File.Exists(stemsPath) || !File.Exists(sourcePath)) return null;
+        try
+        {
+            meta = JsonSerializer.Deserialize<LiveSessionMeta>(File.ReadAllText(metaPath));
+        }
+        catch (JsonException) { return null; }
+        if (meta is null || meta.Sources is null || meta.Sources.Count == 0 || meta.SampleRate <= 0 || string.IsNullOrEmpty(meta.Model)) return null;
+
+        long stemFrames = new FileInfo(stemsPath).Length / (meta.Sources.Count * Channels * 2);
+        long mixFrames = Math.Max(0, (new FileInfo(sourcePath).Length - WavHeader) / (Channels * 2));
+        return new LiveSessionFolder(folderPath, trackId, meta, Math.Min(stemFrames, mixFrames));
     }
 
     /// <summary>The folder.</summary>

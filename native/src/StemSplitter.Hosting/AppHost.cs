@@ -5,6 +5,7 @@ using StemSplitter.Core.Engine;
 using StemSplitter.Core.Hardware;
 using StemSplitter.Core.Jobs;
 using StemSplitter.Core.Library;
+using StemSplitter.Core.Live;
 using StemSplitter.Core.Player;
 using StemSplitter.Core.Settings;
 using StemSplitter.Hosting.Control;
@@ -46,6 +47,7 @@ public sealed class AppHost : IAsyncDisposable
     private readonly object _gate = new();
     private bool _started;
     private bool _stopped;
+    private Task _liveRecovery = Task.CompletedTask;
 
     /// <summary>Wraps a built host. The AppHost owns it and disposes it.</summary>
     public AppHost(StemSplitterHost host, AppHostOptions? options = null)
@@ -94,6 +96,13 @@ public sealed class AppHost : IAsyncDisposable
     /// </summary>
     public string? ModelProblem => Host.Get<EngineReadiness>().Problem;
 
+    /// <summary>
+    /// The startup pass over <c>.live-*</c> folders a crash left in the library root: a folder with enough finished audio
+    /// is finalized as a kept session, anything else is removed. It runs in the background after <see cref="StartAsync"/>;
+    /// this task completes when it is done (and never fails).
+    /// </summary>
+    public Task LiveRecovery => _liveRecovery;
+
     /// <summary>Starts everything. Idempotent.</summary>
     public async Task StartAsync(CancellationToken ct = default)
     {
@@ -113,6 +122,7 @@ public sealed class AppHost : IAsyncDisposable
 
             jobs.Start();
             Host.Get<StemPlayer>().Start();
+            _liveRecovery = RecoverLiveSessionsAsync();
             Host.Get<ILogger<AppHost>>().LogInformation("started");
         }
         catch
@@ -120,6 +130,17 @@ public sealed class AppHost : IAsyncDisposable
             lock (_gate) _started = false;
             throw;
         }
+    }
+
+    private Task RecoverLiveSessionsAsync()
+    {
+        var recovery = Host.Get<LiveSessionRecovery>();
+        var log = Host.Get<ILogger<AppHost>>();
+        return Task.Run(() =>
+        {
+            try { recovery.Run(); }
+            catch (Exception ex) { log.LogWarning(ex, "unfinished live sessions could not be recovered"); }
+        });
     }
 
     /// <summary>
@@ -173,6 +194,10 @@ public sealed class AppHost : IAsyncDisposable
             if (started)
             {
                 Host.Get<ControlServer>().DisposeAsync().AsTask().GetAwaiter().GetResult(); // no new commands while shutting down
+                // A running capture ends first: a session that keeps its stems is written out as a library track, and
+                // the original sound is given back. Then nothing is feeding the device while it closes.
+                Host.Get<CaptureController>().ShutDownAsync().GetAwaiter().GetResult();
+                _liveRecovery.GetAwaiter().GetResult();
                 Host.Get<StemPlayer>().Dispose();
                 Host.Get<JobManager>().Stop(_options.ShutdownTimeout);
             }

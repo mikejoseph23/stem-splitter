@@ -15,8 +15,12 @@ public sealed class WindowsAudioEngine : UnsupportedAudioEngine
 /// <summary>Capture is not built for Windows yet.</summary>
 public sealed class WindowsCaptureProvider : UnsupportedCaptureProvider
 {
+    /// <summary>What a port needs, as the sentence users and the commands show.</summary>
+    public const string Reason =
+        "Capturing app or system audio is not available on Windows yet; it needs WASAPI per-process loopback capture (Windows 10 version 2004 or later) and a way to silence the original app.";
+
     /// <summary>Creates the stub.</summary>
-    public WindowsCaptureProvider() : base("Capturing app or system audio is not available on Windows in this version.") { }
+    public WindowsCaptureProvider() : base(Reason) { }
 }
 
 /// <summary>Permissions are not wired for Windows yet.</summary>

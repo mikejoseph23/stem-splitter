@@ -21,10 +21,10 @@ internal sealed class CommandRig : IAsyncDisposable
 
     public ICommandBus Bus => App.Commands;
 
-    public static async Task<CommandRig> StartAsync(bool noModel = false)
+    public static async Task<CommandRig> StartAsync(bool noModel = false, bool captureSources = false)
     {
         string temp = Directory.CreateTempSubdirectory("ssc").FullName;
-        var app = AppHost.Create(HostOptions.ForTests(temp) with { FakeModelMissing = noModel });
+        var app = AppHost.Create(HostOptions.ForTests(temp) with { FakeModelMissing = noModel, FakeCaptureSources = captureSources });
         await app.StartAsync();
         return new CommandRig(temp, app);
     }

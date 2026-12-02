@@ -51,6 +51,7 @@ public sealed partial class JobManager : IJobManager, IDisposable
     private Thread? _thread;
     private bool _stop;
     private bool _busy;
+    private int _pauses; // open Pause leases; the worker picks nothing while any is open
 
     /// <summary>Builds a manager over a separator that already exists. Call <see cref="Start"/> to begin working.</summary>
     public JobManager(StemLibrary library, ISeparator separator, IAudioDecoder decoder, JobManagerOptions? options = null, ILogger<JobManager>? logger = null)
@@ -163,11 +164,11 @@ public sealed partial class JobManager : IJobManager, IDisposable
         var deadline = timeout is { } t ? DateTime.UtcNow + t : (DateTime?)null;
         lock (_gate)
         {
-            while (!(PickLocked() is null && !_busy && _doneElsewhere.Count == 0))
+            while (!(PickRunnableLocked() is null && !_busy && _doneElsewhere.Count == 0))
             {
                 if (deadline is null) { Monitor.Wait(_gate); continue; }
                 var left = deadline.Value - DateTime.UtcNow;
-                if (left <= TimeSpan.Zero || !Monitor.Wait(_gate, left)) return PickLocked() is null && !_busy && _doneElsewhere.Count == 0;
+                if (left <= TimeSpan.Zero || !Monitor.Wait(_gate, left)) return PickRunnableLocked() is null && !_busy && _doneElsewhere.Count == 0;
             }
             return true;
         }
@@ -397,6 +398,9 @@ public sealed partial class JobManager : IJobManager, IDisposable
         return null;
     }
 
+    /// <summary>The next chunk to compute, or null when there is none or separation is paused (<see cref="Pause"/>).</summary>
+    private (Job Job, int Index)? PickRunnableLocked() => _pauses > 0 ? null : PickLocked();
+
     private void Fail(string trackId, Exception exception)
     {
         var message = string.IsNullOrEmpty(exception.Message) ? exception.GetType().Name : exception.Message;
@@ -430,7 +434,7 @@ public sealed partial class JobManager : IJobManager, IDisposable
             {
                 while (!_stop)
                 {
-                    pick = PickLocked();
+                    pick = PickRunnableLocked();
                     if (pick is not null || _doneElsewhere.Count > 0) break;
                     Monitor.PulseAll(_gate); // wake WaitIdle
                     Monitor.Wait(_gate);

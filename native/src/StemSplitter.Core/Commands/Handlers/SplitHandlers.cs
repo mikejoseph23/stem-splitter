@@ -36,6 +36,8 @@ public sealed class SplitHandler : CommandHandler<SplitArgs, SplitResult>
                 "Run `stem-splitter models list` to see what is installed.");
 
         var jobs = _jobs.Value;
+        if (jobs.IsPaused)
+            throw new CommandException("A live capture is using the model, so a file cannot be split now. Stop it with `stem-splitter capture stop`, then split the file.");
         jobs.Start();
         context.Report($"Reading {Path.GetFileName(input)}");
         var info = await jobs.SubmitAsync(input).WaitAsync(context.Ct).ConfigureAwait(false);

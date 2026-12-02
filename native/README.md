@@ -77,6 +77,10 @@ stem-splitter doctor                 # ffmpeg, model, tier, audio, library, sock
 stem-splitter split song.mp3 -o stems [--mp3] [-m htdemucs]
 stem-splitter host                   # headless host in the foreground; other terminals then control it
 stem-splitter status --json          # answered by the running host (or the app)
+stem-splitter capture sources        # what can be captured here, and the permission states
+stem-splitter capture start --simulate song.mp3   # play a file into a live session as if it were captured
+stem-splitter capture start --app "<name>"        # capture one app (the app bundle is the host for this: it holds the permission)
+stem-splitter capture stop           # back to the track that was open; a session that keeps its stems joins the library
 ```
 
 Batch commands (`split`, `export`, `library ...`, `models ...`, `bench`, `doctor`) go to a running host or app when there is one and run in this process when there is not. Remote commands (`status`, `load`, `play`, the mixer, `devices list`, `settings`, ...) need a host, and say how to start one when there is none. The wire is newline-delimited JSON-RPC 2.0 on `<data>/ctl.sock` (mode 0600): `execute(name, args)` and `subscribe()`; a client that is not the CLI can speak it with `nc -U`.

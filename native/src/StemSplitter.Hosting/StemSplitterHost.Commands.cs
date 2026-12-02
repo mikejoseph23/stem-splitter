@@ -64,6 +64,9 @@ public sealed partial class StemSplitterHost
         services.AddSingleton<ICommandHandler, SettingsSetHandler>();
         services.AddSingleton<ICommandHandler, ShellRevealHandler>();
         services.AddSingleton<ICommandHandler, PermissionsRequestHandler>();
+        services.AddSingleton<ICommandHandler, CaptureSourcesHandler>();
+        services.AddSingleton<ICommandHandler, CaptureStartHandler>();
+        services.AddSingleton<ICommandHandler, CaptureStopHandler>();
         services.AddSingleton<ICommandHandler, MonitorSetHandler>();
         services.AddSingleton<ICommandHandler, RecordStartHandler>();
         services.AddSingleton<ICommandHandler, RecordStopHandler>();

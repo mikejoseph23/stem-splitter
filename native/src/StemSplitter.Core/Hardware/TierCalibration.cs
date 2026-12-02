@@ -20,6 +20,11 @@ namespace StemSplitter.Core.Hardware;
 /// <param name="RealtimeFactor">Warm realtime factor.</param>
 /// <param name="Windows">Model windows run during the calibration.</param>
 /// <param name="Source"><c>measured</c> or <c>override</c> (the <c>STEM_TIER</c> variable).</param>
+/// <param name="WindowP99Seconds">
+/// The 99th percentile (nearest rank) of the time one model window took across the warm chunks of the calibration; 0
+/// when it was not measured (a calibration saved before this field existed, a forced tier, or an engine too slow to run
+/// a warm chunk). The live delay's compute budget is built on it.
+/// </param>
 public sealed record TierCalibration(
     HardwareTier Tier,
     string Engine,
@@ -30,7 +35,8 @@ public sealed record TierCalibration(
     double WarmChunkSeconds,
     double RealtimeFactor,
     int Windows,
-    string Source = TierCalibration.MeasuredSource)
+    string Source = TierCalibration.MeasuredSource,
+    double WindowP99Seconds = 0)
 {
     /// <summary>Value of <see cref="Source"/> for a real measurement.</summary>
     public const string MeasuredSource = "measured";
@@ -77,6 +83,15 @@ public sealed record TierCalibratorOptions
 {
     /// <summary>If the first 10 s chunk takes longer than this, the warm chunk is skipped (the answer is CPU either way).</summary>
     public TimeSpan GiveUpAfterColdChunk { get; init; } = TimeSpan.FromSeconds(15);
+
+    /// <summary>
+    /// Warm chunks timed after the first one, so the window p99 rests on more than two windows (each chunk is two
+    /// windows). They only run on a machine fast enough that they cost about a second in all.
+    /// </summary>
+    public int ExtraWarmChunks { get; init; } = 3;
+
+    /// <summary>The extra warm chunks are skipped when the first warm chunk took longer than this.</summary>
+    public double ExtraWarmMaxChunkSeconds { get; init; } = 1.5;
 }
 
 /// <summary>
@@ -125,7 +140,10 @@ public sealed class TierCalibrator
         }
 
         var saved = _store.Read();
-        if (saved is { Source: TierCalibration.MeasuredSource } && saved.Matches(d.EngineKind, d.Id, machine))
+        // A GPU-tier calibration saved before the window p99 was recorded is measured once more, so the live delay
+        // rests on a measured p99 and not on a mean. (Calibration is only repeated for a fast machine: about a second.)
+        bool lacksP99 = saved is { Tier: HardwareTier.Gpu, WindowP99Seconds: <= 0 };
+        if (saved is { Source: TierCalibration.MeasuredSource } && !lacksP99 && saved.Matches(d.EngineKind, d.Id, machine))
             return saved;
 
         var fresh = await Task.Run(() => Measure(model, machine), ct).ConfigureAwait(false);
@@ -167,15 +185,28 @@ public sealed class TierCalibrator
         var run = BenchmarkChunks.Prepare(separator, model.Descriptor, TierClassifier.ChunkSeconds);
 
         double cold = BenchmarkChunks.TimeChunk(_clock, run, separator);
+        int windowsAtCold = timed.Timings.Count;
         double warm = cold;
+        bool warmRan = false;
         if (cold <= _options.GiveUpAfterColdChunk.TotalSeconds)
+        {
             warm = BenchmarkChunks.TimeChunk(_clock, run, separator);
+            warmRan = true;
+        }
+
+        // Window times of the warm chunks only: the cold chunk carries the engine's first-run costs, which a session
+        // started later does not pay again. The first warm chunk's two windows are the minimum; a quick machine times a few more.
+        int coldWindows = windowsAtCold;
+        if (warmRan && warm <= _options.ExtraWarmMaxChunkSeconds)
+            for (int i = 0; i < _options.ExtraWarmChunks; i++) BenchmarkChunks.TimeChunk(_clock, run, separator);
+        var warmWindows = timed.Timings.Skip(coldWindows).OrderBy(x => x).ToArray();
+        double p99 = BenchmarkRunner.Percentile(warmWindows, 0.99);
 
         var m = new TierMeasurement(TierClassifier.ChunkSeconds, cold, warm);
         var tier = TierClassifier.Classify(m);
-        _logger.LogInformation("Tier calibration: {Tier} ({Factor:0.0}x realtime, warm chunk {Warm:0.00}s, {Windows} windows).",
-            tier, m.RealtimeFactor, warm, timed.Timings.Count);
+        _logger.LogInformation("Tier calibration: {Tier} ({Factor:0.0}x realtime, warm chunk {Warm:0.00}s, window p99 {P99:0.000}s over {Windows} warm windows).",
+            tier, m.RealtimeFactor, warm, p99, warmWindows.Length);
         return new TierCalibration(tier, model.Descriptor.EngineKind, model.Descriptor.Id, machine, _clock.UtcNow,
-            cold, warm, m.RealtimeFactor, timed.Timings.Count);
+            cold, warm, m.RealtimeFactor, timed.Timings.Count, WindowP99Seconds: p99);
     }
 }

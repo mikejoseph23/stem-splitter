@@ -61,6 +61,20 @@ public sealed class LiveSessionFactory
     }
 
     /// <summary>
+    /// Checks that a session could start now, before anything is opened or muted: the tier offers live capture and the
+    /// model loads. Returns the model's descriptor.
+    /// </summary>
+    /// <exception cref="PlayerRefusedException">The machine's tier does not offer live capture; the message is the tier's reason.</exception>
+    /// <exception cref="EngineException">The model cannot be loaded; the message says why.</exception>
+    public ModelDescriptor EnsureReady()
+    {
+        var policy = _tier.Current;
+        if (!policy.LiveCapture)
+            throw new PlayerRefusedException(policy.LiveCaptureReason ?? "Live capture is not available on this machine.");
+        return _model().Descriptor;
+    }
+
+    /// <summary>
     /// Starts a session on an open capture stream (the session takes ownership of it). <paramref name="keepStems"/>
     /// overrides the <c>live.keepStems</c> setting.
     /// </summary>
@@ -90,7 +104,8 @@ public sealed class LiveSessionFactory
         {
             string id = StemLibrary.NewCaptureTrackId(d.Id);
             string title = $"{sourceName} {_clock.UtcNow.ToLocalTime().ToString("yyyy-MM-dd HH.mm", CultureInfo.InvariantCulture)}";
-            keep = new LiveKeep(new LiveSessionFolder(_library.Root, id, d.Sources.Count, d.SampleRate), _library, title);
+            var meta = new LiveSessionMeta(title, d.Id, d.Sources.ToArray(), d.SampleRate);
+            keep = new LiveKeep(new LiveSessionFolder(_library.Root, id, d.Sources.Count, d.SampleRate, meta), _library, title);
         }
 
         var session = new LiveSession(stream, sourceName, model, delay, keep, _options, _loggers.CreateLogger<LiveSession>());

@@ -93,4 +93,16 @@ public interface IJobManager
 
     /// <summary>Drops any job for the track and removes it from the library.</summary>
     void DeleteTrack(string trackId);
+
+    /// <summary>
+    /// Stops the worker from starting another chunk, and returns once the chunk in flight has been committed, so the
+    /// model is free for something that cannot wait (a live session's windows). Queued tracks keep their place and
+    /// carry on when the returned lease is disposed. Leases count: separation resumes when the last one is disposed.
+    /// </summary>
+    /// <param name="timeout">How long to wait for the chunk in flight (default 30 seconds).</param>
+    /// <exception cref="TimeoutException">The chunk in flight did not finish in time; separation is not paused.</exception>
+    IDisposable Pause(TimeSpan? timeout = null);
+
+    /// <summary>True while a <see cref="Pause"/> lease is open.</summary>
+    bool IsPaused { get; }
 }

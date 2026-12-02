@@ -86,7 +86,14 @@ public class LiveSessionTests(ITestOutputHelper output)
         var fromCalibration = LiveDelay.FromCalibration(calibration, new FakeWindowModel().Descriptor);
         Assert.Equal(0.17, fromCalibration.WindowP99Seconds, 9);
         Assert.Equal(d.Seconds, fromCalibration.Seconds, 9);
-        Assert.Equal("calibration", fromCalibration.Basis);
+        Assert.Equal("calibration-mean", fromCalibration.Basis); // no stored p99 (saved by an older build): the mean stands in
+
+        // A calibration that stored the window p99 uses it, not the chunk time.
+        var stored = calibration with { WindowP99Seconds = 0.2 };
+        var fromP99 = LiveDelay.FromCalibration(stored, new FakeWindowModel().Descriptor);
+        Assert.Equal(0.2, fromP99.WindowP99Seconds, 9);
+        Assert.Equal(LiveDelay.Compute(FakeWindowModel.Segment, Rate, 0.2).Seconds, fromP99.Seconds, 9);
+        Assert.Equal("calibration", fromP99.Basis);
         Assert.Equal("assumed", LiveDelay.FromCalibration(null, new FakeWindowModel().Descriptor).Basis);
     }
 
