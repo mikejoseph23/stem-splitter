@@ -1,0 +1,131 @@
+# deploy.yaml: LymeDeploy project `stem-splitter-downloads`. NO SECRET VALUES. Committed.
+# Schema: ~/git/lymedeploy/docs/reference/deploy-yaml-schema.md (schema: 1)
+# Modelled on mikedirstat-downloads, per ~/git/lymedeploy/docs/playbooks/downloads-file-drop-playbook.md.
+#
+# Create or update the project (read the diff first, then run without --dry-run):
+#   lymedeploy apply -f deploy/deploy.yaml --dry-run
+#   lymedeploy apply -f deploy/deploy.yaml
+#   lymedeploy doctor --project stem-splitter-downloads
+# Publishing is Mac-triggered by native/build/pack-for-lymedeploy.sh, not CI.
+# Never pass --prune: Production is shared, and pruning would un-map the other machines that serve it for other
+# projects.
+#
+# Public path: https://www.iadev.net/stem-splitter/. It appears here in the smoke test and purge URLs and once in
+# native/build/release-common.sh (PUBLIC_BASE_URL). Change them together.
+#
+# ONE-TIME, BEFORE THE FIRST APPLY (on iadev-prod; it has no reachable SSH, so through az vm run-command, which runs
+# as SYSTEM on the live production box):
+#   1. mkdir C:\WebApps\Downloads\stem-splitter
+#   2. Create the /stem-splitter virtual directory under site Interapp pointing at it (the site root is the Interapp
+#      website's own deploy target, so content does not go there):
+#        Import-Module WebAdministration
+#        New-WebVirtualDirectory -Site Interapp -Name stem-splitter -PhysicalPath C:\WebApps\Downloads\stem-splitter
+#        Get-WebVirtualDirectory -Site Interapp | %{ $_.Path + " => " + $_.PhysicalPath }
+#   3. Grant the LymeDeploy agent's account write access to that folder, the same way as
+#      C:\WebApps\Downloads\mikedirstat.
+#   If the folder goes anywhere else, change PublishRoot below (one value).
+#
+# web.config (deploy/web.config): comment-free on purpose (iadev-2025 has 500ed a whole folder over a web.config with
+# comments plus mimeMap entries), and no mimeMap at all: .dmg is already mapped at the site level, and a second map
+# for an already-mapped extension is a duplicate-entry 500 for the whole folder.
+#
+# Auto-update: when the appcast lands, add the feed file(s) to publishLast ahead of index.html, add a smoke test for
+# each, and add them to the purge list.
+
+schema: 1
+
+project:
+  slug: stem-splitter-downloads
+  name: Stem Splitter Downloads
+  description: 'Publishes the Stem Splitter macOS DMGs (Apple Silicon and Intel) and their download page to iadev.net/stem-splitter/ on IADEV-2025. Packed on the Mac by native/build/pack-for-lymedeploy.sh; a notarized DMG cannot be built on a Windows agent.'
+  group: Software Updates
+  enabled: true
+  active: true
+  allowDirectDeploy: false   # Production-only progression: Production is rung 0, no bypass needed
+  # retain is the agent's keep-newest-N of extracted package folders in its work area. It never touches the
+  # published folder.
+  retain: 3
+
+environments:
+  - name: Production
+    sortOrder: 1
+
+# Additive (no --prune): this only ADDS IADEV-2025's Production mapping for this project. Steps target role
+# `webserver`, which only IADEV-2025 carries in Production.
+machines:
+  - name: IADEV-2025
+    environments:
+      - Production
+
+steps:
+  - name: Publish Stem Splitter downloads
+    type: publish-files
+    sortOrder: 1
+    enabled: true
+    targetRole: webserver
+    config:
+      packageId: StemSplitter.Downloads
+      targetPath: '#{PublishRoot}'
+      # Adds and replaces; publish-files never prunes, so every older version's DMGs stay published
+      # (rollback = put the previous index.html back).
+      skipIfHashMatches: true
+      resetAcls: true            # a %TEMP%-inherited ACL makes IIS serve 401
+      # index.html points at both DMGs, so it is a manifest: it goes live last, and no visitor can reach for a DMG
+      # before it exists.
+      publishLast:
+        - index.html
+      protectedFiles:
+        - web.config             # a differing live copy fails the deploy before any write
+
+  - name: Verify the download page is served
+    type: smoke-test
+    sortOrder: 2
+    enabled: true
+    targetRole: webserver
+    config:
+      url: https://www.iadev.net/stem-splitter/
+      expectedStatus: 200
+      cacheBust: true
+      followRedirects: true
+      retries: 3
+      retryDelaySeconds: 5
+      requestTimeoutSeconds: 30
+
+  # Not needed unless Cloudflare caches /stem-splitter/. To tell, after a publish:
+  #   curl -sI "https://www.iadev.net/stem-splitter/" | grep -i -E 'cf-cache-status|cache-control'
+  # DYNAMIC (or no cf-cache-status) with no-cache means nothing to purge. HIT, or a page that still shows the old
+  # version after the deploy, means a cache rule applies: enable this step. The DMGs have new URLs every release and
+  # never need a purge.
+  # To turn it on: add the Sensitive variable CloudflareToken in the LymeDeploy UI (tick Sensitive BEFORE pasting; the
+  # name must be exactly CloudflareToken), set `enabled: true`, apply, then cut a NEW release (variables are
+  # snapshotted at release creation: pack-for-lymedeploy.sh --release-version <v>-r2 --from-release).
+  - name: Purge Cloudflare cache for the download page
+    type: http-request
+    sortOrder: 3
+    enabled: false
+    targetRole: webserver
+    config:
+      method: POST
+      url: https://api.cloudflare.com/client/v4/zones/#{CloudflareZoneId}/purge_cache
+      headers:
+        - 'Authorization: Bearer #{CloudflareToken}'
+      contentType: application/json
+      body: '{"files": ["https://www.iadev.net/stem-splitter/", "https://www.iadev.net/stem-splitter/index.html", "https://iadev.net/stem-splitter/", "https://iadev.net/stem-splitter/index.html"]}'
+      expectedStatus: 200
+      successBodyContains: '"success":true'
+      retries: 1
+      retryDelaySeconds: 5
+      timeoutSeconds: 60
+
+variables:
+  - name: PublishRoot
+    environment: Production
+    value: C:\WebApps\Downloads\stem-splitter
+  # Same iadev.net zone as the other downloads projects (not a secret; they store it as a plain variable too).
+  - name: CloudflareZoneId
+    value: 6c660caacd3e4715244d022b07fe5aac
+  # Zone-scoped (iadev.net) token with Cache > Purge only; the same token the other downloads projects use. LymeDeploy
+  # cannot give a stored secret back, so the value comes from the password manager.
+  - name: CloudflareToken
+    secret: true
+    value_home: 'password-manager:LastPass — Cloudflare iadev.net cache purge token'

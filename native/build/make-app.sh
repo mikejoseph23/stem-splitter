@@ -6,6 +6,7 @@
 #   BenchmarkReportEmail=you@example.com native/build/make-app.sh   # address the benchmark window's email to you
 #   open "native/artifacts/Stem Splitter.app"       # always launch with `open`, never the binary inside it
 #   STEM_APP_DIR=native/artifacts/fixcheck native/build/make-app.sh   # a second bundle, leaving the main one alone
+#   STEM_RELEASE=1 STEM_APP_DIR=... native/build/make-app.sh   # a release bundle (package.sh does this; see below)
 #
 # Publishes StemSplitter.App self-contained for osx-arm64 or osx-x64 (no .NET install needed to run it), wraps the output in a
 # bundle (bundle id net.iadev.stem-splitter, the version from Directory.Build.props, the microphone and system-audio
@@ -16,6 +17,11 @@
 # (STEM_CODESIGN_IDENTITY overrides it with a name or a hash). With no identity, or when signing fails (a keychain
 # password prompt nobody answers, say), the bundle is signed ad hoc and macOS will ask for permissions again after every
 # rebuild. This script never creates or changes a keychain item or a certificate.
+#
+# Release (STEM_RELEASE=1, used by package.sh): signs with a "Developer ID Application" identity (STEM_CODESIGN_IDENTITY
+# or the first one in the keychain), the hardened runtime, a secure timestamp and StemSplitter.entitlements on the
+# program and the bundle (allow-jit for the .NET JIT, audio-input for the microphone; system-audio capture needs no
+# entitlement, only NSAudioCaptureUsageDescription). A release build never falls back to ad hoc: it stops instead.
 #
 # The app finds the Python engine's .venv by walking up from where it sits to the folder holding pyproject.toml, so
 # keep the checkout where it is (or set STEM_PYTHON). Nothing here needs sudo.
@@ -59,6 +65,10 @@ fi
 
 version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$native/Directory.Build.props" | head -n 1)"
 version="${version:-0.3.0}"
+build="$(sed -n 's:.*<StemBuildNumber>\(.*\)</StemBuildNumber>.*:\1:p' "$native/Directory.Build.props" | head -n 1)"
+build="${build:-1}"
+release="${STEM_RELEASE:-0}"
+entitlements="$here/StemSplitter.entitlements"
 
 # --- the shims: the publish copies them next to the program from where their build scripts leave them ---
 for shim in "$native"/shim/*/; do
@@ -84,6 +94,16 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp -R "$publish/." "$app/Contents/MacOS/"
 chmod +x "$app/Contents/MacOS/$exe"
 
+# A release thins the universal libraries some packages ship (HarfBuzzSharp, SkiaSharp) to this build's architecture:
+# the other half is dead weight in a per-architecture download.
+if [[ "$release" == 1 ]]; then
+  case "$rid" in osx-arm64) want_arch=arm64 ;; *) want_arch=x86_64 ;; esac
+  while IFS= read -r -d '' file; do
+    file "$file" | grep -q "Mach-O universal" || continue
+    lipo "$file" -thin "$want_arch" -output "$file.thin" && mv "$file.thin" "$file"
+  done < <(find "$app/Contents/MacOS" -type f -print0)
+fi
+
 icon_key=""
 if [[ -f "$here/StemSplitter.icns" ]]; then
   cp "$here/StemSplitter.icns" "$app/Contents/Resources/StemSplitter.icns"
@@ -101,7 +121,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>$exe</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$version</string>
-  <key>CFBundleVersion</key><string>$version</string>
+  <key>CFBundleVersion</key><string>$build</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
 $icon_key
   <key>LSMinimumSystemVersion</key><string>14.2</string>
@@ -119,17 +139,31 @@ plutil -lint "$app/Contents/Info.plist" >/dev/null
 
 # --- sign ---
 identity="${STEM_CODESIGN_IDENTITY:-}"
+wanted_kind="Apple Development"
+[[ "$release" == 1 ]] && wanted_kind="Developer ID Application"
 if [[ -z "$identity" ]]; then
-  identity="$(security find-identity -v -p codesigning 2>/dev/null | awk '/"Apple Development/ { print $2; exit }')"
+  identity="$(security find-identity -v -p codesigning 2>/dev/null | awk -v k="\"$wanted_kind" 'index($0, k) { print $2; exit }')"
+fi
+if [[ "$release" == 1 && -z "$identity" ]]; then
+  echo "make-app.sh: a release build needs a \"Developer ID Application\" identity in the keychain (or STEM_CODESIGN_IDENTITY); none was found." >&2
+  exit 1
 fi
 
-# Runs codesign with a time limit: a keychain prompt that nobody answers must not hang the build.
+# Runs codesign with a time limit: a keychain prompt that nobody answers must not hang the build. A release signature
+# adds the hardened runtime and a secure timestamp (which asks Apple's server, hence the longer limit), and the
+# entitlements on the program and the bundle (the third argument).
 sign() {
-  local id="$1" target="$2"
-  codesign --force --sign "$id" --timestamp=none "$target" >/dev/null 2>"$sign_err" &
+  local id="$1" target="$2" ents="${3:-}" limit=60
+  local args=(--force --sign "$id" --timestamp=none)
+  if [[ "$release" == 1 ]]; then
+    args=(--force --sign "$id" --timestamp --options runtime)
+    [[ -n "$ents" ]] && args+=(--entitlements "$ents")
+    limit=180
+  fi
+  codesign "${args[@]}" "$target" >/dev/null 2>"$sign_err" &
   local pid=$! waited=0
   while kill -0 "$pid" 2>/dev/null; do
-    if (( waited >= 60 )); then kill "$pid" 2>/dev/null || true; return 1; fi
+    if (( waited >= limit )); then kill "$pid" 2>/dev/null || true; return 1; fi
     sleep 1; waited=$((waited + 1))
   done
   wait "$pid"
@@ -139,9 +173,11 @@ sign() {
 sign_bundle() {
   local id="$1" file
   while IFS= read -r -d '' file; do
+    [[ "$file" == "$app/Contents/MacOS/$exe" ]] && continue
     if file "$file" | grep -q "Mach-O"; then sign "$id" "$file" || return 1; fi
   done < <(find "$app/Contents/MacOS" -type f -print0)
-  sign "$id" "$app"
+  sign "$id" "$app/Contents/MacOS/$exe" "$entitlements" || return 1
+  sign "$id" "$app" "$entitlements"
 }
 
 signed_with="ad hoc"
@@ -149,6 +185,9 @@ if [[ -n "$identity" ]]; then
   if sign_bundle "$identity"; then
     signed_with="$(codesign -dvv "$app" 2>&1 | sed -n 's/^Authority=\(.*\)/\1/p' | head -n 1)"
     [[ -n "$signed_with" ]] || signed_with="$identity"
+  elif [[ "$release" == 1 ]]; then
+    echo "make-app.sh: release signing with $identity failed: $(tr '\n' ' ' < "$sign_err")" >&2
+    exit 1
   else
     echo "Warning: signing with the identity $identity failed ($(tr '\n' ' ' < "$sign_err")). Falling back to an ad hoc signature." >&2
     identity=""
@@ -162,6 +201,6 @@ rm -f "$sign_err"
 
 codesign --verify --deep --strict "$app"
 echo "Built    $app"
-echo "Version  $version, bundle id $bundle_id, $rid"
-echo "Signed   $signed_with"
+echo "Version  $version (build $build), bundle id $bundle_id, $rid"
+echo "Signed   $signed_with$([[ "$release" == 1 ]] && echo ", hardened runtime, timestamp, release entitlements")"
 echo "Start it with: open \"$app\""

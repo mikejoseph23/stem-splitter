@@ -115,6 +115,25 @@ native/gate.sh hardware   # needs an audio device, a granted permission or a per
 
 Logs of the Python and JS lane are in `native/artifacts/gate/`.
 
+## Releasing
+
+A release is two notarized DMGs (`StemSplitter-<version>-arm64.dmg` and `-x64.dmg`) and a download page at `https://www.iadev.net/stem-splitter/`, published through LymeDeploy (project `stem-splitter-downloads`, `deploy/deploy.yaml`). Everything is built by script on this Mac, into `native/artifacts/release/` (gitignored).
+
+```bash
+native/build/package.sh --build <N>              # build, sign, notarize, staple and verify both DMGs (about 15 to 20 minutes)
+native/build/stage-release.sh                    # check both DMGs, stamp deploy/index.html, stage upload/
+native/build/pack-for-lymedeploy.sh --dry-run    # build and verify the .nupkg; prints the LymeDeploy commands
+native/build/pack-for-lymedeploy.sh              # push, create the release, deploy, then verify-published.sh
+```
+
+- **Version** is `<Version>` in `native/Directory.Build.props`; the **build number** (`CFBundleVersion`) is `<StemBuildNumber>` beside it, stamped by `package.sh --build N`. DMG names are never reused (the host caches them for 30 days), so a new release needs a new version.
+- **Signing:** `make-app.sh` with `STEM_RELEASE=1` signs every Mach-O inside out with the first "Developer ID Application" identity, the hardened runtime, a timestamp and `native/build/StemSplitter.entitlements` (`allow-jit` for .NET, `audio-input` for the microphone; system-audio capture needs only `NSAudioCaptureUsageDescription`). It thins universal package dylibs to the one architecture. A release never falls back to ad hoc.
+- **Notarization** uses the account's existing `mikedown-notary` keychain profile (`NOTARIZE_PROFILE` overrides). The app is notarized and stapled before it goes into the DMG, then the DMG is too.
+- **Never in a DMG:** a model or weights (`package.sh` fails if one is in the bundle). The model is set up separately.
+- `--skip-notarize` makes a `-NOT-SHIPPABLE` DMG for a local try-out; `stage-release.sh` refuses it.
+- **Auto-update** is not in the pipeline yet. `stage-release.sh` marks where the appcast step goes, and `deploy/deploy.yaml` notes what else changes with it.
+- Pushing, creating a release and deploying publish to a public site: only with the owner's say-so.
+
 ## Packages and licenses
 
 Versions live only in `Directory.Packages.props`. Adding a package is one line there and one line in `../THIRD-PARTY-NOTICES.md`. Permissive licenses only.
