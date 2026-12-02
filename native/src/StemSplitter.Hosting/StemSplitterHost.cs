@@ -76,6 +76,7 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
 
         if (options.UseFakes) RegisterFakes(services);
         else RegisterPlatform(services, os);
+        if (!options.UseFakes && options.FakeAudioDevice) RegisterFakeAudioDevice(services);
 
         // One method per area, each in its own file (StemSplitterHost.<Area>.cs), so parallel milestones add their
         // registrations without editing the same file. All of them still live here, in the composition root.
@@ -97,6 +98,15 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
         services.AddSingleton<IPermissions>(new UnsupportedPermissions("Permission prompts are switched off in tests."));
         services.AddSingleton<IShellIntegration>(new UnsupportedShellIntegration("The file manager and browser are switched off in tests."));
         services.AddSingleton<IWindowModel>(_ => new FakeWindowModel());
+    }
+
+    /// <summary>Slow tests: the real seams, but the audio device is a <see cref="FakeAudioEngine"/> the test drives by moving a <see cref="ManualClock"/>.</summary>
+    private static void RegisterFakeAudioDevice(IServiceCollection services)
+    {
+        var clock = new ManualClock();
+        services.AddSingleton(clock); // not the IClock: the rest of the host keeps the real one
+        services.AddSingleton<FakeAudioEngine>(_ => new FakeAudioEngine(clock));
+        services.AddSingleton<IAudioEngine>(sp => sp.GetRequiredService<FakeAudioEngine>()); // the later registration wins
     }
 
     private static void RegisterPlatform(IServiceCollection services, PlatformKind os)

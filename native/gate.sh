@@ -61,11 +61,16 @@ run_tests() {
   took "$t"
 }
 
-# usage: require_ran <trait> : fail if the lane's tests did not run at all (the filter would be silently broken).
-require_ran() {
-  local trait="$1" out
-  out="$("$dotnet" test --solution "$solution" --no-build -- --ignore-exit-code 8 --filter-trait "$trait" 2>&1)" || { echo "$out"; return 1; }
-  echo "$out" | grep -Eq 'total: [1-9]' || { echo "$out"; echo "gate: no test is tagged $trait; the lane filter is broken" >&2; return 1; }
+# usage: run_lane <label> <trait> : run one lane's tests once, serially (one test project at a time, so wall-clock
+# assertions are not measured under load from a sibling project), and fail if the trait filter matched no test at all
+# (the filter would be silently broken). The check reads the one run's own summary; it does not run the tests twice.
+run_lane() {
+  local label="$1" trait="$2" log="$logs/lane-$1.log"
+  step "tests: $label"
+  local t=$SECONDS
+  "$dotnet" test --solution "$solution" --no-build --max-parallel-test-modules 1 -- --ignore-exit-code 8 --filter-trait "$trait" 2>&1 | tee "$log" || return 1
+  grep -Eq 'total: [1-9]' "$log" || { echo "gate: no test is tagged $trait; the lane filter is broken" >&2; return 1; }
+  took "$t"
 }
 
 cross_build() {
@@ -120,9 +125,7 @@ case "$mode" in
     slow_lane() {
       build_shims || return 1
       build_solution || return 1
-      step "check the Slow filter is wired"
-      require_ran "Lane=Slow" || return 1
-      run_tests "slow" --filter-trait "Lane=Slow" || return 1
+      run_lane "slow" "Lane=Slow" || return 1
       step "python slow lane (real model on MPS)"
       (cd "$repo" && .venv/bin/pytest -m slow -q) || return 1
     }
@@ -133,9 +136,7 @@ case "$mode" in
     hardware_lane() {
       build_shims || return 1
       build_solution || return 1
-      step "check the Hardware filter is wired"
-      require_ran "Lane=Hardware" || return 1
-      run_tests "hardware" --filter-trait "Lane=Hardware" || return 1
+      run_lane "hardware" "Lane=Hardware" || return 1
     }
     hardware_lane || failed=1
     ;;

@@ -19,6 +19,13 @@ public sealed record HostOptions
     /// </summary>
     public bool FakeModelMissing { get; init; }
 
+    /// <summary>
+    /// Without <see cref="UseFakes"/>: swap only the audio device for a <see cref="FakeAudioEngine"/> on a
+    /// <see cref="ManualClock"/> (resolve both from the host to drive it), and keep every other seam real: the real
+    /// model, ffmpeg and library. For slow tests that need the real engine but no speaker. Ignored with <see cref="UseFakes"/>.
+    /// </summary>
+    public bool FakeAudioDevice { get; init; }
+
     /// <summary>Overrides the OS detection (tests of the per-OS choices).</summary>
     public PlatformKind? Platform { get; init; }
 

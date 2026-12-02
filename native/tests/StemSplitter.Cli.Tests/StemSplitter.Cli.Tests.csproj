@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\..\src\StemSplitter.Cli\StemSplitter.Cli.csproj" />
+    <!-- M12 integration tests: the native model fixture the engine tests use (installs the M6 export into a temp data root), so the CLI and host run on the native engine. -->
+    <Compile Include="..\StemSplitter.Engine.Native.Tests\NativeModelFixture.cs" Link="Shared\NativeModelFixture.cs" />
+    <Compile Include="..\StemSplitter.Engine.Native.Tests\TestSupport.cs" Link="Shared\TestSupport.cs" />
+    <Compile Include="..\StemSplitter.Core.Tests\Engine\GoldenFiles.cs" Link="Shared\GoldenFiles.cs" />
   </ItemGroup>
 </Project>
