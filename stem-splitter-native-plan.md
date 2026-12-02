@@ -56,10 +56,10 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M11 Commands, CLI and control channel | Sonnet | ✅ Complete | 29 | `6f0f22c`; catalog, control socket, `stem-splitter` CLI and `host`; starts without a model |
 | M12 Testing: player, CLI and control | Sonnet | ✅ Complete | 27 | `435663c`; first audio about 1.5 s, separation about 28x with decode, drift -1.2 ms over 60 s |
 | M13 UI design and shell | Opus (new screens, look is the deliverable) | ✅ Complete | 40 | `ff91d65`; 3 screenshots; meters on the render thread |
-| M14 File player integration and hands-on sign-off | Sonnet | 🔄 In Progress | — | Owner pause auto-approved; checklist moves to M21 |
+| M14 File player integration and hands-on sign-off | Sonnet | ✅ Complete | 54 | `24c8716`; bundle signed; first audio 1.0 to 1.5 s, 31x to 34x; owner checks carried to M21 |
 | M15 Capture spike | Opus (unknown OS API behavior, go/no-go) | ⬜ Not Started | — | Owner present for a permission prompt |
 | M16 Live pipeline in the core | Opus (streaming and clock alignment) | ✅ Complete | 31 | `b17ae7b`; D = 8.495 s on Core ML; live vs file 63.5 to 68.4 dB |
-| M17 Capture sources and live sessions | Sonnet | ⬜ Not Started | — | |
+| M17 Capture sources and live sessions | Sonnet | 🔄 In Progress | — | Split: part A (core, commands, simulate) now; part B (macOS capture) after M15 |
 | M18 Input monitoring and recording | Sonnet | ✅ Complete | 22 | `346d89c`; 24-bit WAV recorder, hardware recording exact to 0.01 dB |
 | M19 MCP server | Sonnet | ✅ Complete | 23 | `ff680eb`; tools registered at runtime from the catalog |
 | M20 Testing: live, monitor and record | Sonnet | ⬜ Not Started | — | Measures the live delay |
@@ -785,15 +785,15 @@ Read first: [Sources](#sources) S20 (Avalonia 12 specifics: drag and drop throug
 
 Deliverables 1 and 2: the file player, usable, sharing the library with the web version. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] Start `AppHost` inside the app and bind the view models to the real bus. `--mock` still works.
-- [ ] File drop and the file picker call `load`; the library drawer lists the shared library and refreshes while open.
-- [ ] First run: tier calibration with a visible, short progress state; model and `ffmpeg` checks with readable guidance. On outcome B the guidance names the Python environment instead of a model download.
-- [ ] `native/build/make-app.sh`: publish self-contained for `osx-arm64`, assemble `native/artifacts/Stem Splitter.app` (`Info.plist` with bundle id `net.iadev.stem-splitter`, `NSMicrophoneUsageDescription` and `NSAudioCaptureUsageDescription`), copy the shim libraries in, and sign with the first "Apple Development" identity found (`STEM_CODESIGN_IDENTITY` overrides). With no identity, sign ad hoc and print a warning that macOS will ask for permissions again after every rebuild. Sign nested libraries first if signing the bundle in one step fails.
-- [ ] Slow end-to-end test: the headless host with the real engine and a temp library plays a fixture from drop to `ended`.
-- [ ] Measure on the three `test-tracks/` files and record in the summary: seconds from drop to first audio, and separation time against track length. Compare with the web version's figures in `stem-player-v1-plan.md` (about 1 s to first audio, about 25x end to end).
-- [ ] Walk the checklist below yourself against the real build and fix what you find before handing off.
-- [ ] Fast lane green and under 3 minutes; slow lane green.
-- [ ] **Pause for owner sign-off.** The orchestrator hands the owner the start command and the checklist exactly as written here.
+- [x] Start `AppHost` inside the app and bind the view models to the real bus. `--mock` still works.
+- [x] File drop and the file picker call `load`; the library drawer lists the shared library and refreshes while open.
+- [x] First run: tier calibration with a visible, short progress state; model and `ffmpeg` checks with readable guidance. On outcome B the guidance names the Python environment instead of a model download.
+- [x] `native/build/make-app.sh`: publish self-contained for `osx-arm64`, assemble `native/artifacts/Stem Splitter.app` (`Info.plist` with bundle id `net.iadev.stem-splitter`, `NSMicrophoneUsageDescription` and `NSAudioCaptureUsageDescription`), copy the shim libraries in, and sign with the first "Apple Development" identity found (`STEM_CODESIGN_IDENTITY` overrides). With no identity, sign ad hoc and print a warning that macOS will ask for permissions again after every rebuild. Sign nested libraries first if signing the bundle in one step fails.
+- [x] Slow end-to-end test: the headless host with the real engine and a temp library plays a fixture from drop to `ended`.
+- [x] Measure on the three `test-tracks/` files and record in the summary: seconds from drop to first audio, and separation time against track length. Compare with the web version's figures in `stem-player-v1-plan.md` (about 1 s to first audio, about 25x end to end).
+- [x] Walk the checklist below yourself against the real build and fix what you find before handing off.
+- [x] Fast lane green and under 3 minutes; slow lane green.
+- [x] **Pause for owner sign-off.** The orchestrator hands the owner the start command and the checklist exactly as written here.
 
 **Hands-on checklist (owner).**
 
@@ -865,7 +865,7 @@ Everything about live capture that is not OS-specific, testable with a synthetic
 
 **Model:** Sonnet. **Depends on:** M15 (gate passed), M16. **Files:** `native/shim/stemcapture-mac/**`, `native/src/StemSplitter.Platform/Capture/**`, `native/src/StemSplitter.Core/Commands/Capture*.cs`, `native/src/StemSplitter.Hosting/**` (live wiring), tests.
 
-Turn the capture probe into the product's `ICaptureProvider` and wire live sessions into the host. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
+Turn the capture probe into the product's `ICaptureProvider` and wire live sessions into the host. **Split by the orchestrator (2026-12-01):** part A, dispatched before M15 because the owner is away, does the first five items, the Windows and Linux stubs, `capture.sources`/`capture.start --simulate`/`capture.stop` with CLI verbs, the host wiring and the fast tests with a fake provider. Part B, after M15's gate, does `libstemcapture`, `MacCaptureProvider`, permissions, capture events, the real `--app`, `--system` and `--input` sources and the hardware tests. Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
 Read first: `live-capture-results.md`.
 
@@ -975,6 +975,17 @@ Start: `cd ~/git/stem-splitter && native/build/make-app.sh && native/build/insta
 - [ ] In a terminal: `stem-splitter status`, then `stem-splitter stem mute vocals on`. Expected: the app reacts instantly.
 - [ ] MCP: run `claude mcp add stem-splitter -- stem-splitter mcp`, start Claude Code, and ask it to mute the bass and tell you what is playing. Expected: it does both.
 - [ ] Judge the live screens: source, delay and recording state are obvious at a glance from playing distance.
+
+**Carried from M14 (auto-approved there; a worker checked what it could through the control socket on a locked screen, see M14's log entry).** Start the same way, with one or two songs you know well.
+
+- [ ] First launch shows the hardware check, then the empty window with the one-sentence tier result. (The first-run sheet has not been dismissed on your data root yet.)
+- [ ] Drag a song from Finder onto the window, press Space. Expected: playback within a few seconds and the seek bar's separated region growing ahead of the playhead.
+- [ ] Press `2`. Expected: the bass drops out at once with no click.
+- [ ] Solo each stem, move faders while playing. Expected: only that stem is heard, smooth level changes, meters match what you hear.
+- [ ] Compare one song with the web version by ear. Expected: the stems sound the same.
+- [ ] With the library drawer open, drop a new song into the web version (`stem-player`). Expected: it appears in the drawer by itself.
+- [ ] Judge the file player's look: strips readable and buttons hittable from playing distance; it feels like gear, nothing generic or cramped.
+- [ ] Watch for playback pausing by itself (M14 saw one unexplained pause at 84 s while another user session was active; a rerun was clean).
 
 [Return to Top](#top)
 
@@ -1102,6 +1113,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 20:20** - [M14](#m14-file-player-integration-and-hands-on-sign-off) complete in 54 min (`24c8716`); its owner pause is auto-approved per the owner's instruction and the lines that need eyes and ears are carried into [M21](#m21-live-integration-and-hands-on-sign-off)'s checklist. The app runs a real `AppHost` (single instance, model load, calibration, control socket); `make-app.sh` builds and signs `native/artifacts/Stem Splitter.app` (Apple Development identity, no password prompt, 112 MB, about 12 s). On the bundle with the native engine: first audio 1.0 to 1.5 s after a drop, separation 31x to 34x with decode while playing (web: about 1 s and 25x), a full song with bass muted played 339 s with 0 dropouts and 21 ms worst drift, a seek near the end of a 62-minute file buffered 0.9 s. Fixed on the way: titles from tags were never wired, a non-audio drop showed the raw ffmpeg line, the paused deck burned about 45 percent of a core on meter redraws (now about 2), a flaky recorder test, the end of a track counted as a dropout. `channels` is on the CLI's track shape and underruns are in the snapshot, `status` and `doctor`. The native model is installed in the owner's data root (about 600 MB with the compile cache), so the owner's app runs on Core ML; the library was not touched. The screen sat at the login window throughout (another user session), so nothing was seen or heard by the worker. Fast gate 896 tests in 28 s; slow gate green in 361 s. With M15 waiting for the owner, [M17](#m17-capture-sources-and-live-sessions) is split and its part A dispatched now.
 
 **2026-12-01 19:40** - [M12](#m12-testing-player-cli-and-control) complete in 27 min (`435663c`). All three lanes green: fast 28 s (883 tests), slow 339 s (the double run is fixed), hardware 176 s. Sample-by-sample render check of load, play, mute, solo, gains, seek and end through the command bus; `subscribe` order and late subscribers; `split`, `export` and `library list` against the Python server; a host driven through the CLI with buffering and resume and 0 underruns; on the speakers, position drift -1.2 ms over 60 s. Measured on the native engine under load: first audio 1.0 to 1.5 s after `load` (1.1 to 1.8 s on the real device), separation about 28x including decode, seek into an unseparated region playing again in about 0.6 s, `stem-splitter split` of a 5.6 minute track 13.5 s. Two gaps go to M14: `channels` is missing from the CLI's track shape, and underruns are not in the snapshot. [M14](#m14-file-player-integration-and-hands-on-sign-off) dispatched (Sonnet) with its owner pause auto-approved per the owner's instruction; its checklist moves to the final sign-off. M14 also installs the native model into the owner's data root.
 
