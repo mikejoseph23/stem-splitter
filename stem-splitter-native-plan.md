@@ -1016,7 +1016,7 @@ Added 2026-12-02: the owner will send the app to a few people and wants their be
 
 Workers must complete ALL items (see [Shared Worker Rules](#shared-worker-rules)).
 
-- [ ] `README.md`: what the native app is beside the web version, requirements (macOS version from `live-capture-results.md`, Apple Silicon, `ffmpeg`), how to build and run the app and the CLI, the engine in use and its measured speed, the shared library, live capture and its measured delay, monitoring and recording, the CLI verbs, the MCP setup line, the three test lanes. Every number is a measurement with its source file named. Say plainly which machines have been measured (`hardware-benchmarks.md`), and how a tester runs and sends a benchmark (M23).
+- [ ] `README.md`: what the native app is beside the web version, requirements (macOS version from `live-capture-results.md`, Apple Silicon or Intel per M23, `ffmpeg`), how to build and run the app and the CLI, the engine in use and its measured speed, the shared library, live capture and its measured delay, monitoring and recording, the CLI verbs, the MCP setup line, the three test lanes. Every number is a measurement with its source file named. Say plainly which machines have been measured (`hardware-benchmarks.md`), and how a tester runs and sends a benchmark (M23).
 - [ ] `CLAUDE.md`: the `native/` layout, `native/dotnet.sh` and why, the gate commands, the where-code-goes rules, the contracts' locations (`library-format.md`, `native/golden/README.md`), and the engine decision.
 - [ ] `native-foundation-blueprint.md`: how to build another product on this foundation. Cover what is foundation and what is product, the seams and how to add one, the command catalog as the single surface for UI, CLI and MCP, how to add an engine or a model, the golden files and how a Swift port would use them, and the lessons carried over from LymeScribe. Plain prose, written for the owner starting a second product.
 - [ ] `BACKLOG.md`: add everything in [Later Phases](#later-phases) plus anything deferred during the build. Keep the existing entries.
@@ -1069,7 +1069,7 @@ Not part of v1. Recorded so v1 choices do not block them, and copied into `BACKL
 | F | M12, then M14 | M12: M9, M10, M11. M14: M8, M12, M13 | M14 pauses for the owner. |
 | G | M15, M16, M18, M19 | M14 signed off | M15 in `native/spikes/capture/`; M16 in `Core/Live`; M18 in `Core/Recording`; M19 in `Cli/Mcp`. M18 and M19 both add nothing to each other's folders. |
 | H | M17 | M15, M16 | |
-| I | M20, then M21, then M22 | M20: M17, M18. M21: M13, M19, M20 | M21 pauses for the owner. |
+| I | M20, then M21, then M23, then M22 | M20: M17, M18. M21: M13, M19, M20. M23: M21 | M21 pauses for the owner. |
 
 Shared files to watch: `native/Directory.Packages.props` (M2 pins everything known; later milestones add single lines), `THIRD-PARTY-NOTICES.md`, `.gitignore`, and `StemSplitter.Hosting` registration (M10, M11, M17 and M18 each add lines; keep them in separate methods per area).
 
