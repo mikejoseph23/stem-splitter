@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Hand-simplified master for 32 px (and 16 @2x): the same fork with heavier strokes, wider gaps, no glow. -->
+  <defs>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3A4047"/>
+      <stop offset="1" stop-color="#1E2125"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="108" width="824" height="824" rx="185" fill="#000" fill-opacity="0.35"/>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#face)"/>
+  <g fill="none" stroke-width="92" stroke-linecap="round">
+    <path d="M392 512 C488 512 468 290 572 290 H808" stroke="#F4A63A"/>
+    <path d="M392 512 C488 512 468 734 572 734 H664" stroke="#EA7BC9"/>
+    <path d="M392 512 C488 512 480 438 572 438 H712" stroke="#4AA8FF"/>
+    <path d="M392 512 C488 512 480 586 572 586 H760" stroke="#7FCF6B"/>
+  </g>
+  <path d="M216 512 H404" fill="none" stroke="#ECE7DD" stroke-width="92" stroke-linecap="round"/>
+</svg>

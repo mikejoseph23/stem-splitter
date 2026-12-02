@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Stem Splitter, master icon. One signal forks into the four stems, in the app's stem colors
+       (StemPalette: drums, bass, other, vocals) and in the order and lengths of the top-bar brand mark. -->
+  <defs>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3A4047"/>
+      <stop offset="0.45" stop-color="#272B30"/>
+      <stop offset="1" stop-color="#191B1F"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.04"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.35"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="12" result="g"/>
+      <feComponentTransfer in="g" result="g2"><feFuncA type="linear" slope="0.4"/></feComponentTransfer>
+      <feMerge><feMergeNode in="g2"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="body"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+  </defs>
+  <rect x="100" y="112" width="824" height="824" rx="185" fill="#000" fill-opacity="0.45" filter="url(#shadow)"/>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#face)"/>
+  <rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="url(#rim)" stroke-width="4"/>
+  <g fill="none" stroke-width="66" stroke-linecap="round" filter="url(#glow)">
+    <path d="M400 512 C488 512 472 326 566 326 H812" stroke="#F4A63A"/>
+    <path d="M400 512 C488 512 472 698 566 698 H664" stroke="#EA7BC9"/>
+    <path d="M400 512 C488 512 480 446 566 446 H704" stroke="#4AA8FF"/>
+    <path d="M400 512 C488 512 480 578 566 578 H760" stroke="#7FCF6B"/>
+  </g>
+  <path d="M214 512 H412" fill="none" stroke="#ECE7DD" stroke-width="66" stroke-linecap="round"/>
+</svg>

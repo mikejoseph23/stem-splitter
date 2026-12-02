@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <!-- Pixel-drawn 16 px icon: the signal (ink) feeding four stem bars, as in the top-bar brand mark. -->
+  <rect x="1" y="1" width="14" height="14" rx="3.2" fill="#2A2E33" shape-rendering="geometricPrecision"/>
+  <rect x="7" y="2" width="6" height="2" fill="#F4A63A"/>
+  <rect x="7" y="5" width="4" height="2" fill="#4AA8FF"/>
+  <rect x="7" y="8" width="5" height="2" fill="#7FCF6B"/>
+  <rect x="7" y="11" width="3" height="2" fill="#EA7BC9"/>
+  <rect x="6" y="2" width="1" height="11" fill="#B6B4AE"/>
+  <rect x="3" y="6" width="3" height="3" fill="#ECE7DD"/>
+</svg>
