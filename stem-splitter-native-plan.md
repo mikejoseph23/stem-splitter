@@ -62,7 +62,7 @@ Filled in by [M1](#m1-engine-spike). Every later milestone reads this block.
 | M17 Capture sources and live sessions | Sonnet | 🔄 In Progress | — | Part A done (`046bc24`, 35 min); part B (macOS capture) waits for M15 |
 | M18 Input monitoring and recording | Sonnet | ✅ Complete | 22 | `346d89c`; 24-bit WAV recorder, hardware recording exact to 0.01 dB |
 | M19 MCP server | Sonnet | ✅ Complete | 23 | `ff680eb`; tools registered at runtime from the catalog |
-| M20 Testing: live, monitor and record | Sonnet | ⬜ Not Started | — | Measures the live delay |
+| M20 Testing: live, monitor and record | Sonnet | 🔄 In Progress | — | Part A (simulated, no capture) now; part B measures the real delay after M15 |
 | M21 Live integration and hands-on sign-off | Sonnet | 🔄 In Progress | — | Part A done (`d94e148`, `ef4be4b`); part B and the owner pause after M20 |
 | M22 Docs, blueprint and wrap-up | Sonnet | ⬜ Not Started | — | |
 
@@ -1115,6 +1115,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-01 21:25** - [M20](#m20-testing-live-monitor-and-record) split as well while the owner is away: part A (Sonnet) covers the flake watch, monitoring across live mode on fakes, a full simulated session, the 10 minute real-engine simulated capture, the bench row and the delayed-window-mirror evaluation; part B does every real-capture measurement, including the end-to-end delay, after M15 and M17 part B.
 
 **2026-12-01 21:20** - [M21](#m21-live-integration-and-hands-on-sign-off) part A done (`d94e148`, `ef4be4b`). The live UI is on the real bus: source picker, live status (delay in plain words, seconds captured, live edge, late windows, notices), input strip, record button, keep-live-stems, and kept sessions in the library drawer that replay like tracks. A simulated source appears in the picker only with `--simulate-source`, `STEM_SIMULATE_SOURCE=1` or `--mock`. Found and fixed: `seek` refused in live mode ("Open a track first"), so rewinding a kept session could never have worked from the UI, CLI or MCP. Fast gate green in 29 s (983 tests); the App slow tests passed six runs in a row. The delay shown is the calibrated figure until M20 measures it. Nothing real has been captured yet: M15, M17 part B, M20, M21 part B and M22 wait for the owner.
 
