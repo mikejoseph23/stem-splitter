@@ -1,4 +1,5 @@
 using System.Text.Json;
+using StemSplitter.Core.Platform;
 
 namespace StemSplitter.Core.Models;
 
@@ -49,14 +50,23 @@ public static class ModelManifestParser
                 var entry = ParseModel(m, position);
                 if (format < ModelManifest.BuildFormat && entry.Files.FirstOrDefault(f => f.IsBuilt) is { } built)
                     throw new ModelManifestException($"The file \"{built.Name}\" of model \"{entry.Id}\" has a \"build\" entry, which needs manifest format {ModelManifest.BuildFormat}.");
-                // One entry per id, or one per macOS range: a second entry for an id needs a range of its own that
-                // shares no version with the first.
+                if (format < ModelManifest.PlatformFormat && entry.OS is not null)
+                    throw new ModelManifestException($"The model \"{entry.Id}\" names its \"os\", which needs manifest format {ModelManifest.PlatformFormat}.");
+                // One entry per id and system, or one per macOS range: a second entry for an id is for other systems
+                // (its own "os"), or has a macOS range of its own that shares no version with the first.
                 foreach (var other in models.Where(o => string.Equals(o.Id, entry.Id, StringComparison.Ordinal)))
                 {
-                    if (!entry.HasMacOSRange || !other.HasMacOSRange)
-                        throw new ModelManifestException($"The model id \"{entry.Id}\" appears twice in the manifest; a second entry needs \"macos_min\" or \"macos_below\" on both.");
-                    if (entry.OverlapsMacOS(other))
-                        throw new ModelManifestException($"The model id \"{entry.Id}\" has two entries for the same macOS ({entry.MacOSRangeText} and {other.MacOSRangeText}).");
+                    var shared = entry.Platforms.Intersect(other.Platforms).ToList();
+                    if (shared.Count == 0) continue;
+                    if (shared is [PlatformKind.MacOS] && entry.HasMacOSRange && other.HasMacOSRange)
+                    {
+                        if (entry.OverlapsMacOS(other))
+                            throw new ModelManifestException($"The model id \"{entry.Id}\" has two entries for the same macOS ({entry.MacOSRangeText} and {other.MacOSRangeText}).");
+                        continue;
+                    }
+                    if (entry.OS is null && other.OS is null)
+                        throw new ModelManifestException($"The model id \"{entry.Id}\" appears twice in the manifest; a second entry needs \"macos_min\" or \"macos_below\" on both, or an \"os\" of its own.");
+                    throw new ModelManifestException($"The model id \"{entry.Id}\" has two entries for {ModelEntry.OSName(shared[0])}; give each entry an \"os\" of its own.");
                 }
                 models.Add(entry);
             }
@@ -117,6 +127,7 @@ public static class ModelManifestParser
                 if (m.LicenseNote is not null) w.WriteString("license_note", m.LicenseNote);
                 if (m.MacOSMin is not null) w.WriteString("macos_min", m.MacOSMin.ToString());
                 if (m.MacOSBelow is not null) w.WriteString("macos_below", m.MacOSBelow.ToString());
+                if (m.OS is { } os) w.WriteString("os", ModelEntry.OSName(os));
                 w.WriteEndObject();
             }
             w.WriteEndArray();
@@ -206,7 +217,15 @@ public static class ModelManifestParser
         var below = OptionalVersion(m, "macos_below", where);
         if (min is not null && below is not null && min >= below)
             throw new ModelManifestException($"The {where} has \"macos_min\" {min} at or after \"macos_below\" {below}, so it is for no macOS at all.");
-        return new ModelEntry(id, engine, sources, rate, channels, segment, files, note, min, below);
+        PlatformKind? os = null;
+        if (m.TryGetProperty("os", out var osEl) && osEl.ValueKind != JsonValueKind.Null)
+        {
+            os = (osEl.ValueKind == JsonValueKind.String ? ModelEntry.ParseOS(osEl.GetString()) : null)
+                ?? throw new ModelManifestException($"The {where} has an \"os\" this app does not know; use \"macos\", \"windows\" or \"linux\".");
+            if (os != PlatformKind.MacOS && (min is not null || below is not null))
+                throw new ModelManifestException($"The {where} is for {ModelEntry.OSName(os.Value)} but has a macOS range.");
+        }
+        return new ModelEntry(id, engine, sources, rate, channels, segment, files, note, min, below, os);
     }
 
     /// <summary>A version such as "14" or "14.2" (written back as "14.0" or "14.2"), or null when the key is absent.</summary>

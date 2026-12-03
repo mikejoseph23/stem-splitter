@@ -500,6 +500,7 @@ public sealed partial class ModelSetupViewModel : ObservableObject
     public static string EngineName(string engine) => engine switch
     {
         DefaultManifest.CoreMLEngine => "Core ML",
+        DefaultManifest.OnnxEngine => "ONNX Runtime",
         "python" => "Python",
         _ => engine,
     };

@@ -2,7 +2,10 @@ using System.Text.Json;
 
 namespace StemSplitter.Core.Models;
 
-/// <summary>The four kinds of region a template mapping holds (<c>model-template-spike.md</c>, section 2).</summary>
+/// <summary>
+/// The kinds of region a template mapping holds (<c>model-template-spike.md</c>, section 2; <see cref="Transpose"/> from
+/// <c>onnx-engine-spike.md</c>, "Option 3").
+/// </summary>
 public enum TemplateRegionKind
 {
     /// <summary>A whole tensor, unchanged apart from float16 to float32.</summary>
@@ -16,6 +19,12 @@ public enum TemplateRegionKind
 
     /// <summary>A small contiguous tensor written inside <c>model.mlmodel</c> as packed float32.</summary>
     Inline,
+
+    /// <summary>
+    /// A strided gather with no multiplies: a tensor, or part of one, stored transposed (the <c>MatMul</c> weights of
+    /// the linear layers in the ONNX export). Any gather that is not one contiguous run.
+    /// </summary>
+    Transpose,
 }
 
 /// <summary>
@@ -120,6 +129,7 @@ public sealed record TemplateMapping(int Format, string Package, TemplatePin Che
             "slice" => TemplateRegionKind.Slice,
             "fold" => TemplateRegionKind.Fold,
             "inline" => TemplateRegionKind.Inline,
+            "transpose" => TemplateRegionKind.Transpose,
             _ => throw Bad($"{where} has the kind \"{kindText}\", which this app does not know"),
         };
         string file = Str(r, "file", where);
@@ -166,6 +176,7 @@ public sealed record TemplateMapping(int Format, string Package, TemplatePin Che
         {
             TemplateRegionKind.Identity => plain && gatherBase == 0,
             TemplateRegionKind.Slice or TemplateRegionKind.Inline => plain,
+            TemplateRegionKind.Transpose => !gather.IsContiguous && multipliers.Count == 0,
             _ => multipliers.Count > 0,
         };
         if (!ok) throw Bad($"{where} does not have the shape of a {kindText} region");

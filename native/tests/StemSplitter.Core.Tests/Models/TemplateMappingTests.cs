@@ -8,18 +8,54 @@ namespace StemSplitter.Core.Tests.Models;
 public class TemplateMappingTests
 {
     [Fact]
-    public void The_golden_mapping_reads_with_its_four_kinds_and_pins()
+    public void The_golden_mapping_reads_with_every_kind_and_its_pins()
     {
         var m = TemplateMapping.Parse(GoldenMappingBytes());
 
         Assert.Equal("tiny.package", m.Package);
         Assert.Equal(64, m.Checkpoint.Sha256.Length);
         Assert.NotNull(m.Template);
-        Assert.Equal(new[] { TemplateRegionKind.Identity, TemplateRegionKind.Slice, TemplateRegionKind.Slice, TemplateRegionKind.Fold, TemplateRegionKind.Inline },
+        Assert.Equal(new[]
+            {
+                TemplateRegionKind.Identity, TemplateRegionKind.Slice, TemplateRegionKind.Slice, TemplateRegionKind.Fold,
+                TemplateRegionKind.Inline, TemplateRegionKind.Transpose, TemplateRegionKind.Transpose,
+            },
             m.Regions.Select(r => r.Kind));
         var fold = m.Regions[3];
         Assert.Equal(new[] { 10f, 0.2f, 0.7f }, fold.Multipliers);
         Assert.Equal(5, fold.Gather.MaxIndex); // (2 - 1) * 1 + (3 - 1) * 2: the last of W's 6 values
+        var part = m.Regions[6];
+        Assert.Empty(part.Multipliers);
+        Assert.Equal(11, part.Gather.MaxIndex); // 4 + (4 - 1) * 1 + (2 - 1) * 4: the end of row 2 of the [4, 4] tensor
+    }
+
+    [Theory]
+    [InlineData("[4, 3]", "[1, 4]", 0, true)]   // a whole [3, 4] tensor, transposed
+    [InlineData("[4, 2]", "[1, 4]", 4, true)]   // part of one, transposed
+    [InlineData("[1, 4, 3]", "[0, 1, 4]", 0, true)]
+    [InlineData("[12]", "[1]", 0, false)]       // one contiguous run is an identity or a slice
+    [InlineData("[12]", "[2]", 0, true)]        // every other value: still a strided gather
+    public void A_transpose_region_is_any_gather_that_is_not_one_contiguous_run(string shape, string strides, int gatherBase, bool ok)
+    {
+        int count = JsonNode.Parse(shape)!.AsArray().Aggregate(1, (n, v) => n * v!.GetValue<int>());
+        byte[] mapping = EditMapping(m =>
+        {
+            var r = m["regions"]![5]!;
+            r["count"] = count;
+            r["gather"] = new JsonObject { ["shape"] = JsonNode.Parse(shape), ["strides"] = JsonNode.Parse(strides), ["base"] = gatherBase };
+        });
+
+        if (ok)
+        {
+            var region = TemplateMapping.Parse(mapping).Regions[5];
+            Assert.Equal(TemplateRegionKind.Transpose, region.Kind);
+            Assert.Equal(count, region.Count);
+        }
+        else
+        {
+            var ex = Assert.Throws<InvalidDataException>(() => TemplateMapping.Parse(mapping));
+            Assert.Contains("shape of a transpose region", ex.Message);
+        }
     }
 
     public static TheoryData<string, Action<JsonObject>> Broken => new()
@@ -30,7 +66,9 @@ public class TemplateMappingTests
         { "needs its size", m => m["checkpoint"]!["size"] = 0 },
         { "package name", m => m["package"] = "../x" },
         { "no regions", m => m["regions"] = new JsonArray() },
-        { "does not know", m => m["regions"]![0]!["kind"] = "transpose" },
+        { "does not know", m => m["regions"]![0]!["kind"] = "rotate" },
+        { "shape of a transpose region", m => m["regions"]![5]!["ops"] = new JsonArray(new JsonArray("mul", 2.0)) },
+        { "shape of a transpose region", m => m["regions"]![0]!["kind"] = "transpose" },
         { "not a plain path", m => m["regions"]![0]!["file"] = "Data/../../etc/passwd" },
         { "not a plain path", m => m["regions"]![0]!["file"] = "/abs/weight.bin" },
         { "not a plain zip entry", m => m["regions"]![0]!["storage"] = "archive\\data\\0" },

@@ -1,18 +1,27 @@
 #!/usr/bin/env python
-"""Release step: build the weightless Core ML templates of htdemucs and their weight mappings ("option 3").
+"""Release step: build the weightless templates of htdemucs and their weight mappings ("option 3").
 
-The app ships a template per macOS target plus a mapping, downloads Meta's official checkpoint on the user's Mac after
+The app ships a template per target plus a mapping, downloads Meta's official checkpoint on the user's computer after
 the user agrees, and fills the template there (``TemplateFiller`` in ``native/src/StemSplitter.Core/Models/``). This
 script makes the template and the mapping. It never reads Meta's weights: the network is built from its architecture
 arguments, stored in this repo (``scripts/htdemucs_architecture.json``), every weight is replaced by seeded noise, and
 every region of the export that holds a weight is zeroed. See ``model-template-spike.md`` for the design.
 
-    PY=native/spikes/engine/.venv-export/bin/python      # torch 2.6.0, demucs 4.0.1, coremltools 9.0 (checked)
-    $PY scripts/make_template.py --out native/artifacts/model-templates           # both targets, about a minute each
+    PY=native/spikes/engine/.venv-export/bin/python      # torch 2.6.0, demucs 4.0.1, coremltools 9.0, onnx 1.23.2
+    $PY scripts/make_template.py --out native/artifacts/model-templates           # every target, about a minute each
 
-writes, for each target (``--macos 15 14`` by default):
+Targets (``--target``, repeatable; all three by default; ``--macos 15 14`` alone picks only those Mac targets):
 
-* ``<package>.zip``: the template, the package as one top-level folder, deflated, fixed times (about 3 MB);
+* ``macos15``, ``macos14``: the Core ML ``.mlpackage`` for macOS 15 and later, and for macOS 14 (the Mac app);
+* ``onnx``: ``htdemucs.net.onnxpackage``, the folder the ONNX engine loads (the Windows app): ``htdemucs.net.onnx``
+  (the graph) beside ``htdemucs.net.weights`` (every initializer as ONNX external data in one file), from
+  ``export_native_model.export_onnx_package``. Its regions are byte ranges of the weights file; the ``MatMul``
+  weights of the linear layers are stored transposed, so their regions are ``transpose`` gathers.
+
+and writes, for each target:
+
+* ``<package>.zip``: the template, the package as one top-level folder, deflated, fixed times (about 3 MB for Core ML,
+  0.4 MB for ONNX);
 * ``<package>.mapping.json``: which checkpoint tensor fills which region, and how (format in ``fill_template.py``);
 
 plus ``templates.json`` (toolchain, size and SHA-256 of every file, and ``tree_sha256`` of the filled model when
@@ -22,15 +31,18 @@ protobuf map order) are fixed before the mapping is made. A new coremltools can 
 so they are made, hashed and pinned together (``DefaultManifest.cs``).
 
 The gate, before a template is pinned (needs real exports from ``scripts/export_native_model.py --data-dir D
---macos N``, which do read Meta's weights, on the developer's machine only)::
+--macos N`` and ``scripts/export_native_model.py --target onnx-package --out DO``, which do read Meta's weights, on the
+developer's machine only)::
 
-    $PY scripts/make_template.py --out DIR --real D15/models/htdemucs --real D14/models/htdemucs --compare
+    $PY scripts/make_template.py --out DIR --real D15/models/htdemucs --real D14/models/htdemucs --real DO --compare
 
-* ``--real FOLDER`` (a folder holding the real ``<package>``): the real export's ``weight.bin`` with every mapped
-  region zeroed must equal the template's byte for byte, so no conversion pass depended on the weight values.
+* ``--real FOLDER`` (a folder holding the real ``<package>``): the real export's weight file (``weight.bin``, or
+  ``htdemucs.net.weights``) with every mapped region zeroed must equal the template's byte for byte, so no conversion
+  pass depended on the weight values; for ONNX the graph file must be identical too.
 * ``--compare`` (with ``--real``): fills the template from the checkpoint (``--checkpoint``) with the reference filler
-  and checks the result against the real export: ``weight.bin`` identical, the program equal, and Core ML on the GPU
-  giving bit-identical outputs. Prints the filled model's tree hash, the manifest's ``tree_sha256``.
+  and checks the result against the real export: the weight file identical, the program (or graph) equal, and Core ML
+  on the GPU (or ONNX Runtime on the CPU) giving bit-identical outputs. Prints the filled model's tree hash, the
+  manifest's ``tree_sha256``.
 
 ``--record-architecture CHECKPOINT`` (once per model) rewrites ``htdemucs_architecture.json`` from the checkpoint's
 pickle, read with an unpickler that builds no tensors and imports nothing.
@@ -59,6 +71,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ARCHITECTURE = HERE / "htdemucs_architecture.json"
 TOOLCHAIN = {"torch": "2.6.0", "demucs": "4.0.1", "coremltools": "9.0"}
+# The ONNX template also depends on onnx's serializer (external data layout). Kept apart so the Core ML mappings, which
+# record TOOLCHAIN, keep their pinned bytes.
+ONNX_TOOLCHAIN = {"torch": "2.6.0", "demucs": "4.0.1", "onnx": "1.23.2"}
+TARGETS = ("macos15", "macos14", "onnx")
 CHECKPOINT_URL = "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/955717e8-8726e21a.th"
 CHECKPOINT_CANDIDATES = (
     HERE.parent / "native" / "artifacts" / "model-checkpoints" / "955717e8-8726e21a.th",
@@ -154,14 +170,24 @@ def load_architecture() -> dict:
 # --------------------------------------------------------------------------
 
 
-def check_toolchain() -> None:
-    import coremltools
+def check_toolchain(coreml: bool = True, onnx: bool = False) -> None:
     import demucs
     import torch
 
-    found = {"torch": torch.__version__.split("+")[0], "demucs": demucs.__version__, "coremltools": coremltools.__version__}
-    if found != TOOLCHAIN:
-        raise SystemExit(f"make_template.py is pinned to {TOOLCHAIN}, found {found}. A different toolchain can change "
+    pins = {"torch": "2.6.0", "demucs": "4.0.1"}
+    found = {"torch": torch.__version__.split("+")[0], "demucs": demucs.__version__}
+    if coreml:
+        import coremltools
+
+        pins["coremltools"] = TOOLCHAIN["coremltools"]
+        found["coremltools"] = coremltools.__version__
+    if onnx:
+        import onnx as onnx_module
+
+        pins["onnx"] = ONNX_TOOLCHAIN["onnx"]
+        found["onnx"] = onnx_module.__version__
+    if found != pins:
+        raise SystemExit(f"make_template.py is pinned to {pins}, found {found}. A different toolchain can change "
                          "the template and the mapping; update the pins only together with a new template.")
 
 
@@ -446,6 +472,248 @@ def storage_shape(arch: dict, key: str) -> list[int]:
 
 
 # --------------------------------------------------------------------------
+# The ONNX target (W2; onnx-engine-spike.md, "Option 3")
+# --------------------------------------------------------------------------
+
+# The fold orders torch.onnx's constant folding could have used; the one that reproduces the initializer bit for bit is
+# kept. freq_emb is ``0.2 * (10 * W).t()``: ScaledEmbedding's scale, then HTDemucs' freq_emb_scale.
+FOLD_CHAINS = ([10.0, 0.2], [0.2, 10.0], [2.0], [10.0], [0.2])
+
+
+def onnx_initializers(pkg: Path, graph: str, weights: str):
+    """(name, data type, dims, byte offset, byte length) of every initializer; all must live in the one weights file."""
+    import onnx
+
+    proto = onnx.load(str(pkg / graph), load_external_data=False)
+    out = []
+    for init in proto.graph.initializer:
+        info = {e.key: e.value for e in init.external_data}
+        if init.data_location != onnx.TensorProto.EXTERNAL or info.get("location") != weights:
+            raise SystemExit(f"initializer {init.name} is not in {weights}; the export must put every initializer there")
+        out.append((init.name, init.data_type, list(init.dims), int(info["offset"]), int(info["length"])))
+    return out
+
+
+def find_onnx_mapping(pkg: Path, graph: str, weights: str, state: dict) -> tuple[list[dict], list[dict]]:
+    """Match every float initializer of the ONNX package to the random state it came from.
+
+    A whole tensor or a contiguous part of one (``locate``), a tensor stored transposed (the ``MatMul`` weights of linear
+    layers, and the matching parts of ``in_proj_weight``), or a tensor times constants (``freq_emb``). Anything else is
+    a constant of the template and keeps its bytes.
+    """
+    import numpy as np
+    import onnx
+
+    data = (pkg / weights).read_bytes()
+    flat = {k: v.reshape(-1) for k, v in state.items()}
+    raw = {k: v.tobytes() for k, v in flat.items()}
+    whole = {b: k for k, b in raw.items()}
+
+    def locate(values):
+        """(key, element offset) of a contiguous run of state values equal to ``values``, else None."""
+        b = np.ascontiguousarray(values, dtype=np.float32).tobytes()
+        if b in whole:
+            return whole[b], 0
+        hits = [(k, r.find(b)) for k, r in raw.items() if len(b) <= len(r) and r.find(b) >= 0]
+        hits = [(k, off // 4) for k, off in hits if off % 4 == 0]
+        if len(hits) > 1:
+            raise SystemExit(f"an initializer matches more than one tensor: {hits}")
+        return hits[0] if hits else None
+
+    def transposed(sq):
+        # dest[i, j] = src[base + i + j * rows]: the source holds the transpose, row after row.
+        return {"shape": [int(s) for s in sq.shape], "strides": [1, int(sq.shape[0])]}
+
+    regions, constants = [], []
+    for name, dtype, dims, offset, length in onnx_initializers(pkg, graph, weights):
+        entry = {"file": weights, "op": name, "offset": offset, "count": length // 4, "shape": dims}
+        if dtype != onnx.TensorProto.FLOAT:
+            constants.append({**entry, "count": None, "dtype_id": dtype, "length": length,
+                              "sha256": sha(data[offset:offset + length])})
+            continue
+        a = np.frombuffer(data, dtype="<f4", count=length // 4, offset=offset)
+        # Size-1 axes do not change row-major order, so the gather is found on the squeezed array.
+        sq = a.reshape(dims).squeeze() if a.size > 1 else a
+        hit = locate(a) if a.size >= 2 else None
+        if hit:
+            k, off = hit
+            entry.update(key=k, gather=strided((a.size,), (1,), off), ops=[])
+            regions.append(entry)
+            continue
+        if sq.ndim == 2:
+            hit = locate(sq.T)
+            if hit:
+                k, off = hit
+                g = transposed(sq)
+                entry.update(key=k, gather=strided(g["shape"], g["strides"], off), ops=[])
+                regions.append(entry)
+                continue
+        folded = match_folded_onnx(sq, flat)
+        if folded:
+            entry.update(folded)
+            regions.append(entry)
+            continue
+        constants.append({**entry, "sha256": sha(a.tobytes())})
+    return regions, constants
+
+
+def match_folded_onnx(sq, flat):
+    """A whole tensor, straight or transposed, times the constants of one ``FOLD_CHAINS`` order; None when none fits."""
+    import numpy as np
+
+    if sq.ndim not in (1, 2) or sq.size < 2:
+        return None
+    found = []
+    for k, w in flat.items():
+        if w.size != sq.size:
+            continue
+        views = [("straight", w.reshape(sq.shape))]
+        if sq.ndim == 2:
+            views.append(("transposed", w.reshape(sq.shape[1], sq.shape[0]).T))
+        for how, view in views:
+            for chain in FOLD_CHAINS:
+                v = view.astype(np.float32)
+                for c in chain:
+                    v = (v * np.float32(c)).astype(np.float32)
+                if np.array_equal(v, sq):
+                    if how == "straight":
+                        g = strided((sq.size,), (1,), 0)
+                    else:
+                        g = strided(sq.shape, (1, sq.shape[0]), 0)
+                    found.append({"key": k, "gather": g, "ops": [["mul", c] for c in chain]})
+    if len(found) > 1:
+        raise SystemExit(f"an initializer matches more than one folded tensor: {[(f['key'], f['ops']) for f in found]}")
+    return found[0] if found else None
+
+
+def onnx_region_kind(r: dict, source_count: int) -> str:
+    """The filler's kinds for a region of the ONNX weights file; ``transpose`` is a strided gather with no multiplies."""
+    g = r["gather"]
+    if r["ops"]:
+        return "fold"
+    if len(g["shape"]) == 1 and g["strides"] == [1]:
+        return "identity" if g["base"] == 0 and r["count"] == source_count else "slice"
+    return "transpose"
+
+
+def zeroed_onnx_weights(pkg: Path, weights: str, regions: list[dict]) -> bytes:
+    """The package's weights file with every mapped region zeroed."""
+    data = bytearray((pkg / weights).read_bytes())
+    end = -1
+    for r in sorted(regions, key=lambda r: r["offset"]):
+        if r["offset"] < end:
+            raise SystemExit(f"region {r['op']} overlaps the one before it")
+        end = r["offset"] + 4 * r["count"]
+        data[r["offset"]: end] = bytes(4 * r["count"])
+    return bytes(data)
+
+
+def make_onnx_target(arch: dict, model, state: dict, out: Path) -> dict:
+    import numpy as np
+    import torch
+
+    import export_native_model as ex
+    import fill_template
+
+    name = ex.onnx_package_name(arch["model"])
+    graph, weights = ex.onnx_package_files(arch["model"])
+    rng = np.random.default_rng(0)
+    x = torch.from_numpy((rng.standard_normal((1, 2, ex.SEG)) * 0.5).astype(np.float32))
+    with torch.inference_mode():
+        spec = ex.spec_of(model, x)
+
+    work = Path(tempfile.mkdtemp(prefix="template-onnx-", dir=out))
+    try:
+        pkg = work / name
+        ex.export_onnx_package(ex.NetOnly(model), x, spec, pkg, arch["model"])
+        regions, constants = find_onnx_mapping(pkg, graph, weights, state)
+        storage_of = {s["key"]: s["storage"] for s in arch["state"]}
+        for r in regions:
+            r["storage"] = storage_of[r["key"]]
+            r["source_dtype"] = "float16"
+            r["dtype"] = "float32"
+            r["kind"] = onnx_region_kind(r, prod(storage_shape(arch, r["key"])))
+        covered = {r["key"] for r in regions}
+        missing = sorted(set(state) - covered)
+        if missing:
+            raise SystemExit(f"onnx: {len(missing)} tensors have no region (a new export pattern?): {missing[:8]}")
+        float_constants = [c for c in constants if c.get("dtype_id") is None]
+        if float_constants:
+            # Not an error (a constant the graph needs keeps its bytes), but every one is reported for review.
+            print(f"onnx: {len(float_constants)} float initializers not from the weights: "
+                  + ", ".join(f"{c['op']} {c['shape']}" for c in float_constants[:8]))
+
+        (pkg / weights).write_bytes(zeroed_onnx_weights(pkg, weights, regions))
+        archive = out / f"{name}.zip"
+        write_zip(pkg, archive)
+        template_tree = fill_template.tree_sha256(pkg)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+    mapping = {
+        "format": 1,
+        "model": arch["model"],
+        "package": name,
+        "engine": "onnx",
+        "toolchain": ONNX_TOOLCHAIN,
+        "checkpoint": {k: arch["checkpoint"][k] for k in ("name", "sha256", "size")},
+        "template": {"name": archive.name, "sha256": sha_file(archive), "size": archive.stat().st_size},
+        "regions": regions,
+    }
+    mapping_path = out / f"{name}.mapping.json"
+    mapping_path.write_text(json.dumps(mapping, indent=1) + "\n")
+    return {
+        "target": "onnx", "package": name, "template": archive.name, "mapping": mapping_path.name,
+        "files": [graph, weights], "template_tree_sha256": template_tree,
+        "regions": len(regions), "template_constants": len(constants),
+        "keys_covered": len(covered), "keys_total": len(state),
+        "by_kind": {kind: sum(1 for r in regions if r["kind"] == kind) for kind in ("identity", "slice", "transpose", "fold")},
+    }
+
+
+def check_real_onnx(real_pkg: Path, out: Path, report: dict) -> bool:
+    """The real export's graph equals the template's, and its weights with the mapped regions zeroed do too."""
+    import fill_template
+
+    graph, weights = report["files"]
+    mapping = json.loads((out / report["mapping"]).read_text())
+    with tempfile.TemporaryDirectory(dir=out) as tmp:
+        template_pkg = fill_template.extract(out / report["template"], Path(tmp), report["package"])
+        same_graph = (template_pkg / graph).read_bytes() == (real_pkg / graph).read_bytes()
+        same_weights = zeroed_onnx_weights(real_pkg, weights, mapping["regions"]) == (template_pkg / weights).read_bytes()
+    if not same_graph:
+        print(f"onnx: the real export's {graph} differs from the template's", file=sys.stderr)
+    return same_graph and same_weights
+
+
+def compare_onnx(real_pkg: Path, checkpoint: Path, out: Path, report: dict) -> dict:
+    """Fill the template with the reference filler and compare it with the real export (bytes, ONNX Runtime output)."""
+    import numpy as np
+    import onnxruntime as ort
+
+    import fill_template
+
+    graph, weights = report["files"]
+    mapping = json.loads((out / report["mapping"]).read_text())
+    with tempfile.TemporaryDirectory(dir=out) as tmp:
+        filled = fill_template.fill(out / report["template"], mapping, checkpoint, Path(tmp))
+        fw = (filled / weights).read_bytes()
+        rng = np.random.default_rng(7)
+        inputs = {"mix": (rng.standard_normal((1, 2, 343980)) * 0.3).astype(np.float32),
+                  "spec": (rng.standard_normal((1, 4, 2048, 336)) * 0.3).astype(np.float32)}
+        so = ort.SessionOptions()
+        yf = ort.InferenceSession(str(filled / graph), so, providers=["CPUExecutionProvider"]).run(None, inputs)
+        yr = ort.InferenceSession(str(real_pkg / graph), so, providers=["CPUExecutionProvider"]).run(None, inputs)
+        return {
+            "weights_identical": fw == (real_pkg / weights).read_bytes(),
+            "weights_sha256": sha(fw),
+            "graph_identical": (filled / graph).read_bytes() == (real_pkg / graph).read_bytes(),
+            "cpu_outputs_bit_identical": all(np.array_equal(a, b) for a, b in zip(yf, yr)),
+            "tree_sha256": fill_template.tree_sha256(filled),
+        }
+
+
+# --------------------------------------------------------------------------
 # The gate
 # --------------------------------------------------------------------------
 
@@ -497,7 +765,10 @@ def compare(real_pkg: Path, checkpoint: Path, out: Path, report: dict) -> dict:
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--out", type=Path, help="folder for the templates, mappings, templates.json and SHA256SUMS")
-    p.add_argument("--macos", type=int, nargs="+", choices=(15, 14), default=[15, 14])
+    p.add_argument("--target", action="append", choices=TARGETS,
+                   help="a target to build (repeatable); default: all of " + ", ".join(TARGETS))
+    p.add_argument("--macos", type=int, nargs="+", choices=(15, 14),
+                   help="shorthand for --target macos<N>: only these Core ML targets")
     p.add_argument("--real", type=Path, action="append", default=[],
                    help="a folder holding a real export of a target (repeat per target), for the structural check")
     p.add_argument("--compare", action="store_true", help="with --real: fill from the checkpoint and compare")
@@ -514,7 +785,11 @@ def main() -> int:
         p.error("--out is required")
     if a.compare and not a.real:
         p.error("--compare needs --real")
-    check_toolchain()
+    targets = list(dict.fromkeys(a.target or ([f"macos{m}" for m in a.macos] if a.macos else TARGETS)))
+    # Core ML first, so the ONNX export runs after them on the same random network (it leaves the weights alone).
+    targets.sort(key=TARGETS.index)
+    coreml = any(t.startswith("macos") for t in targets)
+    check_toolchain(coreml=coreml, onnx="onnx" in targets)
     arch = load_architecture()
     checkpoint = a.checkpoint or next((c for c in CHECKPOINT_CANDIDATES if c.exists()), None)
     if a.compare:
@@ -529,17 +804,28 @@ def main() -> int:
     model, state = build_random_model(arch)
     model = ex.patch_for_export(model)
     reports, ok = [], True
-    for macos in a.macos:
-        report = make_target(arch, model, state, macos, a.out)
+    for target in targets:
+        if target == "onnx":
+            report = make_onnx_target(arch, model, state, a.out)
+        else:
+            report = make_target(arch, model, state, int(target[len("macos"):]), a.out)
+            report["target"] = target
         real = next((r / report["package"] for r in a.real if (r / report["package"]).is_dir()), None)
         if a.real:
             if real is None:
                 raise SystemExit(f"none of the --real folders holds {report['package']}")
-            report["real_weight_bin_zeroed_equals_template"] = check_real(real, a.out, report)
-            ok &= report["real_weight_bin_zeroed_equals_template"]
-            if a.compare:
-                report["compare"] = compare(real, checkpoint, a.out, report)
-                ok &= all(report["compare"][k] for k in ("weight_bin_identical", "program_equal", "gpu_outputs_bit_identical"))
+            if target == "onnx":
+                report["real_zeroed_equals_template"] = check_real_onnx(real, a.out, report)
+                ok &= report["real_zeroed_equals_template"]
+                if a.compare:
+                    report["compare"] = compare_onnx(real, checkpoint, a.out, report)
+                    ok &= all(report["compare"][k] for k in ("weights_identical", "graph_identical", "cpu_outputs_bit_identical"))
+            else:
+                report["real_weight_bin_zeroed_equals_template"] = check_real(real, a.out, report)
+                ok &= report["real_weight_bin_zeroed_equals_template"]
+                if a.compare:
+                    report["compare"] = compare(real, checkpoint, a.out, report)
+                    ok &= all(report["compare"][k] for k in ("weight_bin_identical", "program_equal", "gpu_outputs_bit_identical"))
         reports.append(report)
         print(json.dumps(report, indent=2))
 
@@ -547,11 +833,13 @@ def main() -> int:
     for report in reports:
         for name in (report["template"], report["mapping"]):
             files[name] = {"sha256": sha_file(a.out / name), "size": (a.out / name).stat().st_size}
+    toolchain = {**(TOOLCHAIN if coreml else {}), **(ONNX_TOOLCHAIN if "onnx" in targets else {})}
     summary = {
-        "toolchain": TOOLCHAIN,
+        "toolchain": toolchain,
         "checkpoint": arch["checkpoint"],
         "files": files,
-        "packages": {r["package"]: {"macos": r["macos"], "template": r["template"], "mapping": r["mapping"],
+        "packages": {r["package"]: {"target": r["target"], **({"macos": r["macos"]} if "macos" in r else {}),
+                                    "template": r["template"], "mapping": r["mapping"],
                                     "tree_sha256": r.get("compare", {}).get("tree_sha256")} for r in reports},
     }
     (a.out / "templates.json").write_text(json.dumps(summary, indent=2) + "\n")

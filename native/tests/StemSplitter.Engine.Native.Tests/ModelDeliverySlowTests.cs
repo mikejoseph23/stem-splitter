@@ -25,12 +25,12 @@ internal sealed class ModelDelivery : IDisposable
 
     private readonly TempPaths _paths = new();
 
-    public ModelDelivery(Version macOS, bool keepCheckpoint = true)
+    public ModelDelivery(Version? macOS, bool keepCheckpoint = true, PlatformKind platform = PlatformKind.MacOS)
     {
         string templates = Path.Combine(NativeTestModel.NativeDir, "artifacts", "model-templates");
         string bundle = Path.Combine(_paths.Root, "Resources");
         Directory.CreateDirectory(Path.Combine(bundle, DefaultManifest.TemplatesFolder));
-        foreach (var package in DefaultManifest.HtdemucsPackages)
+        foreach (var package in DefaultManifest.PackagesFor(platform))
         {
             foreach (string file in new[] { package.TemplateFile, package.MappingFile })
             {
@@ -40,7 +40,7 @@ internal sealed class ModelDelivery : IDisposable
             }
         }
 
-        Store = new ModelStore(_paths, new ModelStoreOptions { BundleRoot = bundle, MacOSVersion = macOS, KeepCheckpoint = keepCheckpoint });
+        Store = new ModelStore(_paths, new ModelStoreOptions { BundleRoot = bundle, MacOSVersion = macOS, Platform = platform, KeepCheckpoint = keepCheckpoint });
         Consent = new ModelConsentStore(_paths, new SystemClock());
         Registry = new WindowModelRegistry(Store, [new NativeWindowModelFactory()]);
     }
@@ -121,7 +121,7 @@ internal sealed class ModelDelivery : IDisposable
 /// Slow lane (D9): model delivery against Meta's real checkpoint. The macOS 15 package is built from the real download
 /// into a temp data root, its tree hash must equal the manifest's pin, and the model must separate the generated golden
 /// clips within the engine's quality bar (every stem at least 40 dB against the Python reference). The macOS 14 package
-/// is built from the same checkpoint and must match its own pin. Needs the network once for the 84 MB checkpoint
+/// is built from the same checkpoint and must match its own pin, and so is the Windows ONNX package (W2). Needs the network once for the 84 MB checkpoint
 /// (<c>dl.fbaipublicfiles.com</c>), the gitignored templates and the generated golden clips.
 /// </summary>
 [Slow]
@@ -268,6 +268,36 @@ public class ModelDeliverySlowTests(ModelDeliveryFixture fixture, ITestOutputHel
         Say($"DELIVERED macOS 14 worst stem {worst:0.0} dB (bar {MinSnrDb} dB)");
         Assert.True(failures.Count == 0, "below 40 dB: " + string.Join("; ", failures));
     }
+
+    [Fact]
+    public async Task The_windows_entry_builds_the_onnx_package_from_the_same_checkpoint_with_its_pinned_tree_hash()
+    {
+        // W2: the store as a Windows machine runs it (the fill is OS-neutral), from the checkpoint this run downloaded.
+        var windows = await fixture.GetWindowsAsync();
+        var (entry, file, build) = await windows.EntryAsync();
+        Assert.Equal((DefaultManifest.OnnxEngine, PlatformKind.Windows), (entry.Engine, entry.OS!.Value));
+        Assert.Equal(DefaultManifest.HtdemucsOnnxPackage.Name, file.Name);
+
+        string package = Path.Combine(windows.ModelDir, file.Name);
+        string tree = await TreeHash.ComputeAsync(package);
+        Say($"DELIVERY windows (onnx) tree {tree}; installed in {windows.InstallSeconds:0.0} s; peak data root {windows.PeakDiskBytes / 1e6:0} MB; " +
+            $"working set grew by at most {windows.PeakWorkingSetGrowthBytes / 1e6:0} MB");
+        Assert.Equal("55662470173e4650fbba8a183fc43bd54642cd2b998880d387386c8c3612be15", tree);
+        Assert.Equal(build.TreeSha256, tree);
+        Assert.Equal(tree, (await File.ReadAllTextAsync(Path.Combine(windows.ModelDir, file.TreeHashFileName))).Trim());
+        Assert.True((await windows.Store.VerifyAsync(entry.Id)).Ok);
+
+        // The folder the ONNX engine loads: the graph and its one external weights file, byte-identical to the export
+        // (scripts/make_template.py --target onnx --real --compare checked the same bytes against a real export).
+        Assert.Equal(new[] { DefaultManifest.OnnxGraphFile, DefaultManifest.OnnxWeightsFile },
+            Directory.GetFiles(package).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Equal("ed1fdbfbdffa61257ccaef95e397f4dc31a24186b0ec6051de5a94f40683337a",
+            ModelDelivery.Sha256Of(Path.Combine(package, DefaultManifest.OnnxWeightsFile)));
+        Assert.Equal(167_937_824, new FileInfo(Path.Combine(package, DefaultManifest.OnnxWeightsFile)).Length);
+        foreach (var mac in DefaultManifest.HtdemucsPackages)
+            Assert.False(Directory.Exists(Path.Combine(windows.ModelDir, mac.Name)));
+        Assert.True(windows.PeakWorkingSetGrowthBytes < 400_000_000, $"working set grew by {windows.PeakWorkingSetGrowthBytes / 1e6:0} MB during the install");
+    }
 }
 
 /// <summary>
@@ -279,6 +309,7 @@ public sealed class ModelDeliveryFixture : IAsyncLifetime
 {
     private ModelDelivery? _sequoia;
     private ModelDelivery? _sonoma;
+    private ModelDelivery? _windows;
 
     internal ModelDelivery Sequoia => _sequoia ?? throw new InvalidOperationException("not initialized");
 
@@ -301,8 +332,23 @@ public sealed class ModelDeliveryFixture : IAsyncLifetime
         return _sonoma = delivery;
     }
 
+    /// <summary>The Windows (ONNX) delivery, from the kept checkpoint like the macOS 14 one.</summary>
+    internal async Task<ModelDelivery> GetWindowsAsync()
+    {
+        if (_windows is not null) return _windows;
+        var delivery = new ModelDelivery(null, platform: PlatformKind.Windows);
+        var (_, _, build) = await delivery.EntryAsync();
+        string kept = Sequoia.Store.CheckpointPath(build);
+        string target = delivery.Store.CheckpointPath(build);
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        File.Copy(kept, target);
+        await delivery.InstallAsync();
+        return _windows = delivery;
+    }
+
     public ValueTask DisposeAsync()
     {
+        _windows?.Dispose();
         _sonoma?.Dispose();
         _sequoia?.Dispose();
         return ValueTask.CompletedTask;

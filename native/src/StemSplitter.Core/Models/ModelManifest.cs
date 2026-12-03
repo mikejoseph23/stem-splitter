@@ -1,3 +1,5 @@
+using StemSplitter.Core.Platform;
+
 namespace StemSplitter.Core.Models;
 
 /// <summary>One pinned input of a <see cref="ModelBuildSpec"/>.</summary>
@@ -85,6 +87,11 @@ public sealed record ModelFileEntry(string Name, string Url, string Sha256, long
 /// Mac sees (and downloads) only the entry for its own version.
 /// </param>
 /// <param name="MacOSBelow">Optional: the first macOS this entry is no longer for (<c>"macos_below"</c>), exclusive.</param>
+/// <param name="OS">
+/// Optional (W2, manifest format 3): the one system this entry is for (<c>"os"</c>: <c>"macos"</c>, <c>"windows"</c> or
+/// <c>"linux"</c>), so one model id can have a Core ML entry for the Mac and an ONNX entry for Windows. Null: every
+/// system, except that an entry with a macOS range is for macOS only.
+/// </param>
 public sealed record ModelEntry(
     string Id,
     string Engine,
@@ -95,10 +102,35 @@ public sealed record ModelEntry(
     IReadOnlyList<ModelFileEntry> Files,
     string? LicenseNote,
     Version? MacOSMin = null,
-    Version? MacOSBelow = null)
+    Version? MacOSBelow = null,
+    PlatformKind? OS = null)
 {
     /// <summary>True when the entry names a macOS range.</summary>
     public bool HasMacOSRange => MacOSMin is not null || MacOSBelow is not null;
+
+    /// <summary>The systems the entry is for: its <see cref="OS"/>, else macOS when it has a range, else every one.</summary>
+    public IReadOnlyList<PlatformKind> Platforms =>
+        OS is { } os ? [os] : HasMacOSRange ? [PlatformKind.MacOS] : Enum.GetValues<PlatformKind>();
+
+    /// <summary>Whether the entry is for <paramref name="platform"/> at all (its macOS range is checked by <see cref="IsFor"/>).</summary>
+    public bool IsForPlatform(PlatformKind platform) => Platforms.Contains(platform);
+
+    /// <summary>The <c>"os"</c> value of a system in the manifest.</summary>
+    public static string OSName(PlatformKind platform) => platform switch
+    {
+        PlatformKind.MacOS => "macos",
+        PlatformKind.Windows => "windows",
+        _ => "linux",
+    };
+
+    /// <summary>A system from its <c>"os"</c> value; null when the value is not one.</summary>
+    public static PlatformKind? ParseOS(string? value) => value switch
+    {
+        "macos" => PlatformKind.MacOS,
+        "windows" => PlatformKind.Windows,
+        "linux" => PlatformKind.Linux,
+        _ => null,
+    };
 
     /// <summary>Whether the entry is for this macOS version; an entry without a range is for every system.</summary>
     public bool IsFor(Version macOS) =>
@@ -133,15 +165,18 @@ public sealed record ModelEntry(
 }
 
 /// <summary>The model manifest: <c>&lt;data&gt;/models/manifest.json</c>, or an https URL.</summary>
-/// <param name="Format">1, or 2 when a file entry carries <c>build</c>.</param>
+/// <param name="Format">1, 2 when a file entry carries <c>build</c>, 3 when an entry names its <c>os</c>.</param>
 /// <param name="Models">Every model the manifest offers.</param>
 public sealed record ModelManifest(int Format, IReadOnlyList<ModelEntry> Models)
 {
-    /// <summary>The newest format this build reads. Format 2 added the <c>build</c> file entry.</summary>
-    public const int CurrentFormat = 2;
+    /// <summary>The newest format this build reads. Format 2 added the <c>build</c> file entry, format 3 an entry's <c>os</c>.</summary>
+    public const int CurrentFormat = 3;
 
     /// <summary>The first format that may hold a <c>build</c> file entry.</summary>
     public const int BuildFormat = 2;
+
+    /// <summary>The first format whose entries may name their system (<c>"os"</c>).</summary>
+    public const int PlatformFormat = 3;
 
     /// <summary>The engine kind that runs from the user's Python install and needs no downloaded files.</summary>
     public const string PythonEngine = "python";
@@ -150,18 +185,22 @@ public sealed record ModelManifest(int Format, IReadOnlyList<ModelEntry> Models)
     public ModelEntry? Find(string id) => Models.FirstOrDefault(m => string.Equals(m.Id, id, StringComparison.Ordinal));
 
     /// <summary>
-    /// The manifest as one system sees it: one entry per id. On macOS (<paramref name="macOS"/> set) an id's entry is the
-    /// one whose macOS range holds that version, and an id with none that does is left out. Elsewhere (null) an entry
-    /// without a range wins, else the id's first entry, so the engine can still explain why it cannot run.
+    /// The manifest as one system sees it: one entry per id. On macOS with a known version an id's entry is the one for
+    /// macOS whose range holds that version, and an id with none that does is left out. Elsewhere an entry for that
+    /// system wins (one without a macOS range first), else the id's first entry, so the engine can still explain why
+    /// it cannot run.
     /// </summary>
-    public ModelManifest ForSystem(Version? macOS)
+    /// <param name="platform">The system the store runs on.</param>
+    /// <param name="macOS">The macOS version, on macOS.</param>
+    public ModelManifest ForSystem(PlatformKind platform, Version? macOS)
     {
         var chosen = new List<ModelEntry>();
         foreach (var group in Models.GroupBy(m => m.Id, StringComparer.Ordinal))
         {
-            ModelEntry? pick = macOS is not null
-                ? group.FirstOrDefault(m => m.IsFor(macOS))
-                : group.FirstOrDefault(m => !m.HasMacOSRange) ?? group.First();
+            var mine = group.Where(m => m.IsForPlatform(platform)).ToList();
+            ModelEntry? pick = platform == PlatformKind.MacOS && macOS is not null
+                ? mine.FirstOrDefault(m => m.IsFor(macOS))
+                : mine.FirstOrDefault(m => !m.HasMacOSRange) ?? mine.FirstOrDefault() ?? group.First();
             if (pick is not null) chosen.Add(pick);
         }
         return chosen.Count == Models.Count ? this : this with { Models = chosen };

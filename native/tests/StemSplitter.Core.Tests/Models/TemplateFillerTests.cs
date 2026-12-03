@@ -9,7 +9,7 @@ namespace StemSplitter.Core.Tests.Models;
 
 /// <summary>
 /// The filler against <c>native/golden/model-template/</c>: a tiny synthetic template, mapping and checkpoint (no Meta
-/// data) covering the four region kinds, filled by the Python reference (<c>scripts/make_golden_template.py</c>).
+/// data) covering every region kind, filled by the Python reference (<c>scripts/make_golden_template.py</c>).
 /// </summary>
 public class TemplateFillerTests : IDisposable
 {
@@ -48,7 +48,30 @@ public class TemplateFillerTests : IDisposable
         Assert.Equal(kinds.GetProperty("slice").GetInt32(), result.Kinds[TemplateRegionKind.Slice]);
         Assert.Equal(kinds.GetProperty("fold").GetInt32(), result.Kinds[TemplateRegionKind.Fold]);
         Assert.Equal(kinds.GetProperty("inline").GetInt32(), result.Kinds[TemplateRegionKind.Inline]);
-        Assert.Equal(5, result.Regions);
+        Assert.Equal(kinds.GetProperty("transpose").GetInt32(), result.Kinds[TemplateRegionKind.Transpose]);
+        Assert.Equal(7, result.Regions);
+    }
+
+    [Fact]
+    public async Task A_transpose_region_writes_the_source_tensor_transposed()
+    {
+        // The ONNX export's MatMul weights: W [3, 4] stored as its [4, 3] transpose, and rows 1 and 2 of a [4, 4] tensor
+        // stored as [4, 2]. Written out by hand from the checkpoint's float16 values, in the flat net.weights file.
+        var result = await Fill(GoldenPath("template.zip"), GoldenMappingBytes(), GoldenPath("checkpoint.th"), Out());
+        byte[] file = File.ReadAllBytes(Path.Combine(result.PackageDirectory, "net.weights"));
+        using var zip = ZipFile.OpenRead(GoldenPath("checkpoint.th"));
+        float[] w = Halves(zip, "archive/data/5"), inProj = Halves(zip, "archive/data/1");
+        float At(int index) => BitConverter.ToSingle(file, 4 * index);
+
+        Assert.Equal(new[] { 1.5f, -2f, 3.25f }, new[] { At(0), At(1), At(2) }); // constants left alone
+        for (int i = 0; i < 4; i++)
+            for (int j = 0; j < 3; j++)
+                Assert.Equal(BitConverter.SingleToInt32Bits(w[j * 4 + i]), BitConverter.SingleToInt32Bits(At(3 + i * 3 + j)));
+        Assert.Equal(new[] { 0.75f, 8f }, new[] { At(15), At(16) });
+        for (int i = 0; i < 4; i++)
+            for (int j = 0; j < 2; j++)
+                Assert.Equal(BitConverter.SingleToInt32Bits(inProj[(1 + j) * 4 + i]), BitConverter.SingleToInt32Bits(At(17 + i * 2 + j)));
+        Assert.Equal(25 * 4, file.Length);
     }
 
     [Fact]
@@ -119,6 +142,14 @@ public class TemplateFillerTests : IDisposable
     {
         // A different template (unpinned in the mapping) whose weight.bin holds data where a region should be zero.
         string template = RewriteTemplate("Data/com.apple.CoreML/weights/weight.bin", b => { b[b.Length - 65] = 7; return b; } /* inside the last (fold) region */, out byte[] mapping);
+        var ex = await Assert.ThrowsAsync<InvalidDataException>(() => Fill(template, mapping, GoldenPath("checkpoint.th"), Out()));
+        Assert.Contains("not zero in the template", ex.Message);
+    }
+
+    [Fact]
+    public async Task A_transpose_region_that_is_not_zero_in_the_template_stops_the_fill()
+    {
+        string template = RewriteTemplate("net.weights", b => { b[^1] = 1; return b; } /* the last value of the part-transpose */, out byte[] mapping);
         var ex = await Assert.ThrowsAsync<InvalidDataException>(() => Fill(template, mapping, GoldenPath("checkpoint.th"), Out()));
         Assert.Contains("not zero in the template", ex.Message);
     }

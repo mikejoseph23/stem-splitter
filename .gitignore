@@ -34,3 +34,6 @@ native/src/StemSplitter.Platform/runtimes/
 Sparkle-*.tar.xz
 Sparkle.framework/
 native/shim/stemupdater-mac/build/
+
+# the Windows model folder (W2): graph plus weights, never committed (its template zip lives in native/artifacts/)
+*.onnxpackage

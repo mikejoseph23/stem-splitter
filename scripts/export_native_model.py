@@ -51,6 +51,11 @@ Targets (``--target``, repeatable):
                   {0 real, 1 imag}); outputs ``spec_out`` [1, 4, 4, 2048, 336]
                   (same layout per source) and ``wave_out`` [1, 4, 2, 343980].
                   The caller runs iSTFT on ``spec_out`` and adds ``wave_out``.
+* ``onnx-package`` the ``onnx-net`` network as the Windows model folder
+                  ``htdemucs.net.onnxpackage/``: ``htdemucs.net.onnx`` (the graph)
+                  and ``htdemucs.net.weights`` (every initializer as ONNX
+                  external data, one file); the real export that
+                  ``scripts/make_template.py --target onnx --real`` checks against.
 * ``coreml-net``  the same network as a float32 Core ML ML Program
                   (``.mlpackage``, macOS 15+), same input and output names and
                   shapes (route 3, the one M1 chose; see ``native-engine-spike.md``).
@@ -382,6 +387,46 @@ def export_onnx(module, args, names_in, names_out, path: Path, opset: int) -> No
     onnx.save(proto, str(path))
 
 
+# The Windows model (W2): the same network as ``onnx-net``, saved as a folder holding the graph and one file with every
+# initializer as ONNX external data, side by side. A weight is then a byte range of one flat file, as in Core ML's
+# weight.bin, so the folder can ship as a weightless template (scripts/make_template.py) and be filled on the user's
+# computer. The ONNX engine loads ``<model>.net.onnx`` from the folder the model store resolves.
+def onnx_package_name(model_id: str) -> str:
+    return f"{model_id}.net.onnxpackage"
+
+
+def onnx_package_files(model_id: str) -> tuple[str, str]:
+    """(graph, weights) file names inside the package."""
+    return f"{model_id}.net.onnx", f"{model_id}.net.weights"
+
+
+def export_onnx_package(module, x: torch.Tensor, spec: torch.Tensor, package: Path, model_id: str = "htdemucs",
+                        opset: int = 17) -> None:
+    """Export the route 2 network into ``package``: the graph plus every initializer in one external data file.
+
+    Nothing in it depends on the weight values except the initializers' bytes (no cache key, no date), so a template
+    exported from random weights has the same graph file and the same layout as one exported from Meta's weights.
+    """
+    import tempfile
+
+    import onnx
+
+    graph, weights = onnx_package_files(model_id)
+    with tempfile.TemporaryDirectory() as tmp:
+        single = Path(tmp) / graph
+        torch.onnx.export(module, (x, spec), str(single), input_names=["mix", "spec"],
+                          output_names=["spec_out", "wave_out"], opset_version=opset, dynamo=False,
+                          do_constant_folding=True)
+        proto = onnx.load(str(single))
+    del proto.metadata_props[:]
+    onnx.helper.set_model_props(proto, {"source": f"demucs {model_id} network, STFT outside the graph (stem-splitter)"})
+    if package.exists():
+        shutil.rmtree(package)
+    package.mkdir(parents=True)
+    onnx.save_model(proto, str(package / graph), save_as_external_data=True, all_tensors_to_one_file=True,
+                    location=weights, size_threshold=0, convert_attribute=False)
+
+
 # The app's own entries (DefaultManifest.cs) say the app downloads Meta's checkpoint; this developer route converts the
 # weights Demucs downloaded. Either way: not MIT, scientific purposes only, never redistributed.
 LICENSE_NOTE = ("Demucs weights: not MIT; their author provides them for scientific purposes only, with no clear license "
@@ -561,7 +606,7 @@ def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--model", default="htdemucs")
     p.add_argument("--target", action="append",
-                   choices=["onnx-full", "onnx-net", "coreml-net"],
+                   choices=["onnx-full", "onnx-net", "onnx-package", "coreml-net"],
                    help="spike mode only (with --out); install mode always exports coreml-net")
     p.add_argument("--data-dir", type=Path, default=None,
                    help="install under this data root (default: STEM_DATA_DIR, else the per-OS default)")
@@ -612,6 +657,12 @@ def main() -> int:
             path = a.out / f"{a.model}.full.onnx"
             export_onnx(FullWindow(model), (x,), ["mix"], ["stems"], path, a.opset)
             io = {"inputs": {"mix": [1, 2, SEG]}, "outputs": {"stems": [1, len(sources), 2, SEG]}}
+        elif target == "onnx-package":
+            path = a.out / onnx_package_name(a.model)
+            export_onnx_package(NetOnly(model), x, spec, path, a.model, a.opset)
+            io = {"inputs": {"mix": [1, 2, SEG], "spec": [1, 4, BINS, FRAMES]},
+                  "outputs": {"spec_out": [1, len(sources), 4, BINS, FRAMES],
+                              "wave_out": [1, len(sources), 2, SEG]}}
         elif target == "coreml-net":
             path = a.out / f"{a.model}.net.mlpackage"
             export_coreml(NetOnly(model), x, spec, path, a.macos)
@@ -631,6 +682,9 @@ def main() -> int:
                  "torch": torch.__version__}
         if target == "coreml-net":
             entry.update(check_coreml(path, x_np, spec.numpy(), y_ref))
+        elif target == "onnx-package":
+            entry["opset"] = a.opset
+            entry.update(check_onnx(path / onnx_package_files(a.model)[0], "onnx-net", x_np, spec.numpy(), y_ref))
         else:
             entry["opset"] = a.opset
             entry.update(check_onnx(path, target, x_np, spec.numpy(), y_ref))

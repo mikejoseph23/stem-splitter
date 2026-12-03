@@ -111,16 +111,56 @@
     "base": 0
    },
    "ops": []
+  },
+  {
+   "kind": "transpose",
+   "file": "net.weights",
+   "offset": 12,
+   "count": 12,
+   "storage": "archive/data/5",
+   "key": "linear.weight",
+   "gather": {
+    "shape": [
+     4,
+     3
+    ],
+    "strides": [
+     1,
+     4
+    ],
+    "base": 0
+   },
+   "ops": []
+  },
+  {
+   "kind": "transpose",
+   "file": "net.weights",
+   "offset": 68,
+   "count": 8,
+   "storage": "archive/data/1",
+   "key": "attn.in_proj_weight",
+   "gather": {
+    "shape": [
+     4,
+     2
+    ],
+    "strides": [
+     1,
+     4
+    ],
+    "base": 4
+   },
+   "ops": []
   }
  ],
  "checkpoint": {
   "name": "checkpoint.th",
-  "sha256": "424791b6f4fa6677a31ac3dc01085fef239dbffe1df06da5455148be7d6e5e19",
-  "size": 876
+  "sha256": "a57e52b187fb1c18f2b33b23def8a7b37bce8e260a6ecf3be7e9fc702d85f7d5",
+  "size": 1004
  },
  "template": {
   "name": "template.zip",
-  "sha256": "a0910bf62c19598727d9ffbe80d413b82c2ebaa8515af8b199a69973a715dd0c",
-  "size": 700
+  "sha256": "68a3d6492e0b652ab11aa5be7dc70adee7477bcd76866b777d6f22bf165066da",
+  "size": 847
  }
 }

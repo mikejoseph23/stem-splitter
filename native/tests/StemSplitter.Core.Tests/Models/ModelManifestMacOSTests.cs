@@ -1,5 +1,6 @@
 #pragma warning disable xUnit1051 // short tests: responsiveness to a cancelled test run is not worth a token on every call
 using StemSplitter.Core.Models;
+using StemSplitter.Core.Platform;
 
 namespace StemSplitter.Core.Tests.Models;
 
@@ -34,7 +35,7 @@ public class ModelManifestMacOSTests : IDisposable
     [InlineData("27.2.1", "htdemucs.net.mlpackage")]
     public void Each_mac_sees_only_the_entry_for_its_version(string macOS, string package)
     {
-        var mine = ModelManifestParser.Parse(Both).ForSystem(Version.Parse(macOS));
+        var mine = ModelManifestParser.Parse(Both).ForSystem(PlatformKind.MacOS, Version.Parse(macOS));
 
         var entry = Assert.Single(mine.Models);
         Assert.Equal(package, Assert.Single(entry.Files).Name);
@@ -45,8 +46,8 @@ public class ModelManifestMacOSTests : IDisposable
     {
         var manifest = ModelManifestParser.Parse(Both);
 
-        Assert.Empty(manifest.ForSystem(new Version(13, 6)).Models);
-        Assert.Equal("htdemucs.net.mlpackage", Assert.Single(manifest.ForSystem(null).Models).Files[0].Name);
+        Assert.Empty(manifest.ForSystem(PlatformKind.MacOS, new Version(13, 6)).Models);
+        Assert.Equal("htdemucs.net.mlpackage", Assert.Single(manifest.ForSystem(PlatformKind.Windows, null).Models).Files[0].Name);
     }
 
     [Fact]
@@ -58,8 +59,8 @@ public class ModelManifestMacOSTests : IDisposable
         Assert.Null(again.Models[0].MacOSBelow);
         Assert.Equal(new Version(14, 0), again.Models[1].MacOSMin);
         Assert.Equal(new Version(15, 0), again.Models[1].MacOSBelow);
-        Assert.True(DefaultManifest.Create().Models[1].IsFor(new Version(14, 2)));
-        Assert.True(DefaultManifest.Create().Models[0].IsFor(new Version(15, 0)));
+        Assert.True(DefaultManifest.Create(PlatformKind.MacOS).Models[1].IsFor(new Version(14, 2)));
+        Assert.True(DefaultManifest.Create(PlatformKind.MacOS).Models[0].IsFor(new Version(15, 0)));
     }
 
     [Theory]

@@ -1,5 +1,6 @@
 #pragma warning disable xUnit1051 // short tests: responsiveness to a cancelled test run is not worth a token on every call
 using StemSplitter.Core.Models;
+using StemSplitter.Core.Platform;
 
 namespace StemSplitter.Core.Tests.Models;
 
@@ -102,7 +103,7 @@ public class ModelManifestTests
     [InlineData("not json")]
     [InlineData("[]")]
     [InlineData("{\"models\":[]}")]
-    [InlineData("{\"format\":3,\"models\":[]}")]
+    [InlineData("{\"format\":4,\"models\":[]}")]
     [InlineData("{\"format\":0,\"models\":[]}")]
     [InlineData("{\"format\":1}")]
     [InlineData("{\"format\":1,\"models\":[{\"id\":\"x\",\"engine\":\"python\",\"sources\":[],\"samplerate\":44100,\"channels\":2,\"segment_samples\":1}]}")]
@@ -113,7 +114,7 @@ public class ModelManifestTests
     [Fact]
     public void The_default_manifest_round_trips_with_a_built_coreml_htdemucs_entry_per_macOS()
     {
-        var def = DefaultManifest.Create();
+        var def = DefaultManifest.Create(PlatformKind.MacOS);
         var back = ModelManifestParser.Parse(ModelManifestParser.ToJson(def));
         Assert.Equal(ModelManifest.BuildFormat, back.Format);
         Assert.Equal(ModelManifestParser.ToJson(def), ModelManifestParser.ToJson(back));
@@ -126,7 +127,7 @@ public class ModelManifestTests
             Assert.True(build.Template.IsBundled && build.Mapping.IsBundled);
             Assert.Equal("955717e8-8726e21a.th", build.CheckpointFileName);
         }
-        Assert.Equal("htdemucs.net.mlpackage", back.ForSystem(new Version(15, 1)).Models[0].Files[0].Name);
-        Assert.Equal("htdemucs.macos14.net.mlpackage", back.ForSystem(new Version(14, 2)).Models[0].Files[0].Name);
+        Assert.Equal("htdemucs.net.mlpackage", back.ForSystem(PlatformKind.MacOS, new Version(15, 1)).Models[0].Files[0].Name);
+        Assert.Equal("htdemucs.macos14.net.mlpackage", back.ForSystem(PlatformKind.MacOS, new Version(14, 2)).Models[0].Files[0].Name);
     }
 }

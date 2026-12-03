@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Fill a weightless Core ML template from a checkpoint, with nothing but its mapping (the reference filler).
+"""Fill a weightless model template from a checkpoint, with nothing but its mapping (the reference filler).
 
 No torch, no coremltools, no pickle: the checkpoint is a zip, and the mapping names each tensor by its storage entry
 (``archive/data/N``, float16, little-endian, contiguous), which the checkpoint's SHA-256 pins. This is the algorithm
@@ -16,7 +16,7 @@ The mapping (format 1) is JSON::
     {"format": 1, "package": "htdemucs.net.mlpackage",
      "checkpoint": {"name": ..., "sha256": ..., "size": ...},
      "template": {"name": ..., "sha256": ..., "size": ...},          # optional; checked when present
-     "regions": [{"kind": "identity",                                 # identity, slice, fold or inline (below)
+     "regions": [{"kind": "identity",                                 # identity, slice, transpose, fold or inline
                   "file": "Data/com.apple.CoreML/weights/weight.bin",  # path inside the package, "/" separators
                   "offset": 1234, "count": 512,                        # byte offset, float32 values written
                   "storage": "archive/data/17", "source_dtype": "float16", "dtype": "float32",
@@ -27,7 +27,10 @@ The mapping (format 1) is JSON::
 float32 exactly, then multiplied by each ``mul`` factor in order, in float32. The template bytes of every region must
 be zero before the fill. The kinds: ``identity`` (a whole tensor, contiguous), ``slice`` (a contiguous part of one),
 ``inline`` (a contiguous tensor written inside ``model.mlmodel``) take a one-axis gather with stride 1 and no ops;
-``fold`` (``freq_emb``) is any gather with at least one op.
+``transpose`` (a tensor or part of one stored transposed: the ``MatMul`` weights of the ONNX export) is any other
+gather with no ops; ``fold`` (``freq_emb``) is any gather with at least one op. The template may be any package: a
+Core ML ``.mlpackage``, or the ONNX folder (``htdemucs.net.onnx`` plus ``htdemucs.net.weights``, whose regions are
+byte ranges of the weights file).
 """
 
 from __future__ import annotations
@@ -78,6 +81,7 @@ def check_kind(r: dict, source_count: int) -> None:
     ok = {"identity": contiguous and not r["ops"] and g["base"] == 0 and r["count"] == source_count,
           "slice": contiguous and not r["ops"],
           "inline": contiguous and not r["ops"],
+          "transpose": not contiguous and not r["ops"],
           "fold": bool(r["ops"])}.get(r["kind"], False)
     if not ok:
         raise ValueError(f"region at {r['offset']} of {r['file']} does not have the shape of a {r['kind']!r} region")

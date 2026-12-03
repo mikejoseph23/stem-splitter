@@ -69,7 +69,7 @@ public class HostEngineWiringTests : IDisposable
         return (factory, runner);
     }
 
-    private static ModelEntry Entry => DefaultManifest.Create().Models[0];
+    private static ModelEntry Entry => DefaultManifest.Create(PlatformKind.MacOS).Models[0];
 
     [Fact]
     public async Task The_python_kind_is_satisfied_when_the_interpreter_and_packages_are_found_and_the_check_runs_once()

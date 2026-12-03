@@ -25,6 +25,12 @@ public sealed record ModelStoreOptions(string? ManifestUrl = null)
     public Version? MacOSVersion { get; init; } = OperatingSystem.IsMacOS() ? Environment.OSVersion.Version : null;
 
     /// <summary>
+    /// The system the store picks manifest entries for and writes the first-run manifest for
+    /// (<see cref="DefaultManifest.Create(PlatformKind)"/>): this one by default. Tests set it.
+    /// </summary>
+    public PlatformKind Platform { get; init; } = DefaultManifest.CurrentPlatform;
+
+    /// <summary>
     /// The folder <c>bundle:</c> sources resolve in: the app bundle's resources (<see cref="DefaultBundleRoot"/>, set by
     /// the composition root). Null: this build has no bundled files, and a <c>bundle:</c> source reports that.
     /// </summary>
@@ -208,13 +214,13 @@ public sealed class ModelStore : IDisposable
     /// <summary>
     /// Loads the manifest: the configured URL (with a saved copy to fall back on), else
     /// <c>manifest.json</c> in the models folder, which is written with the default entry if it does not exist. The
-    /// result holds one entry per model id, the one for this macOS version (<see cref="ModelStoreOptions.MacOSVersion"/>),
-    /// so every caller sees, installs and loads only this Mac's model.
+    /// result holds one entry per model id, the one for this system and macOS version (<see cref="ModelStoreOptions.Platform"/>,
+    /// <see cref="ModelStoreOptions.MacOSVersion"/>), so every caller sees, installs and loads only this machine's model.
     /// </summary>
     public async Task<ModelManifestResult> LoadManifestAsync(CancellationToken ct = default)
     {
         var result = await LoadFullManifestAsync(ct).ConfigureAwait(false);
-        return result with { Manifest = result.Manifest.ForSystem(_options.MacOSVersion) };
+        return result with { Manifest = result.Manifest.ForSystem(_options.Platform, _options.MacOSVersion) };
     }
 
     private async Task<ModelManifestResult> LoadFullManifestAsync(CancellationToken ct)
@@ -240,14 +246,14 @@ public sealed class ModelStore : IDisposable
         if (!File.Exists(path))
         {
             Directory.CreateDirectory(_paths.ModelsRoot);
-            await WriteAtomicAsync(path, ModelManifestParser.ToJson(DefaultManifest.Create()), ct).ConfigureAwait(false);
+            await WriteAtomicAsync(path, ModelManifestParser.ToJson(DefaultManifest.Create(_options.Platform)), ct).ConfigureAwait(false);
             _logger.LogInformation("Wrote the default model manifest to {Path}.", path);
         }
         var result = await ReadManifestFileAsync(path, path, null, ct).ConfigureAwait(false);
         if (DefaultManifest.IsUntouchedPythonDefault(result.Manifest))
         {
             // Written by a build before option 3 and never changed: replace it, so the model can be set up from here.
-            var upgraded = DefaultManifest.Create();
+            var upgraded = DefaultManifest.Create(_options.Platform);
             await WriteAtomicAsync(path, ModelManifestParser.ToJson(upgraded), ct).ConfigureAwait(false);
             _logger.LogInformation("Replaced the earlier default model manifest at {Path} with the current one.", path);
             result = result with { Manifest = upgraded };

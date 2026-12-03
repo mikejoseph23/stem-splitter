@@ -36,3 +36,16 @@ def test_a_template_region_that_is_not_zero_is_refused(tmp_path):
         assert "not zero" in str(e)
     else:
         raise AssertionError("the fill should have refused a region that is not zero in the template")
+
+
+def test_a_transpose_region_must_not_be_one_contiguous_run():
+    mapping = json.loads((GOLDEN / "mapping.json").read_text())
+    transpose = next(r for r in mapping["regions"] if r["kind"] == "transpose")
+    fill_template.check_kind(transpose, 12)  # the golden one: a strided gather, no ops
+    transpose["gather"] = {"shape": [transpose["count"]], "strides": [1], "base": 0}
+    try:
+        fill_template.check_kind(transpose, 12)
+    except ValueError as e:
+        assert "transpose" in str(e)
+    else:
+        raise AssertionError("a contiguous run is an identity or a slice, not a transpose")
