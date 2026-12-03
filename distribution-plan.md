@@ -48,7 +48,7 @@
 | D4 Update service, menu and settings | Opus (seam reshape plus UI) | ⬜ Not Started | — | Dev bundle id per [FU4](#follow-ups) |
 | D5 Release pipeline with appcasts | Opus | ⬜ Not Started | — | Two feeds, release checks, DMG `.app` hidden |
 | D6 Testing: updater | Sonnet | ⬜ Not Started | — | Includes a real Intel update on the iMac |
-| D7 Model build from template | Opus (byte-exact numerics, contract change) | 🔄 In Progress | — | Manifest `build` entry |
+| D7 Model build from template | Opus (byte-exact numerics, contract change) | ✅ Complete | 34 | `2d40aa5`; tree hashes re-pinned (`833d36cc…` 15, `8d9ec45f…` 14) |
 | D8 Model consent and setup UI | Opus (UI design) | ⬜ Not Started | — | |
 | D9 Testing: model delivery | Sonnet | ⬜ Not Started | — | Slow lane against Meta's real checkpoint |
 | D10 First tester release | Opus (owner pauses, live publish) | ⬜ Not Started | — | Owner says go before any publish |
@@ -257,14 +257,14 @@ Workers must complete ALL items.
 
 Implement option 3 as in `model-template-spike.md` §5. Workers must complete ALL items.
 
-- [ ] Release step `scripts/make_template.py`: build `HTDemucs` from its architecture kwargs stored in the repo (never loading Meta's weights), seeded random weights, write the template zip and `mapping.<15|14>.json` with their hashes; pinned to torch 2.6.0, demucs 4.0.1, coremltools 9.0; keep `--real` and `--compare` as its gate.
-- [ ] Core filler: mapping types, the four region kinds (identity, slice, the `freq_emb` fold, inline floats), streaming `weight.bin` region by region (no 300 MB in memory), BCL only.
-- [ ] Golden tests on a tiny synthetic template, mapping and checkpoint, committed under `native/golden/` (no Meta data).
-- [ ] Manifest `build` entry: parser and rejection rules (every input has a 64-hex SHA-256; `bundle:` sources only resolve inside the app bundle).
-- [ ] `ModelStore` install flow: download the `.th` with resume, verify hash and size, verify template and mapping, fill into staging, check `tree_sha256`, move into place, write `<name>.tree.sha256`. Delete the `.th` after success by default.
-- [ ] Fetching only happens after recorded consent (the [Consent](#consent) contract); without it the store reports why.
-- [ ] `make-app.sh` bundles both templates and mappings (macOS 14 and 15) for both RIDs; `package.sh` still fails if any weights are in the bundle.
-- [ ] Update `license_note`, `THIRD-PARTY-NOTICES.md` (the template's provenance: our export of MIT model code with random weights, coremltools BSD-3) and the native plan's Model Manifest contract.
+- [x] Release step `scripts/make_template.py`: build `HTDemucs` from its architecture kwargs stored in the repo (never loading Meta's weights), seeded random weights, write the template zip and `mapping.<15|14>.json` with their hashes; pinned to torch 2.6.0, demucs 4.0.1, coremltools 9.0; keep `--real` and `--compare` as its gate.
+- [x] Core filler: mapping types, the four region kinds (identity, slice, the `freq_emb` fold, inline floats), streaming `weight.bin` region by region (no 300 MB in memory), BCL only.
+- [x] Golden tests on a tiny synthetic template, mapping and checkpoint, committed under `native/golden/` (no Meta data).
+- [x] Manifest `build` entry: parser and rejection rules (every input has a 64-hex SHA-256; `bundle:` sources only resolve inside the app bundle).
+- [x] `ModelStore` install flow: download the `.th` with resume, verify hash and size, verify template and mapping, fill into staging, check `tree_sha256`, move into place, write `<name>.tree.sha256`. Delete the `.th` after success by default.
+- [x] Fetching only happens after recorded consent (the [Consent](#consent) contract); without it the store reports why.
+- [x] `make-app.sh` bundles both templates and mappings (macOS 14 and 15) for both RIDs; `package.sh` still fails if any weights are in the bundle.
+- [x] Update `license_note`, `THIRD-PARTY-NOTICES.md` (the template's provenance: our export of MIT model code with random weights, coremltools BSD-3) and the native plan's Model Manifest contract.
 
 **Done when:** the fast lane covers the filler and the manifest rules, and a local fill from the real checkpoint (cached in a gitignored folder) matches the spike's tree hashes (`0a958e9f…` for macOS 15, `b67ef7f3…` for macOS 14).
 
@@ -412,6 +412,8 @@ Questions not settled yet. The plan is written on the defaults.
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-02 23:05** - D7 complete (`2d40aa5`, cherry-picked onto develop; fast gate GREEN in 29 s, 1189 tests). `scripts/make_template.py` builds `HTDemucs` from `scripts/htdemucs_architecture.json` with seeded random weights, pinned to torch 2.6.0, demucs 4.0.1, coremltools 9.0, and now writes reproducible output (fixed ids, date, zip times); `--real --compare` passes for both targets. C# `TemplateMapping` and `TemplateFiller` stream `weight.bin` in 1 MB chunks (BCL only); a fill from Meta's checkpoint takes 0.35 s per target at 98 MB peak RSS (full store install 0.48 s). Golden files in `native/golden/model-template/` (synthetic, about 28 KB). Manifest format 2 with the `build` entry; `ModelStore` downloads with resume, verifies, fills into staging, checks `tree_sha256`, deletes the `.th`; `ModelConsentStore` writes `<data>/model-consent.json` and install refuses with `ConsentRequired` before any request. `make-app.sh` bundles the four pinned template files into `Contents/Resources/templates/` (generated, not committed); `package.sh` checks them. **Tree hashes differ from the spike** (`833d36cc…` macOS 15, `8d9ec45f…` macOS 14 instead of `0a958e9f…`, `b67ef7f3…`): the spike's export carried a per-run date and random item ids; the filled `weight.bin` is identical to the spike's and GPU outputs are bit-identical, so the new reproducible hashes are pinned. Mapping files are named `<package>.mapping.json`. **For D8/D9:** consent API `HasConsentAsync`/`RecordAsync`/`RevokeAsync`; error kinds `ConsentRequired`, `Network`, `SourceGone`, `HashMismatch`, `DiskFull`, `TemplateMissing`, `BuildFailed`; stages `Downloading`, `Verifying`, `Building`, `Finishing`. **Gaps:** the CLI install has no templates (`models install` reports `TemplateMissing` until `install-cli.sh` copies them); a release needs the export venv to generate templates before `make-app.sh`.
 
 **2026-12-02 22:45** - D3 complete (`fe1dcaf`, cherry-picked onto develop after the 1.0.0 bump). `native/build/fetch-sparkle.sh` pins Sparkle 2.10.1 (still the latest stable) by SHA-256 into a gitignored cache; `native/shim/stemupdater-mac/build.sh` builds `libstemupdater` for both RIDs; ABI 1 is the design sketch's `ssu_*` set plus `ssu_check_in_background`, every call safe from any thread. `StemUpdaterNative` (Platform, `Mac/Updates/`) has the P/Invoke surface and `Probe()` returning a `Capability`; tests load the real shim and check `ssu_abi_version`. Fast gate GREEN in 31 s on develop (offline rerun 29 s in the worktree). **For D5:** the shim is built outside `Platform/runtimes` (the CLI never ships it), so `make-app.sh` must copy it and `Sparkle.framework` into the bundle, plus Sparkle's `LICENSE` (the framework carries none). Start flag 1 (install immediately) is for D6's automated test only. **Existing bug found:** a fresh clone cannot build its `.venv` because setuptools auto-discovers `native/` and `deploy/` as packages; fix is `[tool.setuptools] packages = ["stem_splitter"]` in `pyproject.toml`.
 
