@@ -59,8 +59,8 @@
 | W1 ONNX engine | Opus | ✅ Complete | 46 | `87925f5`; BEAST 62.4x, DevBox1 2.8x; `doctor`/`status` additions (owner to confirm) |
 | W2 ONNX model template | Opus | ✅ Complete | 33 | `0e401e4`; tree `55662470…`, template 397 KB; manifest format 3 (owner to confirm) |
 | W3 Windows audio output | Sonnet | ✅ Complete | 21 | `cda1566`; MSVC on BEAST via `build-win.sh`; 0 dropouts, -6 ppm |
-| W4 Windows seams and capture | Opus | ⬜ Not Started | — | Named pipe, paths, WASAPI loopback |
-| W5 Windows installer, signing, updates | Opus | ⬜ Not Started | — | MSI on BEAST, Azure Artifact Signing |
+| W4 Windows seams and capture | Opus | 🔄 In Progress | — | Named pipe, paths, WASAPI loopback |
+| W5 Windows installer, signing, updates | Opus | 🔄 In Progress | — | MSI on BEAST, Azure Artifact Signing |
 | W6 Windows testing | Sonnet | ⬜ Not Started | — | Windows lane, DevBox1 clean install |
 | W7 Windows tester release | Opus (owner pauses) | ⬜ Not Started | — | One link, both platforms |
 
