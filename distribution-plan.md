@@ -61,7 +61,7 @@
 | W3 Windows audio output | Sonnet | ✅ Complete | 21 | `cda1566`; MSVC on BEAST via `build-win.sh`; 0 dropouts, -6 ppm |
 | W4 Windows seams and capture | Opus | ✅ Complete | 56 | `e8436f3`; hardware lane green on BEAST; pipe per user and data root (owner to confirm) |
 | W5 Windows installer, signing, updates | Opus | ✅ Complete | 25 | `f46061e`; own `latest.json` updater; unsigned MSI installs and updates on DevBox1 |
-| W6 Windows testing | Sonnet | ⬜ Not Started | — | Windows lane, DevBox1 clean install |
+| W6 Windows testing | Sonnet | 🔄 In Progress | — | Windows lane, DevBox1 clean install |
 | W7 Windows tester release | Opus (owner pauses) | ⬜ Not Started | — | One link, both platforms |
 
 **Estimates (agent days):** updater (D3 to D6 plus its share of D2) 4 to 5; model delivery (D7 to D9) 3 to 4.
