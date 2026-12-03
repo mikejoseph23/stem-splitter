@@ -245,6 +245,8 @@ public class PlayerBufferingTests
         using var rig = new PlayerRig(tier: TierPolicy.Unmeasured, held: held);
         var (track, _) = await rig.LoadAsync(39, 3000);
         rig.WaitChunk(track.Id, 0);
+        // The library flags a chunk before the manager raises its event, so a flush alone can return first; wait for the player to see it.
+        rig.WaitUntil(() => rig.Now.ChunksReady.Count > 0 && rig.Now.ChunksReady[0], "the player to see the first chunk");
         rig.Jobs.Manager.FlushEvents(TimeSpan.FromSeconds(5));
         Assert.Equal(PlayerStatus.Splitting, rig.Now.Status); // not measured yet: nothing plays while splitting
 
