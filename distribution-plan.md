@@ -50,7 +50,7 @@
 | D5 Release pipeline with appcasts | Opus | 🔄 In Progress | — | Two feeds, release checks, DMG `.app` hidden |
 | D6 Testing: updater | Sonnet | ⬜ Not Started | — | Includes a real Intel update on the iMac |
 | D7 Model build from template | Opus (byte-exact numerics, contract change) | ✅ Complete | 34 | `2d40aa5`; tree hashes re-pinned (`833d36cc…` 15, `8d9ec45f…` 14) |
-| D8 Model consent and setup UI | Opus (UI design) | 🔄 In Progress | — | Plus CLI templates in `install-cli.sh` |
+| D8 Model consent and setup UI | Opus (UI design) | ✅ Complete | 36 | `0c58e67`; UI and CLI walks against Meta's real checkpoint |
 | D9 Testing: model delivery | Sonnet | ⬜ Not Started | — | Slow lane against Meta's real checkpoint |
 | D10 First tester release | Opus (owner pauses, live publish) | ⬜ Not Started | — | Owner says go before any publish |
 | D11 Docs and wrap-up | Sonnet | ⬜ Not Started | — | |
@@ -277,12 +277,12 @@ Implement option 3 as in `model-template-spike.md` §5. Workers must complete AL
 
 A first-run step that sets up the model. Apply real design craft: spacing, hierarchy, calm wording, a progress state that feels like the rest of the app. Workers must complete ALL items.
 
-- [ ] Extend the existing first-run sheet: explain what will be downloaded (about 84 MB from Meta's server), quote the author's statement on the weights, link the source, and ask for a yes.
-- [ ] Progress for download, check, build and compile; cancel and resume; plain-language errors (no network, hash mismatch, Meta's URL gone, disk full).
-- [ ] A catalog command for the same flow (with an explicit `--accept` style flag) so the CLI and MCP can set up a model; a test asserts the CLI verb and MCP tool match.
-- [ ] Settings shows the installed model and its source, and can rebuild it.
-- [ ] CLI install: `install-cli.sh` copies the model templates and mappings next to the CLI so `stem-splitter models install` works from the CLI (today it reports `TemplateMissing`).
-- [ ] View-model tests for each state and the consent record.
+- [x] Extend the existing first-run sheet: explain what will be downloaded (about 84 MB from Meta's server), quote the author's statement on the weights, link the source, and ask for a yes.
+- [x] Progress for download, check, build and compile; cancel and resume; plain-language errors (no network, hash mismatch, Meta's URL gone, disk full).
+- [x] A catalog command for the same flow (with an explicit `--accept` style flag) so the CLI and MCP can set up a model; a test asserts the CLI verb and MCP tool match.
+- [x] Settings shows the installed model and its source, and can rebuild it.
+- [x] CLI install: `install-cli.sh` copies the model templates and mappings next to the CLI so `stem-splitter models install` works from the CLI (today it reports `TemplateMissing`).
+- [x] View-model tests for each state and the consent record.
 
 **Done when:** a fresh data root walks from the consent step to a playable model through the UI, and the fast lane is green.
 
@@ -414,6 +414,8 @@ Questions not settled yet. The plan is written on the defaults.
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-03 00:20** - D8 complete (`0c58e67`, cherry-picked onto develop after D4 with no conflicts; fast gate GREEN in 31 s). `ModelSetupView` replaces the old model row in the first-run sheet and Settings: consent step with the source URL and size, Défossez's statement quoted word for word with a link to issue #327, "The file is Meta's, not ours", "Not now" / "Agree and download"; four-step progress (Download, Check, Build, Compile) with cancel and resume from the `.part`; plain errors for no network, source gone, hash mismatch, disk full, template missing, build failed. Settings shows the model, engine, build and consent dates and source, and rebuilds without losing the working model. Catalog command `models.install {id?, accept?, rebuild?}`; without a recorded yes or `--accept` it returns `consentRequired` with the notice; a test asserts the CLI verb and MCP tool `models_install` match. `install-cli.sh` copies and checks the four templates into `artifacts/cli/templates/`. **Fix to D7:** Meta's server answers 403 (not 404) for a missing file; the store now reports source gone. **Verified:** real app on a fresh temp data root with no Python fallback walked consent to a ready Core ML model and a clip showed "Fully separated" (output muted, nothing played); CLI `models install --accept` built in about 4 s and `split` gave 4 non-silent stems; `~/.local/bin/stem-splitter` untouched. Screenshots in `.orchestrator/distribution-plan/review-d8/`. **For D9:** states Unknown, AskConsent, Declined, NotInstalled, Working, Paused, Failed, Installed; a process that started on the Python fallback ends with `restartNeeded`. Open: the drop alert with no model still hints the CLI command instead of the sheet. The worker's click-driving brought System Settings forward and one click landed on the Wallpaper pane (nothing changed, as far as it could tell); system output left muted.
 
 **2026-12-03 00:05** - D4 complete (`fa76495`, fast-forwarded; fast gate GREEN in 31 s). `IUpdateService` reshaped per the Update Seam (plus a read-only `AutomaticDownloads`); `MacSparkleUpdates` in Platform over the D3 shim, Windows and Linux return a capability sentence; registered in `Hosting/StemSplitterHost.Updates.cs` for the app only (`HostOptions.App`), CLI, MCP and headless host keep `NoUpdates`; `AppHost.StartWithUi()` starts every `IStartsWithUi`, called in one line from `App.OnFrameworkInitializationCompleted`. `UpdatesViewModel` drives the "Check for Updates…" app-menu item and the Settings toggle (says when silent download waits for automatic checks). Dev builds use `net.iadev.stem-splitter.dev` with no feed: menu item disabled, tooltip "This build has no update feed." **Verified by hand** with a throwaway release-style bundle, localhost feed and an openssl-made EdDSA key (login keychain untouched): Sparkle's alert for 1.0.1 at first launch; with automatic download on, the update downloaded silently and installed on quit (window close and Cmd-Q), no relaunch; all test material cleaned up. **Changes to note:** the app menu is now declared in `App.axaml`, so "About Avalonia" is gone and there is no "About Stem Splitter" yet; `make-app.sh` writes the update defaults (checks on, 1-day interval) into Info.plist for both build kinds. **For D5:** embed the shim and `Sparkle.framework` (no XPC services), `SUFeedURL`, `SUPublicEDKey`. **For D6:** the app has no path to the install-immediately flag, by design.
 
