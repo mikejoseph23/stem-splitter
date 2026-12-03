@@ -6,14 +6,13 @@ Stem Splitter is a practice player: Demucs (`htdemucs`) separates a track into d
 
 ## Current Status
 
-**Distribution plan: D1 to D5, D7 and D8 complete; D9 done except the owner's hands-on check; D6 is next.**
+**Distribution plan: D1 to D5 and D7 to D9 complete; D6 and the hands-on checks skipped by the owner (dogfooding instead); D10 is next.**
 
 - 1.0.0 is live at https://www.iadev.net/stem-splitter/ (built before the updater and model download merged; testers reinstall once by hand).
 - Everything is committed on `develop`, nothing pushed. Fast gate green (31 s); slow gate green in D9 (17 min, 75 tests).
 - **Waiting on the owner:**
-  1. D9 hands-on: walk the consent flow (commands and checks below).
-  2. Confirm the control-socket contract change D9 made in `stem-splitter-native-plan.md` (fallback socket now one per data root: `$TMPDIR/stem-splitter-<uid>/ctl-<12 hex of SHA-256 of the data root>.sock`).
-  3. Create the EdDSA key before D10: `generate_keys --account stem-splitter`, back up with `-x` into the password manager, pin the public key in `native/build/sparkle-public-ed-key.txt` and commit.
+  1. Confirm the control-socket contract change D9 made in `stem-splitter-native-plan.md` (fallback socket now one per data root: `$TMPDIR/stem-splitter-<uid>/ctl-<12 hex of SHA-256 of the data root>.sock`).
+  2. Create the EdDSA key before D10: `generate_keys --account stem-splitter`, back up with `-x` into the password manager, pin the public key in `native/build/sparkle-public-ed-key.txt` and commit.
 - The orchestrator session `distribution-plan` is still registered in `.orchestrator/active-sessions.json`; state in `.orchestrator/distribution-plan/state.json`.
 
 ## What's Done
@@ -29,14 +28,8 @@ Stem Splitter is a practice player: Demucs (`htdemucs`) separates a track into d
 
 ## What's Next
 
-1. **D9 owner hands-on** (output muted; from the repo root; no `stem-splitter` commands against these folders from other sessions during the walk). App is built from `973f94d` at `native/artifacts/Stem Splitter.app`.
-   - Decline: `open -n --env STEM_DATA_DIR=/private/tmp/claude-503/-Users-michaeljosephwork-git-stem-splitter/045a4f8f-177d-4193-86cd-01ce134e38d3/scratchpad/owner2-decline/data --env STEM_CACHE_DIR=/private/tmp/claude-503/-Users-michaeljosephwork-git-stem-splitter/045a4f8f-177d-4193-86cd-01ce134e38d3/scratchpad/owner2-decline/cache --env STEM_PYTHON=/nonexistent "native/artifacts/Stem Splitter.app"`. Check wording (84 MB from Meta, Défossez quote, "The file is Meta's, not ours"), press "Not now": app usable, clear "no model" state.
-   - Accept: same command with `owner2-accept`. Press "Agree and download": four steps, ready in about 5 s, Settings shows coreml and the consent date; a dropped track plays and reaches "Fully separated".
-   - The scratchpad can be cleared by a reboot; if the folders are gone, make two fresh empty `data`/`cache` pairs with `mktemp -d`.
-   - Then mark D9 complete in `distribution-plan.md` (check the "Owner hands-on" box, tracker row, Progress Log).
-2. **D6 Testing: updater** (Sonnet): unit tests for the appcast writer, slow-lane local-feed update N to N+1 (interactive and silent), tampered signature rejected, hardware lane live session during update, **real Intel update on `Mikes-iMac.local` (confirm with the owner before touching it)**. Runs the slow lane: not alongside anything else.
-3. **D10 First tester release** (Opus): needs the EdDSA key, `BenchmarkReportEmail` (FU1), page wording (FU3), notary profile (FU5); bump to 0.4.0 or later; every publish waits for the owner's go; re-apply `deploy/deploy.yaml` first and purge both feeds after.
-4. **D11** docs and wrap-up. **D12** Windows/Linux engine spike (later). **G1** licence gate blocks any sale.
+1. **D10 First tester release** (Opus): needs the EdDSA key, `BenchmarkReportEmail` (FU1), page wording (FU3), notary profile (FU5); bump to 0.4.0 or later; every publish waits for the owner's go; re-apply `deploy/deploy.yaml` first and purge both feeds after.
+2. **D11** docs and wrap-up. **D12** Windows/Linux engine spike (later). **G1** licence gate blocks any sale.
 
 To resume orchestration: `/iadev:orchestrator distribution-plan.md`.
 
