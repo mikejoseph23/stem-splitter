@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- D12 Windows and Linux engine spike: route 2 (network on ONNX Runtime, STFT, grid and
+       normalization in C#) on DirectML and the CPU provider. Not part of the solution.
+       Publish with ../publish.sh (win-x64 or linux-x64, self-contained). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- -p:OrtCpuOnly=true builds Windows on the plain CPU package (newer ONNX Runtime, no DirectML). -->
+    <UseDml Condition="$(RuntimeIdentifier.StartsWith('win')) And '$(OrtCpuOnly)' != 'true'">true</UseDml>
+    <DefineConstants Condition="'$(UseDml)' == 'true'">$(DefineConstants);DML</DefineConstants>
+  </PropertyGroup>
+
+  <!-- The M1 spike's verified spectrogram and window grid, unchanged. -->
+  <ItemGroup>
+    <Compile Include="../../engine/Harness/Stft.cs" Link="Stft.cs" />
+    <Compile Include="../../engine/Harness/Grid.cs" Link="Grid.cs" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UseDml)' == 'true'">
+    <!-- MIT. Includes the CPU provider; pulls Microsoft.AI.DirectML (DirectML.dll redistributable).
+         1.24.4 is the last DirectML build: Microsoft moved DirectML to sustained engineering. -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.DirectML" Version="1.24.4" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseDml)' != 'true'">
+    <!-- MIT. Same version as the M1 spike. -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
+  </ItemGroup>
+
+</Project>

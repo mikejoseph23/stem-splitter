@@ -55,7 +55,7 @@
 | D10 First tester release | Opus (owner pauses, live publish) | 🔄 In Progress | — | Owner says go before any publish |
 | D11 Docs and wrap-up | Sonnet | ⬜ Not Started | — | |
 | G1 Customer release gate (licence) | Owner | ⬜ Open | — | Blocks any sale or customer release |
-| D12 Windows and Linux engine spike | Opus (go/no-go spike) | ⬜ Not Started | — | Later phase |
+| D12 Windows and Linux engine spike | Opus (go/no-go spike) | ✅ Complete | — | `onnx-engine-spike.md`: Windows go (DirectML 52x), Linux not now; owner decisions open |
 
 **Estimates (agent days):** updater (D3 to D6 plus its share of D2) 4 to 5; model delivery (D7 to D9) 3 to 4.
 
@@ -350,10 +350,10 @@ Why: the author says the weights are "not covered by the MIT license" and are "p
 
 Decide whether Avalonia Windows and Linux builds are worth shipping, given a native Windows app is planned later.
 
-- [ ] ONNX Runtime with DirectML on Windows and CPU on Linux, network only (STFT in C#), checked against `native/golden/` at the same quality bar as the Core ML engine.
-- [ ] Measure speed (realtime factor, warm chunk) on the Windows box and a Linux machine (or WSL, noting it); compare with `hardware-benchmarks.md`.
-- [ ] Check that option 3 carries over: an ONNX template plus mapping filled from the same checkpoint.
-- [ ] Recommendation: ship an Avalonia Windows build before the native Windows app, or not; same for Linux.
+- [x] ONNX Runtime with DirectML on Windows and CPU on Linux, network only (STFT in C#), checked against `native/golden/` at the same quality bar as the Core ML engine. (Checked against the M1 Python reference set, the same clips and method as the Core ML gate.)
+- [x] Measure speed (realtime factor, warm chunk) on the Windows box and a Linux machine (or WSL, noting it); compare with `hardware-benchmarks.md`.
+- [x] Check that option 3 carries over: an ONNX template plus mapping filled from the same checkpoint.
+- [x] Recommendation: ship an Avalonia Windows build before the native Windows app, or not; same for Linux.
 
 [Return to Top](#top)
 
@@ -414,6 +414,8 @@ Questions not settled yet. The plan is written on the defaults.
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-03 03:00** - D12 complete (`onnx-engine-spike.md`, harness in `native/spikes/onnx/`). **Windows: go** on DirectML with the CPU provider as fallback. On BEAST's RTX 4070 Ti Super, DirectML passes the M1 gate: 52.4x whole file, warm chunk 0.33 s, load plus first chunk 1.5 s, worst stem 106.9 dB, 0 of 300 repeated windows differ under GPU contention. It needs `ep.dml.disable_graph_fusion=1`: with defaults DirectML gives wrong (but repeatable) output at −98.7 dB. CPU provider: 6.1x to 6.4x on BEAST, about 3.1x on DevBox1 (4 vCPU), worst stem 69.3 dB, repeatable; peak memory 6 to 8 GB unless the CPU arena is off (3.8 GB). **Linux: not now**: CPU only, 6.2x under WSL on BEAST, no GPU provider tried. **Option 3 carries over**: 533 of 533 tensors in 537 regions, filled weights byte-identical, template 0.4 MB zipped; `TemplateMapping` needs one rule for strided gathers without multipliers. Only one GPU tested. **Owner decisions:** accept `DirectML.dll`'s Microsoft license (redistributable, not permissive) or ship CPU only; DirectML is in sustained engineering (last package 1.24.4); Linux skip or CPU only. Remote work folders deleted.
 
 **2026-12-03 02:00** - **1.1.0 (build 3) is live** at https://www.iadev.net/stem-splitter/ with both appcasts; `verify-published.sh` passed every check (page, images, DMG SHA-256s, feeds with matching EdDSA signatures). Fixed on the way: `make-app.sh` exited silently under `set -e` when signing with the real key (`f4cec40`; D5's dry run only took the test-key path). `sign_update` needs the owner to click "Always Allow" on the keychain prompt once. `deploy.yaml` re-applied; the `CloudflareToken` secret is still not on the server, so the purge step fails closed and the owner purges by hand. Published feeds copied into `deploy/`. No tester has a link yet (owner, 2026-12-03), so nobody is on 1.0.0 or 0.3.0 and no one needs a manual reinstall: 1.1.0 is the first build anyone gets. Left in D10: the microphone prompt check, Gatekeeper on the Air, the real 1.1.0 to 1.1.1 update, the friend.
 

@@ -13,6 +13,7 @@ native/spikes/**/models/
 native/spikes/**/.venv-export/
 native/spikes/**/bin/
 native/spikes/**/obj/
+native/spikes/**/out/
 native/golden/generated/
 native/artifacts/
 *.onnx
