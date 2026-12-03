@@ -63,7 +63,7 @@
 | W5 Windows installer, signing, updates | Opus | ✅ Complete | 25 | `f46061e`; own `latest.json` updater; unsigned MSI installs and updates on DevBox1 |
 | W6 Windows testing | Sonnet | ✅ Complete | — | Windows lane, DevBox1 clean install |
 | W7 Windows tester release | Opus (owner pauses) | ✅ Complete | — | One link, both platforms |
-| L1 Linux seams and audio | Opus | 🔄 In Progress | — | XDG paths, PulseAudio, ONNX CPU |
+| L1 Linux seams and audio | Opus | ✅ Complete | 42 | `b04b9ba`; WSLg: model built, 3:03 played with 0 underruns; 2.6x CPU |
 | L2 AppImage and updates | Opus | ✅ Complete | 40 | `0efb54f`; reproducible AppImage, signed feed (key reuse: owner to decide) |
 | L3 Linux testing | Sonnet | ⬜ Not Started | — | WSL on BEAST |
 | L4 Linux release | Opus (owner go) | ⬜ Not Started | — | |
@@ -452,11 +452,11 @@ Decided 2026-12-03: a CPU-only Linux x64 build, tested under WSL on BEAST (Ubunt
 
 **Model:** Opus. **Depends on:** W1, W2. **Files:** `Platform/Linux/`, `native/shim/stemaudio/` (Linux build), Hosting engine registration for Linux, `DefaultManifest.cs` (a `linux` entry), Core and ViewModels strings.
 
-- [ ] Paths (XDG data, cache and config dirs), the control socket (Unix socket as on macOS), `ffmpeg` located without assuming the shell's PATH, shell integration (`xdg-open`).
-- [ ] `libstemaudio.so` (miniaudio over PulseAudio, ALSA fallback) built for linux-x64 reproducibly; `LinuxAudioEngine` on the shared miniaudio engine.
-- [ ] The ONNX engine on Linux, CPU provider; the manifest gains a `linux` entry for the same ONNX template; consent and model build work.
-- [ ] Capture: system capture from the PulseAudio/PipeWire monitor source and input devices; app capture returns `Capability(false, ...)` unless it is cheap and reliable.
-- [ ] CLI and MCP work on Linux.
+- [x] Paths (XDG data, cache and config dirs), the control socket (Unix socket as on macOS), `ffmpeg` located without assuming the shell's PATH, shell integration (`xdg-open`).
+- [x] `libstemaudio.so` (miniaudio over PulseAudio, ALSA fallback) built for linux-x64 reproducibly; `LinuxAudioEngine` on the shared miniaudio engine.
+- [x] The ONNX engine on Linux, CPU provider; the manifest gains a `linux` entry for the same ONNX template; consent and model build work.
+- [x] Capture: system capture from the PulseAudio/PipeWire monitor source and input devices; app capture returns `Capability(false, ...)` unless it is cheap and reliable.
+- [x] CLI and MCP work on Linux.
 
 **Done when:** under WSL on BEAST the app starts in WSLg, builds the model from Meta's checkpoint, and a track plays while it separates (silently) with no dropouts.
 
@@ -542,6 +542,8 @@ Questions not settled yet. The plan is written on the defaults.
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
 
 **2026-12-03 03:00** - D12 complete (`onnx-engine-spike.md`, harness in `native/spikes/onnx/`). **Windows: go** on DirectML with the CPU provider as fallback. On BEAST's RTX 4070 Ti Super, DirectML passes the M1 gate: 52.4x whole file, warm chunk 0.33 s, load plus first chunk 1.5 s, worst stem 106.9 dB, 0 of 300 repeated windows differ under GPU contention. It needs `ep.dml.disable_graph_fusion=1`: with defaults DirectML gives wrong (but repeatable) output at −98.7 dB. CPU provider: 6.1x to 6.4x on BEAST, about 3.1x on DevBox1 (4 vCPU), worst stem 69.3 dB, repeatable; peak memory 6 to 8 GB unless the CPU arena is off (3.8 GB). **Linux: not now**: CPU only, 6.2x under WSL on BEAST, no GPU provider tried. **Option 3 carries over**: 533 of 533 tensors in 537 regions, filled weights byte-identical, template 0.4 MB zipped; `TemplateMapping` needs one rule for strided gathers without multipliers. Only one GPU tested. **Owner decisions:** accept `DirectML.dll`'s Microsoft license (redistributable, not permissive) or ship CPU only; DirectML is in sustained engineering (last package 1.24.4); Linux skip or CPU only. Remote work folders deleted.
+
+**2026-12-03 17:20** - L1 complete (`b04b9ba`, cherry-picked; fast gate GREEN in 32 s; worker's Windows lane green on an idle BEAST). XDG paths, Unix control socket, `ffmpeg` lookup, `xdg-open`/`gio`; `libstemaudio.so` over PulseAudio (ALSA fallback); the ONNX engine registered on Linux on the CPU (`libonnxruntime.so` in linux-x64 builds only); system capture from the default sink's monitor (refused with a sentence when Stem Splitter plays to that same sink), input devices; app capture is `Capability(false)` with a workaround sentence. Under WSLg on BEAST: model built from Meta's checkpoint in 12 s; the app measured 2.6x on CPU (tier `cpu`: split first, then play); with `STEM_TIER=gpu` a 3:03 track played while separating, silent, 0 underruns. **Contract changes, owner to confirm:** a `linux` manifest entry (same ONNX template as Windows, `"os": "linux"`; Mac and Windows byte-identical); additive `ICaptureThroughAudioEngine`; `capture start --system` help mentions Linux. **Owner step for WSL:** `sudo apt install libice6 libsm6` (Avalonia's X11 backend aborts without libICE; desktops have it), optional `xdg-utils`. For L2's packaging: bundle `libstemaudio.so` and `libonnxruntime.so`.
 
 **2026-12-03 17:10** - L2 complete (`0efb54f`, cherry-picked; fast gate GREEN in 32 s). AppImage packed under WSL on BEAST with pinned appimagetool 1.9.1 and type2 runtime (`fetch-appimage-tools.sh`, SHA-256 pinned, gitignored cache); reproducible (two builds, same SHA-256), about 43 MB; NOT-SHIPPABLE until L1's `libstemaudio.so` and `libonnxruntime.so` are bundled. `.desktop` file and icon written on first start (`STEM_NO_DESKTOP_ENTRY=1` turns it off). Linux updater: `latest-linux-x64.json`, file replaced in place on quit keeping permissions, then relaunch; 1.1.0 to 1.1.1 through a local signed feed passed under WSLg. **Owner decision:** the worker recommends signing with the existing Sparkle `stem-splitter` Ed25519 key (no new key or package; a leaked key would expose Mac and Linux updates together). Noted for L3: the app closed by itself twice early under WSLg, not in 21 later runs. **Lane clash:** L1 and L2 ran `gate.sh windows` on BEAST at the same time in the same shared folder and BEAST failed (DevBox1 green); the lane needs a lock.
 
