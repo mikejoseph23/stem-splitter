@@ -56,9 +56,9 @@
 | D11 Docs and wrap-up | Sonnet | ⬜ Not Started | — | |
 | G1 Customer release gate (licence) | Owner | ⬜ Open | — | Blocks any sale or customer release |
 | D12 Windows and Linux engine spike | Opus (go/no-go spike) | ✅ Complete | — | `4ea9154`, `onnx-engine-spike.md`: Windows go (DirectML 52x), Linux skipped (owner) |
-| W1 ONNX engine | Opus | ⬜ Not Started | — | DirectML plus CPU fallback, load self-check |
-| W2 ONNX model template | Opus | ⬜ Not Started | — | Option 3 on Windows; `TemplateMapping` transpose rule |
-| W3 Windows audio output | Sonnet | ⬜ Not Started | — | miniaudio WASAPI build |
+| W1 ONNX engine | Opus | 🔄 In Progress | — | DirectML plus CPU fallback, load self-check |
+| W2 ONNX model template | Opus | 🔄 In Progress | — | Option 3 on Windows; `TemplateMapping` transpose rule |
+| W3 Windows audio output | Sonnet | 🔄 In Progress | — | miniaudio WASAPI build |
 | W4 Windows seams and capture | Opus | ⬜ Not Started | — | Named pipe, paths, WASAPI loopback |
 | W5 Windows installer, signing, updates | Opus | ⬜ Not Started | — | MSI on BEAST, Azure Artifact Signing |
 | W6 Windows testing | Sonnet | ⬜ Not Started | — | Windows lane, DevBox1 clean install |
