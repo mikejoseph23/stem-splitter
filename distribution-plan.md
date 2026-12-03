@@ -315,7 +315,7 @@ Workers must complete ALL items. Every publishing step waits for the owner's go.
 - [x] **Owner go**, then `pack-for-lymedeploy.sh`; `verify-published.sh` passes; Cloudflare purged (by hand: the `CloudflareToken` secret is still unset).
 - [ ] **Owner hands-on (output muted):** the microphone prompt shows our usage text on the notarized build, and a relaunch does not ask again (deferred from [D2](#d2-hardened-app-check)).
 - [ ] Gatekeeper on another Mac: download from the page on the Air, open, no warnings beyond the normal first-open prompt.
-- [ ] Real N to N+1 through the hosted feed: publish 1.1.1 (owner go), confirm the Air updates and keeps its permission grants.
+- [ ] **Skipped by the owner 2026-12-03 (private link, testers report issues).** Real N to N+1 through the hosted feed: publish 1.1.1 (owner go), confirm the Air updates and keeps its permission grants.
 - [ ] Owner sends the friend the link. Record the friend's architecture, macOS version and first benchmark report.
 
 **Done when:** the friend has the app running with a model and has received one update.
