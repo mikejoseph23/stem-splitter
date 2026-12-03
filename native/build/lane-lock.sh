@@ -15,6 +15,7 @@
 # run takes over). Re-entrant: a lane that calls a builder that also takes the lock does not wait for itself, because the
 # holder's key travels in STEM_LANE_LOCK_HELD.
 #
+# STEM_LANE_LOCK_POLL=<seconds> (default 5) is how often a waiting run looks again.
 # STEM_LANE_LOCK_WAIT=<seconds> (default 3600) is how long to wait before giving up with exit 75 (a busy machine is a
 # temporary failure, not a red lane).
 
@@ -44,8 +45,8 @@ lane_lock() {
       announced=$((waited / 60))
       echo "lane lock: $key is in use by pid ${pid:-?} (${holder:-starting}); waiting (${waited}s so far)" >&2
     fi
-    sleep 5
-    waited=$((waited + 5))
+    sleep "${STEM_LANE_LOCK_POLL:-5}"
+    waited=$((waited + ${STEM_LANE_LOCK_POLL:-5}))
   done
   printf '%s\n%s (started %s)\n' "$$" "$what" "$(date '+%H:%M:%S')" > "$lock/owner"
   LANE_LOCK_PATH="$lock"
