@@ -28,12 +28,23 @@
 # feed." and "Check for Updates…" stays disabled. Both kinds carry Sparkle's defaults (automatic checks on, once a day);
 # the feed, the public EdDSA key and Sparkle itself are added only to a release.
 #
+# Updates in a release: libstemupdater (native/shim/stemupdater-mac) beside the program, where DllImport finds it;
+# Sparkle.framework (native/build/fetch-sparkle.sh) in Contents/Frameworks with its XPC services removed (they are for
+# sandboxed apps; this one is not) and Sparkle's LICENSE in Contents/Resources; SUFeedURL, the RID's own feed
+# (release-common.sh, feed_url; STEM_SU_FEED_URL overrides it for a local test feed); SUPublicEDKey, the pinned public
+# key in native/build/sparkle-public-ed-key.txt (or a throwaway key's, from STEM_SPARKLE_TEST_KEY, for dry runs and
+# update tests). With no key at all the release bundle still builds but carries no SUPublicEDKey (the updater then
+# says why) and package.sh refuses it. Signing goes inside out in a fixed order: Sparkle's Autoupdate and Updater.app,
+# the framework, every library beside the program, the program, the bundle (never --deep, never file-system order).
+#
 # The app finds the Python engine's .venv by walking up from where it sits to the folder holding pyproject.toml, so
 # keep the checkout where it is (or set STEM_PYTHON). Nothing here needs sudo.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 native="$(cd "$here/.." && pwd)"
+# The feed URLs and the update key helpers (release-common.sh only defines settings and functions).
+source "$here/release-common.sh"
 artifacts="$native/artifacts"
 publish="$artifacts/app-publish"
 app="$artifacts/Stem Splitter.app"
@@ -100,14 +111,37 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp -R "$publish/." "$app/Contents/MacOS/"
 chmod +x "$app/Contents/MacOS/$exe"
 
-# A release thins the universal libraries some packages ship (HarfBuzzSharp, SkiaSharp) to this build's architecture:
-# the other half is dead weight in a per-architecture download.
+# --- updates (release only): the updater library, Sparkle without its XPC services, Sparkle's licence ---
+su_feed=""; su_key=""; updates_note="none (dev build: no feed)"
+if [[ "$release" == 1 ]]; then
+  updater_lib="$native/shim/stemupdater-mac/build/$rid/libstemupdater.dylib"
+  [[ -f "$updater_lib" ]] || { echo "make-app.sh: $updater_lib is missing; build it with native/shim/stemupdater-mac/build.sh $rid." >&2; exit 1; }
+  sparkle="$(sparkle_dir)"
+  framework="$app/Contents/Frameworks/Sparkle.framework"
+  cp "$updater_lib" "$app/Contents/MacOS/libstemupdater.dylib"
+  mkdir -p "$app/Contents/Frameworks"
+  ditto "$sparkle/Sparkle.framework" "$framework"
+  rm -rf "$framework/XPCServices" "$framework/Versions/B/XPCServices"
+  cp "$sparkle/LICENSE" "$app/Contents/Resources/Sparkle-LICENSE.txt"
+  su_feed="${STEM_SU_FEED_URL:-$(feed_url "$rid")}"
+  su_key="$(release_public_key)"
+  if [[ -n "$su_key" ]]; then
+    updates_note="feed $su_feed, key $su_key$(using_test_key && echo " (THROWAWAY TEST KEY: never publish this build)")"
+  else
+    updates_note="feed $su_feed, NO KEY (the updater will say so; package.sh refuses this build)"
+    echo "Warning: no update signing key is pinned (${SPARKLE_PUBLIC_KEY_FILE#"$REPO_ROOT/"}) and STEM_SPARKLE_TEST_KEY is not set, so the bundle has no SUPublicEDKey." >&2
+  fi
+fi
+
+# A release thins the universal libraries some packages ship (HarfBuzzSharp, SkiaSharp) and Sparkle's universal
+# framework to this build's architecture: the other half is dead weight in a per-architecture download.
 if [[ "$release" == 1 ]]; then
   case "$rid" in osx-arm64) want_arch=arm64 ;; *) want_arch=x86_64 ;; esac
   while IFS= read -r -d '' file; do
     file "$file" | grep -q "Mach-O universal" || continue
-    lipo "$file" -thin "$want_arch" -output "$file.thin" && mv "$file.thin" "$file"
-  done < <(find "$app/Contents/MacOS" -type f -print0)
+    # Written back over the original (not moved) so the file keeps its mode: Sparkle's Autoupdate must stay executable.
+    lipo "$file" -thin "$want_arch" -output "$file.thin" && cat "$file.thin" > "$file" && rm -f "$file.thin"
+  done < <(find "$app/Contents/MacOS" "$app/Contents/Frameworks" -type f -print0 2>/dev/null)
 fi
 
 # --- the model templates (D7): weightless Core ML templates and their mappings, never weights ---
@@ -171,6 +205,8 @@ $icon_key
   <string>Stem Splitter listens to the audio an app or this Mac is playing so it can separate it into stems live. Nothing is sent anywhere.</string>
   <key>SUEnableAutomaticChecks</key><true/>
   <key>SUScheduledCheckInterval</key><integer>86400</integer>
+$([[ -n "$su_feed" ]] && echo "  <key>SUFeedURL</key><string>$su_feed</string>")
+$([[ -n "$su_key" ]] && echo "  <key>SUPublicEDKey</key><string>$su_key</string>")
 </dict>
 </plist>
 PLIST
@@ -208,13 +244,19 @@ sign() {
   wait "$pid"
 }
 
-# Inside out: every loose library and program first, then the bundle.
+# Inside out, in a fixed order (distribution-plan.md, Signing and Bundle Identity): Sparkle's helpers and then its
+# framework, every library beside the program (sorted, never file-system order: codesign refuses a program whose
+# library beside it is still unsigned), the program, the bundle. Never --deep.
 sign_bundle() {
-  local id="$1" file
+  local id="$1" file fw="$app/Contents/Frameworks/Sparkle.framework"
+  if [[ -d "$fw" ]]; then
+    sign "$id" "$fw/Versions/B/Autoupdate" || return 1
+    sign "$id" "$fw/Versions/B/Updater.app" || return 1
+    sign "$id" "$fw" || return 1
+  fi
   while IFS= read -r -d '' file; do
-    [[ "$file" == "$app/Contents/MacOS/$exe" ]] && continue
     if file "$file" | grep -q "Mach-O"; then sign "$id" "$file" || return 1; fi
-  done < <(find "$app/Contents/MacOS" -type f -print0)
+  done < <(find "$app/Contents/MacOS" -type f ! -path "$app/Contents/MacOS/$exe" -print0 | LC_ALL=C sort -z)
   sign "$id" "$app/Contents/MacOS/$exe" "$entitlements" || return 1
   sign "$id" "$app" "$entitlements"
 }
@@ -243,4 +285,5 @@ echo "Built    $app"
 echo "Version  $version (build $build), bundle id $bundle_id, $rid"
 echo "Signed   $signed_with$([[ "$release" == 1 ]] && echo ", hardened runtime, timestamp, release entitlements")"
 echo "Models   templates: $templates_note"
+echo "Updates  $updates_note"
 echo "Start it with: open \"$app\""

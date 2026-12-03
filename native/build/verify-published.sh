@@ -8,12 +8,17 @@
 #   - the page answers 200 and is byte-identical to the staged index.html;
 #   - the page's images (screenshot.png, icon.png) answer 200 with the staged bytes;
 #   - each DMG (arm64, x64) answers 200 with a Content-Length equal to the staged size, and the downloaded bytes have
-#     the staged SHA-256.
+#     the staged SHA-256;
+#   - each update feed (appcast-osx-arm64.xml, appcast-osx-x64.xml) answers 200, is byte-identical to the staged feed,
+#     and its newest item names that architecture's DMG at the public URL, with the staged DMG's size as its length and
+#     an EdDSA signature that verifies the staged DMG under the update key (the pinned key, or STEM_SPARKLE_TEST_KEY's
+#     for a local test). A feed that is not there (404: the site predates the updater, or the feeds were not
+#     published) fails with that said plainly.
 # Then the apex form (iadev.net 301s to www) must serve the same page. Exits non-zero on any failure.
 #
 # --upload DIR   staged folder to compare with (default: native/artifacts/release/upload)
 # --base-url URL public folder URL (default: from release-common.sh); for a test against a local server. The apex check
-#                is skipped then.
+#                is skipped then. The feed items always name the public URL, so they are compared with that.
 set -euo pipefail
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/release-common.sh"
@@ -81,7 +86,29 @@ for rid in "${RIDS[@]}"; do
   else bad "$f download: $(size_of "$TMP/dl.dmg") bytes, SHA-256 differs from the staged DMG"; fi
 done
 
-# Appcast (auto-update): add the feed checks here when stage-release.sh writes one.
+# ---- update feeds: what every installed copy reads ----
+SU_KEY="$(release_public_key 2>/dev/null || true)"
+for rid in "${RIDS[@]}"; do
+  feed_name="$(feed_filename "$rid")"; f="$(dmg_filename "$VERSION" "$rid")"
+  [[ -f "$UPLOAD/$feed_name" ]] || { bad "staged $feed_name not found in $UPLOAD (stage-release.sh writes it)"; continue; }
+  code="$("${CURL[@]}" -o "$TMP/feed.xml" -w '%{http_code}' "$BASE$feed_name?$CB" 2>"$TMP/err" || true)"
+  if [[ "$code" == 404 ]]; then
+    bad "$feed_name: HTTP 404, no update feed is published at $BASE$feed_name (a site from before the updater, or the feeds were left out); installed copies find no updates"
+    continue
+  elif [[ "$code" != 200 ]]; then
+    bad "$feed_name: HTTP $code $(cat "$TMP/err")"; continue
+  fi
+  if [[ "$(sha256_of "$TMP/feed.xml")" == "$(sha256_of "$UPLOAD/$feed_name")" ]]; then ok "$feed_name: 200, identical to the staged feed"
+  else bad "$feed_name: 200 but differs from the staged feed (stale edge cache? purge it: Sparkle reads this file)"; fi
+  if [[ -z "$SU_KEY" ]]; then bad "$feed_name: no update key to check the signature with (no pinned key, no STEM_SPARKLE_TEST_KEY)"; continue; fi
+  [[ -f "$UPLOAD/$f" ]] || continue   # reported above
+  if out="$(python3 -I "$APPCAST_PY" check --feed "$TMP/feed.xml" --dmg "$UPLOAD/$f" --url "$PUBLIC_BASE_URL$f" \
+              --public-key "$SU_KEY" --version "$VERSION" --min-macos "$MIN_MACOS" 2>&1)"; then
+    ok "$feed_name: newest item is $f, length and EdDSA signature match the staged DMG"
+  else
+    bad "$feed_name newest item: $(tr '\n' ' ' <<<"$out")"
+  fi
+done
 
 [[ "$DO_APEX" == 1 ]] && check_page apex "$APEX"
 

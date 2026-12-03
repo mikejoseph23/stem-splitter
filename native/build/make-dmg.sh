@@ -14,6 +14,13 @@
 # Needs a logged-in GUI session, and the first run asks to let the terminal control Finder (System Settings >
 # Privacy & Security > Automation). It cannot run headless or over a bare SSH session.
 #
+# The ".app" extension: Finder already treats an application's extension as hidden (its "extension hidden" reads true
+# for the bundle in this window with nothing set), so a default Finder shows "Stem Splitter". A Finder set to "Show all
+# filename extensions" shows ".app" on every app, Apple's own included (Calculator.app, Safari.app), and no per-item
+# setting overrides that preference: there is no .DS_Store record for extension display, and setting the flag on the
+# bundle writes com.apple.FinderInfo into it, which makes `codesign --verify --strict` fail. So nothing is set; the
+# layout pass only reads Finder's value back and reports it.
+#
 # Usage: native/build/make-dmg.sh --app <App.app> --output <out.dmg> [--volname NAME]
 #   --background <png>  1x art (600 x 400). A sibling <name>@2x.png is fused with it into a HiDPI TIFF so Finder
 #                       reads it at the right point size. Default: native/build/dmg/background.png
@@ -115,18 +122,24 @@ tell application "Finder"
         delay 0.5
         set p1 to position of item "$APP_NAME" of container window
         set p2 to position of item "Applications" of container window
+        set hx to extension hidden of item "$APP_NAME" of container window
         close
-        return (item 1 of p1 as text) & " " & (item 2 of p1 as text) & " " & (item 1 of p2 as text) & " " & (item 2 of p2 as text)
+        return (item 1 of p1 as text) & " " & (item 2 of p1 as text) & " " & (item 1 of p2 as text) & " " & (item 2 of p2 as text) & " " & (hx as text)
     end tell
 end tell
 EOF
 )"
-  read -r GOT_AX GOT_AY GOT_SX GOT_SY <<<"$POS" || true
+  read -r GOT_AX GOT_AY GOT_SX GOT_SY GOT_HX <<<"$POS" || true
   if [[ -n "${GOT_AX:-}" && -n "${GOT_SX:-}" ]] \
     && (( ${GOT_AX%.*} >= APP_X - 8 && ${GOT_AX%.*} <= APP_X + 8 )) \
     && (( ${GOT_SX%.*} >= APPS_X - 8 && ${GOT_SX%.*} <= APPS_X + 8 )); then
     LAYOUT_OK=true
     echo "make-dmg: layout verified, app at ($GOT_AX,$GOT_AY), Applications at ($GOT_SX,$GOT_SY)"
+    if [[ "${GOT_HX:-}" == true ]]; then
+      echo "make-dmg: Finder hides the .app extension in this window (unless the viewer's Finder shows all extensions)"
+    else
+      echo "make-dmg: warning: Finder reports the .app extension as shown ('${GOT_HX:-?}'); left as is (see the note above)" >&2
+    fi
     break
   fi
   echo "make-dmg: layout attempt $attempt did not stick (got '$POS'), retrying" >&2

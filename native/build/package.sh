@@ -5,11 +5,16 @@
 #
 # For each architecture (osx-arm64, then osx-x64):
 #   1. Gates: a Developer ID Application identity (never ad hoc), a notarytool profile (unless --skip-notarize), the
-#      version and build number from native/Directory.Build.props, an unused DMG file name.
+#      version and build number from native/Directory.Build.props, an unused DMG file name, and the update key: the
+#      public key pinned in native/build/sparkle-public-ed-key.txt with its private half in the login keychain
+#      (account stem-splitter). Without them it stops and prints the one-time owner step (generate_keys --account
+#      stem-splitter, a -x backup into the password manager, then pin the public key).
 #   2. make-app.sh in release mode (STEM_RELEASE=1) into native/artifacts/release/<rid>/: hardened runtime, secure
 #      timestamp, StemSplitter.entitlements, every Mach-O signed inside out.
 #   3. Checks on the app: version, build, bundle id, both usage strings; every Mach-O is the one expected
-#      architecture, Developer ID, hardened runtime, timestamped; the entitlements; a designated requirement with no
+#      architecture, Developer ID, hardened runtime, timestamped; the entitlements; Sparkle.framework with no
+#      XPCServices, its Autoupdate and Updater.app hardened and Developer ID, libstemupdater beside the program, Sparkle's
+#      LICENSE, SUFeedURL equal to this RID's feed, SUPublicEDKey equal to the update key; a designated requirement with no
 #      cdhash (so the microphone and system-audio grants survive an update); no model or weights files anywhere in the
 #      bundle, only the four weightless model templates whose hashes DefaultManifest.cs pins.
 #   4. Notarize and staple the APP, so the ticket travels with it when it is dragged out of the DMG.
@@ -33,6 +38,9 @@
 #   STEM_CODESIGN_IDENTITY  Signing identity (default: the first Developer ID Application in the keychain).
 #   NOTARIZE_PROFILE        notarytool keychain profile (default: probe mikedown-notary, then lymescribe-notary).
 #   BenchmarkReportEmail    Where Help > Run Benchmark addresses its email (see Directory.Build.props).
+#   STEM_SPARKLE_TEST_KEY   A THROWAWAY private key file (base64 Ed25519 seed) instead of the real key, for a dry run
+#                           of the whole pipeline. The DMGs carry its public key; pack-for-lymedeploy.sh refuses to
+#                           publish them.
 #
 # One-time notary setup if no profile exists (this script never creates one):
 #   xcrun notarytool store-credentials mikedown-notary \
@@ -76,6 +84,16 @@ BUILD="$(app_build)"
 IDENTITY="$(find_sign_identity)"
 [[ -n "$IDENTITY" ]] || die "no Developer ID Application identity in the keychain (set STEM_CODESIGN_IDENTITY). A release never falls back to ad hoc."
 [[ "$IDENTITY" == *"Developer ID Application"* || "$IDENTITY" =~ ^[0-9A-F]{40}$ ]] || die "'$IDENTITY' is not a Developer ID Application identity."
+[[ -z "${STEM_SU_FEED_URL:-}" ]] || die "STEM_SU_FEED_URL is set ($STEM_SU_FEED_URL): a release always carries its public feed. Unset it."
+# The update key (distribution-plan.md, Update Feed): the pinned public key, whose private half is in the keychain
+# (stage-release.sh signs with it), or a throwaway STEM_SPARKLE_TEST_KEY for a dry run that can never be published.
+if using_test_key; then
+  SU_KEY="$(release_public_key)" || die "could not read STEM_SPARKLE_TEST_KEY."
+else
+  require_real_key
+  SU_KEY="$(pinned_public_key)"
+fi
+[[ -n "$SU_KEY" ]] || die "no update key."
 PROFILE=""
 if [[ "$SKIP_NOTARIZE" == 0 ]]; then
   PROFILE="$(find_notary_profile)"
@@ -91,6 +109,7 @@ done
 step "$PRODUCT $VERSION (build $BUILD): release build for ${rids[*]}"
 say "identity   $IDENTITY"
 say "notarize   $([[ "$SKIP_NOTARIZE" == 1 ]] && echo "SKIPPED: output is NOT SHIPPABLE" || echo "profile '$PROFILE'")"
+say "update key $SU_KEY $(using_test_key && echo "(THROWAWAY TEST KEY: these DMGs can never be published)" || echo "(pinned, account $SPARKLE_ACCOUNT)")"
 
 # Submits a file and waits; on anything but Accepted, prints Apple's log for the submission and stops.
 notarize() { # <file> <label>
@@ -153,6 +172,27 @@ package_one() { # <rid>
     grep -q "$e" <<<"$ents" || die "the program lacks the entitlement $e."
   done
   say "entitle    allow-jit, audio-input"
+
+  # Updates: Sparkle embedded as the Signing contract says, this RID's feed, the update key.
+  local fw="$app/Contents/Frameworks/Sparkle.framework" shim="$app/Contents/MacOS/libstemupdater.dylib" part
+  [[ -d "$fw" ]] || die "the bundle has no Contents/Frameworks/Sparkle.framework."
+  [[ -f "$shim" ]] || die "the bundle has no Contents/MacOS/libstemupdater.dylib (the updater library)."
+  f="$(find "$app" -name XPCServices -print -quit)"
+  [[ -z "$f" ]] || die "the bundle holds Sparkle's XPC services (${f#"$app/"}); make-app.sh removes them before signing."
+  for part in "$fw/Versions/B/Autoupdate" "$fw/Versions/B/Updater.app" "$fw"; do
+    info="$(codesign -dvv "$part" 2>&1)"
+    grep -q 'flags=.*runtime' <<<"$info" || die "${part#"$app/"} is not signed with the hardened runtime."
+    grep -q '^Timestamp=' <<<"$info" || die "${part#"$app/"} has no secure timestamp."
+    grep -q '^Authority=Developer ID Application' <<<"$info" || die "${part#"$app/"} is not signed with Developer ID."
+    codesign --verify --strict "$part" || die "${part#"$app/"} does not verify."
+  done
+  otool -L "$shim" | grep -q '@rpath/Sparkle.framework/' || die "libstemupdater does not link @rpath/Sparkle.framework."
+  otool -l "$shim" | grep -q 'path @executable_path/../Frameworks ' || die "libstemupdater has no rpath @executable_path/../Frameworks."
+  [[ -f "$app/Contents/Resources/Sparkle-LICENSE.txt" ]] || die "Sparkle's LICENSE is not in Contents/Resources (the framework carries none)."
+  [[ "$(pg SUFeedURL)" == "$(feed_url "$rid")" ]] || die "SUFeedURL is '$(pg SUFeedURL)', expected the $arch feed $(feed_url "$rid")."
+  [[ "$(pg SUPublicEDKey)" == "$SU_KEY" ]] || die "SUPublicEDKey is '$(pg SUPublicEDKey)', expected $SU_KEY."
+  [[ "$(pg SUEnableAutomaticChecks)" == true ]] || die "SUEnableAutomaticChecks is not true."
+  say "updates    Sparkle (no XPC, helpers hardened and Developer ID), libstemupdater, feed $(feed_filename "$rid"), key $SU_KEY"
 
   codesign --verify --deep --strict "$app" || die "codesign --verify --deep --strict failed."
   dr="$(codesign -d -r- "$app" 2>&1 | sed -n 's/^designated => //p')"

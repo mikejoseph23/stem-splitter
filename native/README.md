@@ -125,18 +125,27 @@ A release is two notarized DMGs (`StemSplitter-<version>-arm64.dmg` and `-x64.dm
 
 ```bash
 native/build/package.sh --build <N>              # build, sign, notarize, staple and verify both DMGs (about 15 to 20 minutes)
-native/build/stage-release.sh                    # check both DMGs, stamp deploy/index.html, stage upload/
+native/build/stage-release.sh [--notes FILE]     # check both DMGs, sign them for Sparkle, write both appcasts, stamp deploy/index.html, stage upload/
 native/build/pack-for-lymedeploy.sh --dry-run    # build and verify the .nupkg; prints the LymeDeploy commands
 native/build/pack-for-lymedeploy.sh              # push, create the release, deploy, then verify-published.sh
 ```
 
+**One-time owner step before the first release with updates:** the EdDSA key that signs updates. `package.sh` and `stage-release.sh` stop and print these lines until it exists (`B` is `native/artifacts/sparkle/2.10.1/bin`, from `native/build/fetch-sparkle.sh`):
+
+```bash
+$B/generate_keys --account stem-splitter                      # creates the key in the login keychain (never the default account: LymeScribe's)
+$B/generate_keys --account stem-splitter -x <file>            # backup: into the password manager, then delete the file
+$B/generate_keys --account stem-splitter -p > native/build/sparkle-public-ed-key.txt   # pin the public key, then commit it
+```
+
 - **Version** is `<Version>` in `native/Directory.Build.props`; the **build number** (`CFBundleVersion`) is `<StemBuildNumber>` beside it, stamped by `package.sh --build N`. DMG names are never reused (the host caches them for 30 days), so a new release needs a new version.
-- **Signing:** `make-app.sh` with `STEM_RELEASE=1` signs every Mach-O inside out with the first "Developer ID Application" identity, the hardened runtime, a timestamp and `native/build/StemSplitter.entitlements` (`allow-jit` for .NET, `audio-input` for the microphone; system-audio capture needs only `NSAudioCaptureUsageDescription`). It thins universal package dylibs to the one architecture. A release never falls back to ad hoc.
+- **Signing:** `make-app.sh` with `STEM_RELEASE=1` signs every Mach-O inside out with the first "Developer ID Application" identity, the hardened runtime, a timestamp and `native/build/StemSplitter.entitlements` (`allow-jit` for .NET, `audio-input` for the microphone; system-audio capture needs only `NSAudioCaptureUsageDescription`), in a fixed order: Sparkle's `Autoupdate` and `Updater.app`, `Sparkle.framework`, every library beside the program, the program, the bundle. It thins universal dylibs and Sparkle to the one architecture. A release never falls back to ad hoc.
+- **Updates (Sparkle):** a release bundle carries `libstemupdater` beside the program, `Sparkle.framework` in `Contents/Frameworks` without its XPC services, Sparkle's licence, `SUFeedURL` for its architecture (`https://www.iadev.net/stem-splitter/appcast-osx-arm64.xml` or `-x64.xml`, fixed forever) and `SUPublicEDKey` from `native/build/sparkle-public-ed-key.txt`; `package.sh` checks all of it. `stage-release.sh` signs each DMG with `sign_update --account stem-splitter` (the keychain may ask), adds an item to each feed on top of the earlier items in `deploy/appcast-osx-<arch>.xml`, and checks the newest item's URL, length and signature against the DMG under the key the app carries. The appcasts and then `index.html` go live last (`publishLast`); `verify-published.sh` checks both feeds. After a real publish `pack-for-lymedeploy.sh` copies the published feeds to `deploy/`: commit them. Purge Cloudflare for the feeds and the page after every publish while the purge step is off.
+- **Dry run without the real key:** set `STEM_SPARKLE_TEST_KEY` to a throwaway key file (base64 of a 32-byte Ed25519 seed: `openssl genpkey -algorithm ed25519 -out k.pem && openssl pkey -in k.pem -outform DER | tail -c 32 | base64 > throwaway.key`) for all three scripts. The DMGs and feeds then carry that key, and `pack-for-lymedeploy.sh` refuses to publish them. `STEM_SU_FEED_URL` points a `make-app.sh` release bundle at a local test feed (`package.sh` refuses it). The appcast logic is `native/build/appcast.py` (standard library only; tests in `tests/test_release_appcast.py`).
 - **Notarization** uses the account's existing `mikedown-notary` keychain profile (`NOTARIZE_PROFILE` overrides). The app is notarized and stapled before it goes into the DMG, then the DMG is too.
-- **DMG window:** `make-dmg.sh` (adapted from MikeDown's) lays out the app, the Applications link and the background from `native/build/dmg/` with one Finder AppleScript pass. Edit `background.svg`, then run `dmg/make-background.sh` and commit the PNGs. It needs a logged-in GUI session and lets the terminal control Finder (Automation permission).
+- **DMG window:** `make-dmg.sh` (adapted from MikeDown's) lays out the app, the Applications link and the background from `native/build/dmg/` with one Finder AppleScript pass. Edit `background.svg`, then run `dmg/make-background.sh` and commit the PNGs. It needs a logged-in GUI session and lets the terminal control Finder (Automation permission). The `.app` extension is already hidden there for a default Finder; one set to show all extensions shows it on every app, and nothing in the DMG can override that (`make-dmg.sh` has the details).
 - **Never in a DMG:** a model or weights (`package.sh` fails if one is in the bundle). The model is set up separately.
 - `--skip-notarize` makes a `-NOT-SHIPPABLE` DMG for a local try-out; `stage-release.sh` refuses it.
-- **Auto-update** is not in the pipeline yet. `stage-release.sh` marks where the appcast step goes, and `deploy/deploy.yaml` notes what else changes with it.
 - Pushing, creating a release and deploying publish to a public site: only with the owner's say-so.
 
 ## Packages and licenses

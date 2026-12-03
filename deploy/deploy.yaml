@@ -29,8 +29,10 @@
 # comments plus mimeMap entries), and no mimeMap at all: .dmg is already mapped at the site level, and a second map
 # for an already-mapped extension is a duplicate-entry 500 for the whole folder.
 #
-# Auto-update: when the appcast lands, add the feed file(s) to publishLast ahead of index.html, add a smoke test for
-# each, and add them to the purge list.
+# Auto-update (Sparkle): one feed per architecture, appcast-osx-arm64.xml and appcast-osx-x64.xml, written by
+# native/build/stage-release.sh. Their URLs are baked into every installed copy (SUFeedURL), so they never move. They
+# point at the DMGs, so they go out after them (publishLast, ahead of index.html), each has a smoke test, and both are
+# in the purge list: Sparkle must never read a stale feed.
 
 schema: 1
 
@@ -71,9 +73,12 @@ steps:
       skipIfHashMatches: true
       resetAcls: true            # a %TEMP%-inherited ACL makes IIS serve 401
       # screenshot.png and icon.png travel in the same package (the whole staged folder is published), so they are
-      # replaced with it. index.html points at both DMGs, so it is a manifest: it goes live last, and no visitor can reach for a DMG
+      # replaced with it. The two update feeds and index.html point at the DMGs, so they are manifests: they go live
+      # last, in this order (publishLast keeps the listed order), and no installed copy or visitor can reach for a DMG
       # before it exists.
       publishLast:
+        - appcast-osx-arm64.xml
+        - appcast-osx-x64.xml
         - index.html
       protectedFiles:
         - web.config             # a differing live copy fails the deploy before any write
@@ -106,17 +111,47 @@ steps:
       retryDelaySeconds: 5
       requestTimeoutSeconds: 30
 
+  - name: Verify the Apple Silicon update feed is served
+    type: smoke-test
+    sortOrder: 4
+    enabled: true
+    targetRole: webserver
+    config:
+      url: https://www.iadev.net/stem-splitter/appcast-osx-arm64.xml
+      expectedStatus: 200
+      cacheBust: true
+      followRedirects: true
+      retries: 3
+      retryDelaySeconds: 5
+      requestTimeoutSeconds: 30
+
+  - name: Verify the Intel update feed is served
+    type: smoke-test
+    sortOrder: 5
+    enabled: true
+    targetRole: webserver
+    config:
+      url: https://www.iadev.net/stem-splitter/appcast-osx-x64.xml
+      expectedStatus: 200
+      cacheBust: true
+      followRedirects: true
+      retries: 3
+      retryDelaySeconds: 5
+      requestTimeoutSeconds: 30
+
   # Not needed unless Cloudflare caches /stem-splitter/. To tell, after a publish:
   #   curl -sI "https://www.iadev.net/stem-splitter/" | grep -i -E 'cf-cache-status|cache-control'
   # DYNAMIC (or no cf-cache-status) with no-cache means nothing to purge. HIT, or a page that still shows the old
-  # version after the deploy, means a cache rule applies: enable this step. The DMGs have new URLs every release and
+  # version after the deploy, means a cache rule applies: enable this step. Check a feed the same way
+  # (curl -sI .../appcast-osx-arm64.xml): Cloudflare caches some extensions by default, and a stale feed hides an
+  # update from every installed copy. The DMGs have new URLs every release and
   # never need a purge.
   # To turn it on: add the Sensitive variable CloudflareToken in the LymeDeploy UI (tick Sensitive BEFORE pasting; the
   # name must be exactly CloudflareToken), set `enabled: true`, apply, then cut a NEW release (variables are
   # snapshotted at release creation: pack-for-lymedeploy.sh --release-version <v>-r2 --from-release).
   - name: Purge Cloudflare cache for the download page
     type: http-request
-    sortOrder: 4
+    sortOrder: 6
     enabled: false
     targetRole: webserver
     config:
@@ -125,7 +160,7 @@ steps:
       headers:
         - 'Authorization: Bearer #{CloudflareToken}'
       contentType: application/json
-      body: '{"files": ["https://www.iadev.net/stem-splitter/", "https://www.iadev.net/stem-splitter/index.html", "https://www.iadev.net/stem-splitter/screenshot.png", "https://www.iadev.net/stem-splitter/icon.png", "https://iadev.net/stem-splitter/", "https://iadev.net/stem-splitter/index.html", "https://iadev.net/stem-splitter/screenshot.png", "https://iadev.net/stem-splitter/icon.png"]}'
+      body: '{"files": ["https://www.iadev.net/stem-splitter/", "https://www.iadev.net/stem-splitter/index.html", "https://www.iadev.net/stem-splitter/screenshot.png", "https://www.iadev.net/stem-splitter/icon.png", "https://www.iadev.net/stem-splitter/appcast-osx-arm64.xml", "https://www.iadev.net/stem-splitter/appcast-osx-x64.xml", "https://iadev.net/stem-splitter/", "https://iadev.net/stem-splitter/index.html", "https://iadev.net/stem-splitter/screenshot.png", "https://iadev.net/stem-splitter/icon.png", "https://iadev.net/stem-splitter/appcast-osx-arm64.xml", "https://iadev.net/stem-splitter/appcast-osx-x64.xml"]}'
       expectedStatus: 200
       successBodyContains: '"success":true'
       retries: 1

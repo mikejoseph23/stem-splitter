@@ -6,10 +6,16 @@
 #   release  lymedeploy create-release --project stem-splitter-downloads
 #   deploy   lymedeploy deploy --environment Production --wait, then verify-published.sh
 #
-# Adapted from MikeDirStat's scripts/pack-for-lymedeploy.sh, for two DMGs (arm64 and x64) and, for now, no appcast.
+# Adapted from MikeDirStat's scripts/pack-for-lymedeploy.sh, for two DMGs (arm64 and x64) and their two update feeds.
 # The project (deploy/deploy.yaml) runs publish-files into C:\WebApps\Downloads\stem-splitter on IADEV-2025: adds
-# and replaces, never prunes (older DMGs stay for rollback), index.html strictly last (it points at the DMGs),
-# web.config protected, ACLs reset, then a smoke test for the page.
+# and replaces, never prunes (older DMGs stay for rollback), the appcasts and then index.html strictly last (they
+# point at the DMGs), web.config protected, ACLs reset, then a smoke test for the page and each feed.
+#
+# The pack checks each feed's newest item against its staged DMG (public URL, length, an EdDSA signature that verifies
+# the DMG). A real publish also needs that signature to verify under the PINNED key (native/build/sparkle-public-ed-key.txt):
+# a build or feed made with a throwaway STEM_SPARKLE_TEST_KEY is packed and checked by --dry-run but never published.
+# After a successful publish the published feeds are copied to deploy/ (the earlier items of the next release):
+# commit them.
 #
 # Run it AFTER stage-release.sh has staged and checked the folder. Only --dry-run is safe without the owner's say-so:
 # push, release and deploy publish to a public site.
@@ -133,6 +139,29 @@ if should_run pack; then
     [[ -d "$UPLOAD" ]] || { echo "ERROR: $UPLOAD does not exist. Run native/build/stage-release.sh first." >&2; exit 1; }
     mkdir -p "$OUT_DIR"
     rm -f "$NUPKG"
+    # The update feeds: the key their signatures must verify under. Publishing needs the pinned key; a dry run also
+    # accepts a throwaway STEM_SPARKLE_TEST_KEY and says the result can never be published.
+    CHECK_KEY="$(pinned_public_key)"
+    if using_test_key; then
+        [[ "$DRY_RUN" == 1 ]] || die "STEM_SPARKLE_TEST_KEY is set: a feed signed with a throwaway key is never published. Unset it and stage with the real key."
+        CHECK_KEY="$(release_public_key)" || die "could not read STEM_SPARKLE_TEST_KEY."
+        say "update key THROWAWAY TEST KEY $CHECK_KEY: this package is checked but can NEVER be published"
+    elif [[ -z "$CHECK_KEY" ]]; then
+        echo "ERROR: no pinned update key (${SPARKLE_PUBLIC_KEY_FILE#"$REPO_ROOT/"}), so the feeds' signatures cannot be checked." >&2
+        key_owner_step
+        exit 1
+    else
+        say "update key $CHECK_KEY (pinned)"
+    fi
+    for rid in "${RIDS[@]}"; do
+        dmg_name="$(dmg_filename "$VERSION" "$rid")"; feed_name="$(feed_filename "$rid")"
+        [[ -f "$UPLOAD/$feed_name" ]] || { echo "ERROR: $UPLOAD/$feed_name is missing. Run stage-release.sh." >&2; resume_hint pack; exit 1; }
+        [[ -f "$UPLOAD/$dmg_name" ]] || { echo "ERROR: $UPLOAD/$dmg_name is missing. Run stage-release.sh." >&2; resume_hint pack; exit 1; }
+        python3 -I "$APPCAST_PY" check --feed "$UPLOAD/$feed_name" --dmg "$UPLOAD/$dmg_name" --url "$PUBLIC_BASE_URL$dmg_name" \
+            --public-key "$CHECK_KEY" --version "$VERSION" --min-macos "$MIN_MACOS" \
+            || { echo "ERROR: $feed_name does not match $dmg_name under the update key; re-run stage-release.sh." >&2; resume_hint pack; exit 1; }
+        say "feed       $feed_name: newest item is $dmg_name (URL, length, signature verified)"
+    done
     # A .nupkg is a zip with a .nuspec; LymeDeploy reads the identity from the
     # .nuspec and publishes the archive root into the target folder. Stored, not
     # deflated: the DMG is already compressed.
@@ -144,12 +173,14 @@ pid, ver, src, out = e['PACKAGE_ID'], e['VERSION'], e['SRC'], e['NUPKG']
 pkgver = e['PKG_VERSION']
 dmgs = [e['ARM64_FILE'], e['X64_FILE']]
 
-# The staged folder must be complete and flat: both DMGs, the page, its two images and web.config, nothing else.
+# The staged folder must be complete and flat: both DMGs, both update feeds, the page, its two images and web.config,
+# nothing else.
 names = sorted(n for n in os.listdir(src) if n != '.DS_Store')
 for n in names:
     if os.path.isdir(os.path.join(src, n)):
         raise SystemExit(f'ERROR: {src} has subfolder {n}; the staged folder is flat.')
-required = set(dmgs) | {'index.html', 'web.config', 'screenshot.png', 'icon.png'}
+feeds = ['appcast-osx-arm64.xml', 'appcast-osx-x64.xml']
+required = set(dmgs) | set(feeds) | {'index.html', 'web.config', 'screenshot.png', 'icon.png'}
 if not required <= set(names):
     raise SystemExit(f'ERROR: {src} is missing {sorted(required - set(names))}. Run stage-release.sh.')
 if set(names) - required:
@@ -175,7 +206,7 @@ nuspec = f'''<?xml version="1.0" encoding="utf-8"?>
     <id>{pid}</id>
     <version>{pkgver}</version>
     <authors>Interapp Development, Inc.</authors>
-    <description>Stem Splitter {ver} (arm64 and x64 DMGs), published to {e['BASE_URL']} by LymeDeploy.</description>
+    <description>Stem Splitter {ver} (arm64 and x64 DMGs and their update feeds), published to {e['BASE_URL']} by LymeDeploy.</description>
   </metadata>
 </package>
 '''
@@ -206,6 +237,9 @@ with zipfile.ZipFile(out) as z:
     for dmg in dmgs:
         if hashlib.sha256(z.read(dmg)).hexdigest() != shas[dmg]:
             raise SystemExit(f'ERROR: {dmg} inside the package differs from the staged DMG.')
+    for feed in feeds:
+        if z.read(feed) != open(os.path.join(src, feed), 'rb').read():
+            raise SystemExit(f'ERROR: {feed} inside the package differs from the staged feed.')
     if not re.search(rf'<id>{re.escape(pid)}</id>\s*<version>{re.escape(pkgver)}</version>', z.read(f'{pid}.nuspec').decode()):
         raise SystemExit('ERROR: nuspec id/version wrong.')
     print(f'  packed {len(infos)} files, {sum(want.values())/1048576:.1f} MB, verified:')
@@ -286,8 +320,13 @@ fi
 
 if [[ "$DRY_RUN" == 1 ]]; then
     step "Dry run complete: package built and verified, nothing pushed or deployed"
+    using_test_key && say "The feeds are signed with a THROWAWAY test key: this package can never be published."
     exit 0
 fi
 step "Published $PRODUCT $VERSION"
+# The published feeds become the next release's earlier items (stage-release.sh reads them from deploy/).
+for rid in "${RIDS[@]}"; do cp "$UPLOAD/$(feed_filename "$rid")" "$DEPLOY_DIR/$(feed_filename "$rid")"; done
+say "Copied the published feeds to deploy/ ($(feed_filename osx-arm64), $(feed_filename osx-x64)): commit them,"
+say "so the next release keeps these items."
 say "Still yours: tag v$VERSION and push; if the Cloudflare purge step is still disabled in"
-say "$PROJECT, purge the page URL by hand (apex and www) only if verify-published.sh showed a stale page."
+say "$PROJECT, purge the page and both feeds by hand (apex and www): Sparkle must never read a stale feed."

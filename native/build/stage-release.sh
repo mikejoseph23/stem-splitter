@@ -2,21 +2,52 @@
 # Stages the complete download folder in native/artifacts/release/upload/ (never a delta):
 #   StemSplitter-<version>-arm64.dmg   the notarized, stapled Apple Silicon DMG
 #   StemSplitter-<version>-x64.dmg     the notarized, stapled Intel DMG
+#   appcast-osx-arm64.xml              the Apple Silicon update feed: every earlier item plus this release's, newest first
+#   appcast-osx-x64.xml                the Intel update feed, the same way
 #   index.html                         deploy/index.html with the version, file names, sizes and SHA-256s stamped in
 #   screenshot.png, icon.png           deploy/screenshot.png and deploy/icon.png, unchanged (the page's images)
 #   web.config                         deploy/web.config, unchanged
 #
-# Then verifies the staged folder: each download link points at its staged DMG, and the sizes and SHA-256s on the
-# page match the DMGs' bytes. Refuses a DMG that is not signed, notarized and stapled, holds the wrong version or
-# build, or the wrong architecture (so a --skip-notarize build can never be staged).
+# Appcasts (Sparkle): each DMG is signed with `sign_update --account stem-splitter` (the EdDSA key in the login
+# keychain; it may ask to use it). The earlier items come from deploy/appcast-osx-<arch>.xml, the published feed as
+# committed after the last real publish (pack-for-lymedeploy.sh copies it there); a first release starts a new feed.
+# The new item: CFBundleVersion compared (always rising), the version shown, minimumSystemVersion, the versioned DMG
+# as the enclosure with its length and sparkle:edSignature. The staged copy is written; deploy/ is never touched here.
 #
-# Usage: native/build/stage-release.sh
+# Then verifies the staged folder: each download link points at its staged DMG, and the sizes and SHA-256s on the
+# page match the DMGs' bytes; each feed's newest item has the DMG's public URL, its size as the length, sign_update's
+# signature, and that signature verifies the DMG's bytes under the SUPublicEDKey the app inside it carries (Sparkle's
+# own check), whose SUFeedURL is that feed. Refuses a DMG that is not signed, notarized and stapled, holds the wrong
+# version or build, or the wrong architecture (so a --skip-notarize build can never be staged).
+#
+# Usage: native/build/stage-release.sh [--notes FILE]
+#   --notes FILE   An HTML fragment shown as the release notes in Sparkle's update alert (both feeds). Optional.
 # Takes both DMGs for the version in native/Directory.Build.props from native/artifacts/release/.
+# STEM_SPARKLE_TEST_KEY (a throwaway key file) signs instead of the keychain key, for a dry run (package.sh's notes).
+# Without the real key and without a test key it stops and prints the one-time owner step.
 # Nothing here contacts any server. Next: native/build/pack-for-lymedeploy.sh --dry-run
 set -euo pipefail
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/release-common.sh"
-case "${1:-}" in -h|--help) usage "$0"; exit 0 ;; "") ;; *) echo "Unknown arg: $1 (see --help)" >&2; exit 2 ;; esac
+NOTES=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -h|--help) usage "$0"; exit 0 ;;
+    --notes) NOTES="$2"; [[ -f "$NOTES" ]] || die "--notes: $NOTES not found."; shift 2 ;;
+    *) echo "Unknown arg: $1 (see --help)" >&2; exit 2 ;;
+  esac
+done
+
+# ---- the update key: the keychain's stem-splitter key (pinned), or a throwaway test key ----
+SIGN_UPDATE="$(sparkle_dir)/bin/sign_update"
+if using_test_key; then
+  SU_KEY="$(release_public_key)" || die "could not read STEM_SPARKLE_TEST_KEY."
+  SIGN_ARGS=(--ed-key-file "$STEM_SPARKLE_TEST_KEY")
+else
+  require_real_key
+  SU_KEY="$(pinned_public_key)"
+  SIGN_ARGS=(--account "$SPARKLE_ACCOUNT")
+fi
 
 VERSION="$(app_version)"
 BUILD="$(app_build)"
@@ -48,7 +79,11 @@ for rid in "${RIDS[@]}"; do
   v="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$WORK/$rid-Info.plist")"
   b="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$WORK/$rid-Info.plist")"
   [[ "$v" == "$VERSION" && "$b" == "$BUILD" ]] || die "the app inside $f is $v ($b); Directory.Build.props says $VERSION ($BUILD)."
-  say "$f: signed, notarized, stapled (DMG and app), $got_arch, $VERSION (build $BUILD)"
+  feed="$(/usr/libexec/PlistBuddy -c 'Print :SUFeedURL' "$WORK/$rid-Info.plist" 2>/dev/null || true)"
+  key="$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$WORK/$rid-Info.plist" 2>/dev/null || true)"
+  [[ "$feed" == "$(feed_url "$rid")" ]] || die "the app inside $f has SUFeedURL '$feed', expected $(feed_url "$rid")."
+  [[ "$key" == "$SU_KEY" ]] || die "the app inside $f has SUPublicEDKey '$key', but this staging signs with $SU_KEY."
+  say "$f: signed, notarized, stapled (DMG and app), $got_arch, $VERSION (build $BUILD), feed $(feed_filename "$rid")"
 done
 
 # ---- stage ----
@@ -58,13 +93,27 @@ for rid in "${RIDS[@]}"; do cp "$RELEASE_DIR/$(dmg_filename "$VERSION" "$rid")" 
 cp "$DEPLOY_DIR/web.config" "$UPLOAD_DIR/web.config"
 cp "$DEPLOY_DIR/screenshot.png" "$DEPLOY_DIR/icon.png" "$UPLOAD_DIR/"
 
-# ---- Appcast (auto-update): NOT YET. --------------------------------------------------------------------------------
-# The Sparkle/NetSparkle work is being prototyped separately. When it lands, this is where it goes: sign each staged
-# DMG with the EdDSA key and write one feed per architecture (for example appcast-arm64.xml and appcast-x64.xml, or
-# one feed the app filters by architecture), then check each feed's enclosure URL, length and version against its DMG.
-# Also add the feed files to ALLOWED below, to pack-for-lymedeploy.sh's required set and checks, to
-# verify-published.sh, and to deploy/deploy.yaml's publishLast (ahead of index.html) and smoke tests.
-# ---------------------------------------------------------------------------------------------------------------------
+# ---- appcasts: sign each staged DMG, add its item to the feed, check the item against the DMG ----
+for rid in "${RIDS[@]}"; do
+  f="$(dmg_filename "$VERSION" "$rid")"; dmg="$UPLOAD_DIR/$f"
+  feed_name="$(feed_filename "$rid")"; feed="$UPLOAD_DIR/$feed_name"
+  sig="$("$SIGN_UPDATE" "${SIGN_ARGS[@]}" -p "$dmg")" || die "sign_update could not sign $f$(using_test_key || echo " with the keychain key (account $SPARKLE_ACCOUNT); was the keychain prompt declined?")."
+  [[ -n "$sig" ]] || die "sign_update printed no signature for $f."
+  if [[ -f "$DEPLOY_DIR/$feed_name" ]]; then
+    cp "$DEPLOY_DIR/$feed_name" "$feed"
+    earlier="$(grep -c '<item>' "$feed" || true) earlier item(s) from deploy/$feed_name"
+  else
+    earlier="a new feed (no deploy/$feed_name yet)"
+  fi
+  write_args=(write --feed "$feed" --version "$VERSION" --build "$BUILD" --url "$PUBLIC_BASE_URL$f"
+              --length "$(size_of "$dmg")" --signature "$sig" --min-macos "$MIN_MACOS" --title "$PRODUCT" --link "$PUBLIC_BASE_URL")
+  [[ -n "$NOTES" ]] && write_args+=(--notes "$NOTES")
+  python3 -I "$APPCAST_PY" "${write_args[@]}" || die "could not write $feed_name."
+  python3 -I "$APPCAST_PY" check --feed "$feed" --dmg "$dmg" --url "$PUBLIC_BASE_URL$f" --public-key "$SU_KEY" \
+    --version "$VERSION" --build "$BUILD" --signature "$sig" --min-macos "$MIN_MACOS" \
+    || die "$feed_name does not match $f (see above)."
+  say "$feed_name: $earlier + build $BUILD; URL, length $(size_of "$dmg"), signature checked against $f and the app's key"
+done
 
 TEMPLATE="$DEPLOY_DIR/index.html" OUT="$UPLOAD_DIR/index.html" VERSION="$VERSION" BUILD="$BUILD" MIN_MACOS="$MIN_MACOS" \
 ARM64_FILE="$(dmg_filename "$VERSION" osx-arm64)" X64_FILE="$(dmg_filename "$VERSION" osx-x64)" UPLOAD="$UPLOAD_DIR" \
@@ -103,7 +152,8 @@ dmgs = {'arm64': e['ARM64_FILE'], 'x64': e['X64_FILE']}
 fail = lambda m: sys.exit('ERROR: ' + m)
 
 IMAGES = {'screenshot.png', 'icon.png'}
-ALLOWED = set(dmgs.values()) | {'index.html', 'web.config'} | IMAGES
+FEEDS = {'appcast-osx-arm64.xml', 'appcast-osx-x64.xml'}
+ALLOWED = set(dmgs.values()) | {'index.html', 'web.config'} | IMAGES | FEEDS
 names = set(os.listdir(up))
 if names != ALLOWED:
     fail(f'staged folder has {sorted(names)}; expected {sorted(ALLOWED)}')
