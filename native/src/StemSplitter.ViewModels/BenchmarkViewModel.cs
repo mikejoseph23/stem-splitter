@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StemSplitter.Core.Commands;
 using StemSplitter.Core.Hardware;
+using StemSplitter.Core.Platform;
 using StemSplitter.ViewModels.Commands;
 
 namespace StemSplitter.ViewModels;
@@ -40,9 +41,11 @@ public enum BenchmarkStage
 public sealed partial class BenchmarkViewModel : ObservableObject
 {
     /// <summary>The sentence at the top: what it does and how long it takes.</summary>
-    public const string Intro =
-        "Measures how fast this Mac separates music, so the developer can see how Stem Splitter runs on it. " +
+    public static readonly string Intro =
+        $"Measures how fast {PlatformWording.ThisComputer()} separates music, so the developer can see how Stem Splitter runs on it. " +
         "It takes about a minute, plays no sound, and the report holds hardware and timing only.";
+
+    private static readonly string CheckingText = $"Checking {PlatformWording.ThisComputer()}";
 
     private readonly BusClient _bus;
     private readonly IUiDispatcher _dispatcher;
@@ -71,7 +74,7 @@ public sealed partial class BenchmarkViewModel : ObservableObject
 
     /// <summary>What is happening now, or why it stopped.</summary>
     [ObservableProperty]
-    private string _message = "Checking this Mac";
+    private string _message = CheckingText;
 
     /// <summary>The result in plain words, once it is done.</summary>
     [ObservableProperty]
@@ -106,7 +109,7 @@ public sealed partial class BenchmarkViewModel : ObservableObject
     public async Task OpenAsync()
     {
         Stage = BenchmarkStage.Checking;
-        Message = "Checking this Mac";
+        Message = CheckingText;
         var doctor = await _bus.RunAsync<DoctorResult>(UiCommandNames.Doctor);
         if (!doctor.Ok) { Fail(doctor.Error!); return; }
         ModelId = doctor.Value!.ModelId;

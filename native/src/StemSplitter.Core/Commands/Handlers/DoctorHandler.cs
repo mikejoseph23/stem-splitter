@@ -103,7 +103,7 @@ public sealed class DoctorHandler : CommandHandler<NoArgs, DoctorResult>
     {
         var ffmpeg = _tools.FFmpeg;
         if (ffmpeg.Path is not null) return new DoctorCheck(true, $"ffmpeg is installed at {ffmpeg.Path}.");
-        string? install = OperatingSystem.IsMacOS() ? "brew install ffmpeg" : OperatingSystem.IsWindows() ? "winget install ffmpeg" : null;
+        string? install = OperatingSystem.IsMacOS() ? "brew install ffmpeg" : OperatingSystem.IsWindows() ? "winget install --id Gyan.FFmpeg -e" : null;
         return new DoctorCheck(false, ffmpeg.Availability.Reason ?? "ffmpeg was not found.",
             "Install ffmpeg: it reads your music files and writes MP3s.", install);
     }
@@ -112,7 +112,7 @@ public sealed class DoctorHandler : CommandHandler<NoArgs, DoctorResult>
     {
         var audio = _audio.Value;
         if (!audio.Output.Supported)
-            return new DoctorCheck(false, audio.Output.Reason ?? "Audio output is not available here.", "Check that an output device is connected and selected in System Settings.");
+            return new DoctorCheck(false, audio.Output.Reason ?? "Audio output is not available here.", $"Check that an output device is connected and selected in {PlatformWording.SoundSettings(PlatformWording.Current)}.");
         try
         {
             var devices = audio.Devices(DeviceKind.Output);

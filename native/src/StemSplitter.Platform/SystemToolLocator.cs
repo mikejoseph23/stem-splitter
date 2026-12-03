@@ -5,7 +5,8 @@ namespace StemSplitter.Platform;
 /// <summary>
 /// Finds user-installed tools. A GUI app does not inherit the shell's PATH, so the search order is: the
 /// <c>STEM_&lt;TOOL&gt;</c> environment variable (<c>STEM_FFMPEG</c>), then the process PATH, then the usual install
-/// folders (<c>/opt/homebrew/bin</c>, <c>/usr/local/bin</c>, <c>/usr/bin</c> and a few more on macOS and Linux).
+/// folders (<c>/opt/homebrew/bin</c>, <c>/usr/local/bin</c>, <c>/usr/bin</c> and a few more on macOS and Linux; on Windows
+/// the PATH saved in the registry and the winget, Scoop and Chocolatey folders, see <see cref="Windows.WindowsToolFolders"/>).
 /// <c>ffprobe</c> is also looked for next to the file <c>STEM_FFMPEG</c> names. A tool that is missing says how to
 /// install it, the same guidance as the Python version.
 /// </summary>
@@ -91,7 +92,7 @@ public sealed class SystemToolLocator : IToolLocator
         return _os switch
         {
             PlatformKind.MacOS => $"{what} was not found. Install it with \"brew install ffmpeg\", or set {variable} to its path.",
-            PlatformKind.Windows => $"{what} was not found. Install ffmpeg and add its folder to PATH, or set {variable} to its path.",
+            PlatformKind.Windows => $"{what} was not found. Install it with \"winget install --id Gyan.FFmpeg -e\", add its folder to PATH, or set {variable} to its path.",
             _ => $"{what} was not found. Install ffmpeg with your package manager, or set {variable} to its path.",
         };
     }
@@ -102,6 +103,7 @@ public sealed class SystemToolLocator : IToolLocator
         if (!string.IsNullOrEmpty(path)) folders.AddRange(path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries));
         if (os == PlatformKind.MacOS) folders.AddRange(new[] { "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/opt/local/bin" });
         else if (os == PlatformKind.Linux) folders.AddRange(new[] { "/usr/local/bin", "/usr/bin", "/snap/bin" });
+        else if (os == PlatformKind.Windows) folders.AddRange(Windows.WindowsToolFolders.ForCurrentUser());
         return folders;
     }
 }

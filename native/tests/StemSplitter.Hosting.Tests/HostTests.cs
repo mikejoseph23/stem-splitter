@@ -52,9 +52,13 @@ public class HostTests : IDisposable
             Assert.Contains(name, audio.Output.Reason);
             Assert.Throws<NotSupportedException>(() => audio.Open(new AudioEngineConfig(null, null, 4)));
         }
-        Assert.False(host.Get<ICaptureProvider>().Supports(CaptureKind.App).Supported);
-        Assert.False(host.Get<IPermissions>().Supports(PermissionKind.SystemAudio).Supported);
-        Assert.False(host.Get<IShellIntegration>().Availability.Supported);
+        // Capture, permissions and shell integration: real on Windows (W4), so they work only when this runs on Windows.
+        bool real = os == PlatformKind.Windows && OperatingSystem.IsWindows();
+        var capture = host.Get<ICaptureProvider>().Supports(CaptureKind.App);
+        Assert.Equal(real, capture.Supported);
+        Assert.Equal(real, host.Get<IPermissions>().Supports(PermissionKind.SystemAudio).Supported);
+        Assert.Equal(real, host.Get<IShellIntegration>().Availability.Supported);
+        if (!real) Assert.False(string.IsNullOrWhiteSpace(capture.Reason));
     }
 
     [Fact]

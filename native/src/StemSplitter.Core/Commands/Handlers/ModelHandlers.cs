@@ -1,6 +1,7 @@
 using StemSplitter.Core.Commands.Shapes;
 using StemSplitter.Core.Engine;
 using StemSplitter.Core.Models;
+using StemSplitter.Core.Platform;
 
 namespace StemSplitter.Core.Commands.Handlers;
 
@@ -96,7 +97,10 @@ public sealed class ModelsInstallHandler : CommandHandler<ModelsInstallArgs, Mod
         {
             try
             {
-                context.Report("Compiling the model for this computer and measuring its speed", BuildEnd, ModelSetupStages.Compile);
+                // Core ML compiles the model on a Mac; ONNX Runtime has no compile step, only the first load and the measurement.
+                context.Report(PlatformWording.Current == PlatformKind.MacOS
+                    ? "Compiling the model for this computer and measuring its speed"
+                    : "Preparing the model for this computer and measuring its speed", BuildEnd, ModelSetupStages.Compile);
                 await _engine.EnsureAsync(context.Ct).ConfigureAwait(false);
                 engine = _engine.LoadedEngine;
                 restart = build is not null && engine is not null && !string.Equals(engine, entry!.Engine, StringComparison.Ordinal);

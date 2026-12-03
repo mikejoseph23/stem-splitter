@@ -12,7 +12,7 @@ namespace StemSplitter.Platform.Tests.Recording;
 /// <summary>
 /// Records ten seconds of real playback through the post-master tap and checks the file. Output only: no input device is
 /// opened, so no microphone prompt can appear (the input path is exercised through the app bundle in M20). The tone is
-/// -30 dBFS or lower, as every hardware test is.
+/// -30 dBFS or lower, as every hardware test is, and silent (master at 0) where <see cref="DeviceHardwareTests.Silent"/> says so.
 /// </summary>
 [Hardware]
 [Collection(AudioDeviceCollection.Name)]
@@ -36,6 +36,9 @@ public class RecordingHardwareTests
             await using var engine = new MiniAudioEngine();
             Assert.True(engine.Output.Supported, engine.Output.Reason);
             engine.Open(new AudioEngineConfig(null, null, Stems));
+            // Silent on Windows (BEAST is a shared server): the master is at 0, so the post-master file must be exact zeros.
+            bool silent = DeviceHardwareTests.Silent;
+            if (silent) engine.SetMasterGain(0f);
 
             using var recorder = new Recorder(engine, new SystemClock(), new RecorderOptions { Folder = folder, TimeZone = TimeZoneInfo.Utc });
             long target = (long)Seconds * Rate;
@@ -101,9 +104,16 @@ public class RecordingHardwareTests
             var (expectedPeak, expectedRms) = ExpectedLevels(Seconds);
             double peakDb = Db(peak), rmsDb = Db(rms), expectedPeakDb = Db(expectedPeak), expectedRmsDb = Db(expectedRms);
             _out.WriteLine($"frames {frames}, played {clock.FramesPlayed}, peak {peakDb:F2} dBFS (expected {expectedPeakDb:F2}), rms {rmsDb:F2} dBFS (expected {expectedRmsDb:F2})");
-            Assert.InRange(peakDb, expectedPeakDb - 0.5, expectedPeakDb + 0.5);
-            Assert.InRange(rmsDb, expectedRmsDb - 0.5, expectedRmsDb + 0.5);
-            Assert.True(peakDb <= -29.5, $"the tone was louder than -30 dBFS: {peakDb:F2}");
+            if (silent)
+            {
+                Assert.Equal(0, peak); // the record tap is after the master fader
+            }
+            else
+            {
+                Assert.InRange(peakDb, expectedPeakDb - 0.5, expectedPeakDb + 0.5);
+                Assert.InRange(rmsDb, expectedRmsDb - 0.5, expectedRmsDb + 0.5);
+                Assert.True(peakDb <= -29.5, $"the tone was louder than -30 dBFS: {peakDb:F2}");
+            }
 
             WriteReport(path, new
             {

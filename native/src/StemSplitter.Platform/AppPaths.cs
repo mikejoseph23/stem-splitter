@@ -9,14 +9,21 @@ namespace StemSplitter.Platform;
 /// (the Python version reads the same variable) and <c>STEM_DATA_DIR</c> overrides the data root; both are used as
 /// given. Nothing here touches the disk.
 /// </summary>
+/// <remarks>
+/// Paths are joined with the separator of the OS they are for (<c>\</c> for Windows, <c>/</c> otherwise), not the one this
+/// process runs on, so the result for a given environment is the same on every machine (tests ask for every OS).
+/// </remarks>
 public sealed class AppPaths : IAppPaths
 {
     /// <summary>The control socket path may not exceed this many UTF-8 bytes (the Unix limit is about 104).</summary>
     public const int MaxSocketPathBytes = 100;
 
+    /// <summary>The Windows control pipe's name starts with this; the rest names the user and the data root.</summary>
+    public const string PipePrefix = "stem-splitter-ctl-";
+
     private const string AppDirName = "stem-splitter";
 
-    /// <summary>Hex digits of the data root's hash that name its fallback socket.</summary>
+    /// <summary>Hex digits of the data root's hash that name its fallback socket or its pipe.</summary>
     private const int FallbackIdLength = 12;
 
     /// <summary>Builds the paths for the given environment.</summary>
@@ -24,34 +31,35 @@ public sealed class AppPaths : IAppPaths
     {
         var os = env.Os;
         string? Env(string name) => env.GetEnvironmentVariable(name) is { Length: > 0 } v ? v : null;
+        string Join(params string[] parts) => JoinFor(os, parts);
 
         string defaultLibrary, defaultData, defaultRecordings;
         switch (os)
         {
             case PlatformKind.MacOS:
-                defaultLibrary = Path.Combine(env.Home, "Library", "Caches", AppDirName);
-                defaultData = Path.Combine(env.Home, "Library", "Application Support", AppDirName);
-                defaultRecordings = Path.Combine(env.Home, "Music", "Stem Splitter");
+                defaultLibrary = Join(env.Home, "Library", "Caches", AppDirName);
+                defaultData = Join(env.Home, "Library", "Application Support", AppDirName);
+                defaultRecordings = Join(env.Home, "Music", "Stem Splitter");
                 break;
             case PlatformKind.Windows:
-                var local = Env("LOCALAPPDATA") ?? Path.Combine(env.Home, "AppData", "Local");
-                defaultLibrary = Path.Combine(local, AppDirName, "cache");
-                defaultData = Path.Combine(local, AppDirName, "data");
-                defaultRecordings = Path.Combine(Env("USERPROFILE") ?? env.Home, "Music", "Stem Splitter");
+                var local = Env("LOCALAPPDATA") ?? Join(Env("USERPROFILE") ?? env.Home, "AppData", "Local");
+                defaultLibrary = Join(local, AppDirName, "cache");
+                defaultData = Join(local, AppDirName, "data");
+                defaultRecordings = Join(Env("USERPROFILE") ?? env.Home, "Music", "Stem Splitter");
                 break;
             default:
-                defaultLibrary = Path.Combine(Env("XDG_CACHE_HOME") ?? Path.Combine(env.Home, ".cache"), AppDirName);
-                defaultData = Path.Combine(Env("XDG_DATA_HOME") ?? Path.Combine(env.Home, ".local", "share"), AppDirName);
-                defaultRecordings = Path.Combine(Env("XDG_MUSIC_DIR") ?? Path.Combine(env.Home, "Music"), "Stem Splitter");
+                defaultLibrary = Join(Env("XDG_CACHE_HOME") ?? Join(env.Home, ".cache"), AppDirName);
+                defaultData = Join(Env("XDG_DATA_HOME") ?? Join(env.Home, ".local", "share"), AppDirName);
+                defaultRecordings = Join(Env("XDG_MUSIC_DIR") ?? Join(env.Home, "Music"), "Stem Splitter");
                 break;
         }
 
         LibraryRoot = Env("STEM_CACHE_DIR") ?? defaultLibrary;
         DataRoot = Env("STEM_DATA_DIR") ?? defaultData;
         RecordingsRoot = defaultRecordings;
-        ModelsRoot = Path.Combine(DataRoot, "models");
-        LogsRoot = Path.Combine(DataRoot, "logs");
-        SettingsFile = Path.Combine(DataRoot, "settings.json");
+        ModelsRoot = Join(DataRoot, "models");
+        LogsRoot = Join(DataRoot, "logs");
+        SettingsFile = Join(DataRoot, "settings.json");
         ControlEndpoint = ControlEndpointFor(os, DataRoot, env.UserId);
     }
 
@@ -76,15 +84,38 @@ public sealed class AppPaths : IAppPaths
     /// <inheritdoc />
     public string RecordingsRoot { get; }
 
+    /// <summary>Joins path parts with <paramref name="os"/>'s separator, like <see cref="Path.Combine(string[])"/> on that OS.</summary>
+    internal static string JoinFor(PlatformKind os, params string[] parts)
+    {
+        char sep = os == PlatformKind.Windows ? '\\' : '/';
+        var s = new StringBuilder();
+        foreach (var part in parts)
+        {
+            if (part.Length == 0) continue;
+            if (s.Length > 0 && s[^1] != sep && !(os == PlatformKind.Windows && s[^1] == '/')) s.Append(sep);
+            s.Append(part);
+        }
+        return s.ToString();
+    }
+
     private static string ControlEndpointFor(PlatformKind os, string dataRoot, string userId)
     {
-        if (os == PlatformKind.Windows) return "stem-splitter-ctl";
-        var inData = Path.Combine(dataRoot, "ctl.sock");
-        if (Encoding.UTF8.GetByteCount(inData) <= MaxSocketPathBytes) return inData;
-        // One socket per data root, never one per user: a shared fallback would let a command meant for one data root
-        // (a CLI run with its own STEM_DATA_DIR) reach another copy's host and act in that copy's data (D9: a CLI's
+        // One endpoint per data root, never one per user: a shared one would let a command meant for one data root (a CLI
+        // run with its own STEM_DATA_DIR) reach another copy's host and act in that copy's data (D9: a CLI's
         // `models install --accept` consented inside a running app's data root this way).
-        var id = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(dataRoot))))[..FallbackIdLength];
-        return Path.Combine(Path.GetTempPath(), $"stem-splitter-{userId}", $"ctl-{id}.sock");
+        if (os == PlatformKind.Windows)
+        {
+            // Pipe names are one namespace for the whole machine, so the user is part of the name too (the pipe itself
+            // only lets its owner in). Windows paths ignore case and take either slash, so the root is normalized first.
+            var root = OperatingSystem.IsWindows() ? Path.GetFullPath(dataRoot) : dataRoot;
+            root = root.Replace('/', '\\').TrimEnd('\\').ToLowerInvariant();
+            return PipePrefix + Id(userId + "\n" + root);
+        }
+        var inData = JoinFor(os, dataRoot, "ctl.sock");
+        if (Encoding.UTF8.GetByteCount(inData) <= MaxSocketPathBytes) return inData;
+        return Path.Combine(Path.GetTempPath(), $"stem-splitter-{userId}", $"ctl-{Id(Path.GetFullPath(dataRoot))}.sock");
     }
+
+    private static string Id(string text) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..FallbackIdLength];
 }

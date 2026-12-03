@@ -38,7 +38,7 @@ public sealed record CaptureStartArgs
     [CommandArg("Capture one app by the name it has in `capture sources`. Its own sound is silenced; you hear the separated, delayed version.")]
     public string? App { get; init; }
 
-    [CommandArg("Capture everything the system plays, except this app. The original sound is silenced.")]
+    [CommandArg("Capture everything the system plays, except this app. The original sound is silenced on macOS; Windows keeps playing it.")]
     public bool System { get; init; }
 
     [CommandArg("Capture an input device by name or id (see `devices list --kind input`).")]

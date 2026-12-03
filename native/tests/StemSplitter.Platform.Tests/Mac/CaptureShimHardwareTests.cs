@@ -11,9 +11,15 @@ namespace StemSplitter.Platform.Tests;
 [Hardware]
 public class CaptureShimHardwareTests(ITestOutputHelper output)
 {
+    private static void MacOnly()
+    {
+        if (!OperatingSystem.IsMacOS()) Assert.Skip("Core Audio process taps are macOS only");
+    }
+
     [Fact]
     public void The_library_loads_with_the_abi_this_assembly_expects()
     {
+        MacOnly();
         var native = new MacCaptureNative();
         Assert.True(native.Availability.Supported, native.Availability.Reason);
     }
@@ -21,6 +27,7 @@ public class CaptureShimHardwareTests(ITestOutputHelper output)
     [Fact]
     public void Core_Audio_processes_are_listed_with_app_names_and_the_current_users_flag()
     {
+        MacOnly();
         var native = new MacCaptureNative();
         var processes = native.ListProcesses();
         foreach (var p in processes.Take(40)) output.WriteLine($"{p.ObjectId,5} pid {p.Pid,6} {(p.OwnedByUser ? "mine " : "other")} {(p.RunningOutput ? "out" : "   ")} {p.AppName}  [{p.AppId}]");
@@ -32,6 +39,7 @@ public class CaptureShimHardwareTests(ITestOutputHelper output)
     [Fact]
     public void Permission_state_is_read_without_asking_and_no_leftover_taps_exist()
     {
+        MacOnly();
         var native = new MacCaptureNative();
         output.WriteLine($"system audio: {native.SystemAudioState()}, microphone: {native.MicrophoneState()}");
         Assert.NotEqual(StemSplitter.Core.Platform.PermissionState.Unsupported, native.SystemAudioState());

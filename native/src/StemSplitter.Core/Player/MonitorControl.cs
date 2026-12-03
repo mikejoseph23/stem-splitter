@@ -35,8 +35,7 @@ public interface IMonitorControl
 public sealed class InputMonitor : IMonitorControl
 {
     /// <summary>The sentence when the OS has the microphone switched off for the app.</summary>
-    public const string DeniedSentence =
-        "Microphone access is turned off for Stem Splitter. Allow it in the system's privacy settings (on a Mac: System Settings, Privacy & Security, Microphone), then try again.";
+    public static readonly string DeniedSentence = PlatformWording.MicrophoneDenied(PlatformWording.Current);
 
     private readonly StemPlayer _player;
     private readonly IPermissions _permissions;

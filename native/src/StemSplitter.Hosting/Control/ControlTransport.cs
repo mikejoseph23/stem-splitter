@@ -1,7 +1,12 @@
 using System.IO.Pipes;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
-using StemSplitter.Core.Platform;
+using System.Security.AccessControl;
+using System.Security.Cryptography;
+using System.Security.Principal;
+using System.Text;
+using StemSplitter.Platform;
 
 namespace StemSplitter.Hosting.Control;
 
@@ -23,8 +28,19 @@ internal interface IControlListener : IDisposable
 /// The control endpoint: a Unix domain socket file (mode 0600) on macOS and Linux, a named pipe on Windows. Same
 /// machine only, and the file permissions are the access control.
 /// </summary>
+/// <remarks>
+/// On Windows the pipe's access list allows only the account's own SID, and a client talks to a pipe only when the process
+/// serving it runs as that same account. Not <see cref="PipeOptions.CurrentUserOnly"/>: that compares the tokens' owners,
+/// and an elevated token's owner is Administrators, so a command line in an administrator terminal (or over SSH) could not
+/// reach the app the same person started from the Start menu. The first instance is created with
+/// <see cref="PipeOptions.FirstPipeInstance"/>, so a second host fails to create it even if it raced past the probe. The
+/// listener always keeps one instance waiting, so a client never finds the pipe missing between two connections.
+/// </remarks>
 internal static class ControlTransport
 {
+    /// <summary>How long a client waits for a pipe that exists but has no free instance (the host is between accepts).</summary>
+    private const int PipeBusyWaitMs = 2000;
+
     /// <summary>Connects to a running host, or returns null when nothing is listening there.</summary>
     public static async Task<Stream?> TryConnectAsync(string endpoint, CancellationToken ct)
     {
@@ -32,9 +48,22 @@ internal static class ControlTransport
         {
             if (OperatingSystem.IsWindows())
             {
-                var pipe = new NamedPipeClientStream(".", endpoint, PipeDirection.InOut, PipeOptions.Asynchronous);
-                await pipe.ConnectAsync(500, ct).ConfigureAwait(false);
-                return pipe;
+                // A pipe nobody created is not worth waiting for: the connect would spin for its whole timeout.
+                var name = PipeName(endpoint);
+                if (!PipeExists(name)) return null;
+                var pipe = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
+                try
+                {
+                    await pipe.ConnectAsync(PipeBusyWaitMs, ct).ConfigureAwait(false);
+                }
+                catch
+                {
+                    pipe.Dispose();
+                    throw;
+                }
+                if (ServedByCurrentUser(pipe)) return pipe;
+                pipe.Dispose(); // someone else's pipe under our name: never talk to it
+                return null;
             }
             if (!File.Exists(endpoint)) return null;
             var socket = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
@@ -66,8 +95,105 @@ internal static class ControlTransport
             if (probe is not null)
                 throw new ControlEndpointException($"Another Stem Splitter is already running and listening at {endpoint}. Close it, or send commands to it instead.");
         }
-        return OperatingSystem.IsWindows() ? new PipeListener(endpoint) : UnixListener.Create(endpoint);
+        return OperatingSystem.IsWindows() ? PipeListener.Create(endpoint) : UnixListener.Create(endpoint);
     }
+
+    /// <summary>
+    /// The pipe name for an endpoint. <see cref="AppPaths"/> gives a plain name, used as is; an endpoint that is a path (a
+    /// test's, or one set by hand) cannot be a pipe name, since a backslash is not allowed in one, so it becomes a name of
+    /// its own: the prefix and 12 hex digits of the SHA-256 of the path in lower case.
+    /// </summary>
+    internal static string PipeName(string endpoint) =>
+        endpoint.IndexOfAny(['\\', '/', ':']) < 0
+            ? endpoint
+            : AppPaths.PipePrefix + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(endpoint.ToLowerInvariant())))[..12];
+
+    /// <summary>True when a pipe of this name exists on this machine (listing the pipes connects to none of them).</summary>
+    [SupportedOSPlatform("windows")]
+    internal static bool PipeExists(string name)
+    {
+        try
+        {
+            foreach (var path in Directory.EnumerateFiles(@"\\.\pipe\"))
+                if (string.Equals(Path.GetFileName(path), name, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return true; // cannot tell: let the connect decide
+        }
+    }
+
+    /// <summary>This process's account.</summary>
+    [SupportedOSPlatform("windows")]
+    private static SecurityIdentifier CurrentUser
+    {
+        get
+        {
+            using var identity = WindowsIdentity.GetCurrent();
+            return identity.User ?? throw new ControlEndpointException("Windows did not say which account this is, so the command pipe cannot be secured.");
+        }
+    }
+
+    /// <summary>True when the process serving the pipe runs as this account (elevated or not).</summary>
+    [SupportedOSPlatform("windows")]
+    internal static bool ServedByCurrentUser(NamedPipeClientStream pipe)
+    {
+        if (!GetNamedPipeServerProcessId(pipe.SafePipeHandle, out uint pid)) return false;
+        var process = OpenProcess(ProcessQueryLimitedInformation, false, pid);
+        if (process == IntPtr.Zero) return false;
+        try
+        {
+            if (!OpenProcessToken(process, TokenQuery, out var token)) return false;
+            try
+            {
+                GetTokenInformation(token, TokenUserClass, IntPtr.Zero, 0, out int size);
+                if (size <= 0) return false;
+                var buffer = Marshal.AllocHGlobal(size);
+                try
+                {
+                    if (!GetTokenInformation(token, TokenUserClass, buffer, size, out _)) return false;
+                    var sid = new SecurityIdentifier(Marshal.ReadIntPtr(buffer)); // TOKEN_USER starts with the SID pointer
+                    return sid == CurrentUser;
+                }
+                finally
+                {
+                    Marshal.FreeHGlobal(buffer);
+                }
+            }
+            finally
+            {
+                CloseHandle(token);
+            }
+        }
+        finally
+        {
+            CloseHandle(process);
+        }
+    }
+
+    private const uint ProcessQueryLimitedInformation = 0x1000;
+    private const uint TokenQuery = 0x0008;
+    private const int TokenUserClass = 1;
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetNamedPipeServerProcessId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint processId);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, uint processId);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetTokenInformation(IntPtr token, int infoClass, IntPtr info, int length, out int returned);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CloseHandle(IntPtr handle);
 
     [UnsupportedOSPlatform("windows")]
     private sealed class UnixListener : IControlListener
@@ -126,16 +252,43 @@ internal static class ControlTransport
         }
     }
 
+    [SupportedOSPlatform("windows")]
     private sealed class PipeListener : IControlListener
     {
         private readonly string _name;
+        private NamedPipeServerStream? _waiting; // the instance the next client connects to
 
-        public PipeListener(string name) => _name = name;
+        private PipeListener(string name, NamedPipeServerStream first)
+        {
+            _name = name;
+            _waiting = first;
+        }
+
+        /// <summary>Creates the pipe's first instance, which fails when another process already owns the name.</summary>
+        public static PipeListener Create(string endpoint)
+        {
+            var name = PipeName(endpoint);
+            try
+            {
+                return new PipeListener(name, NewInstance(name, first: true));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                throw new ControlEndpointException($"Another Stem Splitter is already running and listening at {endpoint}, or Windows refused the pipe: {ex.Message}", ex);
+            }
+        }
+
+        private static NamedPipeServerStream NewInstance(string name, bool first)
+        {
+            var security = new PipeSecurity();
+            security.AddAccessRule(new PipeAccessRule(CurrentUser, PipeAccessRights.ReadWrite | PipeAccessRights.CreateNewInstance, AccessControlType.Allow));
+            return NamedPipeServerStreamAcl.Create(name, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Byte,
+                PipeOptions.Asynchronous | (first ? PipeOptions.FirstPipeInstance : PipeOptions.None), 0, 0, security);
+        }
 
         public async Task<Stream> AcceptAsync(CancellationToken ct)
         {
-            var pipe = new NamedPipeServerStream(_name, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances,
-                PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            var pipe = Interlocked.Exchange(ref _waiting, null) ?? NewInstance(_name, first: false);
             try
             {
                 await pipe.WaitForConnectionAsync(ct).ConfigureAwait(false);
@@ -145,9 +298,12 @@ internal static class ControlTransport
                 pipe.Dispose();
                 throw;
             }
+            // The next instance exists before this client is handed on, so the pipe never disappears between clients.
+            try { _waiting = NewInstance(_name, first: false); }
+            catch (IOException) { } // the next accept makes one
             return pipe;
         }
 
-        public void Dispose() { }
+        public void Dispose() => Interlocked.Exchange(ref _waiting, null)?.Dispose();
     }
 }

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using StemSplitter.Core.Platform;
 
 namespace StemSplitter.Core.Hardware;
 
@@ -139,7 +140,7 @@ public static class BenchmarkShare
         if (r.LiveKeepsUp)
             s.Append(c, $"Live mode will keep up, with a delay of {r.LiveDelayS:0.0} seconds.");
         else
-            s.Append("Live mode will not keep up on this Mac: tracks are split first and then played.");
+            s.Append(c, $"Live mode will not keep up on {PlatformWording.ThisComputer()}: tracks are split first and then played.");
         return s.ToString();
     }
 

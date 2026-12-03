@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StemSplitter.Core.Commands;
 using StemSplitter.Core.Models;
+using StemSplitter.Core.Platform;
 using StemSplitter.ViewModels.Commands;
 
 namespace StemSplitter.ViewModels;
@@ -108,8 +109,12 @@ public sealed partial class ModelSetupViewModel : ObservableObject
         [
             new(ModelSetupStages.Download, "Download", "From Meta's server"),
             new(ModelSetupStages.Check, "Check", "Its SHA-256 fingerprint"),
-            new(ModelSetupStages.Build, "Build", "On this Mac"),
-            new(ModelSetupStages.Compile, "Compile", "For this Mac's chip", isLast: true),
+            new(ModelSetupStages.Build, "Build", PlatformWording.Current == PlatformKind.MacOS ? "On this Mac" : "On this computer"),
+            // Core ML compiles the model for the Mac's chip; ONNX Runtime has no compile step, but the first load prepares the
+            // graphics card (or the CPU) and measures the machine, which is the same stage.
+            PlatformWording.Current == PlatformKind.MacOS
+                ? new(ModelSetupStages.Compile, "Compile", "For this Mac's chip", isLast: true)
+                : new(ModelSetupStages.Compile, "Prepare", "For this computer", isLast: true),
         ];
     }
 
@@ -315,7 +320,7 @@ public sealed partial class ModelSetupViewModel : ObservableObject
                 ? $"The {model.Id} model is ready and runs on {EngineName(model.Engine)}."
                 : $"The {model.Id} model is set up.";
             BuiltText = model.BuildsFromCheckpoint
-                ? $"Built on this Mac{(model.InstalledUtc is { } at ? $" on {Day(at)}" : "")} from the weights downloaded from {ServerName}."
+                ? $"Built on {PlatformWording.ThisComputer()}{(model.InstalledUtc is { } at ? $" on {Day(at)}" : "")} from the weights downloaded from {ServerName}."
                 : model.InstalledUtc is { } at2 ? $"Installed on {Day(at2)}." : "Installed.";
             State = ModelSetupState.Installed;
             return;

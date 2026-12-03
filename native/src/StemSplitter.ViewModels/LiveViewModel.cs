@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using StemSplitter.Core.Platform;
 using StemSplitter.ViewModels.Commands;
 using StemSplitter.ViewModels.Display;
 using StemSplitter.ViewModels.State;
@@ -76,12 +77,10 @@ public sealed partial class LiveViewModel : ObservableObject
     public bool InputsReady => TierRefusal is null && InputsUnsupportedReason is null && !MicrophoneNeedsAsking && !MicrophoneDenied;
 
     /// <summary>What to say when system audio was refused.</summary>
-    public string SystemAudioDeniedText =>
-        "Stem Splitter is not allowed to capture audio. Open System Settings, Privacy & Security, Screen & System Audio Recording, and turn on Stem Splitter.";
+    public string SystemAudioDeniedText => PlatformWording.SystemAudioDeniedHint(PlatformWording.Current);
 
     /// <summary>What to say when the microphone was refused.</summary>
-    public string MicrophoneDeniedText =>
-        "Stem Splitter is not allowed to use input devices. Open System Settings, Privacy & Security, Microphone, and turn on Stem Splitter.";
+    public string MicrophoneDeniedText => PlatformWording.MicrophoneDeniedHint(PlatformWording.Current);
 
     /// <summary>Opens the picker and reads what can be captured.</summary>
     [RelayCommand]

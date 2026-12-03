@@ -156,7 +156,7 @@ public sealed partial class RecorderViewModel : ObservableObject
     public string? LastFileName => LastFile is null ? null : Path.GetFileName(LastFile);
 
     /// <summary>The reveal link's words, named after the OS's file manager.</summary>
-    public string RevealLabel { get; } = OperatingSystem.IsMacOS() ? "Show in Finder" : OperatingSystem.IsWindows() ? "Show in Explorer" : "Show in folder";
+    public string RevealLabel { get; } = OperatingSystem.IsMacOS() ? "Show in Finder" : OperatingSystem.IsWindows() ? "Show in File Explorer" : "Show in folder";
 
     /// <summary>Starts or stops recording.</summary>
     [RelayCommand]

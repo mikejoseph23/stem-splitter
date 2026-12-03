@@ -224,7 +224,7 @@ public class CommandTests : IAsyncLifetime
         Assert.True(doctor.Audio.Ok);
         Assert.True(doctor.Library.Ok);
         Assert.Contains(_rig.App.Host.Get<StemSplitter.Core.Platform.IAppPaths>().LibraryRoot, doctor.Library.Summary);
-        Assert.Contains("ctl.sock", doctor.Socket.Summary);
+        Assert.Contains(_rig.App.Host.Get<StemSplitter.Core.Platform.IAppPaths>().ControlEndpoint, doctor.Socket.Summary); // ctl.sock, or the pipe on Windows
         Assert.Equal(HardwareTier.Gpu, doctor.Tier);
         Assert.Contains("play a track while it is still being split", doctor.TierSentence);
         Assert.NotEmpty(doctor.FFmpeg.Summary);

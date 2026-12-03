@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using StemSplitter.Core.Platform;
 
-namespace StemSplitter.Platform.Mac.Capture;
+namespace StemSplitter.Platform.Capture;
 
 /// <summary>
 /// Capture from an input device through the audio engine (<see cref="IAudioEngine.ReadInput"/>): the engine's input tap
@@ -93,7 +93,7 @@ internal sealed class EngineInputCaptureStream : ICaptureStream
         {
             _silenceRaised = true;
             Raise(CaptureEventKind.SilenceSuspected,
-                $"Only silence is arriving from {_device}. Check its cable and level, and that Stem Splitter may use the microphone (System Settings, Privacy & Security, Microphone).");
+                $"Only silence is arriving from {_device}. Check its cable and level, and that Stem Splitter may use the microphone ({MicrophoneSettings}).");
         }
         else if (silent < _silenceAfter && _silenceRaised)
         {
@@ -101,6 +101,10 @@ internal sealed class EngineInputCaptureStream : ICaptureStream
             Raise(CaptureEventKind.FormatChanged, "Audio is arriving again.");
         }
     }
+
+    private static string MicrophoneSettings => PlatformWording.Current == PlatformKind.Windows
+        ? "Windows Settings, Privacy & security, Microphone"
+        : "System Settings, Privacy & Security, Microphone";
 
     private void Raise(CaptureEventKind kind, string message)
     {

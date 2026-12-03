@@ -192,7 +192,7 @@ public sealed partial class MainWindow : Window
         }
         if (paths.Count == 0)
         {
-            vm.ShowError("Nothing in that drop is a file on this computer. Drop an audio file from Finder.");
+            vm.ShowError($"Nothing in that drop is a file on this computer. Drop an audio file from {StemSplitter.Core.Platform.PlatformWording.FileManager(StemSplitter.Core.Platform.PlatformWording.Current)}.");
             return;
         }
         Observe(vm.OpenPaths(paths), "Opening a dropped file failed.");

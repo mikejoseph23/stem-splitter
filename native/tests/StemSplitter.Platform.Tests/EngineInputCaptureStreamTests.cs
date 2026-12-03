@@ -1,6 +1,6 @@
 #pragma warning disable xUnit1051 // short tests on a manual clock: responsiveness to a cancelled test run is not worth a token on every call
 using StemSplitter.Core.Platform;
-using StemSplitter.Platform.Mac.Capture;
+using StemSplitter.Platform.Capture;
 
 namespace StemSplitter.Platform.Tests;
 

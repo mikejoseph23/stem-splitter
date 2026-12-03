@@ -282,7 +282,7 @@
               </StackPanel>
             </Button>
             <Button Name="SettingsButton" Theme="{StaticResource GearButton}" Width="46" Padding="0" Command="{Binding OpenSettingsCommand}"
-                    AutomationProperties.Name="Settings" ToolTip.Tip="Settings: this Mac's checks, devices, live stems">
+                    AutomationProperties.Name="Settings" ToolTip.Tip="Settings: checks, devices, live stems">
               <c:StrokeIcon Data="{StaticResource IconSliders}" Width="20" Height="20" />
             </Button>
           </StackPanel>

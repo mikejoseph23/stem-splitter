@@ -1,4 +1,5 @@
 using System.Globalization;
+using StemSplitter.Core.Platform;
 
 namespace StemSplitter.Core.Models;
 
@@ -134,7 +135,7 @@ public static class ModelSetupNotice
     public static string? Plain(ModelStoreErrorKind kind, string server = "Meta's server") => kind switch
     {
         ModelStoreErrorKind.Network =>
-            $"This Mac could not reach {server}, or the connection dropped. Check the internet connection and try again; the download picks up where it stopped.",
+            $"{PlatformWording.ThisComputerCapitalized()} could not reach {server}, or the connection dropped. Check the internet connection and try again; the download picks up where it stopped.",
         ModelStoreErrorKind.SourceGone =>
             $"{server} says the model file is gone, so it cannot be downloaded from there, and we cannot offer a copy of our own. Look for an update of Stem Splitter.",
         ModelStoreErrorKind.HashMismatch =>

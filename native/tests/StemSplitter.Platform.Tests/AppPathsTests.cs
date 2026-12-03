@@ -36,11 +36,35 @@ public class AppPathsTests
     }
 
     [Fact]
-    public void Windows_uses_a_named_pipe_and_local_app_data()
+    public void Windows_roots_match_the_contract_with_backslashes_on_every_machine()
     {
-        var p = For(PlatformKind.Windows, "C:/Users/m", new() { ["LOCALAPPDATA"] = "C:/L" });
-        Assert.EndsWith("stem-splitter" + Path.DirectorySeparatorChar + "cache", p.LibraryRoot);
-        Assert.Equal("stem-splitter-ctl", p.ControlEndpoint);
+        var p = For(PlatformKind.Windows, @"C:\Users\m", new() { ["LOCALAPPDATA"] = @"C:\Users\m\AppData\Local", ["USERPROFILE"] = @"C:\Users\m" }, uid: "S-1-5-21-1");
+        Assert.Equal(@"C:\Users\m\AppData\Local\stem-splitter\cache", p.LibraryRoot);
+        Assert.Equal(@"C:\Users\m\AppData\Local\stem-splitter\data", p.DataRoot);
+        Assert.Equal(@"C:\Users\m\AppData\Local\stem-splitter\data\models", p.ModelsRoot);
+        Assert.Equal(@"C:\Users\m\AppData\Local\stem-splitter\data\settings.json", p.SettingsFile);
+        Assert.Equal(@"C:\Users\m\Music\Stem Splitter", p.RecordingsRoot);
+
+        // With LOCALAPPDATA unset: the profile's AppData\Local (library-format.md).
+        var bare = For(PlatformKind.Windows, @"C:\Users\m", new() { ["USERPROFILE"] = @"C:\Users\m" });
+        Assert.Equal(@"C:\Users\m\AppData\Local\stem-splitter\cache", bare.LibraryRoot);
+    }
+
+    [Fact]
+    public void Windows_names_one_pipe_per_user_and_data_root()
+    {
+        string Pipe(string root, string uid = "S-1-5-21-1") =>
+            For(PlatformKind.Windows, @"C:\Users\m", new() { ["STEM_DATA_DIR"] = root }, uid).ControlEndpoint;
+        var a = Pipe(@"C:\work\a\data");
+        Assert.StartsWith(AppPaths.PipePrefix, a);
+        Assert.Matches("^stem-splitter-ctl-[0-9a-f]{12}$", a);
+        Assert.NotEqual(a, Pipe(@"C:\work\b\data"));        // another data root, another host
+        Assert.NotEqual(a, Pipe(@"C:\work\a\data", "S-1-5-21-2")); // another user, another pipe
+        if (!OperatingSystem.IsWindows())                     // GetFullPath would resolve these against this machine's own drive
+        {
+            Assert.Equal(a, Pipe(@"C:\WORK\A\Data\"));      // Windows paths ignore case and a trailing separator
+            Assert.Equal(a, Pipe("C:/work/a/data"));          // and take either slash
+        }
     }
 
     [Fact]
@@ -50,6 +74,13 @@ public class AppPathsTests
         Assert.Equal("/tmp/lib", p.LibraryRoot);
         Assert.Equal("/tmp/data", p.DataRoot);
         Assert.Equal("/tmp/data/models", p.ModelsRoot);
+    }
+
+    [Fact]
+    public void A_windows_data_root_given_with_forward_slashes_still_joins_cleanly()
+    {
+        var p = For(PlatformKind.Windows, @"C:\Users\m", new() { ["STEM_DATA_DIR"] = "C:/tmp/data/" });
+        Assert.Equal("C:/tmp/data/models", p.ModelsRoot);
     }
 
     [Fact]

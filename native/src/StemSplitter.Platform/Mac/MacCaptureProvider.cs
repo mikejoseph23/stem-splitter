@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using StemSplitter.Core.Live;
 using StemSplitter.Core.Platform;
+using StemSplitter.Platform.Capture;
 using StemSplitter.Platform.Mac.Capture;
 
 namespace StemSplitter.Platform.Mac;

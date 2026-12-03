@@ -572,7 +572,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         IsWaiting = s.Status == PlayerStatus.Buffering || (s.Status == PlayerStatus.Loading && _playIntent);
         CanPlay = (track is not null || (live && Live.CanRewind)) && s.Status != PlayerStatus.Error;
         PlayBlockedReason = s.Status == PlayerStatus.Splitting
-            ? "This Mac splits the whole song before it plays. Playback starts when splitting finishes."
+            ? $"{PlatformWording.ThisComputerCapitalized()} splits the whole song before it plays. Playback starts when splitting finishes."
             : null;
 
         if (s.Status == PlayerStatus.Error && s.Error is { } error && error != _shownError)

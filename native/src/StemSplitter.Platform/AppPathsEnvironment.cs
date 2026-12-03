@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Security.Principal;
 using StemSplitter.Core.Platform;
 
 namespace StemSplitter.Platform;
@@ -9,7 +10,7 @@ namespace StemSplitter.Platform;
 /// <param name="Os">Which OS's rules to apply.</param>
 /// <param name="Home">The user's home folder.</param>
 /// <param name="GetEnvironmentVariable">Reads an environment variable; null or empty means unset.</param>
-/// <param name="UserId">A stable per-user token for the short-socket fallback (the uid on Unix).</param>
+/// <param name="UserId">A stable per-user token for the short-socket fallback and the pipe name (the uid on Unix, the SID on Windows).</param>
 public sealed record AppPathsEnvironment(
     PlatformKind Os,
     string Home,
@@ -26,8 +27,12 @@ public sealed record AppPathsEnvironment(
         return new AppPathsEnvironment(os, home, Environment.GetEnvironmentVariable, CurrentUserId(os));
     }
 
-    private static string CurrentUserId(PlatformKind os) =>
-        os == PlatformKind.Windows ? Environment.UserName : GetUid().ToString();
+    private static string CurrentUserId(PlatformKind os)
+    {
+        if (os != PlatformKind.Windows) return GetUid().ToString(System.Globalization.CultureInfo.InvariantCulture);
+        // The account's SID: two accounts may share a name (a local one and a domain one), never a SID.
+        return OperatingSystem.IsWindows() ? WindowsIdentity.GetCurrent().User?.Value ?? Environment.UserName : Environment.UserName;
+    }
 
     [DllImport("libc", EntryPoint = "getuid")]
     private static extern uint GetUid();

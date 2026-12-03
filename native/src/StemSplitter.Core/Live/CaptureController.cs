@@ -23,8 +23,7 @@ namespace StemSplitter.Core.Live;
 public sealed class CaptureController : ICaptureControl, IDisposable
 {
     /// <summary>The sentence when the OS has system audio capture switched off for the app.</summary>
-    public const string SystemAudioDeniedSentence =
-        "Stem Splitter is not allowed to capture audio from other apps. Allow it in the system's privacy settings (on a Mac: System Settings, Privacy & Security, Screen & System Audio Recording), then try again.";
+    public static readonly string SystemAudioDeniedSentence = PlatformWording.SystemAudioDenied(PlatformWording.Current);
 
     private readonly ICaptureProvider _provider;
     private readonly LiveSessionFactory _factory;
@@ -162,7 +161,7 @@ public sealed class CaptureController : ICaptureControl, IDisposable
         var targets = await _provider.ListTargetsAsync().ConfigureAwait(false);
         var target = Find(targets, kind, request);
         await RequirePermissionAsync(kind, ct).ConfigureAwait(false);
-        return new Source(kind, target, null, KindName(kind), Muted: true);
+        return new Source(kind, target, null, KindName(kind), Muted: (_provider as ICaptureMuting)?.SilencesSource(kind) ?? true);
     }
 
     private static CaptureTarget Find(IReadOnlyList<CaptureTarget> targets, CaptureKind kind, CaptureRequest request)

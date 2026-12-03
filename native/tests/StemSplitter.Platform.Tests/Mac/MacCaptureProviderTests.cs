@@ -1,10 +1,10 @@
 #pragma warning disable xUnit1051 // short tests: responsiveness to a cancelled test run is not worth a token on every call
 using StemSplitter.Core.Live;
 using StemSplitter.Core.Platform;
+using StemSplitter.Platform.Capture;
 using StemSplitter.Platform.Linux;
 using StemSplitter.Platform.Mac;
 using StemSplitter.Platform.Mac.Capture;
-using StemSplitter.Platform.Windows;
 
 namespace StemSplitter.Platform.Tests;
 
@@ -115,17 +115,16 @@ public class MacCaptureProviderTests
     }
 }
 
-/// <summary>Windows and Linux stay stubs whose reason says what a port needs.</summary>
+/// <summary>Linux stays a stub whose reason says what a port needs.</summary>
 public class CaptureProviderStubTests
 {
     private static readonly CaptureKind[] Kinds = [CaptureKind.App, CaptureKind.System, CaptureKind.InputDevice];
 
     [Fact]
-    public async Task Windows_and_Linux_say_what_a_port_needs_and_list_nothing()
+    public async Task Linux_says_what_a_port_needs_and_lists_nothing()
     {
         foreach (var (provider, expected) in new (ICaptureProvider, string)[]
                  {
-                     (new WindowsCaptureProvider(), "per-process loopback"),
                      (new LinuxCaptureProvider(), "PipeWire"),
                  })
         {
