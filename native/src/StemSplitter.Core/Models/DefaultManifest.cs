@@ -9,7 +9,7 @@ namespace StemSplitter.Core.Models;
 /// weightless template bundled in the app (<c>Contents/Resources/templates/</c> on the Mac, <c>templates/</c> next to the
 /// program elsewhere) and checks the result against the tree hash pinned here. Each system gets its own entries: the
 /// Mac the <c>coreml</c> engine, one entry per macOS range as in M23; Windows the <c>onnx</c> engine (W2), with
-/// <c>"os": "windows"</c>. Until it is set up, the registry falls back to the Python engine as before. The template,
+/// <c>"os": "windows"</c>; Linux the same <c>onnx</c> package (L1), with <c>"os": "linux"</c>. Until it is set up, the registry falls back to the Python engine as before. The template,
 /// mapping and tree hashes are the outputs of <c>scripts/make_template.py</c> (reproducible with the pinned toolchain); a
 /// new template means new pins here, together.
 /// </remarks>
@@ -21,7 +21,7 @@ public static class DefaultManifest
     /// <summary>The engine kind of the native model on the Mac.</summary>
     public const string CoreMLEngine = "coreml";
 
-    /// <summary>The engine kind of the native model on Windows (ONNX Runtime).</summary>
+    /// <summary>The engine kind of the native model on Windows and Linux (ONNX Runtime).</summary>
     public const string OnnxEngine = "onnx";
 
     /// <summary>The Demucs weights note carried by every Demucs entry.</summary>
@@ -93,6 +93,12 @@ public static class DefaultManifest
         TreeSha256: "55662470173e4650fbba8a183fc43bd54642cd2b998880d387386c8c3612be15",
         Platform: PlatformKind.Windows);
 
+    /// <summary>
+    /// The Linux package (L1): the same template, mapping and finished model as <see cref="HtdemucsOnnxPackage"/> (the
+    /// fill is the same bytes on every system), offered with <c>"os": "linux"</c> and run on ONNX Runtime's CPU provider.
+    /// </summary>
+    public static BuiltPackage HtdemucsOnnxLinuxPackage { get; } = HtdemucsOnnxPackage with { Platform = PlatformKind.Linux };
+
     /// <summary>The graph file inside <see cref="HtdemucsOnnxPackage"/>, the file the <c>onnx</c> engine opens.</summary>
     public const string OnnxGraphFile = "htdemucs.net.onnx";
 
@@ -102,16 +108,21 @@ public static class DefaultManifest
     private static readonly string[] DemucsSources = { "drums", "bass", "other", "vocals" };
 
     /// <summary>The packages a system's first-run manifest offers.</summary>
-    public static IReadOnlyList<BuiltPackage> PackagesFor(PlatformKind platform) =>
-        platform == PlatformKind.Windows ? [HtdemucsOnnxPackage] : HtdemucsPackages;
+    public static IReadOnlyList<BuiltPackage> PackagesFor(PlatformKind platform) => platform switch
+    {
+        PlatformKind.Windows => [HtdemucsOnnxPackage],
+        PlatformKind.Linux => [HtdemucsOnnxLinuxPackage],
+        _ => HtdemucsPackages,
+    };
 
     /// <summary>The first-run manifest for the system this process runs on.</summary>
     public static ModelManifest Create() => Create(CurrentPlatform);
 
     /// <summary>
-    /// The first-run manifest for <paramref name="platform"/>. On the Mac (and on Linux, where nothing native runs yet, so
-    /// the engine explains why): one <c>coreml</c> build entry for <c>htdemucs</c> per macOS range, format 2, as before
-    /// W2. On Windows: one <c>onnx</c> build entry with <c>"os": "windows"</c>, format 3. Same checkpoint, same consent.
+    /// The first-run manifest for <paramref name="platform"/>. On the Mac: one <c>coreml</c> build entry for
+    /// <c>htdemucs</c> per macOS range, format 2, as before W2. On Windows: one <c>onnx</c> build entry with
+    /// <c>"os": "windows"</c>, format 3. On Linux: the same <c>onnx</c> entry with <c>"os": "linux"</c>, format 3. Same
+    /// checkpoint, same consent.
     /// </summary>
     public static ModelManifest Create(PlatformKind platform)
     {

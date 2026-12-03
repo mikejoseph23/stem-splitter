@@ -121,9 +121,11 @@ public sealed class CaptureController : ICaptureControl, IDisposable
                 session.Failed += active.OnFailed;
                 session.CaptureChanged += active.OnChanged;
                 _active = active;
-                if (source.Kind == CaptureKind.InputDevice)
+                if (source.Kind == CaptureKind.InputDevice
+                    || (source.Kind is { } kind && (_provider as ICaptureThroughAudioEngine)?.ReadsThroughAudioEngine(kind) == true))
                 {
-                    // The audio engine reads the input device for the capture: ask the player to open that device with the output.
+                    // The audio engine reads the input device for the capture (on Linux also a monitor source for the
+                    // system's sound): ask the player to open that device with the output.
                     active.HeldInput = true;
                     _player.HoldInput(true, source.Target!.Id);
                 }

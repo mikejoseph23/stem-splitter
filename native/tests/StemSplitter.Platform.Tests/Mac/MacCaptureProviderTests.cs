@@ -2,7 +2,6 @@
 using StemSplitter.Core.Live;
 using StemSplitter.Core.Platform;
 using StemSplitter.Platform.Capture;
-using StemSplitter.Platform.Linux;
 using StemSplitter.Platform.Mac;
 using StemSplitter.Platform.Mac.Capture;
 
@@ -112,31 +111,5 @@ public class MacCaptureProviderTests
         public Capability Supports(PermissionKind kind) => Capability.Yes;
         public Task<PermissionState> CheckAsync(PermissionKind kind) { Checked.Add(kind); return Task.FromResult(state); }
         public Task<PermissionState> RequestAsync(PermissionKind kind) { Requested.Add(kind); return Task.FromResult(state); }
-    }
-}
-
-/// <summary>Linux stays a stub whose reason says what a port needs.</summary>
-public class CaptureProviderStubTests
-{
-    private static readonly CaptureKind[] Kinds = [CaptureKind.App, CaptureKind.System, CaptureKind.InputDevice];
-
-    [Fact]
-    public async Task Linux_says_what_a_port_needs_and_lists_nothing()
-    {
-        foreach (var (provider, expected) in new (ICaptureProvider, string)[]
-                 {
-                     (new LinuxCaptureProvider(), "PipeWire"),
-                 })
-        {
-            foreach (var kind in Kinds)
-            {
-                var support = provider.Supports(kind);
-                Assert.False(support.Supported);
-                Assert.Contains(expected, support.Reason);
-                Assert.Equal(PermissionState.Unsupported, await provider.CheckPermissionAsync(kind));
-            }
-            Assert.Empty(await provider.ListTargetsAsync());
-            Assert.Throws<NotSupportedException>(() => provider.Open(new CaptureTarget(CaptureKind.System, "system", "System"), new CaptureOptions()));
-        }
     }
 }

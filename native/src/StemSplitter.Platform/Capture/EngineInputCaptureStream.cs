@@ -27,11 +27,19 @@ internal sealed class EngineInputCaptureStream : ICaptureStream
     private bool _silenceRaised;
     private bool _stopped;
 
-    /// <summary>Builds the stream over <paramref name="audio"/> for the device named <paramref name="deviceName"/> (for sentences).</summary>
-    public EngineInputCaptureStream(IAudioEngine audio, string deviceName, TimeSpan? silenceAfter = null, TimeProvider? time = null, ILogger? log = null)
+    private readonly string? _silenceSentence;
+
+    /// <summary>
+    /// Builds the stream over <paramref name="audio"/> for the device named <paramref name="deviceName"/> (for sentences).
+    /// <paramref name="silenceSentence"/> replaces the input device's sentence when only silence arrives (a monitor source
+    /// is silent whenever nothing plays, which needs other words than a microphone does).
+    /// </summary>
+    public EngineInputCaptureStream(IAudioEngine audio, string deviceName, TimeSpan? silenceAfter = null, TimeProvider? time = null, ILogger? log = null,
+        string? silenceSentence = null)
     {
         _audio = audio;
         _device = deviceName;
+        _silenceSentence = silenceSentence;
         _silenceAfter = silenceAfter ?? TimeSpan.FromSeconds(5);
         _time = time ?? TimeProvider.System;
         _log = log ?? NullLogger.Instance;
@@ -92,8 +100,9 @@ internal sealed class EngineInputCaptureStream : ICaptureStream
         if (silent >= _silenceAfter && !_silenceRaised)
         {
             _silenceRaised = true;
-            Raise(CaptureEventKind.SilenceSuspected,
-                $"Only silence is arriving from {_device}. Check its cable and level, and that Stem Splitter may use the microphone ({MicrophoneSettings}).");
+            Raise(CaptureEventKind.SilenceSuspected, _silenceSentence ?? (PlatformWording.Current == PlatformKind.Linux
+                ? $"Only silence is arriving from {_device}. Check its cable, and that it is not muted or turned down in {MicrophoneSettings}."
+                : $"Only silence is arriving from {_device}. Check its cable and level, and that Stem Splitter may use the microphone ({MicrophoneSettings})."));
         }
         else if (silent < _silenceAfter && _silenceRaised)
         {
@@ -102,9 +111,12 @@ internal sealed class EngineInputCaptureStream : ICaptureStream
         }
     }
 
-    private static string MicrophoneSettings => PlatformWording.Current == PlatformKind.Windows
-        ? "Windows Settings, Privacy & security, Microphone"
-        : "System Settings, Privacy & Security, Microphone";
+    private static string MicrophoneSettings => PlatformWording.Current switch
+    {
+        PlatformKind.Windows => "Windows Settings, Privacy & security, Microphone",
+        PlatformKind.Linux => PlatformWording.SoundSettings(PlatformKind.Linux),
+        _ => "System Settings, Privacy & Security, Microphone",
+    };
 
     private void Raise(CaptureEventKind kind, string message)
     {

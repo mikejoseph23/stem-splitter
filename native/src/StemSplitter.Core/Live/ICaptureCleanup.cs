@@ -22,3 +22,14 @@ public interface ICaptureMuting
     /// <summary>True when the original sound of this kind of source is silenced while it is captured.</summary>
     bool SilencesSource(CaptureKind kind);
 }
+
+/// <summary>
+/// A capture provider that reads some kinds of source through the audio engine's input, as it reads an input device. On
+/// Linux the system's sound is the monitor source of an output device, which the engine opens like a microphone. Without
+/// this interface only <see cref="CaptureKind.InputDevice"/> is read that way.
+/// </summary>
+public interface ICaptureThroughAudioEngine
+{
+    /// <summary>True when a source of this kind is the audio engine's input device, named by the target's id.</summary>
+    bool ReadsThroughAudioEngine(CaptureKind kind);
+}

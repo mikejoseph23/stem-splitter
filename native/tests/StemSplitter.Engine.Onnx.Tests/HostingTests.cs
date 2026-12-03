@@ -22,9 +22,9 @@ public class HostingTests : IDisposable
     [Theory]
     [InlineData(PlatformKind.Windows, false, true)]
     [InlineData(PlatformKind.MacOS, false, false)]
-    [InlineData(PlatformKind.Linux, false, false)]
+    [InlineData(PlatformKind.Linux, false, true)]
     [InlineData(PlatformKind.MacOS, true, true)]
-    public async Task The_onnx_engine_is_registered_on_windows_and_elsewhere_only_when_asked(PlatformKind os, bool everyOS, bool registered)
+    public async Task The_onnx_engine_is_registered_on_windows_and_linux_and_on_the_mac_only_when_asked(PlatformKind os, bool everyOS, bool registered)
     {
         await using var host = StemSplitterHost.Create(Options(os, everyOS));
         var kinds = host.Get<WindowModelRegistry>().Kinds;

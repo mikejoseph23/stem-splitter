@@ -13,9 +13,9 @@ public sealed record OnnxRuntimeInfo(string? Problem, string? Version, bool HasD
     public const string DirectMLProviderName = "DmlExecutionProvider";
 
     /// <summary>
-    /// Loads the native runtime once and asks it. The Windows build ships <c>onnxruntime.dll</c> with DirectML; a macOS or
-    /// Linux build ships no native runtime (only tests add one), and this says so instead of throwing from a type
-    /// initializer later.
+    /// Loads the native runtime once and asks it. The Windows build ships <c>onnxruntime.dll</c> with DirectML, the Linux
+    /// build <c>libonnxruntime.so</c> with the CPU provider; a macOS build ships no native runtime (only tests add one), and
+    /// this says so instead of throwing from a type initializer later.
     /// </summary>
     public static OnnxRuntimeInfo Probe()
     {
@@ -23,7 +23,9 @@ public sealed record OnnxRuntimeInfo(string? Problem, string? Version, bool HasD
             return new OnnxRuntimeInfo(
                 OperatingSystem.IsWindows()
                     ? "The ONNX Runtime library (onnxruntime.dll) is missing from this installation; reinstall the app."
-                    : "This build of the app has no ONNX Runtime; the ONNX engine is part of the Windows build.",
+                    : OperatingSystem.IsLinux()
+                        ? "The ONNX Runtime library (libonnxruntime.so) is missing from this installation; reinstall the app."
+                        : "This build of the app has no ONNX Runtime; the ONNX engine is part of the Windows and Linux builds.",
                 null, false);
         try
         {

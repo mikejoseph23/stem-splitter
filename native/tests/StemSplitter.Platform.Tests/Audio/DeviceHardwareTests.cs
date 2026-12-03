@@ -30,9 +30,10 @@ public class DeviceHardwareTests
 
     /// <summary>
     /// No sound at all: the master gain stays at zero while the device clock, the callbacks and the underrun counting all
-    /// run. Always on Windows (BEAST is a server, nobody is asked to listen); on a Mac set <c>STEM_SILENT_AUDIO=1</c>.
+    /// run. Always on Windows and Linux (BEAST and its WSL are a server, nobody is asked to listen); on a Mac set
+    /// <c>STEM_SILENT_AUDIO=1</c>.
     /// </summary>
-    internal static bool Silent => OperatingSystem.IsWindows() || Environment.GetEnvironmentVariable("STEM_SILENT_AUDIO") == "1";
+    internal static bool Silent => OperatingSystem.IsWindows() || OperatingSystem.IsLinux() || Environment.GetEnvironmentVariable("STEM_SILENT_AUDIO") == "1";
 
     public DeviceHardwareTests(ITestOutputHelper output) => _out = output;
 

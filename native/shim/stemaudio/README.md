@@ -11,6 +11,7 @@ The realtime audio shim: one C file over vendored [miniaudio](https://miniaud.io
 | `build.sh` | Builds `libstemaudio.dylib` into `native/src/StemSplitter.Platform/runtimes/<rid>/native/` (gitignored). `build.sh win-x64` hands over to `build-win.sh`. |
 | `build-win.sh` | On a Mac: copies the sources to a Windows machine over SSH, builds `stemaudio.dll` there with `build.ps1`, copies it back into `runtimes/win-x64/native/` (gitignored). |
 | `build.ps1` | On Windows: MSVC (`cl`) builds `stemaudio.dll`, the C runtime linked statically. |
+| `build-linux.sh` | On a Mac: copies the sources and `build.sh` to a Linux x64 box (default WSL Ubuntu on BEAST), builds `libstemaudio.so` there, copies it back into `runtimes/linux-x64/native/` (gitignored). |
 | `resampler-check.c` | Measures sample rate conversion quality (not part of the library or the gate). |
 
 ## Building
@@ -22,7 +23,9 @@ native/shim/stemaudio/build.sh --force    # rebuild even if up to date
 
 `clang` only, no admin rights. The script is incremental: it does nothing when the library is newer than its sources, so `native/gate.sh` runs it on every lane for free. The Platform project copies the library for the RID being built next to its assembly, where `DllImport("stemaudio")` finds it; a build with no library still compiles, and the engine then reports `Capability(false, "audio library not built; run native/shim/stemaudio/build.sh")`.
 
-`osx-arm64` and `osx-x64` build on the Mac. **`win-x64`** is built by MSVC on a Windows machine (no cross compiler exists on the Mac, and the Windows SDK headers do not travel): `build.sh win-x64` (or `build-win.sh`) copies the three sources to the build box named by `STEM_WIN_BUILD_HOST` (default BEAST, `michaeljoseph@192.168.50.39`; a folder `STEM_WIN_BUILD_DIR` under that account's home, default `stem-audio-build`), runs `build.ps1` there and fetches `stemaudio.dll`. It needs Visual Studio or the Build Tools with the C++ workload and nothing else; it is incremental the same way. On a Windows machine itself, run `powershell -File build.ps1`. `dotnet publish -r win-x64` then copies the DLL next to the program (`StemAudioRid`). The `linux-x64` command is written in the header of `build.sh` and deliberately not run; build it on a Linux x64 machine.
+`osx-arm64` and `osx-x64` build on the Mac. **`win-x64`** is built by MSVC on a Windows machine (no cross compiler exists on the Mac, and the Windows SDK headers do not travel): `build.sh win-x64` (or `build-win.sh`) copies the three sources to the build box named by `STEM_WIN_BUILD_HOST` (default BEAST, `michaeljoseph@192.168.50.39`; a folder `STEM_WIN_BUILD_DIR` under that account's home, default `stem-audio-build`), runs `build.ps1` there and fetches `stemaudio.dll`. It needs Visual Studio or the Build Tools with the C++ workload and nothing else; it is incremental the same way. On a Windows machine itself, run `powershell -File build.ps1`. `dotnet publish -r win-x64` then copies the DLL next to the program (`StemAudioRid`).
+
+**`linux-x64`** is built with the C compiler of a Linux x64 machine: on Linux, `build.sh` builds `libstemaudio.so` in place; on a Mac, `build.sh linux-x64` (or `build-linux.sh`) copies `stemaudio.c`, `miniaudio.h` and `build.sh` to `STEM_LINUX_BUILD_HOST` (default BEAST) and builds there inside the WSL distro `STEM_LINUX_BUILD_DISTRO` (default `Ubuntu`; set it empty for a plain Linux host), in the folder `STEM_LINUX_BUILD_DIR` under that account's home (default `stem-audio-build-linux`), then fetches the `.so`. It needs gcc or clang and nothing else: no audio headers (miniaudio `dlopen()`s `libpulse` and `libasound`), no sudo. The build strips the build path and the build id, so the same compiler gives the same bytes; the reference build is WSL Ubuntu 24.04 with gcc 13.3 (it needs glibc 2.34 or later at run time). `dotnet publish -r linux-x64` copies it next to the program.
 
 ## Updating miniaudio
 
@@ -86,6 +89,15 @@ The same C file and the same `MiniAudioEngine`; `WindowsAudioEngine` is that eng
 **Measured on BEAST (hardware lane, 2026-12-03).** Default output "Realtek Digital Output (Realtek USB Audio)", WASAPI shared mode, device at 48 kHz with a 480 frame (10 ms) period, callbacks of 441 or 473 frames at 44.1 kHz, reported output latency 30.7 ms. Silent (master gain 0 from the first frame; the meter reads 0 throughout). `DeviceHardwareTests`: 60 s of four stems, 0 underruns with a managed thread allocating 15 million objects and 153 forced compacting gen-2 collections (longest 17.5 ms). `PlayWhileSeparatingHardwareTests`: a 210 s synthetic song through the real `StemPlayer`, library and job manager, playing from its first chunk (4 s after Play) while a model standing in for the real one held a core busy at four times realtime (the last of 21 chunks was ready 121 s in): 0 underruns before the last second (one at the end of the track, which the player does not count), device clock drift -6 ppm against the system clock, the feeder's queue never below 43,000 frames (1 s). The numbers are in `audio-play-while-separating.json` (`STEM_REPORT_DIR`).
 
 **Gain at start.** Gains set while the device is stopped (a fader at the bottom stop, a muted stem, set before the first play) now take effect from the first frame: `sa_start` snaps the ramps to their targets when no callback is running. Before, the callback ramped to them from unity over 15 ms and that 15 ms was heard.
+
+## Linux (PulseAudio, PipeWire, ALSA)
+
+The same C file and the same `MiniAudioEngine`; `LinuxAudioEngine` is that engine on miniaudio's PulseAudio backend, which PipeWire also serves (`pipewire-pulse`), with ALSA as the fallback. What differs:
+
+- **Ids** are PulseAudio's sink and source names (`alsa_output.pci-….analog-stereo`). A sink's monitor source, `<sink>.monitor` ("Monitor of …"), is listed as an input device; that is how `LinuxCaptureProvider` captures the system's sound.
+- **Names.** The client is "Stem Splitter" and its streams "Stem Splitter" and "Stem Splitter input", so the system's volume mixer shows them by name.
+- **Latency** is the period times the period count plus the resampler's delay, as on Windows.
+- **Build.** See Building.
 
 ## Smoke check after a change
 

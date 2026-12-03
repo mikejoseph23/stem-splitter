@@ -63,9 +63,18 @@ Nothing else is vendored. The player UI in `stem_splitter/web/` is hand-written 
 | Microsoft.ML.OnnxRuntime.DirectML | 1.24.4 | MIT | `StemSplitter.Engine.Onnx` (engine kind `onnx`); its native `onnxruntime.dll` (CPU and DirectML providers) ships in the win-x64 build only. 1.24.4 is the last DirectML build: DirectML is in sustained engineering (`onnx-engine-spike.md`) |
 | Microsoft.ML.OnnxRuntime.Managed | 1.24.4 | MIT | transitive (the C# API); the only part of ONNX Runtime a macOS or Linux build carries |
 | Microsoft.AI.DirectML | 1.15.4 | **Microsoft Software License Terms (DirectML), not an open-source licence** | `DirectML.dll`, copied into win-x64 and win-arm64 builds only |
-| Microsoft.ML.OnnxRuntime | 1.24.4 | MIT | the ONNX engine's tests only, for a native runtime on the Mac (its `libonnxruntime.dylib`); no head references it |
+| Microsoft.ML.OnnxRuntime | 1.24.4 | MIT | the ONNX engine's tests, for a native runtime on the Mac (its `libonnxruntime.dylib`), and the Linux build's `libonnxruntime.so` (next section) |
 
 **DirectML is the one exception to the permissive-only rule, approved by the owner on 2026-12-03 for the Windows build only** (D12, `distribution-plan.md`). Its terms allow copying and distributing the DLL inside an application that runs on Windows (section 1a); they are not MIT, BSD or Apache. The macOS app and the CLI on macOS carry neither `DirectML.dll` nor `onnxruntime.dll`. A Windows build without DirectML (CPU provider only, MIT) remains possible by swapping the package for `Microsoft.ML.OnnxRuntime`.
+
+## ONNX Runtime and audio on Linux (the Linux engine, L1)
+
+| Package or library | Version | License | Used by |
+|---|---|---|---|
+| Microsoft.ML.OnnxRuntime | 1.24.4 | MIT | `StemSplitter.Engine.Onnx` on Linux: only its `runtimes/linux-x64/native/libonnxruntime.so` (CPU provider) is copied into a linux-x64 build; nothing else of the package flows to any project (its Windows `onnxruntime.dll` would collide with the DirectML one). Same version as the DirectML package, so the managed API is the same |
+| `libpulse` (PulseAudio client), `libasound` (ALSA) | the system's | LGPL-2.1-or-later | Not linked and not bundled: miniaudio inside `libstemaudio.so` loads the copies the user's system has with `dlopen()` at run time. `libstemaudio.so` itself links only glibc (`libc`, `libm`) and is built with the build box's C compiler by `native/shim/stemaudio/build-linux.sh` (not committed) |
+
+The Linux build carries the same weightless ONNX template and mapping as the Windows build (`templates/htdemucs.net.onnxpackage.zip` beside the program), described below; the model is built on the user's computer from Meta's checkpoint after consent, as everywhere.
 
 ## Sparkle (the app's updater)
 

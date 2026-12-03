@@ -6,8 +6,9 @@
   </ItemGroup>
 
   <!-- ONNX Runtime (MIT) with its DirectML provider. The package's native onnxruntime.dll (CPU and DirectML providers) is
-       for win-x64 and win-arm64 only, so a macOS or Linux build carries the managed assembly and no native runtime: there
-       the factory says so in one sentence and is not registered by default. -->
+       for win-x64 and win-arm64 only; a Linux build gets libonnxruntime.so from the CPU package below, and a macOS build
+       carries the managed assembly and no native runtime: there the factory says so in one sentence and is not
+       registered by default. -->
   <ItemGroup>
     <PackageReference Include="Microsoft.ML.OnnxRuntime.DirectML" />
     <PackageReference Include="Microsoft.AI.DirectML" GeneratePathProperty="true" />
@@ -34,6 +35,20 @@
   <ItemGroup Condition="'$(StemOnnxRid)' == 'win-arm64'">
     <None Include="$(PkgMicrosoft_AI_DirectML)\bin\arm64-win\DirectML.dll" Pack="false">
       <Link>DirectML.dll</Link>
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <!-- Linux (L1): the CPU provider from the CPU-only package (Microsoft.ML.OnnxRuntime, MIT, the same version and the same
+       managed API as the DirectML package). Nothing of that package flows by itself: its Windows onnxruntime.dll would
+       collide with the DirectML one, and none of it flows to the projects that reference this one. Only its
+       libonnxruntime.so is copied, for a linux-x64 head, next to the program. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" ExcludeAssets="all" PrivateAssets="all" GeneratePathProperty="true" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(StemOnnxRid)' == 'linux-x64'">
+    <None Include="$(PkgMicrosoft_ML_OnnxRuntime)/runtimes/linux-x64/native/libonnxruntime.so" Pack="false">
+      <Link>libonnxruntime.so</Link>
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
   </ItemGroup>

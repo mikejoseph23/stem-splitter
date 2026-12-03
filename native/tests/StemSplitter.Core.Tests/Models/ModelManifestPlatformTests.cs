@@ -33,7 +33,7 @@ public class ModelManifestPlatformTests : IDisposable
     [InlineData(PlatformKind.MacOS, "15.7.4", "htdemucs.net.mlpackage")]
     [InlineData(PlatformKind.MacOS, "14.2", "htdemucs.macos14.net.mlpackage")]
     [InlineData(PlatformKind.Windows, null, "htdemucs.net.onnxpackage")]
-    [InlineData(PlatformKind.Linux, null, "htdemucs.net.mlpackage")] // none for Linux: the first, so the engine can say why
+    [InlineData(PlatformKind.Linux, null, "htdemucs.net.mlpackage")] // none for Linux here: the first, so the engine can say why
     public void Each_system_sees_only_its_own_entry(PlatformKind platform, string? macOS, string package)
     {
         var mine = ModelManifestParser.Parse(Mixed).ForSystem(platform, macOS is null ? null : Version.Parse(macOS));
@@ -126,6 +126,41 @@ public class ModelManifestPlatformTests : IDisposable
         Assert.Equal("bundle:templates/htdemucs.net.onnxpackage.mapping.json", build.Mapping.Url);
         Assert.Equal("55662470173e4650fbba8a183fc43bd54642cd2b998880d387386c8c3612be15", build.TreeSha256);
         Assert.Equal(DefaultManifest.HtdemucsOnnxPackage.Build, build);
+    }
+
+    [Fact]
+    public void The_linux_default_offers_the_same_onnx_package_and_leaves_the_windows_one_byte_for_byte()
+    {
+        // L1: one entry for Linux, the same template, mapping and finished model as Windows, with "os": "linux".
+        var linux = DefaultManifest.Create(PlatformKind.Linux);
+        var back = ModelManifestParser.Parse(ModelManifestParser.ToJson(linux));
+
+        Assert.Equal(ModelManifest.PlatformFormat, back.Format);
+        var entry = Assert.Single(back.Models);
+        Assert.Equal(("htdemucs", "onnx", PlatformKind.Linux), (entry.Id, entry.Engine, entry.OS!.Value));
+        Assert.Equal(DefaultManifest.DemucsLicenseNote, entry.LicenseNote);
+        Assert.Equal(DefaultManifest.HtdemucsOnnxPackage.Build, Assert.Single(entry.Files).Build);
+        Assert.Equal("htdemucs.net.onnxpackage", entry.Files[0].Name);
+
+        // The Windows and Mac first-run manifests are what they were: only the "os" differs between Windows and Linux.
+        string windowsJson = ModelManifestParser.ToJson(DefaultManifest.Create(PlatformKind.Windows));
+        Assert.Equal(windowsJson.Replace("\"os\": \"windows\"", "\"os\": \"linux\"", StringComparison.Ordinal), ModelManifestParser.ToJson(linux));
+        Assert.DoesNotContain("linux", windowsJson);
+        Assert.DoesNotContain("linux", ModelManifestParser.ToJson(DefaultManifest.Create(PlatformKind.MacOS)));
+    }
+
+    [Fact]
+    public async Task A_linux_store_writes_the_linux_default_and_asks_for_the_same_consent()
+    {
+        using var store = new ModelStore(_paths, new ModelStoreOptions { Platform = PlatformKind.Linux, MacOSVersion = null },
+            consent: new ModelConsentStore(_paths, new ManualClock()));
+
+        var status = Assert.Single(await store.ListAsync());
+        Assert.Equal(("htdemucs.net.onnxpackage", "onnx"), (status.Entry.Files[0].Name, status.Entry.Engine));
+        Assert.True(status.BuildsFromCheckpoint);
+        Assert.Contains("\"os\": \"linux\"", await File.ReadAllTextAsync(Path.Combine(_paths.ModelsRoot, "manifest.json")));
+        var ex = await Assert.ThrowsAsync<ModelStoreException>(() => store.InstallAsync("htdemucs"));
+        Assert.Equal(ModelStoreErrorKind.ConsentRequired, ex.Kind);
     }
 
     [Fact]

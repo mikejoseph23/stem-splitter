@@ -52,7 +52,9 @@ public class PlayWhileSeparatingHardwareTests
         string temp = Directory.CreateTempSubdirectory("stem-play-sep").FullName;
         try
         {
-            MiniAudioEngine engine = OperatingSystem.IsWindows() ? new WindowsAudioEngine() : new MacAudioEngine();
+            MiniAudioEngine engine = OperatingSystem.IsWindows() ? new WindowsAudioEngine()
+                : OperatingSystem.IsLinux() ? new StemSplitter.Platform.Linux.LinuxAudioEngine()
+                : new MacAudioEngine();
             await using var engineScope = engine;
             Assert.True(engine.Output.Supported, engine.Output.Reason);
 

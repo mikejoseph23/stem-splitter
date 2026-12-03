@@ -30,8 +30,8 @@
     <!-- The ONNX engine (W1, Windows). ONNX Runtime is MIT; 1.24.4 is the last DirectML build (DirectML is in sustained
          engineering), pinned by the owner's D12 decision. Microsoft.AI.DirectML (DirectML.dll) is under Microsoft's own
          redistributable licence: the owner-approved exception to the permissive-only rule, shipped in the Windows build
-         only. Microsoft.ML.OnnxRuntime (CPU, same version) gives the engine's tests a native runtime on the Mac; no head
-         references it. -->
+         only. Microsoft.ML.OnnxRuntime (CPU, same version) gives the engine's tests a native runtime on the Mac, and the
+         Linux build its libonnxruntime.so (L1; the engine copies only that file, nothing of the package flows to a head). -->
     <PackageVersion Include="Microsoft.ML.OnnxRuntime.DirectML" Version="1.24.4" />
     <PackageVersion Include="Microsoft.AI.DirectML" Version="1.15.4" />
     <PackageVersion Include="Microsoft.ML.OnnxRuntime" Version="1.24.4" />

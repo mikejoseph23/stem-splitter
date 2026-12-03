@@ -11,17 +11,19 @@
 #
 # win-x64 is built by MSVC on a Windows machine: `build.sh win-x64` hands over to build-win.sh (Mac: copies the sources
 # to the Windows build box over SSH, runs build.ps1 there, copies stemaudio.dll back); on Windows itself run build.ps1.
-# The Linux target is documented here and deliberately not run:
 #
-#   linux-x64 (on a Linux x64 machine or container; headers from libasound2-dev and libpulse-dev):
-#     clang -std=c11 -O2 -fPIC -shared -pthread -Wl,-soname,libstemaudio.so -o libstemaudio.so stemaudio.c -ldl -lm
-#     (miniaudio dlopen()s libpulse and libasound at run time, so the .so has no hard dependency on either)
+# linux-x64 is built with the C compiler of a Linux x64 machine: on Linux, `build.sh` (or `build.sh linux-x64`) builds
+# libstemaudio.so here; on a Mac, `build.sh linux-x64` hands over to build-linux.sh (copies the sources to a Linux box,
+# by default WSL on BEAST, builds there with this script and copies the .so back). No audio headers are needed: miniaudio
+# dlopen()s libpulse and libasound at run time, so the .so links only libc, libm and libpthread.
+# STEM_AUDIO_OUT_DIR puts the library somewhere else (build-linux.sh uses it on the remote side).
 #
 # Do not cross-compile the Linux library from macOS: build each RID on that architecture.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-platform="$(cd "$here/../../src/StemSplitter.Platform" && pwd)"
+# (A copy of this folder on a build box has no Platform project beside it; STEM_AUDIO_OUT_DIR says where to write there.)
+platform="$(cd "$here/../../src/StemSplitter.Platform" 2>/dev/null && pwd || echo "$here/../../src/StemSplitter.Platform")"
 
 force=0
 rid=""
@@ -48,8 +50,30 @@ case "$rid" in
     [[ $force -eq 1 ]] && exec "$here/build-win.sh" --force
     exec "$here/build-win.sh" ;;
   linux-x64)
-    echo "build.sh: $rid is documented in this script's header but not built here" >&2
-    exit 2 ;;
+    if [[ "$(uname -s)-$(uname -m)" != "Linux-x86_64" ]]; then
+      [[ $force -eq 1 ]] && exec "$here/build-linux.sh" --force
+      exec "$here/build-linux.sh"
+    fi
+    out_dir="${STEM_AUDIO_OUT_DIR:-$platform/runtimes/$rid/native}"
+    out="$out_dir/libstemaudio.so"
+    if [[ $force -eq 0 && -f "$out" && "$out" -nt "$here/stemaudio.c" && "$out" -nt "$here/miniaudio.h" && "$out" -nt "$here/build.sh" ]]; then
+      echo "libstemaudio ($rid) is up to date"
+      exit 0
+    fi
+    mkdir -p "$out_dir"
+    cc="${CC:-cc}"
+    tmp="$out.tmp.$$"
+    # -O2 -fPIC -shared as on the Mac; -fvisibility=hidden exports only sa_*. -ffile-prefix-map keeps the build folder out
+    # of the binary and --build-id=none drops the one value that differs between builds, so the same compiler gives the
+    # same bytes. -Wl,-z,noexecstack and -z,relro,-z,now are the distributions' usual hardening.
+    "$cc" -std=c11 -O2 -fPIC -shared -pthread \
+      -fvisibility=hidden -Wall -Wextra -Wno-unused-function -Wno-unused-parameter \
+      -ffile-prefix-map="$here"=stemaudio \
+      -Wl,-soname,libstemaudio.so -Wl,--build-id=none -Wl,-z,noexecstack -Wl,-z,relro,-z,now \
+      -o "$tmp" "$here/stemaudio.c" -ldl -lm
+    mv -f "$tmp" "$out"
+    echo "built $out"
+    exit 0 ;;
   *) echo "build.sh: unsupported RID '$rid'" >&2; exit 2 ;;
 esac
 

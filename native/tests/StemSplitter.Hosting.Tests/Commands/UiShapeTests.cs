@@ -79,8 +79,8 @@ public class UiShapeTests : IAsyncLifetime
         // D8: the first-run manifest builds htdemucs from Meta's checkpoint, so the setup shows the consent step.
         var list = await Read<Ui.ModelsListInfo>("models.list");
         var model = Assert.Single(list.Models);
-        // The manifest picks the entry for the OS the test runs on: Core ML on a Mac, ONNX Runtime on Windows.
-        string engine = OperatingSystem.IsWindows() ? "onnx" : "coreml";
+        // The manifest picks the entry for the OS the test runs on: Core ML on a Mac, ONNX Runtime on Windows and Linux.
+        string engine = OperatingSystem.IsMacOS() ? "coreml" : "onnx";
         Assert.Equal(("htdemucs", engine, false, true), (model.Id, model.Engine, model.Installed, model.IsDefault));
         Assert.True(model.BuildsFromCheckpoint);
         Assert.Equal(StemSplitter.Core.Models.DefaultManifest.HtdemucsCheckpoint.Url, model.Source);

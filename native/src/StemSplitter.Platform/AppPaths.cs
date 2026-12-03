@@ -50,9 +50,11 @@ public sealed class AppPaths : IAppPaths
                 defaultRecordings = Join(Env("USERPROFILE") ?? env.Home, "Music", "Stem Splitter");
                 break;
             default:
-                defaultLibrary = Join(Env("XDG_CACHE_HOME") ?? Join(env.Home, ".cache"), AppDirName);
-                defaultData = Join(Env("XDG_DATA_HOME") ?? Join(env.Home, ".local", "share"), AppDirName);
-                defaultRecordings = Join(Env("XDG_MUSIC_DIR") ?? Join(env.Home, "Music"), "Stem Splitter");
+                // XDG base directories: a value that is not an absolute path is invalid and ignored (the spec's rule).
+                string? Xdg(string name) => Env(name) is { } v && v.StartsWith('/') ? v : null;
+                defaultLibrary = Join(Xdg("XDG_CACHE_HOME") ?? Join(env.Home, ".cache"), AppDirName);
+                defaultData = Join(Xdg("XDG_DATA_HOME") ?? Join(env.Home, ".local", "share"), AppDirName);
+                defaultRecordings = Join(Xdg("XDG_MUSIC_DIR") ?? Join(env.Home, "Music"), "Stem Splitter");
                 break;
         }
 

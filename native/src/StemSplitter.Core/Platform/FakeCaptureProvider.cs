@@ -8,7 +8,7 @@ namespace StemSplitter.Core.Platform;
 /// injected clock, as a device would. Each opened stream is a <see cref="FakeCaptureStream"/> a test can inspect and
 /// can raise events on.
 /// </summary>
-public sealed class FakeCaptureProvider : ICaptureProvider, ICaptureCleanup
+public sealed class FakeCaptureProvider : ICaptureProvider, ICaptureCleanup, ICaptureThroughAudioEngine
 {
     private readonly IClock _clock;
     private readonly List<FakeCaptureStream> _opened = new();
@@ -54,6 +54,15 @@ public sealed class FakeCaptureProvider : ICaptureProvider, ICaptureCleanup
 
     /// <summary>What a stream does after the last frame of <see cref="Audio"/>.</summary>
     public SyntheticEnd AtEnd { get; set; } = SyntheticEnd.Silence;
+
+    /// <summary>
+    /// Kinds whose target is read as the audio engine's input device (as Linux reads the system's sound from a monitor
+    /// source). Empty by default: only input devices are, as on macOS and Windows.
+    /// </summary>
+    public HashSet<CaptureKind> ThroughAudioEngine { get; } = new();
+
+    /// <inheritdoc />
+    public bool ReadsThroughAudioEngine(CaptureKind kind) => ThroughAudioEngine.Contains(kind);
 
     /// <summary>When set, <see cref="Open"/> throws it (the OS refused the tap).</summary>
     public Exception? OpenFailure { get; set; }

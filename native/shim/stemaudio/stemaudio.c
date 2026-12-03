@@ -65,12 +65,14 @@
 
 #if defined(_WIN32)
 #define SA_API __declspec(dllexport)
-/* MSVC's <math.h> has no M_PI unless _USE_MATH_DEFINES came first; miniaudio.h has already included it. */
-#ifndef M_PI
-#define M_PI 3.14159265358979323846
-#endif
 #else
 #define SA_API __attribute__((visibility("default")))
+#endif
+
+/* MSVC's <math.h> has no M_PI unless _USE_MATH_DEFINES came first, and glibc's has none under strict -std=c11;
+ * miniaudio.h has already included it. */
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
 #endif
 
 #define SA_ABI_VERSION 1
@@ -701,6 +703,10 @@ static int ensure_context(sa_engine* e)
 {
     if (e->ctx_ok) return SA_OK;
     ma_context_config cfg = ma_context_config_init();
+#if defined(__linux__)
+    /* The name PulseAudio and PipeWire show for this client. miniaudio tries PulseAudio first, then ALSA, then JACK. */
+    cfg.pulse.pApplicationName = "Stem Splitter";
+#endif
     if (ma_context_init(NULL, 0, &cfg, &e->ctx) != MA_SUCCESS) {
         set_error(e, "The audio system could not be started.");
         return SA_E_NO_CONTEXT;
@@ -1084,6 +1090,11 @@ static ma_device_config base_config(sa_engine* e, ma_device_type type)
      * disables. The audio thread asks MMCSS for pro-audio scheduling so a busy CPU does not starve the callback. */
     c.wasapi.noAutoConvertSRC = MA_TRUE;
     c.wasapi.usage = ma_wasapi_usage_pro_audio;
+#endif
+#if defined(__linux__)
+    /* PulseAudio (and PipeWire's Pulse server): name the streams so the system's volume mixer shows them by what they are. */
+    c.pulse.pStreamNamePlayback = "Stem Splitter";
+    c.pulse.pStreamNameCapture = "Stem Splitter input";
 #endif
     c.resampling.algorithm = ma_resample_algorithm_custom;   /* windowed sinc, not miniaudio's linear default */
     c.resampling.pBackendVTable = &g_sinc_vtable;

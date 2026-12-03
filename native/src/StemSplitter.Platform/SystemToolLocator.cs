@@ -5,7 +5,8 @@ namespace StemSplitter.Platform;
 /// <summary>
 /// Finds user-installed tools. A GUI app does not inherit the shell's PATH, so the search order is: the
 /// <c>STEM_&lt;TOOL&gt;</c> environment variable (<c>STEM_FFMPEG</c>), then the process PATH, then the usual install
-/// folders (<c>/opt/homebrew/bin</c>, <c>/usr/local/bin</c>, <c>/usr/bin</c> and a few more on macOS and Linux; on Windows
+/// folders (<c>/opt/homebrew/bin</c>, <c>/usr/local/bin</c>, <c>/usr/bin</c> and a few more on macOS; on Linux also
+/// <c>~/.local/bin</c>, Homebrew's <c>/home/linuxbrew/.linuxbrew/bin</c> and <c>/snap/bin</c>; on Windows
 /// the PATH saved in the registry and the winget, Scoop and Chocolatey folders, see <see cref="Windows.WindowsToolFolders"/>).
 /// <c>ffprobe</c> is also looked for next to the file <c>STEM_FFMPEG</c> names. A tool that is missing says how to
 /// install it, the same guidance as the Python version.
@@ -93,7 +94,7 @@ public sealed class SystemToolLocator : IToolLocator
         {
             PlatformKind.MacOS => $"{what} was not found. Install it with \"brew install ffmpeg\", or set {variable} to its path.",
             PlatformKind.Windows => $"{what} was not found. Install it with \"winget install --id Gyan.FFmpeg -e\", add its folder to PATH, or set {variable} to its path.",
-            _ => $"{what} was not found. Install ffmpeg with your package manager, or set {variable} to its path.",
+            _ => $"{what} was not found. Install ffmpeg with your package manager (\"sudo apt install ffmpeg\" on Ubuntu or Debian, \"sudo dnf install ffmpeg\" on Fedora), or set {variable} to its path.",
         };
     }
 
@@ -102,7 +103,14 @@ public sealed class SystemToolLocator : IToolLocator
         var folders = new List<string>();
         if (!string.IsNullOrEmpty(path)) folders.AddRange(path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries));
         if (os == PlatformKind.MacOS) folders.AddRange(new[] { "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/opt/local/bin" });
-        else if (os == PlatformKind.Linux) folders.AddRange(new[] { "/usr/local/bin", "/usr/bin", "/snap/bin" });
+        else if (os == PlatformKind.Linux)
+        {
+            // A desktop launcher or an AppImage may start with a short PATH: add the user's own bin folders, Homebrew on
+            // Linux, the system folders and Snap's.
+            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (home.Length > 0) folders.AddRange(new[] { Path.Combine(home, ".local", "bin"), Path.Combine(home, "bin") });
+            folders.AddRange(new[] { "/home/linuxbrew/.linuxbrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/snap/bin" });
+        }
         else if (os == PlatformKind.Windows) folders.AddRange(Windows.WindowsToolFolders.ForCurrentUser());
         return folders;
     }

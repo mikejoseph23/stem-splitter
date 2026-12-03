@@ -74,15 +74,17 @@ public sealed partial class StemSplitterHost
         services.AddSingleton<IWindowModelFactory, PythonWindowModelFactory>();
 
         // The native engine: Core ML on macOS. On other OSes the factory still registers and reports, in one
-        // sentence, why it cannot run, so a manifest entry for it gives a readable reason and falls back to python.
+        // sentence, why it cannot run, so a manifest entry for it gives a readable reason and falls back to python
+        // (Windows and Linux use the onnx engine below).
         services.AddSingleton(new NativeWindowModelOptions());
         services.AddSingleton<IWindowModelFactory>(sp => new NativeWindowModelFactory(
             sp.GetRequiredService<NativeWindowModelOptions>(), sp.GetRequiredService<ILoggerFactory>()));
 
         // The ONNX engine (W1): DirectML with a load self-check, the CPU provider as the fallback. Registered where its
-        // native runtime ships, the Windows build; on macOS the Core ML engine stays the only native engine and the app's
-        // behavior does not change. STEM_ONNX_PROVIDER=cpu|directml|auto forces a provider (auto by default).
-        if (os == PlatformKind.Windows || options.OnnxEngineOnEveryOS)
+        // native runtime ships: the Windows build, and the Linux build (L1), which has the CPU provider only. On macOS the
+        // Core ML engine stays the only native engine and the app's behavior does not change.
+        // STEM_ONNX_PROVIDER=cpu|directml|auto forces a provider (auto by default; auto is the CPU where DirectML is absent).
+        if (os is PlatformKind.Windows or PlatformKind.Linux || options.OnnxEngineOnEveryOS)
         {
             services.AddSingleton(new OnnxWindowModelOptions
             {

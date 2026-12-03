@@ -415,6 +415,23 @@ public class CaptureControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task A_system_capture_the_provider_reads_through_the_engine_holds_its_target_open_as_the_input()
+    {
+        // Linux: the system's sound is a monitor source, which the engine opens like a microphone.
+        _rig.Provider.ThroughAudioEngine.Add(CaptureKind.System);
+        _rig.Provider.Targets.RemoveAll(t => t.Kind == CaptureKind.System);
+        _rig.Provider.Targets.Add(new CaptureTarget(CaptureKind.System, "fake-in", "System")); // an input the engine lists
+
+        await _rig.Controller.StartAsync(new CaptureRequest(CaptureKind.System));
+        _rig.Step();
+
+        Assert.Equal("fake-in", _rig.Audio.OpenConfig!.InputDeviceId);
+        Assert.False(_rig.Now.Monitor.On);
+        await _rig.Controller.StopAsync();
+        Assert.Null(_rig.Audio.OpenConfig?.InputDeviceId);
+    }
+
+    [Fact]
     public async Task An_app_capture_never_opens_an_input_device()
     {
         await _rig.StartApp();

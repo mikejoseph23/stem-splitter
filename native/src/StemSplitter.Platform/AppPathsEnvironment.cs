@@ -24,8 +24,20 @@ public sealed record AppPathsEnvironment(
             : OperatingSystem.IsMacOS() ? PlatformKind.MacOS
             : PlatformKind.Linux;
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        return new AppPathsEnvironment(os, home, Environment.GetEnvironmentVariable, CurrentUserId(os));
+        Func<string, string?> env = Environment.GetEnvironmentVariable;
+        if (os == PlatformKind.Linux)
+        {
+            // The Music folder is rarely in the environment; the desktop keeps its (possibly translated) name in
+            // ~/.config/user-dirs.dirs. Read once, here, so AppPaths itself never touches the disk.
+            var music = new Lazy<string?>(() => Linux.XdgUserDirs.Read(XdgMusicDir, home, Environment.GetEnvironmentVariable));
+            env = name => Environment.GetEnvironmentVariable(name) is { Length: > 0 } v ? v
+                : name == XdgMusicDir ? music.Value
+                : null;
+        }
+        return new AppPathsEnvironment(os, home, env, CurrentUserId(os));
     }
+
+    private const string XdgMusicDir = "XDG_MUSIC_DIR";
 
     private static string CurrentUserId(PlatformKind os)
     {

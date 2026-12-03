@@ -60,13 +60,29 @@ public class EngineInputCaptureStreamTests
         var e = Assert.Single(_events);
         Assert.Equal(CaptureEventKind.SilenceSuspected, e.Kind);
         Assert.Contains("Scarlett", e.Message);
-        Assert.Contains("Microphone", e.Message);
+        // Where to look: the microphone privacy setting on macOS and Windows; Linux has none, only the sound settings.
+        Assert.Contains(OperatingSystem.IsLinux() ? "sound settings" : "Microphone", e.Message);
 
         _audio.PushInput([0.1f, 0.1f]);
         stream.Read(new float[64]);
         stream.Check();
         Assert.Equal(2, _events.Count);
         Assert.Equal("Audio is arriving again.", _events[1].Message);
+    }
+
+    [Fact]
+    public void A_monitor_source_reports_silence_in_its_own_words()
+    {
+        _audio.Open(new AudioEngineConfig(null, "fake-in", 1));
+        using var stream = new EngineInputCaptureStream(_audio, "the system's sound", TimeSpan.FromSeconds(5), _time,
+            silenceSentence: "Only silence is arriving from RDP Sink: nothing is playing there right now.");
+        stream.Changed += e => _events.Add(e);
+        stream.Start();
+
+        _time.Advance(TimeSpan.FromSeconds(6));
+        stream.Check();
+
+        Assert.Equal("Only silence is arriving from RDP Sink: nothing is playing there right now.", Assert.Single(_events).Message);
     }
 
     [Fact]
