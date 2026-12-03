@@ -461,8 +461,8 @@ app-ui,Shortcut.EscKey,,"Keyboard legend: the Escape key, printed on a small key
 app-ui,Shortcut.To,,"Keyboard legend: the word between two key caps, as in '1 to 9'. One short word.",to,bis,needs_review,,eef1ed74e6da-96147cdb
 app-ui,Shortcut.PlayPause,,Keyboard legend: what the space bar does. Short.,Play or pause,Abspielen oder Pause,needs_review,,79004609c879-7d77a953
 app-ui,Shortcut.Seek,,Keyboard legend: what the left and right arrow keys do (jump back or forward 5 seconds). Short.,Seek 5 seconds,5 Sekunden springen,needs_review,,33c80343cbda-804b3b1e
-app-ui,Shortcut.Mute,,Keyboard legend: keys 1 to 9 mute a mixer strip. Short.,Mute a strip,Kanalzug stummschalten,needs_review,,1866e010eddf-36c81e2c
-app-ui,Shortcut.Solo,,Keyboard legend: Shift + 1 to 9 solo a mixer strip (play only that strip). Short.,Solo a strip,Kanalzug solo schalten,needs_review,,0197a223b106-d168eb26
+app-ui,Shortcut.Mute,,Keyboard legend: keys 1 to 9 mute a mixer strip. Short.,Mute a strip,Kanal stumm,needs_review,,1866e010eddf-be8daef6
+app-ui,Shortcut.Solo,,Keyboard legend: Shift + 1 to 9 solo a mixer strip (play only that strip). Short.,Solo a strip,Kanal solo,needs_review,,0197a223b106-0b502c6a
 app-ui,Shortcut.Clear,,Keyboard legend: key 0 turns every mute and solo off. Short.,Clear mutes and solos,Stumm und Solo aufheben,needs_review,,5edb57125157-a443eff5
 app-ui,Shortcut.Library,,Keyboard legend: key L opens the library of separated songs. Short.,Library,Mediathek,needs_review,,8ed6011da3cd-dce3b3b5
 app-ui,Shortcut.Close,,Keyboard legend: Esc closes the open drawer or sheet. Short.,Close,Schließen,needs_review,,8f4abb3ae0f4-b808f6e9

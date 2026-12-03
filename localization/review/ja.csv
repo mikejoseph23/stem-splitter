@@ -671,7 +671,7 @@ app-views,Strip.Decibels,,Unit (decibels) next to a strip's gain readout. Usuall
 app-views,Strip.MuteName,,Accessibility name of a strip's mute button. {0} is a stem label such as Vocals.,Mute {0},{0}をミュート,needs_review,,cc813ba5032b-27a50a08
 app-views,Strip.Mute,,"Label on a strip's mute button, read from playing distance. Very short, about 5 characters (the button is about 50 px wide).",Mute,M,needs_review,,54301d22a66e-08f27188
 app-views,Strip.SoloName,,Accessibility name of a strip's solo button. {0} is a stem label such as Vocals.,Solo {0},{0}をソロ,needs_review,,8bc8486b05d0-b73ea4b6
-app-views,Strip.Solo,,"Label on a strip's solo button (play only this stem). Very short, about 5 characters (the button is about 50 px wide).",Solo,ソロ,needs_review,,b424ca8c5c22-0d81c180
+app-views,Strip.Solo,,"Label on a strip's solo button (play only this stem). Very short, about 5 characters (the button is about 50 px wide).",Solo,S,needs_review,,b424ca8c5c22-8de0b3c4
 app-views,Input.ChannelName,,Accessibility name of the input strip (your own microphone or instrument).,Input channel,入力チャンネル,needs_review,,5d71ea5790e6-d4652332
 app-views,Input.Name,,"Name written at the top of the input strip, in big condensed letters. Short, about 8 characters.",Input,入力,needs_review,,f32ebd807a43-c52a9d8f
 app-views,Input.ChooseDevice,,"Placeholder of the input strip's device menu before a device is chosen. Short, about 16 characters.",Choose a device,デバイスを選択,needs_review,,27319e209b2d-0a23b7f1

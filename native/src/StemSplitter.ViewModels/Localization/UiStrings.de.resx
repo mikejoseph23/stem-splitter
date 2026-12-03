@@ -225,11 +225,11 @@
     <comment>Keyboard legend: what the left and right arrow keys do (jump back or forward 5 seconds). Short.</comment>
   </data>
   <data name="Shortcut.Mute" xml:space="preserve">
-    <value>Kanalzug stummschalten</value>
+    <value>Kanal stumm</value>
     <comment>Keyboard legend: keys 1 to 9 mute a mixer strip. Short.</comment>
   </data>
   <data name="Shortcut.Solo" xml:space="preserve">
-    <value>Kanalzug solo schalten</value>
+    <value>Kanal solo</value>
     <comment>Keyboard legend: Shift + 1 to 9 solo a mixer strip (play only that strip). Short.</comment>
   </data>
   <data name="Shortcut.Clear" xml:space="preserve">

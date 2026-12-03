@@ -425,7 +425,7 @@
     <comment>Accessibility name of a strip's solo button. {0} is a stem label such as Vocals.</comment>
   </data>
   <data name="Strip.Solo" xml:space="preserve">
-    <value>ソロ</value>
+    <value>S</value>
     <comment>Label on a strip's solo button (play only this stem). Very short, about 5 characters (the button is about 50 px wide).</comment>
   </data>
   <data name="Input.ChannelName" xml:space="preserve">

@@ -296,8 +296,8 @@ Fragments. Pieces inserted into other sentences (`Model.ServerName.*`, `Platform
 | rewind | 巻き戻す | |
 | fader | フェーダー | |
 | strip | ストリップ | A mixer strip; "channel" in accessibility names: チャンネル. |
-| Mute | ミュート | Button (the button is about 50 px wide: check it fits; else M). Tag "Muted": ミュート中. |
-| Solo | ソロ | "Off (solo)": オフ（ソロ）. |
+| Mute | ミュート | The strip's button is about 50 px wide, so its label is M (and Solo's is S), as on a mixing desk; everywhere else ミュート. Tag "Muted": ミュート中. |
+| Solo | ソロ | The strip's button label is S (see Mute); everywhere else ソロ. "Off (solo)": オフ（ソロ）. |
 | Clear | クリア | Master strip button: turns every mute and solo off. |
 | Master | マスター | |
 | Input | 入力 | Strip name and Settings label. |
