@@ -57,7 +57,7 @@
 | G1 Customer release gate (licence) | Owner | ⬜ Open | — | Blocks any sale or customer release |
 | D12 Windows and Linux engine spike | Opus (go/no-go spike) | ✅ Complete | — | `4ea9154`, `onnx-engine-spike.md`: Windows go (DirectML 52x), Linux skipped (owner) |
 | W1 ONNX engine | Opus | 🔄 In Progress | — | DirectML plus CPU fallback, load self-check |
-| W2 ONNX model template | Opus | 🔄 In Progress | — | Option 3 on Windows; `TemplateMapping` transpose rule |
+| W2 ONNX model template | Opus | ✅ Complete | 33 | `0e401e4`; tree `55662470…`, template 397 KB; manifest format 3 (owner to confirm) |
 | W3 Windows audio output | Sonnet | ✅ Complete | 21 | `cda1566`; MSVC on BEAST via `build-win.sh`; 0 dropouts, -6 ppm |
 | W4 Windows seams and capture | Opus | ⬜ Not Started | — | Named pipe, paths, WASAPI loopback |
 | W5 Windows installer, signing, updates | Opus | ⬜ Not Started | — | MSI on BEAST, Azure Artifact Signing |
@@ -383,9 +383,9 @@ Decided 2026-12-03 from [D12](#d12-windows-and-linux-engine-spike) (`onnx-engine
 
 **Model:** Opus (byte-exact contract change). **Depends on:** D12. **Files:** `scripts/make_template.py`, `Core/Models/TemplateMapping.cs`, `TemplateFiller.cs`, `DefaultManifest.cs`, `native/golden/model-template/`.
 
-- [ ] Export `htdemucs.net.onnx` with all initializers in one external weights file; template plus mapping generated, hashed and pinned together (as on the Mac).
-- [ ] `TemplateMapping` gains the strided gather without multipliers (transpose); golden files and tests for it. Contract change reported in the plan's Contracts section.
-- [ ] Manifest entry per platform: macOS keeps Core ML, Windows gets ONNX; consent flow unchanged.
+- [x] Export `htdemucs.net.onnx` with all initializers in one external weights file; template plus mapping generated, hashed and pinned together (as on the Mac).
+- [x] `TemplateMapping` gains the strided gather without multipliers (transpose); golden files and tests for it. Contract change reported in the plan's Contracts section.
+- [x] Manifest entry per platform: macOS keeps Core ML, Windows gets ONNX; consent flow unchanged.
 
 **Done when:** a filled template is byte-identical to the export and the slow lane builds the Windows model from Meta's real checkpoint.
 
@@ -490,6 +490,8 @@ Questions not settled yet. The plan is written on the defaults.
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
 
 **2026-12-03 03:00** - D12 complete (`onnx-engine-spike.md`, harness in `native/spikes/onnx/`). **Windows: go** on DirectML with the CPU provider as fallback. On BEAST's RTX 4070 Ti Super, DirectML passes the M1 gate: 52.4x whole file, warm chunk 0.33 s, load plus first chunk 1.5 s, worst stem 106.9 dB, 0 of 300 repeated windows differ under GPU contention. It needs `ep.dml.disable_graph_fusion=1`: with defaults DirectML gives wrong (but repeatable) output at −98.7 dB. CPU provider: 6.1x to 6.4x on BEAST, about 3.1x on DevBox1 (4 vCPU), worst stem 69.3 dB, repeatable; peak memory 6 to 8 GB unless the CPU arena is off (3.8 GB). **Linux: not now**: CPU only, 6.2x under WSL on BEAST, no GPU provider tried. **Option 3 carries over**: 533 of 533 tensors in 537 regions, filled weights byte-identical, template 0.4 MB zipped; `TemplateMapping` needs one rule for strided gathers without multipliers. Only one GPU tested. **Owner decisions:** accept `DirectML.dll`'s Microsoft license (redistributable, not permissive) or ship CPU only; DirectML is in sustained engineering (last package 1.24.4); Linux skip or CPU only. Remote work folders deleted.
+
+**2026-12-03 12:55** - W2 complete (`0e401e4`, cherry-picked; fast gate GREEN in 32 s; worker's slow lane GREEN in 1054 s, 76 tests). The Windows model `htdemucs.net.onnxpackage` (`htdemucs.net.onnx` plus `htdemucs.net.weights`) is built from a 397 KB weightless template; filled weights byte-identical to a real export; tree hash `55662470…` pinned. `TemplateMapping` gains `transpose` (mapping stays format 1); `scripts/make_template.py` builds all three targets (`--target onnx` for one). Manifest format 3 adds an optional per-entry `"os"`; the Mac default is byte-identical (format 2, same pins `833d36cc…`, `8d9ec45f…`). The worker edited the Model Manifest Contracts row in `stem-splitter-native-plan.md`: **owner to confirm.** Shared file: one line in `ModelSetupViewModel.cs` (`onnx` reads "ONNX Runtime"). **Left:** a `THIRD-PARTY-NOTICES.md` line for the ONNX template (W1 owns the file); setup and notice strings that say "Mac" (W4/W6); W5 bundles the template and mapping into `templates/` beside the program.
 
 **2026-12-03 12:35** - W3 complete (`cda1566`, cherry-picked; fast gate GREEN in 32 s). `stemaudio.dll` built with MSVC on BEAST, driven from the Mac by `native/shim/stemaudio/build-win.sh` (no toolchain installed); `WindowsAudioEngine` uses the shared miniaudio engine. A 210 s synthetic song played through the real player on BEAST's WASAPI device while a stand-in model separated it: 0 dropouts, -6 ppm drift, silent (master meter 0). 7 Windows hardware tests pass on BEAST. Device-lost is covered only offline (triggering it would disable one of BEAST's endpoints). **Shared fix:** `sa_start` now snaps gain ramps to their targets when no callback runs, so a muted stem or a fader at the bottom was audible for the first 15 ms; this changes the Mac engine too (shim rebuilt in the main tree). The worker's first two Mac test runs played one click each on the Mac Studio before that fix. **For W4/W6:** 4 `AppPathsTests` fail on Windows (they expect `/` from `Path.Combine`).
 
