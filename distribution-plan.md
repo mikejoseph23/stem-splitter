@@ -51,7 +51,7 @@
 | D6 Testing: updater | Sonnet | ⬜ Not Started | — | Includes a real Intel update on the iMac |
 | D7 Model build from template | Opus (byte-exact numerics, contract change) | ✅ Complete | 34 | `2d40aa5`; tree hashes re-pinned (`833d36cc…` 15, `8d9ec45f…` 14) |
 | D8 Model consent and setup UI | Opus (UI design) | ✅ Complete | 36 | `0c58e67`; UI and CLI walks against Meta's real checkpoint |
-| D9 Testing: model delivery | Sonnet | ⬜ Not Started | — | Slow lane against Meta's real checkpoint |
+| D9 Testing: model delivery | Sonnet | 🔄 In Progress | — | Slow lane against Meta's real checkpoint |
 | D10 First tester release | Opus (owner pauses, live publish) | ⬜ Not Started | — | Owner says go before any publish |
 | D11 Docs and wrap-up | Sonnet | ⬜ Not Started | — | |
 | G1 Customer release gate (licence) | Owner | ⬜ Open | — | Blocks any sale or customer release |
@@ -227,7 +227,7 @@ Add the updater to the pipeline D1 built, following LymeScribe's release checks 
 - [x] `stage-release.sh`: `sign_update --account stem-splitter` on each DMG; write or append the item in `appcast-osx-<arch>.xml` (keep earlier items); check that the hash, signature and size in the appcast match the staged DMG.
 - [x] `deploy/deploy.yaml`: both appcasts in `publishLast` ahead of `index.html`, a smoke test for each, both in the purge list.
 - [x] `verify-published.sh`: fetch each published appcast, check the newest item's URL, length and signature against the staged DMG.
-- [ ] `make-dmg.sh`: hide the `.app` extension in the DMG window. Tried in the 1.0.0 release: Finder's `extension hidden` does not stick on a bundle in the read-write image, and writing the hidden-extension flag into the app's `com.apple.FinderInfo` makes `codesign --verify --strict` fail ("Finder information ... not allowed"). Left undone; a Finder that shows all extensions shows `.app`, the default one hides it. **D5 needs another approach**: set it on the DMG's Finder layout (the window's `.DS_Store`), never on the bundle, and keep `codesign --verify --strict` passing.
+- [x] **Closed by the owner 2026-12-03, no change needed** (Finder already hides it; see the D5 log entry). `make-dmg.sh`: hide the `.app` extension in the DMG window. Tried in the 1.0.0 release: Finder's `extension hidden` does not stick on a bundle in the read-write image, and writing the hidden-extension flag into the app's `com.apple.FinderInfo` makes `codesign --verify --strict` fail ("Finder information ... not allowed"). Left undone; a Finder that shows all extensions shows `.app`, the default one hides it. **D5 needs another approach**: set it on the DMG's Finder layout (the window's `.DS_Store`), never on the bundle, and keep `codesign --verify --strict` passing.
 - [x] Owner step written into the script's gate message: `generate_keys --account stem-splitter`, back up with `-x` into the password manager.
 - [x] Dry run end to end: `package.sh --build <N>`, `stage-release.sh`, `pack-for-lymedeploy.sh --dry-run`.
 
