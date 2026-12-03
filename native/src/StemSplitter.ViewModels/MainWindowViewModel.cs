@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StemSplitter.Core.Commands;
+using StemSplitter.Core.Platform;
 using StemSplitter.ViewModels.Commands;
 using StemSplitter.ViewModels.Display;
 using StemSplitter.ViewModels.Mock;
@@ -39,6 +40,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// <remarks>
     /// <c>gainInterval</c> is the shortest gap between two gain commands while a fader moves
     /// (<see cref="LatestValueSender{T}.DefaultInterval"/> when null; tests that want every move sent at once pass zero).
+    /// <c>updates</c> is the app's updater; without one, the menu item and the Updates group say updates come through the app.
     /// </remarks>
     public MainWindowViewModel(
         ICommandBus bus,
@@ -46,7 +48,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         IUiDispatcher dispatcher,
         MockScenario? mock = null,
         Func<DateTimeOffset>? now = null,
-        TimeSpan? gainInterval = null)
+        TimeSpan? gainInterval = null,
+        IUpdateService? updates = null)
     {
         _bus = new BusClient(bus);
         _feed = feed;
@@ -64,10 +67,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Settings = new SettingsViewModel(_bus, ShowError);
         Benchmark = new BenchmarkViewModel(_bus, dispatcher);
         if (mock is not null) MockControls = new MockControlsViewModel(mock, Settings.Check);
+        Updates = new UpdatesViewModel(updates ?? new NoUpdates(), dispatcher, ShowError);
 
         Library.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(LibraryViewModel.IsOpen)) OnPropertyChanged(nameof(IsOverlayOpen)); };
         Live.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(LiveViewModel.IsPickerOpen)) OnPropertyChanged(nameof(IsOverlayOpen)); };
         Settings.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(SettingsViewModel.IsOpen)) OnPropertyChanged(nameof(IsOverlayOpen)); };
+        Settings.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(SettingsViewModel.IsOpen) && Settings.IsOpen) Updates.Refresh(); };
 
         _feed.Changed += OnFeedChanged;
         Apply(_feed.Current);
@@ -86,6 +91,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>Help > Run Benchmark (its own small window).</summary>
     public BenchmarkViewModel Benchmark { get; }
+
+    /// <summary>"Check for Updates…" in the application menu, and the Updates group in Settings.</summary>
+    public UpdatesViewModel Updates { get; }
 
     /// <summary>The mock's switches, or null when running against the real player.</summary>
     public MockControlsViewModel? MockControls { get; }
@@ -582,5 +590,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     }
 
     /// <inheritdoc />
-    public void Dispose() => _feed.Changed -= OnFeedChanged;
+    public void Dispose()
+    {
+        _feed.Changed -= OnFeedChanged;
+        Updates.Dispose();
+    }
 }

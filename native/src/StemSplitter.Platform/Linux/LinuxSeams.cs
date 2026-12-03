@@ -36,3 +36,13 @@ public sealed class LinuxShellIntegration : UnsupportedShellIntegration
     /// <summary>Creates the stub.</summary>
     public LinuxShellIntegration() : base("Revealing files and opening links is not available on Linux in this version.") { }
 }
+
+/// <summary>Updates are not built for Linux yet (an AppImage updater behind the same seam comes later).</summary>
+public sealed class LinuxUpdates : NoUpdates
+{
+    /// <summary>What users and the menu see.</summary>
+    public const string Reason = "Updates are not available on Linux in this version.";
+
+    /// <summary>Creates the stub.</summary>
+    public LinuxUpdates() : base(Reason) { }
+}

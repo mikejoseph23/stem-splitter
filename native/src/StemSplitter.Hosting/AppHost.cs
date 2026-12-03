@@ -160,6 +160,20 @@ public sealed class AppHost : IAsyncDisposable
     }
 
     /// <summary>
+    /// The app head's lifecycle hook: call once, on the UI thread, as soon as the UI framework is running (Avalonia's
+    /// <c>OnFrameworkInitializationCompleted</c>). Starts every <see cref="IStartsWithUi"/> the host registered (the
+    /// updater, for the app only). Independent of <see cref="StartAsync"/>: an update check must not wait for the model.
+    /// </summary>
+    public void StartWithUi()
+    {
+        foreach (var service in Host.Services.GetServices<IStartsWithUi>())
+        {
+            try { service.StartWithUi(); }
+            catch (Exception ex) { Host.Get<ILogger<AppHost>>().LogWarning(ex, "{Service} could not start with the UI", service.GetType().Name); }
+        }
+    }
+
+    /// <summary>
     /// Loads the model and sets the tier: loading takes a fraction of a second with a compiled Core ML cache and a few
     /// seconds otherwise, and the measurement runs with the job worker idle. No model is not an error here.
     /// </summary>

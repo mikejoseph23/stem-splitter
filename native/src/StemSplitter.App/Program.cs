@@ -11,7 +11,7 @@ internal static class Program
     {
         // The composition root builds every service once; the Application gets the host through its constructor, and
         // the window starts it (the model loads behind the window, not before it).
-        var app = AppHost.Create(HostOptions.Production);
+        var app = AppHost.Create(HostOptions.App);
         using var crashLog = new CrashLog(app.Host.Get<IAppPaths>().LogsRoot).StartWatching();
         try
         {

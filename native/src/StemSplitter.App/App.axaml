@@ -3,6 +3,14 @@
              x:Class="StemSplitter.App.App"
              Name="Stem Splitter"
              RequestedThemeVariant="Dark">
+  <!-- The application menu (macOS: the menu named after the app, above Services, Hide and Quit). It must exist here, before
+       the platform starts: Avalonia.Native otherwise installs its own ("About Avalonia") and keeps the standard items only
+       on that first menu. ApplicationMenu wires the item to the view model. -->
+  <NativeMenu.Menu>
+    <NativeMenu>
+      <NativeMenuItem Header="Check for Updates…" />
+    </NativeMenu>
+  </NativeMenu.Menu>
   <Application.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>

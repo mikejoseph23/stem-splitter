@@ -3,6 +3,7 @@ using Avalonia.Headless;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using StemSplitter.App.Controls;
+using StemSplitter.Core.Platform;
 using StemSplitter.ViewModels;
 using StemSplitter.ViewModels.Mock;
 
@@ -13,10 +14,10 @@ internal sealed class UiHarness
 {
     public static readonly DateTimeOffset Now = new(2026, 12, 1, 17, 0, 0, TimeSpan.Zero);
 
-    public UiHarness(double width = 1440, double height = 900, MockScenario? scenario = null)
+    public UiHarness(double width = 1440, double height = 900, MockScenario? scenario = null, IUpdateService? updates = null)
     {
         Mock = new MockSession(scenario, () => Now);
-        Vm = new MainWindowViewModel(Mock, Mock, new AvaloniaUiDispatcher(), Mock.Scenario, () => Now, gainInterval: TimeSpan.Zero);
+        Vm = new MainWindowViewModel(Mock, Mock, new AvaloniaUiDispatcher(), Mock.Scenario, () => Now, gainInterval: TimeSpan.Zero, updates: updates);
         Window = new MainWindow { DataContext = Vm, Width = width, Height = height };
         Window.Show();
         Pump();

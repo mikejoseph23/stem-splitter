@@ -45,8 +45,18 @@ public sealed record HostOptions
     /// <summary>Recordings folder, overriding the OS default (<c>~/Music/Stem Splitter/</c>). Tests always set it.</summary>
     public string? RecordingsRoot { get; init; }
 
-    /// <summary>The real app: real seams for this OS, paths from the environment.</summary>
+    /// <summary>
+    /// The app head: register this OS's updater (Sparkle on macOS), which runs inside the app's UI loop and is started by
+    /// <see cref="AppHost.StartWithUi"/>. Every other head (CLI, MCP, the headless host) and every host built with
+    /// <see cref="UseFakes"/> gets <c>NoUpdates("Updates come through the app.")</c>.
+    /// </summary>
+    public bool AppUpdates { get; init; }
+
+    /// <summary>Real seams for this OS, paths from the environment (the CLI, MCP and the headless host).</summary>
     public static HostOptions Production { get; } = new();
+
+    /// <summary>The desktop app: <see cref="Production"/> plus the platform's updater.</summary>
+    public static HostOptions App { get; } = new() { AppUpdates = true };
 
     /// <summary>
     /// A host for tests: fakes for every seam that touches the OS, and library and data roots under

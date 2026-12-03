@@ -9,7 +9,7 @@
 #   STEM_RELEASE=1 STEM_APP_DIR=... native/build/make-app.sh   # a release bundle (package.sh does this; see below)
 #
 # Publishes StemSplitter.App self-contained for osx-arm64 or osx-x64 (no .NET install needed to run it), wraps the output in a
-# bundle (bundle id net.iadev.stem-splitter, the version from Directory.Build.props, the microphone and system-audio
+# bundle (bundle id net.iadev.stem-splitter for a release, net.iadev.stem-splitter.dev otherwise, the version from Directory.Build.props, the microphone and system-audio
 # usage strings macOS shows in its permission prompts), checks the shim libraries (libstemaudio, libstemmodel, libstemcapture) came
 # along, adds the weightless model templates (Contents/Resources/templates, see below), and signs the bundle.
 #
@@ -22,6 +22,11 @@
 # or the first one in the keychain), the hardened runtime, a secure timestamp and StemSplitter.entitlements on the
 # program and the bundle (allow-jit for the .NET JIT, audio-input for the microphone; system-audio capture needs no
 # entitlement, only NSAudioCaptureUsageDescription). A release build never falls back to ad hoc: it stops instead.
+#
+# Dev builds use their own bundle id (net.iadev.stem-splitter.dev), so they never take the microphone and system-audio
+# grants from an installed tester build, and carry no SUFeedURL, so the app's updater reports "This build has no update
+# feed." and "Check for Updates…" stays disabled. Both kinds carry Sparkle's defaults (automatic checks on, once a day);
+# the feed, the public EdDSA key and Sparkle itself are added only to a release.
 #
 # The app finds the Python engine's .venv by walking up from where it sits to the folder holding pyproject.toml, so
 # keep the checkout where it is (or set STEM_PYTHON). Nothing here needs sudo.
@@ -41,7 +46,6 @@ if [[ -n "${STEM_APP_DIR:-}" ]]; then
   app="$out/Stem Splitter.app"
 fi
 sign_err="$(dirname "$app")/codesign.err"
-bundle_id="net.iadev.stem-splitter"
 exe="StemSplitter.App"
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
@@ -69,6 +73,8 @@ build="$(sed -n 's:.*<StemBuildNumber>\(.*\)</StemBuildNumber>.*:\1:p' "$native/
 build="${build:-1}"
 release="${STEM_RELEASE:-0}"
 entitlements="$here/StemSplitter.entitlements"
+bundle_id="net.iadev.stem-splitter"
+[[ "$release" == 1 ]] || bundle_id="net.iadev.stem-splitter.dev"
 
 # --- the shims: the publish copies them next to the program from where their build scripts leave them ---
 for shim in "$native"/shim/*/; do
@@ -163,6 +169,8 @@ $icon_key
   <string>Stem Splitter listens to a microphone or instrument you choose so you can hear yourself over the stems, and records what you play.</string>
   <key>NSAudioCaptureUsageDescription</key>
   <string>Stem Splitter listens to the audio an app or this Mac is playing so it can separate it into stems live. Nothing is sent anywhere.</string>
+  <key>SUEnableAutomaticChecks</key><true/>
+  <key>SUScheduledCheckInterval</key><integer>86400</integer>
 </dict>
 </plist>
 PLIST

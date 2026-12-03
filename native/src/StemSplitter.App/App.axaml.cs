@@ -4,6 +4,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using StemSplitter.App.State;
 using StemSplitter.Core.Engine;
+using StemSplitter.Core.Platform;
 using StemSplitter.Hosting;
 using StemSplitter.Hosting.Control;
 using StemSplitter.ViewModels;
@@ -43,7 +44,9 @@ public sealed class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            _app.StartWithUi(); // the lifecycle hook: what needs the UI loop (the updater) starts now, not after the model
             var vm = CreateViewModel(out var ready);
+            ApplicationMenu.Attach(this, vm.Updates);
             var window = new MainWindow { DataContext = vm };
             desktop.MainWindow = window;
             if (_crashLog is { } log)
@@ -86,7 +89,7 @@ public sealed class App : Application
                 Tier = _options.CpuTier ? HardwareTier.Cpu : HardwareTier.Gpu,
             });
             _mock.StartTicking();
-            var mockVm = new MainWindowViewModel(_mock, _mock, dispatcher, _mock.Scenario);
+            var mockVm = new MainWindowViewModel(_mock, _mock, dispatcher, _mock.Scenario, updates: _app.Host.Get<IUpdateService>());
             mockVm.Live.SimulateEnabled = true; // the mock is for trying the screens out
             return mockVm;
         }
@@ -96,7 +99,7 @@ public sealed class App : Application
         MainWindowViewModel? vm = null;
         var started = new TaskCompletionSource();
         var bus = new GatedCommandBus(() => _app.Commands, started.Task, () => failure);
-        vm = new MainWindowViewModel(bus, feed, dispatcher);
+        vm = new MainWindowViewModel(bus, feed, dispatcher, updates: _app.Host.Get<IUpdateService>());
         vm.Live.SimulateEnabled = _options.SimulateSource;
 
         // What the engine is doing, in the status window and the first-run sheet while it loads.

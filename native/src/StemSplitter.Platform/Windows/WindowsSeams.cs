@@ -36,3 +36,13 @@ public sealed class WindowsShellIntegration : UnsupportedShellIntegration
     /// <summary>Creates the stub.</summary>
     public WindowsShellIntegration() : base("Revealing files and opening links is not available on Windows in this version.") { }
 }
+
+/// <summary>Updates are not built for Windows yet.</summary>
+public sealed class WindowsUpdates : NoUpdates
+{
+    /// <summary>What users and the menu see.</summary>
+    public const string Reason = "Updates are not available on Windows in this version.";
+
+    /// <summary>Creates the stub.</summary>
+    public WindowsUpdates() : base(Reason) { }
+}

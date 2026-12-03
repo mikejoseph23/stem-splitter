@@ -67,9 +67,8 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
         }
         services.AddSingleton<IAppPaths>(new AppPaths(env));
 
-        // Licensing and updates: no-ops in v1, in every mode.
+        // Licensing: a no-op in v1, in every mode. Updates: the app's updater, or NoUpdates (RegisterUpdates).
         services.AddSingleton<ILicenseService, AlwaysLicensed>();
-        services.AddSingleton<IUpdateService, NoUpdates>();
 
         services.AddSingleton<IProcessRunner, SystemProcessRunner>();
         services.AddSingleton<IToolLocator>(new SystemToolLocator(os));
@@ -85,6 +84,7 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
         RegisterPlayer(services, options, os);
         RegisterCommands(services, options, os);
         RegisterLive(services, options, os);
+        RegisterUpdates(services, options, os);
     }
 
     private static void RegisterFakes(IServiceCollection services, HostOptions options)

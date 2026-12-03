@@ -93,6 +93,28 @@
               <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource Ink4Brush}"
                          Text="The live delay and this computer's speed are measured, not set, so there is nothing to tune here." />
             </StackPanel>
+
+            <!-- Updates (D4): one switch over the platform's updater (Sparkle on macOS), whose own alert does the rest. -->
+            <StackPanel Name="UpdatesGroup" Spacing="10">
+              <TextBlock Classes="section" Text="Updates" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Check for updates automatically" FontSize="15" FontWeight="SemiBold" />
+                  <TextBlock TextWrapping="Wrap" FontSize="14" Foreground="{StaticResource Ink3Brush}"
+                             Text="Looks for a new version once a day and asks before installing it. Updates you let download on their own install when you quit, never during a session." />
+                </StackPanel>
+                <ToggleSwitch Name="AutoUpdateSwitch" Grid.Column="1" IsChecked="{Binding Updates.AutomaticChecks}" IsEnabled="{Binding Updates.IsAvailable}"
+                              OnContent="" OffContent="" VerticalAlignment="Center" AutomationProperties.Name="Check for updates automatically" />
+              </Grid>
+              <Grid Name="DownloadsWaitNote" ColumnDefinitions="Auto,*" ColumnSpacing="10" IsVisible="{Binding Updates.DownloadsWaitForChecks}">
+                <c:StrokeIcon Data="{StaticResource IconWarning}" Width="15" Height="15" StrokeThickness="2" Foreground="{StaticResource WarnBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                <TextBlock Grid.Column="1" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource WarnBrush}" Text="{x:Static vm:UpdatesViewModel.DownloadsWaitText}" />
+              </Grid>
+              <TextBlock Name="UpdatesUnavailable" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource Ink4Brush}"
+                         Text="{Binding Updates.UnavailableReason}" IsVisible="{Binding !Updates.IsAvailable}" />
+              <TextBlock Name="UpdatesStatus" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource Ink3Brush}"
+                         Text="{Binding Updates.StatusText}" IsVisible="{Binding Updates.HasStatus}" />
+            </StackPanel>
           </StackPanel>
         </ScrollViewer>
 
