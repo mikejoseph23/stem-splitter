@@ -3,4 +3,19 @@
     <ProjectReference Include="..\..\src\StemSplitter.Core\StemSplitter.Core.csproj" />
     <ProjectReference Include="..\..\src\StemSplitter.Platform\StemSplitter.Platform.csproj" />
   </ItemGroup>
+
+  <!-- D3: libstemupdater, built by native/shim/stemupdater-mac/build.sh into its build/<rid>/ folder (gitignored). Only
+       this test host takes it from there; the app bundle gets it, with Sparkle.framework, from make-app.sh. The test that
+       loads it loads Sparkle.framework first, from native/artifacts/sparkle/ (native/build/fetch-sparkle.sh). -->
+  <PropertyGroup>
+    <StemUpdaterRid Condition="'$(StemUpdaterRid)' == ''">$(StemNativeRid)</StemUpdaterRid>
+    <StemUpdaterRid Condition="'$(StemUpdaterRid)' == ''">$(RuntimeIdentifier)</StemUpdaterRid>
+    <StemUpdaterRid Condition="'$(StemUpdaterRid)' == ''">$(NETCoreSdkRuntimeIdentifier)</StemUpdaterRid>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="..\..\shim\stemupdater-mac\build\$(StemUpdaterRid)\*.dylib" Pack="false">
+      <Link>%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
 </Project>

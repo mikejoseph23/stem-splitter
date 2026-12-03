@@ -27,3 +27,9 @@ native/**/obj/
 native/src/StemSplitter.Platform/runtimes/
 # the repo-wide "build/" rule above would hide native/build/ (the packaging scripts)
 !native/build/
+
+# Sparkle (D3): the release tarball and the framework, fetched by native/build/fetch-sparkle.sh into
+# native/artifacts/sparkle/ (already ignored above); never committed wherever a copy lands
+Sparkle-*.tar.xz
+Sparkle.framework/
+native/shim/stemupdater-mac/build/

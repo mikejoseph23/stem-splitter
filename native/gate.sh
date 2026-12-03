@@ -2,7 +2,9 @@
 # The test gate. Milestones name these modes, never raw test filters.
 #
 #   native/gate.sh fast      per-merge gate, no model, no device, no permission, no network. Budget: 3 minutes.
-#                            Builds the shims, builds the solution (warnings are errors), runs every test not
+#                            Builds the shims (the updater shim fetches Sparkle once, pinned by SHA-256, into
+#                            native/artifacts/sparkle/; later runs need no network), builds the solution (warnings are
+#                            errors), runs every test not
 #                            tagged Slow or Hardware, cross-builds the app and CLI for win-x64 and linux-x64, builds
 #                            them for the other Mac architecture (osx-x64 on Apple Silicon; build only, and checks the
 #                            shim libraries that came along are that architecture), and runs the Python and JS fast
@@ -122,6 +124,7 @@ other_mac_build() {
   "$here/shim/stemaudio/build.sh" "$other" >/dev/null || return 1
   "$here/shim/stemmodel-mac/build.sh" "$other" >/dev/null || return 1
   "$here/shim/stemcapture-mac/build.sh" "$other" >/dev/null || return 1
+  "$here/shim/stemupdater-mac/build.sh" "$other" >/dev/null || return 1
   for proj in StemSplitter.App StemSplitter.Cli; do
     "$dotnet" build "$here/src/$proj" -r "$other" --no-self-contained -p:UseAppHost=false --nologo -v q || return 1
   done
@@ -129,6 +132,9 @@ other_mac_build() {
     local path="$here/artifacts/bin/StemSplitter.Cli/debug_$other/$lib"
     [[ "$(lipo -archs "$path" 2>/dev/null)" == "$arch" ]] || { echo "gate: $path is not $arch ($(lipo -archs "$path" 2>&1))" >&2; return 1; }
   done
+  # The updater shim is not in the CLI's output (only the app bundle carries it), so check its own build folder.
+  lib="$here/shim/stemupdater-mac/build/$other/libstemupdater.dylib"
+  [[ "$(lipo -archs "$lib" 2>/dev/null)" == "$arch" ]] || { echo "gate: $lib is not $arch ($(lipo -archs "$lib" 2>&1))" >&2; return 1; }
   took "$t"
 }
 

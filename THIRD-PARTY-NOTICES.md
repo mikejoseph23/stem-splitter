@@ -56,6 +56,14 @@ Nothing else is vendored. The player UI in `stem_splitter/web/` is hand-written 
 
 `libstemmodel` (Swift) links Apple's Core ML, `libstemcapture` (Objective-C) links Core Audio and AudioToolbox, and `libstemaudio` (C) uses Core Audio through miniaudio. These are macOS system frameworks that ship with the operating system and are not redistributed. The three shims' own source is this project's, under the project license (MIT); built shim binaries are never committed.
 
+## Sparkle (the app's updater)
+
+| Component | Version | License | Used by |
+|---|---|---|---|
+| [Sparkle](https://github.com/sparkle-project/Sparkle) | 2.10.1 | MIT (its `LICENSE` also carries bsdiff 4.3, BSD-2-Clause; sais-lite, MIT; orlp/ed25519, zlib) | `libstemupdater` (`native/shim/stemupdater-mac`, Swift, this project's own source under MIT) links it; the app bundle carries `Sparkle.framework`; the release scripts use its `sign_update` |
+
+`native/build/fetch-sparkle.sh` downloads the official release tarball from GitHub, pinned by version and SHA-256, into `native/artifacts/sparkle/` (gitignored). The tarball and the framework are never committed. `Sparkle.framework` itself holds no licence file, so a redistributed app must carry Sparkle's `LICENSE` (from the unpacked tarball) alongside it.
+
 ## Python (the web version, the sidecar and the model export)
 
 Installed from PyPI into the user's own venv; none is bundled or committed. Licenses read from each package's metadata.
