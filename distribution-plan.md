@@ -52,7 +52,7 @@
 | D7 Model build from template | Opus (byte-exact numerics, contract change) | ✅ Complete | 34 | `2d40aa5`; tree hashes re-pinned (`833d36cc…` 15, `8d9ec45f…` 14) |
 | D8 Model consent and setup UI | Opus (UI design) | ✅ Complete | 36 | `0c58e67`; UI and CLI walks against Meta's real checkpoint |
 | D9 Testing: model delivery | Sonnet | ✅ Complete (hands-on skipped) | 43 | `8fbc91d`, fix `973f94d`; slow lane green |
-| D10 First tester release | Opus (owner pauses, live publish) | ⬜ Not Started | — | Owner says go before any publish |
+| D10 First tester release | Opus (owner pauses, live publish) | 🔄 In Progress | — | Owner says go before any publish |
 | D11 Docs and wrap-up | Sonnet | ⬜ Not Started | — | |
 | G1 Customer release gate (licence) | Owner | ⬜ Open | — | Blocks any sale or customer release |
 | D12 Windows and Linux engine spike | Opus (go/no-go spike) | ⬜ Not Started | — | Later phase |
@@ -310,12 +310,12 @@ Workers must complete ALL items.
 
 Workers must complete ALL items. Every publishing step waits for the owner's go.
 
-- [ ] Owner decisions recorded: benchmark report address ([FU1](#follow-ups)), download page wording about the model ([FU3](#follow-ups)), notary profile ([FU5](#follow-ups)).
-- [ ] Set `BenchmarkReportEmail`, bump to 0.4.0, `package.sh --build <N>` (GUI session), `stage-release.sh`, `pack-for-lymedeploy.sh --dry-run`.
+- [x] Owner decisions recorded: benchmark report address ([FU1](#follow-ups)), download page wording about the model ([FU3](#follow-ups)), notary profile ([FU5](#follow-ups)).
+- [ ] Set `BenchmarkReportEmail`, bump to 1.1.0 (owner), `package.sh --build <N>` (GUI session), `stage-release.sh`, `pack-for-lymedeploy.sh --dry-run`.
 - [ ] **Owner go**, then `pack-for-lymedeploy.sh`; `verify-published.sh` passes; Cloudflare purged.
 - [ ] **Owner hands-on (output muted):** the microphone prompt shows our usage text on the notarized build, and a relaunch does not ask again (deferred from [D2](#d2-hardened-app-check)).
 - [ ] Gatekeeper on another Mac: download from the page on the Air, open, no warnings beyond the normal first-open prompt.
-- [ ] Real N to N+1 through the hosted feed: publish 0.4.1 (owner go), confirm the Air updates and keeps its permission grants.
+- [ ] Real N to N+1 through the hosted feed: publish 1.1.1 (owner go), confirm the Air updates and keeps its permission grants.
 - [ ] Owner sends the friend the link. Record the friend's architecture, macOS version and first benchmark report.
 
 **Done when:** the friend has the app running with a model and has received one update.
@@ -403,17 +403,19 @@ Shared files to watch: `native/build/make-app.sh` (D2, D4, D5, D7), `THIRD-PARTY
 
 Questions not settled yet. The plan is written on the defaults.
 
-- **FU1. Benchmark report address (`BenchmarkReportEmail`).** Matters for D10. **Default:** left empty until the owner names one; D10 cannot finish without it. **Alternatives:** a dedicated mailbox; the owner's own address.
+- **FU1. Benchmark report address (`BenchmarkReportEmail`).** **DECIDED 2026-12-03:** empty. Matters for D10. **Default:** left empty until the owner names one; D10 cannot finish without it. **Alternatives:** a dedicated mailbox; the owner's own address.
 - **FU2. How does the first friend get a model before option 3 ships?** Converting it themselves needs Python and the export venv. Matters for D10's timing. **Default:** the friend's release waits for D9 (3 to 4 agent days). **Alternatives:** the friend converts it with the owner's help (`scripts/export_native_model.py`); release the app with the updater first so option 3 arrives as an update.
-- **FU3. Download page wording about the model.** Matters for D10 and `deploy/index.html`. **Default:** one short paragraph: the app downloads Meta's research model on first run after asking, it is not ours and not covered by our licence. **Alternative:** the owner's own wording, or a link to a separate page.
+- **FU3. Download page wording about the model.** **DECIDED 2026-12-03:** the default. Matters for D10 and `deploy/index.html`. **Default:** one short paragraph: the app downloads Meta's research model on first run after asking, it is not ours and not covered by our licence. **Alternative:** the owner's own wording, or a link to a separate page.
 - **FU4. Dev versus tester identity. DECIDED 2026-12-02:** dev builds use `net.iadev.stem-splitter.dev` (done in D4).
-- **FU5. Notary profile.** Matters for D10. **Default:** keep `mikedown-notary`. **Alternative:** a profile of the app's own (`stem-splitter-notary`, one owner step).
+- **FU5. Notary profile.** **DECIDED 2026-12-03:** keep `mikedown-notary`. Matters for D10. **Default:** keep `mikedown-notary`. **Alternative:** a profile of the app's own (`stem-splitter-notary`, one owner step).
 
 [Return to Top](#top)
 
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-03 01:30** - D10 started. Owner decisions: [FU1](#follow-ups) `BenchmarkReportEmail` stays empty (testers fill in the To: line); [FU3](#follow-ups) default wording on `deploy/index.html`; [FU5](#follow-ups) keep `mikedown-notary`; the release is 1.1.0 (not 0.4.0, since 1.0.0 is live), build 3. The owner accepted D9's control-socket contract change (one fallback socket per data root). The `stem-splitter` EdDSA key now exists in the login keychain; its public key `4AaiNjYt38sFNbeGItOs6L4F2TnrfyfR1+HZ1dJdQDA=` is pinned in `native/build/sparkle-public-ed-key.txt`, and the owner holds the `-x` backup.
 
 **2026-12-03 01:00** - Owner decision: skip the remaining testing (open-source pet project; the owner and users report issues while dogfooding). D6 skipped entirely; D9's owner hands-on skipped and D9 closed on its automated results. D10 now depends on D5 and D8; its own real N to N+1 update through the hosted feed is the one updater check left before testers rely on auto-update.
 
