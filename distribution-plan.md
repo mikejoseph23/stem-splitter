@@ -58,7 +58,7 @@
 | D12 Windows and Linux engine spike | Opus (go/no-go spike) | ✅ Complete | — | `4ea9154`, `onnx-engine-spike.md`: Windows go (DirectML 52x), Linux skipped (owner) |
 | W1 ONNX engine | Opus | 🔄 In Progress | — | DirectML plus CPU fallback, load self-check |
 | W2 ONNX model template | Opus | 🔄 In Progress | — | Option 3 on Windows; `TemplateMapping` transpose rule |
-| W3 Windows audio output | Sonnet | 🔄 In Progress | — | miniaudio WASAPI build |
+| W3 Windows audio output | Sonnet | ✅ Complete | 21 | `cda1566`; MSVC on BEAST via `build-win.sh`; 0 dropouts, -6 ppm |
 | W4 Windows seams and capture | Opus | ⬜ Not Started | — | Named pipe, paths, WASAPI loopback |
 | W5 Windows installer, signing, updates | Opus | ⬜ Not Started | — | MSI on BEAST, Azure Artifact Signing |
 | W6 Windows testing | Sonnet | ⬜ Not Started | — | Windows lane, DevBox1 clean install |
@@ -393,8 +393,8 @@ Decided 2026-12-03 from [D12](#d12-windows-and-linux-engine-spike) (`onnx-engine
 
 **Model:** Sonnet. **Depends on:** nothing. **Files:** `native/shim/stemaudio/` (Windows build), `Platform/Windows/`.
 
-- [ ] Build `libstemaudio` (miniaudio, WASAPI backend) as `stemaudio.dll` for win-x64; `WindowsAudioEngine` replaces the stub with the shared miniaudio engine.
-- [ ] Device list, output selection, device-lost status, the player's drift and underrun numbers on real hardware (BEAST; DevBox1 has no real audio device).
+- [x] Build `libstemaudio` (miniaudio, WASAPI backend) as `stemaudio.dll` for win-x64; `WindowsAudioEngine` replaces the stub with the shared miniaudio engine.
+- [x] Device list, output selection, device-lost status, the player's drift and underrun numbers on real hardware (BEAST; DevBox1 has no real audio device).
 
 **Done when:** a track plays while it separates on BEAST with no dropouts over a full song.
 
@@ -490,6 +490,8 @@ Questions not settled yet. The plan is written on the defaults.
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
 
 **2026-12-03 03:00** - D12 complete (`onnx-engine-spike.md`, harness in `native/spikes/onnx/`). **Windows: go** on DirectML with the CPU provider as fallback. On BEAST's RTX 4070 Ti Super, DirectML passes the M1 gate: 52.4x whole file, warm chunk 0.33 s, load plus first chunk 1.5 s, worst stem 106.9 dB, 0 of 300 repeated windows differ under GPU contention. It needs `ep.dml.disable_graph_fusion=1`: with defaults DirectML gives wrong (but repeatable) output at −98.7 dB. CPU provider: 6.1x to 6.4x on BEAST, about 3.1x on DevBox1 (4 vCPU), worst stem 69.3 dB, repeatable; peak memory 6 to 8 GB unless the CPU arena is off (3.8 GB). **Linux: not now**: CPU only, 6.2x under WSL on BEAST, no GPU provider tried. **Option 3 carries over**: 533 of 533 tensors in 537 regions, filled weights byte-identical, template 0.4 MB zipped; `TemplateMapping` needs one rule for strided gathers without multipliers. Only one GPU tested. **Owner decisions:** accept `DirectML.dll`'s Microsoft license (redistributable, not permissive) or ship CPU only; DirectML is in sustained engineering (last package 1.24.4); Linux skip or CPU only. Remote work folders deleted.
+
+**2026-12-03 12:35** - W3 complete (`cda1566`, cherry-picked; fast gate GREEN in 32 s). `stemaudio.dll` built with MSVC on BEAST, driven from the Mac by `native/shim/stemaudio/build-win.sh` (no toolchain installed); `WindowsAudioEngine` uses the shared miniaudio engine. A 210 s synthetic song played through the real player on BEAST's WASAPI device while a stand-in model separated it: 0 dropouts, -6 ppm drift, silent (master meter 0). 7 Windows hardware tests pass on BEAST. Device-lost is covered only offline (triggering it would disable one of BEAST's endpoints). **Shared fix:** `sa_start` now snaps gain ramps to their targets when no callback runs, so a muted stem or a fader at the bottom was audible for the first 15 ms; this changes the Mac engine too (shim rebuilt in the main tree). The worker's first two Mac test runs played one click each on the Mac Studio before that fix. **For W4/W6:** 4 `AppPathsTests` fail on Windows (they expect `/` from `Path.Combine`).
 
 **2026-12-03 06:40** - D12 complete (`4ea9154`): Windows go on DirectML (BEAST 52.4x, 106.9 dB, repeatable once `ep.dml.disable_graph_fusion=1` is set), CPU fallback 3x to 6x, option 3 carries over. Owner decisions: accept DirectML's Microsoft licence as a named exception to the permissive-only rule (Windows build only); pin ONNX Runtime DirectML 1.24.4 and revisit Windows ML for the native Windows app; skip Linux for now. The base Stem Splitter is going open source (MIT, `LICENSE`); G1 still blocks any sale. Windows build planned as W1 to W7; the owner wants one private link for Mac and Windows testers.
 
