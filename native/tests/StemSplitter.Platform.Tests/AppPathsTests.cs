@@ -59,6 +59,27 @@ public class AppPathsTests
         var p = For(PlatformKind.MacOS, "/Users/m", new() { ["STEM_DATA_DIR"] = longRoot }, uid: "777");
         Assert.True(System.Text.Encoding.UTF8.GetByteCount(p.ControlEndpoint) <= AppPaths.MaxSocketPathBytes + 40);
         Assert.Contains("stem-splitter-777", p.ControlEndpoint);
-        Assert.EndsWith("ctl.sock", p.ControlEndpoint);
+        Assert.EndsWith(".sock", p.ControlEndpoint);
+    }
+
+    [Fact]
+    public void Two_long_data_roots_never_share_a_socket()
+    {
+        // The fallback used to be one fixed path per user, so a CLI with its own long STEM_DATA_DIR reached whichever app
+        // had started first and ran its commands (even `models install --accept`) in that app's data root.
+        string Endpoint(string root) => For(PlatformKind.MacOS, "/Users/m", new() { ["STEM_DATA_DIR"] = root }, uid: "777").ControlEndpoint;
+        var a = Endpoint("/tmp/" + new string('x', 120) + "/a/data");
+        var b = Endpoint("/tmp/" + new string('x', 120) + "/b/data");
+        Assert.NotEqual(a, b);
+        Assert.Equal(a, Endpoint("/tmp/" + new string('x', 120) + "/a/data")); // the same root always finds its own host
+        foreach (var endpoint in new[] { a, b })
+            Assert.True(System.Text.Encoding.UTF8.GetByteCount(endpoint) <= AppPaths.MaxSocketPathBytes + 40, endpoint);
+    }
+
+    [Fact]
+    public void A_data_root_that_fits_keeps_its_own_socket_beside_its_files()
+    {
+        var p = For(PlatformKind.MacOS, "/Users/m", new() { ["STEM_DATA_DIR"] = "/tmp/data" });
+        Assert.Equal("/tmp/data/ctl.sock", p.ControlEndpoint);
     }
 }

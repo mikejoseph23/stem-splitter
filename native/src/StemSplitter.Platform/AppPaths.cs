@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text;
 using StemSplitter.Core.Platform;
 
@@ -14,6 +15,9 @@ public sealed class AppPaths : IAppPaths
     public const int MaxSocketPathBytes = 100;
 
     private const string AppDirName = "stem-splitter";
+
+    /// <summary>Hex digits of the data root's hash that name its fallback socket.</summary>
+    private const int FallbackIdLength = 12;
 
     /// <summary>Builds the paths for the given environment.</summary>
     public AppPaths(AppPathsEnvironment env)
@@ -77,6 +81,10 @@ public sealed class AppPaths : IAppPaths
         if (os == PlatformKind.Windows) return "stem-splitter-ctl";
         var inData = Path.Combine(dataRoot, "ctl.sock");
         if (Encoding.UTF8.GetByteCount(inData) <= MaxSocketPathBytes) return inData;
-        return Path.Combine(Path.GetTempPath(), $"stem-splitter-{userId}", "ctl.sock");
+        // One socket per data root, never one per user: a shared fallback would let a command meant for one data root
+        // (a CLI run with its own STEM_DATA_DIR) reach another copy's host and act in that copy's data (D9: a CLI's
+        // `models install --accept` consented inside a running app's data root this way).
+        var id = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(dataRoot))))[..FallbackIdLength];
+        return Path.Combine(Path.GetTempPath(), $"stem-splitter-{userId}", $"ctl-{id}.sock");
     }
 }

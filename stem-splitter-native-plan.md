@@ -227,7 +227,7 @@ These are fixed so milestones can be built in parallel. A worker who needs to ch
 |---|---|---|---|
 | Library root | `~/Library/Caches/stem-splitter/` | `%LOCALAPPDATA%\stem-splitter\cache\` | `$XDG_CACHE_HOME/stem-splitter/` |
 | Data root | `~/Library/Application Support/stem-splitter/` | `%LOCALAPPDATA%\stem-splitter\data\` | `$XDG_DATA_HOME/stem-splitter/` |
-| Control socket | `<data>/ctl.sock` (fallback `/tmp/stem-splitter-<uid>/ctl.sock` if the path exceeds 100 bytes) | named pipe `stem-splitter-ctl` | as macOS |
+| Control socket | `<data>/ctl.sock` (fallback `$TMPDIR/stem-splitter-<uid>/ctl-<12 hex of SHA-256 of the data root>.sock` if the path exceeds 100 bytes: one per data root, never shared) | named pipe `stem-splitter-ctl` | as macOS |
 | Recordings | `~/Music/Stem Splitter/` | `%USERPROFILE%\Music\Stem Splitter\` | `$XDG_MUSIC_DIR/Stem Splitter/` |
 
 ### Engine (C#)
