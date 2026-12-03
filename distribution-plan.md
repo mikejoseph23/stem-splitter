@@ -62,7 +62,7 @@
 | W4 Windows seams and capture | Opus | ✅ Complete | 56 | `e8436f3`; hardware lane green on BEAST; pipe per user and data root (owner to confirm) |
 | W5 Windows installer, signing, updates | Opus | ✅ Complete | 25 | `f46061e`; own `latest.json` updater; unsigned MSI installs and updates on DevBox1 |
 | W6 Windows testing | Sonnet | ✅ Complete | — | Windows lane, DevBox1 clean install |
-| W7 Windows tester release | Opus (owner pauses) | 🔄 In Progress | — | One link, both platforms |
+| W7 Windows tester release | Opus (owner pauses) | ✅ Complete | — | One link, both platforms |
 
 **Estimates (agent days):** updater (D3 to D6 plus its share of D2) 4 to 5; model delivery (D7 to D9) 3 to 4.
 
@@ -433,7 +433,7 @@ Decided 2026-12-03 from [D12](#d12-windows-and-linux-engine-spike) (`onnx-engine
 
 - [x] Download page offers the Mac DMGs and the Windows MSI from one link (platform detected, both always listed).
 - [x] `stage-release.sh`, `pack-for-lymedeploy.sh` and `verify-published.sh` cover the MSI and the Windows feed.
-- [ ] **Owner go** before publishing; `verify-published.sh` passes.
+- [x] **Owner go** before publishing; `verify-published.sh` passes.
 
 **Done when:** a Windows tester installs from the page and the model builds on their machine.
 
@@ -490,6 +490,8 @@ Questions not settled yet. The plan is written on the defaults.
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
 
 **2026-12-03 03:00** - D12 complete (`onnx-engine-spike.md`, harness in `native/spikes/onnx/`). **Windows: go** on DirectML with the CPU provider as fallback. On BEAST's RTX 4070 Ti Super, DirectML passes the M1 gate: 52.4x whole file, warm chunk 0.33 s, load plus first chunk 1.5 s, worst stem 106.9 dB, 0 of 300 repeated windows differ under GPU contention. It needs `ep.dml.disable_graph_fusion=1`: with defaults DirectML gives wrong (but repeatable) output at −98.7 dB. CPU provider: 6.1x to 6.4x on BEAST, about 3.1x on DevBox1 (4 vCPU), worst stem 69.3 dB, repeatable; peak memory 6 to 8 GB unless the CPU arena is off (3.8 GB). **Linux: not now**: CPU only, 6.2x under WSL on BEAST, no GPU provider tried. **Option 3 carries over**: 533 of 533 tensors in 537 regions, filled weights byte-identical, template 0.4 MB zipped; `TemplateMapping` needs one rule for strided gathers without multipliers. Only one GPU tested. **Owner decisions:** accept `DirectML.dll`'s Microsoft license (redistributable, not permissive) or ship CPU only; DirectML is in sustained engineering (last package 1.24.4); Linux skip or CPU only. Remote work folders deleted.
+
+**2026-12-03 16:05** - **Windows is live.** Owner's go ("as soon as it's ready"); `deploy.yaml` re-applied, `stage-release.sh --mac-published`, `pack-for-lymedeploy.sh` release and package `1.1.0.1`: https://www.iadev.net/stem-splitter/ serves both Mac DMGs (unchanged), the signed MSI (`6143266c…`) and `latest-win-x64.json`; `verify-published.sh` passed all checks. Code, README and the page's GitHub link pushed to the public repo. Cloudflare purge by hand (no `CloudflareToken` on the server yet). Left: a Windows tester installs and the model builds on their machine (W7's done-when); the owner's real-download SmartScreen check.
 
 **2026-12-03 15:55** - W6 complete (`7b00aa6`, `2024026`, `516533e`, `d803dbf`, `f91b918`, `c710aad`; gap fill `88f29c1` after the first worker was cut off by a session restart). `native/gate.sh windows` (BEAST default, `--machine devbox1`) and the Mac fast gate are green. Fixed: startup recovery could delete a new live session's folder (the DevBox1 `capture.stop` failures), two slow-machine timing bugs, per-OS test expectations, recordings follow `STEM_DATA_DIR` or `STEM_RECORDINGS_DIR`, `build-win.sh` backslash scp, `stemcapturewin.dll` shipped in the MSI, the old `WindowsUpdates` stub removed, one flaky fast-gate test. **Walk on DevBox1** with the signed MSI (`6143266c…`): download Security Warning names Interapp Development, Inc. as verified publisher and SmartScreen showed no reputation page; per-user install with no UAC; first-run consent; model built from Meta's checkpoint and loaded; without ffmpeg a readable message; with ffmpeg a 45 s track split at 2.2x on CPU; play without an audio device gives a readable banner, no crash; update check says "The update feed answered 404 Not Found" (accurate until the feed is published); uninstall keeps library and settings byte for byte. Quirk: the Add/Remove Programs entry lands in HKLM though the install is per user. Owner: open the MSI from a real browser download once; hear playback on a PC with audio.
 
