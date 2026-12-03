@@ -65,7 +65,7 @@
 | W7 Windows tester release | Opus (owner pauses) | ✅ Complete | — | One link, both platforms |
 | L1 Linux seams and audio | Opus | ✅ Complete | 42 | `b04b9ba`; WSLg: model built, 3:03 played with 0 underruns; 2.6x CPU |
 | L2 AppImage and updates | Opus | ✅ Complete | 40 | `0efb54f`; reproducible AppImage, signed feed (key reuse: owner to decide) |
-| L3 Linux testing | Sonnet | ⬜ Not Started | — | WSL on BEAST |
+| L3 Linux testing | Sonnet | 🔄 In Progress | — | WSL on BEAST |
 | L4 Linux release | Opus (owner go) | ⬜ Not Started | — | |
 
 **Estimates (agent days):** updater (D3 to D6 plus its share of D2) 4 to 5; model delivery (D7 to D9) 3 to 4.
