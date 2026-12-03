@@ -35,5 +35,8 @@ addopts = "-m 'not slow'"
 stem-split = "stem_splitter.cli:main"
 stem-player = "stem_splitter.server:main"
 
+[tool.setuptools]
+packages = ["stem_splitter"]
+
 [tool.setuptools.package-data]
 stem_splitter = ["web/*"]
