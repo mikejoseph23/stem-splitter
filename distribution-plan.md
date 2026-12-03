@@ -56,7 +56,7 @@
 | D11 Docs and wrap-up | Sonnet | ⬜ Not Started | — | |
 | G1 Customer release gate (licence) | Owner | ⬜ Open | — | Blocks any sale or customer release |
 | D12 Windows and Linux engine spike | Opus (go/no-go spike) | ✅ Complete | — | `4ea9154`, `onnx-engine-spike.md`: Windows go (DirectML 52x), Linux skipped (owner) |
-| W1 ONNX engine | Opus | 🔄 In Progress | — | DirectML plus CPU fallback, load self-check |
+| W1 ONNX engine | Opus | ✅ Complete | 46 | `87925f5`; BEAST 62.4x, DevBox1 2.8x; `doctor`/`status` additions (owner to confirm) |
 | W2 ONNX model template | Opus | ✅ Complete | 33 | `0e401e4`; tree `55662470…`, template 397 KB; manifest format 3 (owner to confirm) |
 | W3 Windows audio output | Sonnet | ✅ Complete | 21 | `cda1566`; MSVC on BEAST via `build-win.sh`; 0 dropouts, -6 ppm |
 | W4 Windows seams and capture | Opus | ⬜ Not Started | — | Named pipe, paths, WASAPI loopback |
@@ -372,10 +372,10 @@ Decided 2026-12-03 from [D12](#d12-windows-and-linux-engine-spike) (`onnx-engine
 
 **Model:** Opus (numerics, provider behavior). **Depends on:** D12. **Files:** new `native/src/StemSplitter.Engine.Onnx/`, Hosting engine registration, `Directory.Packages.props`, `THIRD-PARTY-NOTICES.md`.
 
-- [ ] `IWindowModel` on ONNX Runtime, network only, reusing the core's STFT, normalization and window grid (lift what the spike's harness proves into the product shape; engine kind id `onnx`).
-- [ ] DirectML with `ep.dml.disable_graph_fusion=1`, pinned to `Microsoft.ML.OnnxRuntime.DirectML` 1.24.4; CPU provider fallback with the memory arena off (3.8 GB peak instead of 7.8 GB).
-- [ ] Self-check at load: run one known window, compare against a pinned reference, fall back to CPU with a one-sentence reason when it fails (other GPUs are untested). The chosen provider shows in `doctor` and `status`.
-- [ ] Golden checks for the engine on win-x64 in a new Windows lane (run on BEAST over SSH); the slow lane's repeat-and-quality test covers DirectML.
+- [x] `IWindowModel` on ONNX Runtime, network only, reusing the core's STFT, normalization and window grid (lift what the spike's harness proves into the product shape; engine kind id `onnx`).
+- [x] DirectML with `ep.dml.disable_graph_fusion=1`, pinned to `Microsoft.ML.OnnxRuntime.DirectML` 1.24.4; CPU provider fallback with the memory arena off (3.8 GB peak instead of 7.8 GB).
+- [x] Self-check at load: run one known window, compare against a pinned reference, fall back to CPU with a one-sentence reason when it fails (other GPUs are untested). The chosen provider shows in `doctor` and `status`.
+- [x] Golden checks for the engine on win-x64 in a new Windows lane (run on BEAST over SSH); the slow lane's repeat-and-quality test covers DirectML.
 
 **Done when:** the engine passes the M1 gate items on BEAST (DirectML) and DevBox1 (CPU) through the product code, not the spike harness.
 
@@ -490,6 +490,8 @@ Questions not settled yet. The plan is written on the defaults.
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
 
 **2026-12-03 03:00** - D12 complete (`onnx-engine-spike.md`, harness in `native/spikes/onnx/`). **Windows: go** on DirectML with the CPU provider as fallback. On BEAST's RTX 4070 Ti Super, DirectML passes the M1 gate: 52.4x whole file, warm chunk 0.33 s, load plus first chunk 1.5 s, worst stem 106.9 dB, 0 of 300 repeated windows differ under GPU contention. It needs `ep.dml.disable_graph_fusion=1`: with defaults DirectML gives wrong (but repeatable) output at −98.7 dB. CPU provider: 6.1x to 6.4x on BEAST, about 3.1x on DevBox1 (4 vCPU), worst stem 69.3 dB, repeatable; peak memory 6 to 8 GB unless the CPU arena is off (3.8 GB). **Linux: not now**: CPU only, 6.2x under WSL on BEAST, no GPU provider tried. **Option 3 carries over**: 533 of 533 tensors in 537 regions, filled weights byte-identical, template 0.4 MB zipped; `TemplateMapping` needs one rule for strided gathers without multipliers. Only one GPU tested. **Owner decisions:** accept `DirectML.dll`'s Microsoft license (redistributable, not permissive) or ship CPU only; DirectML is in sustained engineering (last package 1.24.4); Linux skip or CPU only. Remote work folders deleted.
+
+**2026-12-03 13:15** - W1 complete (`87925f5`, cherry-picked with one `native/README.md` conflict resolved; fast gate GREEN in 31 s). `StemSplitter.Engine.Onnx` (engine kind `onnx`, registered on Windows; `HostOptions.OnnxEngineOnEveryOS` for tests), DirectML 1.24.4 with fusion off, CPU fallback with the arena off, `native/build/windows-lane.sh` runs the engine tests on BEAST or DevBox1. It loads the single `.onnx` graph in the model folder, which matches W2's `htdemucs.net.onnxpackage`. **Through the product code:** BEAST DirectML 62.4x, warm 10 s chunk 0.186 s; DevBox1 CPU 2.8x, 4.2 s per chunk; worst stem 50 dB or better against Python on both; repeat identical. **Self-check threshold 45 dB** (not 60): BEAST's DirectML against CPU is 63.4 dB at worst, while the fusion bug measures -160 dB. On a machine with no usable GPU (DevBox1, any VM) `doctor` says the CPU separates instead; W5 may make that quieter. **Contract change, owner to confirm:** `doctor` gains `compute` and `computeNote`, `status` gains an `engine` block (additive, optional). Outside its files: a `.gitignore` exception (`*.onnx` hid the `Engine.Onnx` folder on a case-insensitive file system) and two notes in `native/README.md`. W2's leftover `THIRD-PARTY-NOTICES.md` line for the ONNX template goes to W5.
 
 **2026-12-03 12:55** - W2 complete (`0e401e4`, cherry-picked; fast gate GREEN in 32 s; worker's slow lane GREEN in 1054 s, 76 tests). The Windows model `htdemucs.net.onnxpackage` (`htdemucs.net.onnx` plus `htdemucs.net.weights`) is built from a 397 KB weightless template; filled weights byte-identical to a real export; tree hash `55662470…` pinned. `TemplateMapping` gains `transpose` (mapping stays format 1); `scripts/make_template.py` builds all three targets (`--target onnx` for one). Manifest format 3 adds an optional per-entry `"os"`; the Mac default is byte-identical (format 2, same pins `833d36cc…`, `8d9ec45f…`). The worker edited the Model Manifest Contracts row in `stem-splitter-native-plan.md`: **owner to confirm.** Shared file: one line in `ModelSetupViewModel.cs` (`onnx` reads "ONNX Runtime"). **Left:** a `THIRD-PARTY-NOTICES.md` line for the ONNX template (W1 owns the file); setup and notice strings that say "Mac" (W4/W6); W5 bundles the template and mapping into `templates/` beside the program.
 
