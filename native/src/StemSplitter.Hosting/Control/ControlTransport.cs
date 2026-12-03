@@ -256,7 +256,10 @@ internal static class ControlTransport
     private sealed class PipeListener : IControlListener
     {
         private readonly string _name;
+        private readonly object _gate = new();
         private NamedPipeServerStream? _waiting; // the instance the next client connects to
+        private NamedPipeServerStream? _accepting; // the instance an accept is waiting on right now
+        private bool _disposed;
 
         private PipeListener(string name, NamedPipeServerStream first)
         {
@@ -288,7 +291,14 @@ internal static class ControlTransport
 
         public async Task<Stream> AcceptAsync(CancellationToken ct)
         {
-            var pipe = Interlocked.Exchange(ref _waiting, null) ?? NewInstance(_name, first: false);
+            NamedPipeServerStream pipe;
+            lock (_gate)
+            {
+                ObjectDisposedException.ThrowIf(_disposed, this);
+                pipe = _waiting ?? NewInstance(_name, first: false);
+                _waiting = null;
+                _accepting = pipe;
+            }
             try
             {
                 await pipe.WaitForConnectionAsync(ct).ConfigureAwait(false);
@@ -298,12 +308,36 @@ internal static class ControlTransport
                 pipe.Dispose();
                 throw;
             }
-            // The next instance exists before this client is handed on, so the pipe never disappears between clients.
-            try { _waiting = NewInstance(_name, first: false); }
-            catch (IOException) { } // the next accept makes one
+            lock (_gate)
+            {
+                _accepting = null;
+                // A client can connect in the instant the listener is disposed, and the wait then completes instead of being
+                // cancelled. Making the next instance now would leave a pipe nobody serves, which every later client would
+                // connect to and wait on for good (the command line hung after the host had stopped). Refuse the client instead.
+                if (_disposed)
+                {
+                    pipe.Dispose();
+                    throw new ObjectDisposedException(nameof(PipeListener));
+                }
+                // The next instance exists before this client is handed on, so the pipe never disappears between clients.
+                try { _waiting = NewInstance(_name, first: false); }
+                catch (IOException) { } // the next accept makes one
+            }
             return pipe;
         }
 
-        public void Dispose() => Interlocked.Exchange(ref _waiting, null)?.Dispose();
+        public void Dispose()
+        {
+            NamedPipeServerStream? waiting, accepting;
+            lock (_gate)
+            {
+                _disposed = true;
+                waiting = _waiting;
+                accepting = _accepting;
+                _waiting = _accepting = null;
+            }
+            waiting?.Dispose();
+            accepting?.Dispose(); // ends the accept that is waiting on it
+        }
     }
 }

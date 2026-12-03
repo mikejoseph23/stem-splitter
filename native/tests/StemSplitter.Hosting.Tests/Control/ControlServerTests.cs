@@ -47,6 +47,32 @@ public class ControlServerTests : IAsyncLifetime
         new(name, (_, _) => Task.FromResult<object>(new TransportResult(PlayerStatus.Playing, 1)));
 
     [Fact]
+    public async Task A_client_that_connects_as_the_listener_is_disposed_leaves_no_pipe_nobody_serves()
+    {
+        if (!OperatingSystem.IsWindows()) return; // a Unix socket's file goes away with its listener
+        // The pending accept can complete with the client that arrived a moment before the dispose. The listener used to
+        // make its next pipe instance anyway, and every later client connected to it and waited for good (the command
+        // line hung after its host had stopped).
+        for (int i = 0; i < 40; i++)
+        {
+            string endpoint = Path.Combine(_temp, $"race{i}.pipe");
+            string name = ControlTransport.PipeName(endpoint);
+            var listener = await ControlTransport.ListenAsync(endpoint, CancellationToken.None);
+            var accept = listener.AcceptAsync(CancellationToken.None);
+            await using (var client = new System.IO.Pipes.NamedPipeClientStream(".", name, System.IO.Pipes.PipeDirection.InOut, System.IO.Pipes.PipeOptions.Asynchronous))
+            {
+                await client.ConnectAsync(5000);
+                listener.Dispose();
+                try { await using var served = await accept; }
+                catch (Exception ex) when (ex is ObjectDisposedException or IOException or OperationCanceledException) { } // refused: fine
+            }
+            var deadline = DateTime.UtcNow.AddSeconds(5);
+            while (ControlTransport.PipeExists(name) && DateTime.UtcNow < deadline) await Task.Delay(5);
+            Assert.False(ControlTransport.PipeExists(name), $"round {i}: the pipe is still there after the listener and both ends are gone");
+        }
+    }
+
+    [Fact]
     public async Task The_socket_is_readable_and_writable_by_its_owner_only_and_goes_away_with_the_server()
     {
         if (OperatingSystem.IsWindows()) return;

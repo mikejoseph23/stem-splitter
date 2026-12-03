@@ -210,13 +210,20 @@ public sealed partial class StemLibrary : IDisposable
         {
             _tracks[id] = state = new TrackState(loaded.Value.Meta, loaded.Value.Sig);
         }
-        else if (state.Sig != loaded.Value.Sig)
+        else if (state.Sig != loaded.Value.Sig || !SameSharedFields(state.Meta, loaded.Value.Meta))
         {
+            // The stamp alone is not enough: two writes in one clock tick (about 16 ms on Windows, 2 s on FAT) leave the same
+            // modified time, and a flag turning true keeps the file the same length, so a reader could keep the old flags
+            // for good. The file was read and parsed anyway; what it says about the shared fields wins.
             state.Meta = loaded.Value.Meta;
             state.Sig = loaded.Value.Sig;
         }
         return state.Meta;
     }
+
+    /// <summary>The fields another process changes while this one reads: which chunks are ready, and the pin.</summary>
+    private static bool SameSharedFields(TrackMeta a, TrackMeta b) =>
+        a.Pinned == b.Pinned && a.ChunksReady.AsSpan().SequenceEqual(b.ChunksReady);
 
     private double UsedTime(TrackMeta meta)
     {
