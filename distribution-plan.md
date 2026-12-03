@@ -67,6 +67,9 @@
 | L2 AppImage and updates | Opus | ✅ Complete | 40 | `0efb54f`; reproducible AppImage, signed feed (key reuse: owner to decide) |
 | L3 Linux testing | Sonnet | 🔄 In Progress | — | WSL on BEAST |
 | L4 Linux release | Opus (owner go) | ⬜ Not Started | — | |
+| I1 Internationalization plumbing | Opus | 🔄 In Progress | — | resx, culture setting, page template |
+| I2 Translations | Opus | ⬜ Not Started | — | fr, de, es, ja, zh-Hans via `/iadev:localize` |
+| I3 Localized release | Opus (owner go) | ⬜ Not Started | — | |
 
 **Estimates (agent days):** updater (D3 to D6 plus its share of D2) 4 to 5; model delivery (D7 to D9) 3 to 4.
 
@@ -91,6 +94,7 @@
 - [D12 Windows and Linux Engine Spike](#d12-windows-and-linux-engine-spike)
 - [Windows Build (W1 to W7)](#windows-build-w1-to-w7)
 - [Linux Build (L1 to L4)](#linux-build-l1-to-l4)
+- [Localization (I1 to I3)](#localization-i1-to-i3)
 - [Parallel Development Recommendations](#parallel-development-recommendations)
 - [Sources](#sources)
 - [Follow Ups](#follow-ups)
@@ -491,6 +495,33 @@ Decided 2026-12-03: a CPU-only Linux x64 build, tested under WSL on BEAST (Ubunt
 
 [Return to Top](#top)
 
+## Localization (I1 to I3)
+
+Decided 2026-12-03: the app and the download page in French, German, Spanish, Japanese and Simplified Chinese, the same set as Rando plus Spanish. The CLI, MCP and logs stay English. Translations are drafted with a new generic skill, `/iadev:localize` (built in `~/git/claude-shared-settings` from `/rando:localize`), with Stem Splitter as its first customer; review is one CSV per language in this repo (no spreadsheets on Drive). Drafts ship marked unreviewed unless the owner says otherwise (open).
+
+### I1 Internationalization Plumbing (English only)
+
+**Model:** Opus. **Files:** App views, ViewModels, Core user-facing sentences, a resource catalog, Settings, `deploy/index.html` and a strings file, release staging.
+
+- [ ] Every string the app shows (views, view models, Core sentences a user reads: capabilities, errors, setup, permissions, notices) comes from `.resx` catalogs with comments for translators; CLI, MCP and logs stay English.
+- [ ] Culture follows the system language, with a Settings override (System, English, and the five targets); a pseudo-locale for testing.
+- [ ] Layouts tolerate longer text (German) and CJK fonts render.
+- [ ] The download page becomes a template plus `deploy/i18n/en.json`; staging can render a page per language at `/stem-splitter/<lang>/` with hreflang links and a language switcher (English only until I3).
+
+### I2 Translations
+
+**Model:** Opus. **Depends on:** I1 and `/iadev:localize`.
+
+- [ ] `/iadev:localize` set up on this repo; drafts for fr, de, es, ja, zh-Hans of the app and the page; pseudo-locale check clean; review CSVs exported.
+
+### I3 Localized Release
+
+**Model:** Opus (owner go). **Depends on:** I2.
+
+- [ ] A release with the six languages in the Mac, Windows and Linux builds and on the download page; owner go before publishing.
+
+[Return to Top](#top)
+
 ## Parallel Development Recommendations
 
 **Sequential blockers:** D3 blocks D4 and D5; D7 blocks D8; D2, D5 and D8 block D10 (D6 skipped); D10 pauses for the owner before every publish; D11 runs last. G1 blocks any sale.
@@ -542,6 +573,8 @@ Questions not settled yet. The plan is written on the defaults.
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
 
 **2026-12-03 03:00** - D12 complete (`onnx-engine-spike.md`, harness in `native/spikes/onnx/`). **Windows: go** on DirectML with the CPU provider as fallback. On BEAST's RTX 4070 Ti Super, DirectML passes the M1 gate: 52.4x whole file, warm chunk 0.33 s, load plus first chunk 1.5 s, worst stem 106.9 dB, 0 of 300 repeated windows differ under GPU contention. It needs `ep.dml.disable_graph_fusion=1`: with defaults DirectML gives wrong (but repeatable) output at −98.7 dB. CPU provider: 6.1x to 6.4x on BEAST, about 3.1x on DevBox1 (4 vCPU), worst stem 69.3 dB, repeatable; peak memory 6 to 8 GB unless the CPU arena is off (3.8 GB). **Linux: not now**: CPU only, 6.2x under WSL on BEAST, no GPU provider tried. **Option 3 carries over**: 533 of 533 tensors in 537 regions, filled weights byte-identical, template 0.4 MB zipped; `TemplateMapping` needs one rule for strided gathers without multipliers. Only one GPU tested. **Owner decisions:** accept `DirectML.dll`'s Microsoft license (redistributable, not permissive) or ship CPU only; DirectML is in sustained engineering (last package 1.24.4); Linux skip or CPU only. Remote work folders deleted.
+
+**2026-12-03 17:40** - Owner decisions: localize the app and page into fr, de, es, ja, zh-Hans; build a generic `/iadev:localize` skill in `claude-shared-settings` from `/rando:localize` first and use Stem Splitter as its first customer (then playmusiconline); review is a CSV per language in the repo. Planned as I1 to I3; I1 and the skill started in parallel. Earlier today: "Practise" changed to "Practice" on the page (`d463ddf`).
 
 **2026-12-03 17:20** - L1 complete (`b04b9ba`, cherry-picked; fast gate GREEN in 32 s; worker's Windows lane green on an idle BEAST). XDG paths, Unix control socket, `ffmpeg` lookup, `xdg-open`/`gio`; `libstemaudio.so` over PulseAudio (ALSA fallback); the ONNX engine registered on Linux on the CPU (`libonnxruntime.so` in linux-x64 builds only); system capture from the default sink's monitor (refused with a sentence when Stem Splitter plays to that same sink), input devices; app capture is `Capability(false)` with a workaround sentence. Under WSLg on BEAST: model built from Meta's checkpoint in 12 s; the app measured 2.6x on CPU (tier `cpu`: split first, then play); with `STEM_TIER=gpu` a 3:03 track played while separating, silent, 0 underruns. **Contract changes, owner to confirm:** a `linux` manifest entry (same ONNX template as Windows, `"os": "linux"`; Mac and Windows byte-identical); additive `ICaptureThroughAudioEngine`; `capture start --system` help mentions Linux. **Owner step for WSL:** `sudo apt install libice6 libsm6` (Avalonia's X11 backend aborts without libICE; desktops have it), optional `xdg-utils`. For L2's packaging: bundle `libstemaudio.so` and `libonnxruntime.so`.
 
