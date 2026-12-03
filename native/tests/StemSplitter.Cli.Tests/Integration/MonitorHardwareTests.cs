@@ -83,8 +83,6 @@ public class MonitorHardwareTests(IntegrationEnvironment env, ITestOutputHelper 
         string clicks = ClickTrack.Write(env.NewFolder("clicks"), "clicks.wav", leadSeconds: 4, intervalSeconds: 1, count: 110);
         double outputLatency = await DeviceFacts.OutputLatencySecondsAsync(null);
 
-        string recordings = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), "Stem Splitter");
-        bool madeRecordings = !Directory.Exists(recordings);
         await using var app = await CaptureHardwareTests.AppBundle.StartAsync(env, output,
             new Dictionary<string, string> { ["STEM_LIVE_TRACE"] = tracePath }, forceGpuTier: false);
         if (!await UseSeparateDevices(app)) Assert.Skip($"{InputName} or {OutputName} is not here");
@@ -157,7 +155,6 @@ public class MonitorHardwareTests(IntegrationEnvironment env, ITestOutputHelper 
         {
             DeviceFacts.Stop(afplay);
             if (recorded is not null && File.Exists(recorded)) File.Delete(recorded);
-            if (madeRecordings && Directory.Exists(recordings) && !Directory.EnumerateFileSystemEntries(recordings).Any()) Directory.Delete(recordings);
         }
     }
 

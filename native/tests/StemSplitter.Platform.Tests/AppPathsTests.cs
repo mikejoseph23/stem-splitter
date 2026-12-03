@@ -19,6 +19,22 @@ public class AppPathsTests
     }
 
     [Fact]
+    public void Recordings_follow_the_data_folder_an_experiment_sets_and_have_an_override_of_their_own()
+    {
+        // An experiment sets STEM_DATA_DIR and must never write into the real Music folder (a Windows test once did).
+        var moved = For(PlatformKind.MacOS, "/Users/m", new() { ["STEM_DATA_DIR"] = "/tmp/x/data" });
+        Assert.Equal("/tmp/x/data/recordings", moved.RecordingsRoot);
+        var own = For(PlatformKind.MacOS, "/Users/m", new() { ["STEM_DATA_DIR"] = "/tmp/x/data", ["STEM_RECORDINGS_DIR"] = "/tmp/x/rec" });
+        Assert.Equal("/tmp/x/rec", own.RecordingsRoot);
+        var onlyRecordings = For(PlatformKind.Linux, "/home/m", new() { ["STEM_RECORDINGS_DIR"] = "/r" });
+        Assert.Equal("/r", onlyRecordings.RecordingsRoot);
+        Assert.Equal("/home/m/.local/share/stem-splitter", onlyRecordings.DataRoot);
+
+        var win = For(PlatformKind.Windows, @"C:\Users\m", new() { ["STEM_DATA_DIR"] = @"C:\work\data", ["USERPROFILE"] = @"C:\Users\m" });
+        Assert.Equal(@"C:\work\data\recordings", win.RecordingsRoot);
+    }
+
+    [Fact]
     public void Linux_roots_honour_xdg_variables_and_fall_back_to_home()
     {
         var plain = For(PlatformKind.Linux, "/home/m");

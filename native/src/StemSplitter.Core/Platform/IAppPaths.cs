@@ -4,6 +4,7 @@ namespace StemSplitter.Core.Platform;
 /// Where things live on disk. Every path in the app comes from here. The environment variables
 /// <c>STEM_CACHE_DIR</c> (library root, shared with the Python version) and <c>STEM_DATA_DIR</c>
 /// (settings, models, logs, socket) override the per-OS defaults; tests always set both to temp folders.
+/// <c>STEM_RECORDINGS_DIR</c> overrides the recordings folder; when only <c>STEM_DATA_DIR</c> is set, recordings go under it.
 /// </summary>
 public interface IAppPaths
 {

@@ -7,7 +7,9 @@ namespace StemSplitter.Platform;
 /// <summary>
 /// The per-OS folders from the native plan's Toolchain contract. <c>STEM_CACHE_DIR</c> overrides the library root
 /// (the Python version reads the same variable) and <c>STEM_DATA_DIR</c> overrides the data root; both are used as
-/// given. Nothing here touches the disk.
+/// given. <c>STEM_RECORDINGS_DIR</c> overrides where recordings go; without it, a set <c>STEM_DATA_DIR</c> puts them in
+/// <c>&lt;data&gt;/recordings</c>, so an experiment that moves the data never writes into the real Music folder.
+/// Nothing here touches the disk.
 /// </summary>
 /// <remarks>
 /// Paths are joined with the separator of the OS they are for (<c>\</c> for Windows, <c>/</c> otherwise), not the one this
@@ -56,7 +58,7 @@ public sealed class AppPaths : IAppPaths
 
         LibraryRoot = Env("STEM_CACHE_DIR") ?? defaultLibrary;
         DataRoot = Env("STEM_DATA_DIR") ?? defaultData;
-        RecordingsRoot = defaultRecordings;
+        RecordingsRoot = Env("STEM_RECORDINGS_DIR") ?? (Env("STEM_DATA_DIR") is not null ? Join(DataRoot, "recordings") : defaultRecordings);
         ModelsRoot = Join(DataRoot, "models");
         LogsRoot = Join(DataRoot, "logs");
         SettingsFile = Join(DataRoot, "settings.json");
