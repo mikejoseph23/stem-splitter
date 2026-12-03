@@ -8,7 +8,7 @@ Stem Splitter is a practice player: Demucs (`htdemucs`) separates a track into d
 
 **Distribution plan: D1 to D5 and D7 to D9 complete; D6 and the hands-on checks skipped by the owner (dogfooding instead); D10 is next.**
 
-- 1.0.0 is live at https://www.iadev.net/stem-splitter/ (built before the updater and model download merged; testers reinstall once by hand).
+- 1.0.0 is live at https://www.iadev.net/stem-splitter/ (superseded by 1.1.0; no tester was ever sent a link).
 - Everything is committed on `develop`, nothing pushed. Fast gate green (31 s); slow gate green in D9 (17 min, 75 tests).
 - **Waiting on the owner:**
   1. Confirm the control-socket contract change D9 made in `stem-splitter-native-plan.md` (fallback socket now one per data root: `$TMPDIR/stem-splitter-<uid>/ctl-<12 hex of SHA-256 of the data root>.sock`).
