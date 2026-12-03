@@ -44,13 +44,27 @@ public class HostTests : IDisposable
         var options = HostOptions.ForTests(_temp) with { UseFakes = false, Platform = os };
         await using var host = StemSplitterHost.Create(options);
 
+        // Audio output: Linux is still a stub; Windows is the shared miniaudio engine (WindowsAudioEngineTests).
         var audio = host.Get<IAudioEngine>();
-        Assert.False(audio.Output.Supported);
-        Assert.Contains(name, audio.Output.Reason);
+        if (os == PlatformKind.Linux)
+        {
+            Assert.False(audio.Output.Supported);
+            Assert.Contains(name, audio.Output.Reason);
+            Assert.Throws<NotSupportedException>(() => audio.Open(new AudioEngineConfig(null, null, 4)));
+        }
         Assert.False(host.Get<ICaptureProvider>().Supports(CaptureKind.App).Supported);
         Assert.False(host.Get<IPermissions>().Supports(PermissionKind.SystemAudio).Supported);
         Assert.False(host.Get<IShellIntegration>().Availability.Supported);
-        Assert.Throws<NotSupportedException>(() => audio.Open(new AudioEngineConfig(null, null, 4)));
+    }
+
+    [Fact]
+    public async Task Production_host_for_windows_uses_the_shared_audio_engine_without_touching_a_device()
+    {
+        var options = HostOptions.ForTests(_temp) with { UseFakes = false, Platform = PlatformKind.Windows };
+        await using var host = StemSplitterHost.Create(options);
+        var audio = Assert.IsType<StemSplitter.Platform.Windows.WindowsAudioEngine>(host.Get<IAudioEngine>());
+        Assert.IsAssignableFrom<StemSplitter.Platform.Audio.MiniAudioEngine>(audio);
+        Assert.Equal(AudioEngineStatus.Closed, audio.Status);
     }
 
     [Fact]

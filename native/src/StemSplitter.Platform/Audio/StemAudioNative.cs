@@ -14,7 +14,7 @@ namespace StemSplitter.Platform.Audio;
 /// <remarks>
 /// Classic <c>DllImport</c> with blittable arguments (spans go in as <c>ref float</c>), so the project needs no
 /// <c>AllowUnsafeBlocks</c>. The library is copied next to this assembly by the Platform project, where the default
-/// probing finds <c>libstemaudio.dylib</c> without a resolver.
+/// probing finds <c>libstemaudio.dylib</c> (macOS) or <c>stemaudio.dll</c> (Windows) without a resolver.
 /// </remarks>
 internal static class StemAudioNative
 {

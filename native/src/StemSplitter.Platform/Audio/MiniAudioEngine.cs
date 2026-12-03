@@ -122,7 +122,7 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
     /// </remarks>
     public event Action<AudioEngineStatus>? StatusChanged;
 
-    /// <summary>The audio stack miniaudio is using ("Core Audio" on macOS), or "none".</summary>
+    /// <summary>The audio stack miniaudio is using ("Core Audio" on macOS, "WASAPI" on Windows), or "none".</summary>
     public string BackendName
     {
         get { lock (_gate) { return _handle is null || _disposed ? "none" : StemAudioNative.Utf8(StemAudioNative.sa_backend_name(_handle)); } }

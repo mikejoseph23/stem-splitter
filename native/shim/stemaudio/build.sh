@@ -9,12 +9,9 @@
 # native/gate.sh can call it on every run for free. A full build takes a few seconds (miniaudio is one large header).
 # No admin rights, no install step. The output is gitignored: a built binary is per architecture and is never committed.
 #
-# Only osx-arm64 (and osx-x64) are built and tested in v1. The other targets, for when a Windows or Linux head ships,
-# are documented here and deliberately not run:
-#
-#   win-x64 (on Windows, LLVM clang with the MSVC or Windows SDK libraries installed):
-#     clang --target=x86_64-pc-windows-msvc -std=c11 -O2 -shared -o stemaudio.dll stemaudio.c -lole32 -luser32
-#     (copy stemaudio.dll to runtimes/win-x64/native/; WASAPI is loaded at run time, nothing else to link)
+# win-x64 is built by MSVC on a Windows machine: `build.sh win-x64` hands over to build-win.sh (Mac: copies the sources
+# to the Windows build box over SSH, runs build.ps1 there, copies stemaudio.dll back); on Windows itself run build.ps1.
+# The Linux target is documented here and deliberately not run:
 #
 #   linux-x64 (on a Linux x64 machine or container; headers from libasound2-dev and libpulse-dev):
 #     clang -std=c11 -O2 -fPIC -shared -pthread -Wl,-soname,libstemaudio.so -o libstemaudio.so stemaudio.c -ldl -lm
@@ -47,8 +44,11 @@ fi
 case "$rid" in
   osx-arm64) arch=arm64 ;;
   osx-x64)   arch=x86_64 ;;
-  win-x64|linux-x64)
-    echo "build.sh: $rid is documented in this script's header but not built here (v1 builds osx-arm64 only)" >&2
+  win-x64)
+    [[ $force -eq 1 ]] && exec "$here/build-win.sh" --force
+    exec "$here/build-win.sh" ;;
+  linux-x64)
+    echo "build.sh: $rid is documented in this script's header but not built here" >&2
     exit 2 ;;
   *) echo "build.sh: unsupported RID '$rid'" >&2; exit 2 ;;
 esac

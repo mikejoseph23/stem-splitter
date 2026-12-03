@@ -8,7 +8,9 @@ The realtime audio shim: one C file over vendored [miniaudio](https://miniaud.io
 |---|---|
 | `miniaudio.h` | miniaudio 0.11.26 (2026-10-31), public domain or MIT-0. Vendored unmodified. |
 | `stemaudio.c` | The shim. Its header comment explains the threads, the rings and the generations. |
-| `build.sh` | Builds `libstemaudio.dylib` into `native/src/StemSplitter.Platform/runtimes/<rid>/native/` (gitignored). |
+| `build.sh` | Builds `libstemaudio.dylib` into `native/src/StemSplitter.Platform/runtimes/<rid>/native/` (gitignored). `build.sh win-x64` hands over to `build-win.sh`. |
+| `build-win.sh` | On a Mac: copies the sources to a Windows machine over SSH, builds `stemaudio.dll` there with `build.ps1`, copies it back into `runtimes/win-x64/native/` (gitignored). |
+| `build.ps1` | On Windows: MSVC (`cl`) builds `stemaudio.dll`, the C runtime linked statically. |
 | `resampler-check.c` | Measures sample rate conversion quality (not part of the library or the gate). |
 
 ## Building
@@ -20,7 +22,7 @@ native/shim/stemaudio/build.sh --force    # rebuild even if up to date
 
 `clang` only, no admin rights. The script is incremental: it does nothing when the library is newer than its sources, so `native/gate.sh` runs it on every lane for free. The Platform project copies the library for the RID being built next to its assembly, where `DllImport("stemaudio")` finds it; a build with no library still compiles, and the engine then reports `Capability(false, "audio library not built; run native/shim/stemaudio/build.sh")`.
 
-Only `osx-arm64` is built and tested in v1. The `win-x64` and `linux-x64` commands are written in the header of `build.sh` and deliberately not run; build each on its own OS and architecture, never cross-compiled from macOS.
+`osx-arm64` and `osx-x64` build on the Mac. **`win-x64`** is built by MSVC on a Windows machine (no cross compiler exists on the Mac, and the Windows SDK headers do not travel): `build.sh win-x64` (or `build-win.sh`) copies the three sources to the build box named by `STEM_WIN_BUILD_HOST` (default BEAST, `michaeljoseph@192.168.50.39`; a folder `STEM_WIN_BUILD_DIR` under that account's home, default `stem-audio-build`), runs `build.ps1` there and fetches `stemaudio.dll`. It needs Visual Studio or the Build Tools with the C++ workload and nothing else; it is incremental the same way. On a Windows machine itself, run `powershell -File build.ps1`. `dotnet publish -r win-x64` then copies the DLL next to the program (`StemAudioRid`). The `linux-x64` command is written in the header of `build.sh` and deliberately not run; build it on a Linux x64 machine.
 
 ## Updating miniaudio
 
@@ -70,8 +72,23 @@ Default output "Mac Studio Speakers", Core Audio, device at 48 kHz with a 480-fr
 
 The callback is immune to the collector, but the feeder that fills the ring is managed code: a pause longer than the feeder's lead (one second in the test, about one second in the player) still runs the ring dry. An earlier version of the test kept a 640 MB live set and, under the same load, hit single pauses of several seconds and two underrun episodes while the callback kept running and played silence, as designed.
 
+## Windows (WASAPI)
+
+The same C file and the same `MiniAudioEngine`; `WindowsAudioEngine` is that engine on miniaudio's WASAPI backend. What differs:
+
+- **Ids.** A WASAPI endpoint id is a UTF-16 string (`{0.0.0.00000000}.{guid}`); `id_to_string` converts it to UTF-8, so ids are readable and stable. Output ids start `{0.0.0.`, input ids `{0.0.1.`.
+- **Rate conversion.** `wasapi.noAutoConvertSRC` is set, so Windows does not convert 44.1 kHz to the mix rate (`AUTOCONVERTPCM`); the windowed-sinc resampler does, as on the Mac, and miniaudio can use low-latency shared mode (`IAudioClient3`), which `AUTOCONVERTPCM` disables.
+- **Thread priority.** `wasapi.usage = pro_audio` asks MMCSS to schedule the callback thread as pro audio, so a CPU bound worker (the model) does not starve it.
+- **Device loss.** miniaudio reports a pinned device that went away as a stop nobody asked for, which the engine turns into `Lost`, as on the Mac. A device left at the system default is followed (a reroute, counted in `Reroutes`). Both paths are covered offline by `InputAndDeviceTests`; unplugging a device is not part of the hardware lane, because BEAST's endpoints are not ours to remove.
+- **Latency** is the period times the period count plus the resampler's delay (there is no per-device query like Core Audio's).
+- **Build.** See Building. The DLL has the C runtime linked in (`/MT`) and depends only on system DLLs.
+
+**Measured on BEAST (hardware lane, 2026-12-03).** Default output "Realtek Digital Output (Realtek USB Audio)", WASAPI shared mode, device at 48 kHz with a 480 frame (10 ms) period, callbacks of 441 or 473 frames at 44.1 kHz, reported output latency 30.7 ms. Silent (master gain 0 from the first frame; the meter reads 0 throughout). `DeviceHardwareTests`: 60 s of four stems, 0 underruns with a managed thread allocating 15 million objects and 153 forced compacting gen-2 collections (longest 17.5 ms). `PlayWhileSeparatingHardwareTests`: a 210 s synthetic song through the real `StemPlayer`, library and job manager, playing from its first chunk (4 s after Play) while a model standing in for the real one held a core busy at four times realtime (the last of 21 chunks was ready 121 s in): 0 underruns before the last second (one at the end of the track, which the player does not count), device clock drift -6 ppm against the system clock, the feeder's queue never below 43,000 frames (1 s). The numbers are in `audio-play-while-separating.json` (`STEM_REPORT_DIR`).
+
+**Gain at start.** Gains set while the device is stopped (a fader at the bottom stop, a muted stem, set before the first play) now take effect from the first frame: `sa_start` snaps the ramps to their targets when no callback is running. Before, the callback ramped to them from unity over 15 ms and that 15 ms was heard.
+
 ## Smoke check after a change
 
 1. `native/gate.sh fast`: the offline mix tests (`MixerRenderTests`, `InputAndDeviceTests`, `ResamplerTests`) run the callback's own code through `sa_test_render`, `sa_test_push_input` and `sa_test_resample`.
-2. `native/gate.sh hardware`: enumeration, start and stop, and the 60 s playback. Tones are -30 dBFS or lower.
+2. `native/gate.sh hardware`: enumeration, start and stop, and the 60 s playback. Tones are -30 dBFS or lower. On Windows publish the test host (`native/dotnet.sh publish native/tests/StemSplitter.Platform.Tests -r win-x64 --self-contained`) and run its exe there with `-trait "Lane=Hardware"`; the tests are silent on Windows (`STEM_SILENT_AUDIO=1` makes them silent on a Mac).
 3. Input and monitoring on a real device need the microphone permission, which belongs to the app bundle; they are exercised through the bundle in M15, M18 and M20, never from a test process in a terminal.

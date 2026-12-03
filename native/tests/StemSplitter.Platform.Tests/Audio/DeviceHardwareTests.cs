@@ -28,6 +28,12 @@ public class DeviceHardwareTests
 
     private readonly ITestOutputHelper _out;
 
+    /// <summary>
+    /// No sound at all: the master gain stays at zero while the device clock, the callbacks and the underrun counting all
+    /// run. Always on Windows (BEAST is a server, nobody is asked to listen); on a Mac set <c>STEM_SILENT_AUDIO=1</c>.
+    /// </summary>
+    internal static bool Silent => OperatingSystem.IsWindows() || Environment.GetEnvironmentVariable("STEM_SILENT_AUDIO") == "1";
+
     public DeviceHardwareTests(ITestOutputHelper output) => _out = output;
 
     [Fact]
@@ -81,6 +87,7 @@ public class DeviceHardwareTests
         await using var e = new MiniAudioEngine();
         Assert.True(e.Output.Supported, e.Output.Reason);
         e.Open(new AudioEngineConfig(null, null, Stems));
+        if (Silent) e.SetMasterGain(0f);
         const int seconds = 60;
         long target = (long)seconds * Rate;
 
@@ -207,8 +214,10 @@ public class DeviceHardwareTests
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && dir.Name != "artifacts") dir = dir.Parent;
-        if (dir is null) return;
-        var gate = Directory.CreateDirectory(Path.Combine(dir.FullName, "gate"));
+        // Not under native/artifacts (a published test host on another machine): STEM_REPORT_DIR, else nowhere.
+        string? root = dir?.FullName ?? Environment.GetEnvironmentVariable("STEM_REPORT_DIR");
+        if (root is null) return;
+        var gate = Directory.CreateDirectory(dir is not null ? Path.Combine(root, "gate") : root);
         var path = Path.Combine(gate.FullName, "audio-hardware.json");
         File.WriteAllText(path, json);
         _out.WriteLine($"written to {path}");

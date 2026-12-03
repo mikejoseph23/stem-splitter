@@ -65,6 +65,10 @@
 
 #if defined(_WIN32)
 #define SA_API __declspec(dllexport)
+/* MSVC's <math.h> has no M_PI unless _USE_MATH_DEFINES came first; miniaudio.h has already included it. */
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
 #else
 #define SA_API __attribute__((visibility("default")))
 #endif
@@ -210,6 +214,13 @@ static void ramp_reset(sa_ramp* g, float v)
 {
     atomic_store(&g->target_bits, f2u(v));
     g->target = v; g->current = v; g->step = 0; g->remaining = 0;
+}
+
+/* Jumps to the target at once. Only for a ramp no callback can be using (the device is not running). */
+static void ramp_snap(sa_ramp* g)
+{
+    g->target = g->current = u2f(atomic_load_explicit(&g->target_bits, memory_order_relaxed));
+    g->step = 0; g->remaining = 0;
 }
 
 /* Once per block: pick up a new target and start a 15 ms linear ramp from wherever the gain is now. */
@@ -662,6 +673,14 @@ static void id_to_string(ma_backend backend, const ma_device_id* id, char* out, 
         case ma_backend_coreaudio:  s = id->coreaudio; break;
         case ma_backend_pulseaudio: s = id->pulse; break;
         case ma_backend_alsa:       s = id->alsa; break;
+#if defined(_WIN32)
+        case ma_backend_wasapi: {
+            /* The endpoint id ("{0.0.0.00000000}.{guid}") is a UTF-16 string; hand managed code UTF-8, the same text. */
+            int n = WideCharToMultiByte(CP_UTF8, 0, (LPCWCH)id->wasapi, -1, out, (int)cap, NULL, NULL);
+            if (n <= 0) out[0] = 0;
+            return;
+        }
+#endif
         default: break;
     }
     if (s != NULL) {
@@ -1059,6 +1078,13 @@ static ma_device_config base_config(sa_engine* e, ma_device_type type)
     c.performanceProfile = ma_performance_profile_low_latency;
     c.noPreSilencedOutputBuffer = MA_TRUE;   /* process() writes every frame */
     c.noFixedSizedCallback = MA_TRUE;        /* no intermediary buffer: less latency; process() takes any size */
+#if defined(_WIN32)
+    /* WASAPI: do not let Windows convert 44.1 kHz to the mix rate (AUTOCONVERTPCM). Our sinc resampler does it, the same
+     * quality as on the Mac, and miniaudio can then use low-latency shared mode (IAudioClient3), which AUTOCONVERTPCM
+     * disables. The audio thread asks MMCSS for pro-audio scheduling so a busy CPU does not starve the callback. */
+    c.wasapi.noAutoConvertSRC = MA_TRUE;
+    c.wasapi.usage = ma_wasapi_usage_pro_audio;
+#endif
     c.resampling.algorithm = ma_resample_algorithm_custom;   /* windowed sinc, not miniaudio's linear default */
     c.resampling.pBackendVTable = &g_sinc_vtable;
     c.notificationCallback = on_notify;
@@ -1145,6 +1171,13 @@ SA_API int sa_start(sa_engine* e)
     if (e == NULL) return SA_E_BAD_ARG;
     if (!e->out_ok) { set_error(e, "Open the audio device before starting it."); return SA_E_STATE; }
     if (atomic_load(&e->lost)) { set_error(e, "The audio device is no longer available."); return SA_E_LOST; }
+    if (!atomic_load(&e->device_running)) {
+        /* Gains set while nothing was running (a fader at -60 dB, a muted stem, loaded before the first play) apply from
+         * the first frame. Without this the callback ramps to them from unity over 15 ms, and that 15 ms is heard. */
+        for (int s = 0; s < SA_MAX_STEMS; s++) ramp_snap(&e->stem_gain[s]);
+        ramp_snap(&e->master_gain);
+        ramp_snap(&e->monitor_gain);
+    }
     atomic_store(&e->want_running, 1);
     atomic_store(&e->device_running, 1);
     if (e->in_ok && ma_device_start(&e->in_dev) != MA_SUCCESS) {

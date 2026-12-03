@@ -1,15 +1,20 @@
 using StemSplitter.Core.Platform;
+using StemSplitter.Platform.Audio;
 
 namespace StemSplitter.Platform.Windows;
 
 // Windows is not a v1 target. These seams compile so the heads keep building for it, and each reports a
 // reason a user can read instead of silently doing nothing.
 
-/// <summary>Audio playback is not built for Windows yet.</summary>
-public sealed class WindowsAudioEngine : UnsupportedAudioEngine
+/// <summary>
+/// The Windows audio engine: <see cref="MiniAudioEngine"/> over <c>stemaudio.dll</c> on WASAPI (shared mode, low
+/// latency when the device allows it). The same shim code as macOS; only the backend differs. When the DLL is not built,
+/// <see cref="MiniAudioEngine.Output"/> says so and nothing crashes.
+/// </summary>
+public sealed class WindowsAudioEngine : MiniAudioEngine
 {
-    /// <summary>Creates the stub.</summary>
-    public WindowsAudioEngine() : base("Audio playback is not available on Windows in this version.") { }
+    /// <summary>Loads the shim.</summary>
+    public WindowsAudioEngine() { }
 }
 
 /// <summary>Capture is not built for Windows yet.</summary>

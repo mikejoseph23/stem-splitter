@@ -54,7 +54,7 @@ Nothing else is vendored. The player UI in `stem_splitter/web/` is hand-written 
 
 ## Native shims and system frameworks
 
-`libstemmodel` (Swift) links Apple's Core ML, `libstemcapture` (Objective-C) links Core Audio and AudioToolbox, and `libstemaudio` (C) uses Core Audio through miniaudio. These are macOS system frameworks that ship with the operating system and are not redistributed. The three shims' own source is this project's, under the project license (MIT); built shim binaries are never committed.
+`libstemmodel` (Swift) links Apple's Core ML, `libstemcapture` (Objective-C) links Core Audio and AudioToolbox, and `libstemaudio` (C) uses Core Audio through miniaudio on macOS and WASAPI on Windows (`stemaudio.dll`, built with MSVC, the C runtime linked statically so it needs no redistributable). These are operating system frameworks that ship with the OS and are not redistributed. The three shims' own source is this project's, under the project license (MIT); built shim binaries are never committed.
 
 ## Sparkle (the app's updater)
 
