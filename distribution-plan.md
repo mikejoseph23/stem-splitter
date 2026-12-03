@@ -36,6 +36,7 @@
 | Model | Option 3: bundled weightless template (about 3.1 MB per macOS target) plus mapping, app downloads Meta's `.th` and fills it in C# (BCL only, SHA-256 pinned); manifest `build` entry, notice wording and a consent step approved in principle | `model-template-spike.md` |
 | Licence gate | Testers may use option 3 with consent. Before selling: a legal opinion on the Demucs weights, or weights with a clear licence | [G1](#g1-customer-release-gate-licence) |
 | Licensing | Deferred. The Avalonia app (the one that also runs on Linux) is the product the owner would sell | `BACKLOG.md` |
+| Model tree hashes | D7's reproducible template build re-pins the filled trees: `833d36cc375522a0bd6e7f4fe5b529191bde91f8866be6995a863b7cac107422` (macOS 15), `8d9ec45ffd7926ae452dadba36b261d9b19b11f1655671508029dff1a6257123` (macOS 14), replacing the spike's `0a958e9f…` and `b67ef7f3…`. Cause: the spike's export stamped a per-run date in `model.mlmodel` and random item ids in `Manifest.json`; the filled `weight.bin` is identical to the spike's and GPU outputs are bit-identical | [D7](#d7-model-build-from-template) |
 | Windows and Linux | Later phase, starting with an ONNX Runtime engine spike; a native Windows app is planned later, so the spike decides whether an Avalonia Windows build is worth shipping meanwhile | [D12](#d12-windows-and-linux-engine-spike) |
 
 ### Milestone Progress Tracker
@@ -45,11 +46,11 @@
 | D1 Release pipeline v1 | Opus | ✅ Complete | — | `bd40aad`, `aa4c996`, icon `f81572e`; owner hosting steps open |
 | D2 Hardened app check | Opus (unknown runtime behavior, crash triage) | ✅ Complete | — | Lanes green on the hardened Developer ID bundle; owner saw the system-audio prompt (mic prompt not checked hands-on) |
 | D3 Sparkle shim and fetch | Opus | ✅ Complete | 37 | `fe1dcaf`; Sparkle 2.10.1 pinned; ABI 1 |
-| D4 Update service, menu and settings | Opus (seam reshape plus UI) | ⬜ Not Started | — | Dev bundle id per [FU4](#follow-ups) |
+| D4 Update service, menu and settings | Opus (seam reshape plus UI) | 🔄 In Progress | — | Dev bundle id per [FU4](#follow-ups) |
 | D5 Release pipeline with appcasts | Opus | ⬜ Not Started | — | Two feeds, release checks, DMG `.app` hidden |
 | D6 Testing: updater | Sonnet | ⬜ Not Started | — | Includes a real Intel update on the iMac |
 | D7 Model build from template | Opus (byte-exact numerics, contract change) | ✅ Complete | 34 | `2d40aa5`; tree hashes re-pinned (`833d36cc…` 15, `8d9ec45f…` 14) |
-| D8 Model consent and setup UI | Opus (UI design) | ⬜ Not Started | — | |
+| D8 Model consent and setup UI | Opus (UI design) | 🔄 In Progress | — | Plus CLI templates in `install-cli.sh` |
 | D9 Testing: model delivery | Sonnet | ⬜ Not Started | — | Slow lane against Meta's real checkpoint |
 | D10 First tester release | Opus (owner pauses, live publish) | ⬜ Not Started | — | Owner says go before any publish |
 | D11 Docs and wrap-up | Sonnet | ⬜ Not Started | — | |
@@ -226,7 +227,7 @@ Add the updater to the pipeline D1 built, following LymeScribe's release checks 
 - [ ] `stage-release.sh`: `sign_update --account stem-splitter` on each DMG; write or append the item in `appcast-osx-<arch>.xml` (keep earlier items); check that the hash, signature and size in the appcast match the staged DMG.
 - [ ] `deploy/deploy.yaml`: both appcasts in `publishLast` ahead of `index.html`, a smoke test for each, both in the purge list.
 - [ ] `verify-published.sh`: fetch each published appcast, check the newest item's URL, length and signature against the staged DMG.
-- [ ] `make-dmg.sh`: hide the `.app` extension in the DMG window. Tried in the 1.0.0 release: Finder's `extension hidden` does not stick on a bundle in the read-write image, and writing the hidden-extension flag into the app's `com.apple.FinderInfo` makes `codesign --verify --strict` fail ("Finder information ... not allowed"). Left undone; a Finder that shows all extensions shows `.app`, the default one hides it.
+- [ ] `make-dmg.sh`: hide the `.app` extension in the DMG window. Tried in the 1.0.0 release: Finder's `extension hidden` does not stick on a bundle in the read-write image, and writing the hidden-extension flag into the app's `com.apple.FinderInfo` makes `codesign --verify --strict` fail ("Finder information ... not allowed"). Left undone; a Finder that shows all extensions shows `.app`, the default one hides it. **D5 needs another approach**: set it on the DMG's Finder layout (the window's `.DS_Store`), never on the bundle, and keep `codesign --verify --strict` passing.
 - [ ] Owner step written into the script's gate message: `generate_keys --account stem-splitter`, back up with `-x` into the password manager.
 - [ ] Dry run end to end: `package.sh --build <N>`, `stage-release.sh`, `pack-for-lymedeploy.sh --dry-run`.
 
@@ -266,7 +267,7 @@ Implement option 3 as in `model-template-spike.md` §5. Workers must complete AL
 - [x] `make-app.sh` bundles both templates and mappings (macOS 14 and 15) for both RIDs; `package.sh` still fails if any weights are in the bundle.
 - [x] Update `license_note`, `THIRD-PARTY-NOTICES.md` (the template's provenance: our export of MIT model code with random weights, coremltools BSD-3) and the native plan's Model Manifest contract.
 
-**Done when:** the fast lane covers the filler and the manifest rules, and a local fill from the real checkpoint (cached in a gitignored folder) matches the spike's tree hashes (`0a958e9f…` for macOS 15, `b67ef7f3…` for macOS 14).
+**Done when:** the fast lane covers the filler and the manifest rules, and a local fill from the real checkpoint (cached in a gitignored folder) matches the pinned tree hashes (`833d36cc…` for macOS 15, `8d9ec45f…` for macOS 14; re-pinned from the spike's `0a958e9f…` and `b67ef7f3…`, see Decisions).
 
 [Return to Top](#top)
 
@@ -280,6 +281,7 @@ A first-run step that sets up the model. Apply real design craft: spacing, hiera
 - [ ] Progress for download, check, build and compile; cancel and resume; plain-language errors (no network, hash mismatch, Meta's URL gone, disk full).
 - [ ] A catalog command for the same flow (with an explicit `--accept` style flag) so the CLI and MCP can set up a model; a test asserts the CLI verb and MCP tool match.
 - [ ] Settings shows the installed model and its source, and can rebuild it.
+- [ ] CLI install: `install-cli.sh` copies the model templates and mappings next to the CLI so `stem-splitter models install` works from the CLI (today it reports `TemplateMissing`).
 - [ ] View-model tests for each state and the consent record.
 
 **Done when:** a fresh data root walks from the consent step to a playable model through the UI, and the fast lane is green.
@@ -412,6 +414,10 @@ Questions not settled yet. The plan is written on the defaults.
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-02 23:30** - Owner decisions: D7's re-pinned tree hashes accepted (recorded in Decisions; D7's done-when updated). `pyproject.toml` now lists only `stem_splitter` for setuptools (`7bb671c`), so fresh clones and worktrees build their `.venv` (verified in a temp clone; pytest 257 passed). D8 gains the CLI templates item. D4 and D8 dispatched in parallel on Opus, separate worktrees, D4 merges first. The merged D3 and D7 worktrees and branches removed.
+
+**2026-12-02 23:20** - **1.0.0 is live** at https://www.iadev.net/stem-splitter/ (`f162431` bump to 1.0.0 build 2, `a313fb6` download page with hero, screenshot and feature overview). Built before D3 and D7 merged: no updater and no model download in it, so testers on 0.3.0 or 1.0.0 reinstall once by hand when updates ship. The DMG's `.app` extension stays visible: Finder's hidden-extension flag on the bundle breaks `codesign --verify --strict`; the [D5](#d5-release-pipeline-with-appcasts) item stays open for an approach on the DMG's Finder layout.
 
 **2026-12-02 23:05** - D7 complete (`2d40aa5`, cherry-picked onto develop; fast gate GREEN in 29 s, 1189 tests). `scripts/make_template.py` builds `HTDemucs` from `scripts/htdemucs_architecture.json` with seeded random weights, pinned to torch 2.6.0, demucs 4.0.1, coremltools 9.0, and now writes reproducible output (fixed ids, date, zip times); `--real --compare` passes for both targets. C# `TemplateMapping` and `TemplateFiller` stream `weight.bin` in 1 MB chunks (BCL only); a fill from Meta's checkpoint takes 0.35 s per target at 98 MB peak RSS (full store install 0.48 s). Golden files in `native/golden/model-template/` (synthetic, about 28 KB). Manifest format 2 with the `build` entry; `ModelStore` downloads with resume, verifies, fills into staging, checks `tree_sha256`, deletes the `.th`; `ModelConsentStore` writes `<data>/model-consent.json` and install refuses with `ConsentRequired` before any request. `make-app.sh` bundles the four pinned template files into `Contents/Resources/templates/` (generated, not committed); `package.sh` checks them. **Tree hashes differ from the spike** (`833d36cc…` macOS 15, `8d9ec45f…` macOS 14 instead of `0a958e9f…`, `b67ef7f3…`): the spike's export carried a per-run date and random item ids; the filled `weight.bin` is identical to the spike's and GPU outputs are bit-identical, so the new reproducible hashes are pinned. Mapping files are named `<package>.mapping.json`. **For D8/D9:** consent API `HasConsentAsync`/`RecordAsync`/`RevokeAsync`; error kinds `ConsentRequired`, `Network`, `SourceGone`, `HashMismatch`, `DiskFull`, `TemplateMissing`, `BuildFailed`; stages `Downloading`, `Verifying`, `Building`, `Finishing`. **Gaps:** the CLI install has no templates (`models install` reports `TemplateMissing` until `install-cli.sh` copies them); a release needs the export venv to generate templates before `make-app.sh`.
 
