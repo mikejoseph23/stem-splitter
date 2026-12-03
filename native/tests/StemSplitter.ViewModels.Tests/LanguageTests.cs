@@ -94,7 +94,7 @@ public class LanguageTests
         try
         {
             CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("de-DE");
-            Assert.Equal("8,6 seconds", Display.Format.Seconds(8.6)); // English words until a German catalog exists; German digits
+            Assert.Equal("8,6 Sekunden", Display.Format.Seconds(8.6)); // the German catalog's words, German digits
             Assert.Equal("+3,5", Display.Format.Db(3.5));
             Assert.Equal("0:07,4", Display.Format.Elapsed(7.4));
         }

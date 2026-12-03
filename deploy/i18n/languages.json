@@ -2,6 +2,11 @@
   "_comment": "The download page's languages (native/build/release_staging.py). The default is rendered at the folder root; every other language at /<path>/ (path defaults to the code in lower case: zh-Hans is /zh-hans/). Each needs deploy/i18n/<code>.json with exactly en.json's keys. name is the language's name in itself, shown in the switcher.",
   "default": "en",
   "languages": [
-    { "code": "en", "name": "English" }
+    { "code": "en", "name": "English" },
+    { "code": "fr", "name": "Français" },
+    { "code": "de", "name": "Deutsch" },
+    { "code": "es", "name": "Español" },
+    { "code": "ja", "name": "日本語" },
+    { "code": "zh-Hans", "name": "简体中文" }
   ]
 }

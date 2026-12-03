@@ -1,0 +1,615 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Settings.NeedsSection" xml:space="preserve">
+    <value>Lo que necesita Stem Splitter</value>
+    <comment>Settings sheet: section heading over the model, ffmpeg and audio checks. Stem Splitter is the app's name; do not translate.</comment>
+  </data>
+  <data name="Main.AppName" xml:space="preserve">
+    <value>Stem Splitter</value>
+    <comment>Top bar: the app's name next to its logo. Product name; do not translate.</comment>
+  </data>
+  <data name="Main.ListenLive" xml:space="preserve">
+    <value>Escuchar en directo</value>
+    <comment>Top bar button (and its accessibility name) that opens the live source picker. Short, about 12 characters; the button can hide this text on narrow windows.</comment>
+  </data>
+  <data name="Main.ListenLiveTip" xml:space="preserve">
+    <value>Separa en directo lo que reproduce una aplicación, todo el ordenador o una entrada</value>
+    <comment>Tooltip on the top bar's Listen live button.</comment>
+  </data>
+  <data name="Main.OpenSongName" xml:space="preserve">
+    <value>Abrir una canción</value>
+    <comment>Accessibility name of the top bar's open button (read by screen readers).</comment>
+  </data>
+  <data name="Main.OpenSong" xml:space="preserve">
+    <value>Abrir canción</value>
+    <comment>Top bar button that opens a song file. Short, about 10 characters.</comment>
+  </data>
+  <data name="Main.Library" xml:space="preserve">
+    <value>Biblioteca</value>
+    <comment>Top bar button (and accessibility name) that opens the library of separated songs. Short, about 10 characters.</comment>
+  </data>
+  <data name="Main.Settings" xml:space="preserve">
+    <value>Ajustes</value>
+    <comment>Accessibility name of the top bar's settings (sliders icon) button.</comment>
+  </data>
+  <data name="Main.SettingsTip" xml:space="preserve">
+    <value>Ajustes: comprobaciones, dispositivos, stems del directo</value>
+    <comment>Tooltip on the top bar's settings button.</comment>
+  </data>
+  <data name="Main.ChooseAnotherFile" xml:space="preserve">
+    <value>Elegir otro archivo</value>
+    <comment>Button in the red alert bar after a file could not be opened.</comment>
+  </data>
+  <data name="Main.DismissMessage" xml:space="preserve">
+    <value>Descartar mensaje</value>
+    <comment>Accessibility name of the close (x) button on the red alert bar.</comment>
+  </data>
+  <data name="Main.DropHeading" xml:space="preserve">
+    <value>Suelta una canción en cualquier sitio</value>
+    <comment>Big heading in the empty window, inviting the user to drag a song file onto it.</comment>
+  </data>
+  <data name="Main.DropBody" xml:space="preserve">
+    <value>Empieza a sonar en unos segundos mientras los stems se siguen separando por delante de ti. Funcionan MP3, WAV, FLAC, M4A, AIFF y OGG.</value>
+    <comment>Paragraph under the empty window's heading. The file format names stay as they are.</comment>
+  </data>
+  <data name="Main.ChooseFile" xml:space="preserve">
+    <value>Elegir un archivo</value>
+    <comment>Primary button in the empty window that opens the file picker.</comment>
+  </data>
+  <data name="Main.ListenLiveInstead" xml:space="preserve">
+    <value>O escuchar en directo</value>
+    <comment>Button in the empty window that opens the live source picker instead of a file.</comment>
+  </data>
+  <data name="Main.Opening" xml:space="preserve">
+    <value>Abriendo {0}</value>
+    <comment>Shown while a file opens. {0} is the file name.</comment>
+  </data>
+  <data name="Main.OpenAgain" xml:space="preserve">
+    <value>Abrir de nuevo</value>
+    <comment>Heading over the recently opened songs in the empty window.</comment>
+  </data>
+  <data name="Main.Back5" xml:space="preserve">
+    <value>Retroceder 5 segundos</value>
+    <comment>Accessibility name of the transport's seek back button.</comment>
+  </data>
+  <data name="Main.PlayPause" xml:space="preserve">
+    <value>Reproducir o pausar</value>
+    <comment>Accessibility name of the big play button.</comment>
+  </data>
+  <data name="Main.KeySpace" xml:space="preserve">
+    <value>Espacio</value>
+    <comment>A key cap under the play button naming the keyboard's space bar key, as printed on keyboards in your language. Very short, about 6 characters.</comment>
+  </data>
+  <data name="Main.Forward5" xml:space="preserve">
+    <value>Avanzar 5 segundos</value>
+    <comment>Accessibility name of the transport's seek forward button.</comment>
+  </data>
+  <data name="Main.Seek" xml:space="preserve">
+    <value>Buscar posición</value>
+    <comment>Accessibility name of the waveform the user clicks to move the playhead.</comment>
+  </data>
+  <data name="Main.ListeningTo" xml:space="preserve">
+    <value>Escuchando</value>
+    <comment>Small label above the name of the app or device being captured live (the name is shown on the next line).</comment>
+  </data>
+  <data name="Main.SecondsUnit" xml:space="preserve">
+    <value>s</value>
+    <comment>Unit after the live delay number (seconds), in a big digital readout. Usually unchanged; one or two characters.</comment>
+  </data>
+  <data name="Main.Captured" xml:space="preserve">
+    <value>Capturado: {0}</value>
+    <comment>Live view: how long has been captured so far. {0} is a clock such as 1:07.4.</comment>
+  </data>
+  <data name="Main.StopListening" xml:space="preserve">
+    <value>Dejar de escuchar</value>
+    <comment>Live view button (and its accessibility name) that ends the live session.</comment>
+  </data>
+  <data name="Main.StopListeningTip" xml:space="preserve">
+    <value>Detener y volver a dejar sonar el original</value>
+    <comment>Tooltip on the Stop listening button: stopping un-mutes the original app's sound.</comment>
+  </data>
+  <data name="Main.PauseReplay" xml:space="preserve">
+    <value>Pausar o reanudar la repetición</value>
+    <comment>Accessibility name of the play button in the live session's rewind row.</comment>
+  </data>
+  <data name="Main.RewindLive" xml:space="preserve">
+    <value>Retroceder en la sesión en directo</value>
+    <comment>Accessibility name of the bar used to rewind a kept live session.</comment>
+  </data>
+  <data name="Main.StepKeys" xml:space="preserve">
+    <value>Las teclas Izquierda y Derecha saltan 5 segundos</value>
+    <comment>Hint beside the rewind bar: the arrow keys move 5 seconds.</comment>
+  </data>
+  <data name="Main.BackToLive" xml:space="preserve">
+    <value>Volver al directo</value>
+    <comment>Button that jumps from a rewound point back to the live edge.</comment>
+  </data>
+  <data name="Main.FaderResetHint" xml:space="preserve">
+    <value>Haz doble clic en un fader para volver a 0 dB</value>
+    <comment>Hint at the end of the keyboard legend at the bottom of the window. dB is decibels.</comment>
+  </data>
+  <data name="Main.DropToOpen" xml:space="preserve">
+    <value>Suelta para abrir</value>
+    <comment>Big heading shown while a file is dragged over a window that already has a song open.</comment>
+  </data>
+  <data name="Main.DropPlaybackSoon" xml:space="preserve">
+    <value>La reproducción empieza en unos segundos</value>
+    <comment>Line under Drop to open.</comment>
+  </data>
+  <data name="ModelSetup.SourceLabel" xml:space="preserve">
+    <value>FUENTE</value>
+    <comment>Small capitalized label before the web address the installed model was downloaded from. Short label; written in capitals in English (use capitals where your script has them).</comment>
+  </data>
+  <data name="ModelSetup.Rebuild" xml:space="preserve">
+    <value>Regenerar el modelo</value>
+    <comment>Link button under the installed model: downloads the weights again and builds the model from scratch.</comment>
+  </data>
+  <data name="ModelSetup.RebuildTip" xml:space="preserve">
+    <value>Vuelve a descargar los pesos y genera el modelo desde cero. El modelo actual sigue funcionando hasta que el nuevo esté listo.</value>
+    <comment>Tooltip on Rebuild the model.</comment>
+  </data>
+  <data name="ModelSetup.FromLabel" xml:space="preserve">
+    <value>DESDE</value>
+    <comment>Small capitalized label before the web address the model weights are downloaded from (consent step). Short label.</comment>
+  </data>
+  <data name="ModelSetup.SizeLabel" xml:space="preserve">
+    <value>TAMAÑO</value>
+    <comment>Small capitalized label before the download size (consent step). Short label.</comment>
+  </data>
+  <data name="ModelSetup.AuthorSays" xml:space="preserve">
+    <value>Sobre los pesos, su autor dice:</value>
+    <comment>Consent step: introduces a quotation from the author of the Demucs model about the model weights' licence. The quotation itself is shown in English, word for word.</comment>
+  </data>
+  <data name="ModelSetup.NotNow" xml:space="preserve">
+    <value>Ahora no</value>
+    <comment>Button that declines setting up the model for now (consent step, failure card, paused card). Short, about 10 characters.</comment>
+  </data>
+  <data name="ModelSetup.AgreeAndDownload" xml:space="preserve">
+    <value>Aceptar y descargar</value>
+    <comment>Primary button of the consent step: the user agrees to download Meta's model weights and set up the model. Meta is a company name; this button records consent, keep its meaning exact.</comment>
+  </data>
+  <data name="ModelSetup.Cancel" xml:space="preserve">
+    <value>Cancelar</value>
+    <comment>Button that stops the model setup while it runs. Short.</comment>
+  </data>
+  <data name="ModelSetup.CancelTip" xml:space="preserve">
+    <value>Se detiene aquí. Lo descargado se conserva y la configuración continúa desde ahí la próxima vez.</value>
+    <comment>Tooltip on Cancel during model setup.</comment>
+  </data>
+  <data name="ModelSetup.CloseWhileWorking" xml:space="preserve">
+    <value>Puedes cerrar esta hoja; la configuración continúa. Las canciones se separarán cuando termine.</value>
+    <comment>Small note under the model setup's progress bar.</comment>
+  </data>
+  <data name="ModelSetup.TryAgain" xml:space="preserve">
+    <value>Reintentar</value>
+    <comment>Primary button on the model setup's failure card. Short.</comment>
+  </data>
+  <data name="ModelSetup.Paused" xml:space="preserve">
+    <value>Configuración en pausa</value>
+    <comment>Title of the card shown when the model setup was stopped part way.</comment>
+  </data>
+  <data name="ModelSetup.NotSetUpTitle" xml:space="preserve">
+    <value>El modelo de separación aún no está configurado</value>
+    <comment>Title of the card shown when the model is not set up but nothing needs agreeing to.</comment>
+  </data>
+  <data name="ModelSetup.NoModelYet" xml:space="preserve">
+    <value>Aún no hay modelo de separación.</value>
+    <comment>Shown in Settings after the user chose Not now: the app has no model to separate songs.</comment>
+  </data>
+  <data name="ModelSetup.NoModelBody" xml:space="preserve">
+    <value>Las canciones que ya has separado se siguen abriendo y reproduciendo. Para separar una canción nueva, configura aquí el modelo cuando quieras.</value>
+    <comment>Explains what Not now means, under No separation model yet.</comment>
+  </data>
+  <data name="ModelSetup.SetUp" xml:space="preserve">
+    <value>Configurar el modelo</value>
+    <comment>Link button that goes back to the model setup after Not now.</comment>
+  </data>
+  <data name="Settings.Close" xml:space="preserve">
+    <value>Cerrar ajustes</value>
+    <comment>Accessibility name of the close (x) button on the Settings sheet.</comment>
+  </data>
+  <data name="Settings.LiveSection" xml:space="preserve">
+    <value>Sesiones en directo</value>
+    <comment>Settings: section heading over the keep-live-stems switch.</comment>
+  </data>
+  <data name="Settings.KeepLiveStems" xml:space="preserve">
+    <value>Conservar los stems del directo</value>
+    <comment>Settings: switch label (and its accessibility name). When on, live sessions' separated stems are saved to the library.</comment>
+  </data>
+  <data name="Settings.KeepLiveStemsBody" xml:space="preserve">
+    <value>Guarda en la biblioteca los stems de cada sesión en directo, para poder retroceder mientras se ejecuta y volver a escucharla después. Desactivado por defecto; las sesiones conservadas ocupan espacio en disco hasta que las borres.</value>
+    <comment>Settings: explanation under Keep live stems.</comment>
+  </data>
+  <data name="Settings.DevicesSection" xml:space="preserve">
+    <value>Dispositivos</value>
+    <comment>Settings: section heading over the audio output and input device menus.</comment>
+  </data>
+  <data name="Settings.Output" xml:space="preserve">
+    <value>Salida</value>
+    <comment>Settings: label before the audio output device menu (speakers, headphones). Short.</comment>
+  </data>
+  <data name="Settings.OutputDevice" xml:space="preserve">
+    <value>Dispositivo de salida</value>
+    <comment>Accessibility name of the audio output device menu.</comment>
+  </data>
+  <data name="Settings.Input" xml:space="preserve">
+    <value>Entrada</value>
+    <comment>Settings: label before the audio input device menu (microphone, audio interface). Short.</comment>
+  </data>
+  <data name="Settings.InputDevice" xml:space="preserve">
+    <value>Dispositivo de entrada</value>
+    <comment>Accessibility name of the audio input device menu.</comment>
+  </data>
+  <data name="Settings.NothingToTune" xml:space="preserve">
+    <value>El retraso del directo y la velocidad de este ordenador se miden, no se ajustan, así que aquí no hay nada que afinar.</value>
+    <comment>Settings: small note under the device menus.</comment>
+  </data>
+  <data name="Settings.UpdatesSection" xml:space="preserve">
+    <value>Actualizaciones</value>
+    <comment>Settings: section heading over the automatic update switch.</comment>
+  </data>
+  <data name="Settings.AutoUpdate" xml:space="preserve">
+    <value>Buscar actualizaciones automáticamente</value>
+    <comment>Settings: switch label (and its accessibility name).</comment>
+  </data>
+  <data name="Settings.AutoUpdateBody" xml:space="preserve">
+    <value>Busca una versión nueva una vez al día y pregunta antes de instalarla. Las actualizaciones que dejes descargar por tu cuenta se instalan al salir, nunca durante una sesión.</value>
+    <comment>Settings: explanation under Check for updates automatically.</comment>
+  </data>
+  <data name="SourcePicker.ListenTo" xml:space="preserve">
+    <value>Escuchar {0}</value>
+    <comment>Accessibility name of a source row in the live picker. {0} is an app, device or system audio name.</comment>
+  </data>
+  <data name="SourcePicker.Title" xml:space="preserve">
+    <value>Escuchar en directo</value>
+    <comment>Heading of the live source picker drawer.</comment>
+  </data>
+  <data name="SourcePicker.Close" xml:space="preserve">
+    <value>Cerrar</value>
+    <comment>Accessibility name of the picker's close (x) button.</comment>
+  </data>
+  <data name="SourcePicker.Intro" xml:space="preserve">
+    <value>Elige qué separar. Stem Splitter silencia el original y lo reproduce unos segundos después, con cada stem en su propio fader.</value>
+    <comment>Paragraph at the top of the live source picker. Stem Splitter is the app's name; do not translate.</comment>
+  </data>
+  <data name="SourcePicker.ListeningNow" xml:space="preserve">
+    <value>Escuchando ahora</value>
+    <comment>Small label above the name of the source currently being captured.</comment>
+  </data>
+  <data name="SourcePicker.Stop" xml:space="preserve">
+    <value>Parar</value>
+    <comment>Button that stops the current live session. Short, about 6 characters.</comment>
+  </data>
+  <data name="SourcePicker.ThisComputer" xml:space="preserve">
+    <value>Este ordenador</value>
+    <comment>Picker section heading over system audio and apps playing sound on this computer.</comment>
+  </data>
+  <data name="SourcePicker.NotAvailable" xml:space="preserve">
+    <value>No disponible aquí</value>
+    <comment>Title of a card saying capturing other apps is not supported on this computer; the reason follows.</comment>
+  </data>
+  <data name="SourcePicker.SystemAudioAsk" xml:space="preserve">
+    <value>Stem Splitter necesita tu permiso para escuchar otras aplicaciones. macOS lo pide una sola vez; después, el original se silencia mientras Stem Splitter lo reproduce.</value>
+    <comment>Picker card before the system asks for permission to capture other apps' audio. Stem Splitter and macOS are names; do not translate.</comment>
+  </data>
+  <data name="SourcePicker.AllowAccess" xml:space="preserve">
+    <value>Permitir acceso</value>
+    <comment>Button that asks the system for a permission (audio capture or microphone). Short.</comment>
+  </data>
+  <data name="SourcePicker.AppsPlaying" xml:space="preserve">
+    <value>Aplicaciones que suenan</value>
+    <comment>Picker section heading over the list of apps that are playing sound.</comment>
+  </data>
+  <data name="SourcePicker.InputDevices" xml:space="preserve">
+    <value>Dispositivos de entrada</value>
+    <comment>Picker section heading over microphones and audio interfaces.</comment>
+  </data>
+  <data name="SourcePicker.MicAsk" xml:space="preserve">
+    <value>Stem Splitter necesita tu permiso para usar los dispositivos de entrada.</value>
+    <comment>Picker card before the system asks for microphone permission. Stem Splitter is the app's name.</comment>
+  </data>
+  <data name="SourcePicker.ForTesting" xml:space="preserve">
+    <value>Para pruebas</value>
+    <comment>Picker section heading shown only in a testing launch mode.</comment>
+  </data>
+  <data name="SourcePicker.SimulateName" xml:space="preserve">
+    <value>Reproducir un archivo como si se capturara</value>
+    <comment>Accessibility name of the testing-only row that plays a file as if it were live audio.</comment>
+  </data>
+  <data name="SourcePicker.SimulateTitle" xml:space="preserve">
+    <value>Reproducir un archivo como si se capturara</value>
+    <comment>Title of the testing-only row that plays a file as if it were live audio.</comment>
+  </data>
+  <data name="SourcePicker.SimulateHint" xml:space="preserve">
+    <value>No se captura ni se silencia nada</value>
+    <comment>Second line of the testing-only simulate row.</comment>
+  </data>
+  <data name="Library.Title" xml:space="preserve">
+    <value>Biblioteca</value>
+    <comment>Heading of the library drawer (songs already separated).</comment>
+  </data>
+  <data name="Library.Close" xml:space="preserve">
+    <value>Cerrar biblioteca</value>
+    <comment>Accessibility name of the library drawer's close (x) button.</comment>
+  </data>
+  <data name="Library.Intro" xml:space="preserve">
+    <value>Canciones que has abierto y sesiones en directo que has conservado. Sus stems se quedan en este ordenador, así que se abren al instante.</value>
+    <comment>Paragraph at the top of the library drawer.</comment>
+  </data>
+  <data name="Library.Empty" xml:space="preserve">
+    <value>Aún no hay nada. Las canciones que abras se guardan aquí.</value>
+    <comment>Shown in the library drawer when it has no songs.</comment>
+  </data>
+  <data name="Library.OpenName" xml:space="preserve">
+    <value>Abrir {0}</value>
+    <comment>Accessibility name of a library row. {0} is the song's title.</comment>
+  </data>
+  <data name="Library.LiveSession" xml:space="preserve">
+    <value>En directo</value>
+    <comment>Small red tag on a library row recorded from a live session. Short, about 12 characters.</comment>
+  </data>
+  <data name="Library.PartSeparated" xml:space="preserve">
+    <value>separada en parte</value>
+    <comment>Library row: next to a small progress bar, the song is only partly separated so far. Lower case, short.</comment>
+  </data>
+  <data name="Library.DeleteName" xml:space="preserve">
+    <value>Eliminar {0}</value>
+    <comment>Accessibility name of a library row's delete button. {0} is the song's title.</comment>
+  </data>
+  <data name="Library.DeleteTip" xml:space="preserve">
+    <value>Eliminar de la biblioteca</value>
+    <comment>Tooltip on a library row's delete (trash) button.</comment>
+  </data>
+  <data name="Library.Delete" xml:space="preserve">
+    <value>Eliminar</value>
+    <comment>Button that confirms deleting a song from the library. Short.</comment>
+  </data>
+  <data name="Library.KeepIt" xml:space="preserve">
+    <value>Conservar</value>
+    <comment>Button that cancels deleting a song from the library. Short.</comment>
+  </data>
+  <data name="Recorder.ToggleName" xml:space="preserve">
+    <value>Grabar o detener la grabación</value>
+    <comment>Accessibility name of the round record button.</comment>
+  </data>
+  <data name="Recorder.Tip" xml:space="preserve">
+    <value>Graba en un archivo lo que oyes, incluida tu entrada</value>
+    <comment>Tooltip on the record button.</comment>
+  </data>
+  <data name="Recorder.Recording" xml:space="preserve">
+    <value>Grabando</value>
+    <comment>Small red label above the recording clock while recording. Short, about 12 characters.</comment>
+  </data>
+  <data name="Recorder.Record" xml:space="preserve">
+    <value>Grabar</value>
+    <comment>Small label above the recording clock when not recording. Short, about 12 characters.</comment>
+  </data>
+  <data name="Strip.ChannelName" xml:space="preserve">
+    <value>Canal {0}</value>
+    <comment>Accessibility name of a mixer strip. {0} is a stem label such as Vocals, Drums, Bass.</comment>
+  </data>
+  <data name="Strip.FaderName" xml:space="preserve">
+    <value>Fader de {0}</value>
+    <comment>Accessibility name of a strip's volume fader. {0} is a stem label such as Vocals.</comment>
+  </data>
+  <data name="Strip.FaderTip" xml:space="preserve">
+    <value>Arrastra, desplaza o usa las teclas de flecha. Haz doble clic para volver a 0 dB. Mantén Mayús para movimientos finos.</value>
+    <comment>Tooltip on a strip's fader. dB is decibels; Shift is the keyboard key.</comment>
+  </data>
+  <data name="Strip.Decibels" xml:space="preserve">
+    <value>dB</value>
+    <comment>Unit (decibels) next to a strip's gain readout. Usually unchanged; very short.</comment>
+  </data>
+  <data name="Strip.MuteName" xml:space="preserve">
+    <value>Silenciar {0}</value>
+    <comment>Accessibility name of a strip's mute button. {0} is a stem label such as Vocals.</comment>
+  </data>
+  <data name="Strip.Mute" xml:space="preserve">
+    <value>Mute</value>
+    <comment>Label on a strip's mute button, read from playing distance. Very short, about 5 characters (the button is about 50 px wide).</comment>
+  </data>
+  <data name="Strip.SoloName" xml:space="preserve">
+    <value>Poner {0} en solo</value>
+    <comment>Accessibility name of a strip's solo button. {0} is a stem label such as Vocals.</comment>
+  </data>
+  <data name="Strip.Solo" xml:space="preserve">
+    <value>Solo</value>
+    <comment>Label on a strip's solo button (play only this stem). Very short, about 5 characters (the button is about 50 px wide).</comment>
+  </data>
+  <data name="Input.ChannelName" xml:space="preserve">
+    <value>Canal de entrada</value>
+    <comment>Accessibility name of the input strip (your own microphone or instrument).</comment>
+  </data>
+  <data name="Input.Name" xml:space="preserve">
+    <value>Entrada</value>
+    <comment>Name written at the top of the input strip, in big condensed letters. Short, about 8 characters.</comment>
+  </data>
+  <data name="Input.ChooseDevice" xml:space="preserve">
+    <value>Elegir dispositivo</value>
+    <comment>Placeholder of the input strip's device menu before a device is chosen. Short, about 16 characters.</comment>
+  </data>
+  <data name="Input.DeviceName" xml:space="preserve">
+    <value>Dispositivo de entrada</value>
+    <comment>Accessibility name of the input strip's device menu.</comment>
+  </data>
+  <data name="Input.GainName" xml:space="preserve">
+    <value>Ganancia de entrada</value>
+    <comment>Accessibility name of the input strip's fader.</comment>
+  </data>
+  <data name="Input.Decibels" xml:space="preserve">
+    <value>dB</value>
+    <comment>Unit (decibels) next to the input strip's gain readout. Usually unchanged; very short.</comment>
+  </data>
+  <data name="Input.MonitorName" xml:space="preserve">
+    <value>Monitorizar la entrada</value>
+    <comment>Accessibility name of the input strip's monitor (headphones) button.</comment>
+  </data>
+  <data name="Input.MonitorTip" xml:space="preserve">
+    <value>Escucha esta entrada al instante, sin retraso</value>
+    <comment>Tooltip on the input strip's monitor button.</comment>
+  </data>
+  <data name="Input.Monitor" xml:space="preserve">
+    <value>Monitor</value>
+    <comment>Label on the input strip's monitor button (hear the input directly). Short, about 8 characters.</comment>
+  </data>
+  <data name="Master.ChannelName" xml:space="preserve">
+    <value>Canal master</value>
+    <comment>Accessibility name of the master strip (overall volume).</comment>
+  </data>
+  <data name="Master.Name" xml:space="preserve">
+    <value>Master</value>
+    <comment>Name written at the top of the master strip (overall volume), in big condensed letters. Short, about 8 characters.</comment>
+  </data>
+  <data name="Master.FaderName" xml:space="preserve">
+    <value>Fader master</value>
+    <comment>Accessibility name of the master strip's fader.</comment>
+  </data>
+  <data name="Master.Decibels" xml:space="preserve">
+    <value>dB</value>
+    <comment>Unit (decibels) next to the master gain readout. Usually unchanged; very short.</comment>
+  </data>
+  <data name="Master.ClearName" xml:space="preserve">
+    <value>Limpiar todos los silencios y solos</value>
+    <comment>Accessibility name of the master strip's Clear button.</comment>
+  </data>
+  <data name="Master.ClearTip" xml:space="preserve">
+    <value>Limpiar todos los silencios y solos</value>
+    <comment>Tooltip on the master strip's Clear button.</comment>
+  </data>
+  <data name="Master.Clear" xml:space="preserve">
+    <value>Limpiar</value>
+    <comment>Label on the master strip's button that turns off every mute and solo. Short, about 8 characters.</comment>
+  </data>
+  <data name="Benchmark.WindowTitle" xml:space="preserve">
+    <value>Ejecutar prueba de rendimiento</value>
+    <comment>Title bar of the benchmark window (Help menu &gt; Run Benchmark); match the Help menu item's wording.</comment>
+  </data>
+  <data name="Benchmark.Heading" xml:space="preserve">
+    <value>Prueba de rendimiento</value>
+    <comment>Heading inside the benchmark window, which measures how fast this computer separates music.</comment>
+  </data>
+  <data name="Benchmark.Email" xml:space="preserve">
+    <value>Enviar por correo</value>
+    <comment>Button that opens an email with the benchmark results. Title case in English (macOS button style); use your language's button style.</comment>
+  </data>
+  <data name="Benchmark.Copy" xml:space="preserve">
+    <value>Copiar resultados</value>
+    <comment>Button that copies the benchmark results to the clipboard.</comment>
+  </data>
+  <data name="Benchmark.DownloadModel" xml:space="preserve">
+    <value>Descargar el modelo</value>
+    <comment>Button shown when the benchmark needs the separation model first; opens the model setup.</comment>
+  </data>
+  <data name="Benchmark.Start" xml:space="preserve">
+    <value>Iniciar</value>
+    <comment>Button that starts the benchmark. Short.</comment>
+  </data>
+  <data name="Benchmark.Close" xml:space="preserve">
+    <value>Cerrar</value>
+    <comment>Button that closes the benchmark window. Short.</comment>
+  </data>
+  <data name="Menu.CheckForUpdates" xml:space="preserve">
+    <value>Buscar actualizaciones…</value>
+    <comment>Application menu item (macOS: the menu named after the app). Use the platform's usual wording for this menu item in your language; keep the ellipsis.</comment>
+  </data>
+  <data name="Menu.Help" xml:space="preserve">
+    <value>Ayuda</value>
+    <comment>Menu bar: the Help menu's title. Use the platform's standard name for it.</comment>
+  </data>
+  <data name="Menu.RunBenchmark" xml:space="preserve">
+    <value>Ejecutar prueba de rendimiento…</value>
+    <comment>Help menu item that opens the benchmark window (measures how fast this computer separates music). Keep the ellipsis.</comment>
+  </data>
+  <data name="Main.SeekFailed" xml:space="preserve">
+    <value>No se ha podido mover a esa posición. ({0})</value>
+    <comment>Alert bar after moving the playhead failed. {0} is the technical reason (may be in English).</comment>
+  </data>
+  <data name="Main.DropFailed" xml:space="preserve">
+    <value>No se ha podido abrir el archivo soltado. ({0})</value>
+    <comment>Alert bar after a dropped file could not be opened. {0} is the technical reason (may be in English).</comment>
+  </data>
+  <data name="Main.DropUnreadable" xml:space="preserve">
+    <value>No se ha podido abrir aquí ({0}). Guárdalo primero como archivo y suelta el archivo.</value>
+    <comment>Alert bar when something dropped on the window (not a plain file, e.g. a file promise from another app) could not be read. {0} is the technical reason (may be in English).</comment>
+  </data>
+  <data name="Main.DropNoFile" xml:space="preserve">
+    <value>Nada de lo que has soltado es un archivo de este ordenador. Suelta un archivo de audio desde {0}.</value>
+    <comment>Alert bar when the drop had no local file. {0} is the system's file manager: Finder (macOS), File Explorer (Windows) or 'the file manager' (Linux).</comment>
+  </data>
+  <data name="Main.PickerTitle" xml:space="preserve">
+    <value>Elegir una canción</value>
+    <comment>Title of the system file picker that opens a song.</comment>
+  </data>
+  <data name="Main.PickerAudioFiles" xml:space="preserve">
+    <value>Audio</value>
+    <comment>Name of the file type filter (audio files) in the system file picker. Short.</comment>
+  </data>
+  <data name="Main.LinkNotOpened" xml:space="preserve">
+    <value>el sistema no ha abierto el enlace</value>
+    <comment>Reason shown in brackets inside a sentence such as 'The page could not be opened (…)' when the system refused to open a web link. Lower case, no final full stop.</comment>
+  </data>
+  <data name="Main.UnhandledError" xml:space="preserve">
+    <value>Algo ha salido mal ({0}). Stem Splitter sigue en marcha; los detalles están en {1}.</value>
+    <comment>Alert bar after an unexpected error. {0} is the technical message (may be in English); {1} is the path of the crash log file. Stem Splitter is the app's name.</comment>
+  </data>
+  <data name="Main.MeasuringSpeed" xml:space="preserve">
+    <value>Midiendo la velocidad de este ordenador</value>
+    <comment>Status shown while the app starts on its first launch, after the model loaded: it measures how fast this computer separates music.</comment>
+  </data>
+  <data name="Main.ClosedWhileStarting" xml:space="preserve">
+    <value>Stem Splitter se cerró mientras arrancaba.</value>
+    <comment>Error when the app was quit before it finished starting. Stem Splitter is the app's name.</comment>
+  </data>
+  <data name="Main.CouldNotStart" xml:space="preserve">
+    <value>Stem Splitter no ha podido arrancar: {0}</value>
+    <comment>Error when the app's engine could not start. {0} is the reason (a sentence, possibly already translated or in English).</comment>
+  </data>
+  <data name="Main.BehindLive" xml:space="preserve">
+    <value>{0} por detrás del directo</value>
+    <comment>Hover label on the live rewind bar: how far behind the live edge that point is. {0} is a time such as 0:42.</comment>
+  </data>
+  <data name="Main.BackToLiveHover" xml:space="preserve">
+    <value>volver al directo</value>
+    <comment>Hover label on the live rewind bar's LIVE cap: clicking returns to the live edge. Lower case, short.</comment>
+  </data>
+  <data name="Main.LiveCap" xml:space="preserve">
+    <value>DIRECTO</value>
+    <comment>Label in the small cap at the end of the live rewind bar, in capitals. Very short, about 4 characters (it is drawn in a 62 px box).</comment>
+  </data>
+  <data name="Main.NotSeparatedYet" xml:space="preserve">
+    <value>aún sin separar</value>
+    <comment>Hover label on the waveform for a part of the song that has not been separated yet. Lower case, short.</comment>
+  </data>
+  <data name="Settings.LanguageSection" xml:space="preserve">
+    <value>Idioma</value>
+    <comment>Settings: section heading over the display language menu.</comment>
+  </data>
+  <data name="Settings.LanguageLabel" xml:space="preserve">
+    <value>Idioma</value>
+    <comment>Settings: label before the display language menu (System, English, Français, ...). Short.</comment>
+  </data>
+  <data name="Settings.LanguageName" xml:space="preserve">
+    <value>Idioma de la interfaz</value>
+    <comment>Accessibility name of the display language menu in Settings.</comment>
+  </data>
+  <data name="Settings.LanguageNote" xml:space="preserve">
+    <value>Stem Splitter usará el nuevo idioma la próxima vez que se abra.</value>
+    <comment>Settings: small note under the language menu; the language changes only after the app is reopened. Stem Splitter is the app's name.</comment>
+  </data>
+  <data name="Settings.LanguageRestart" xml:space="preserve">
+    <value>Cierra y vuelve a abrir Stem Splitter para verlo en el nuevo idioma.</value>
+    <comment>Settings: shown in amber after the user picked a different language than the one in use now. Stem Splitter is the app's name.</comment>
+  </data>
+</root>

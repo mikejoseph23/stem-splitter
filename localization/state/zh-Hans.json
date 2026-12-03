@@ -1,0 +1,3090 @@
+{
+  "app-core": {
+    "Audio.DeviceFailed": {
+      "source": "The audio device failed.",
+      "state": "needs_review"
+    },
+    "Audio.DeviceLost": {
+      "source": "The audio device was disconnected. Choose another output device.",
+      "state": "needs_review"
+    },
+    "Audio.NoBuffers": {
+      "source": "The audio engine could not allocate its buffers.",
+      "state": "needs_review"
+    },
+    "Bench.ClipTooShort": {
+      "source": "The clip must be at least 10 seconds long.",
+      "state": "needs_review"
+    },
+    "Bench.Loading": {
+      "source": "Loading {0} and measuring this machine",
+      "state": "needs_review"
+    },
+    "Bench.Measuring": {
+      "source": "Measuring this machine",
+      "state": "needs_review"
+    },
+    "Bench.NeedOneRun": {
+      "source": "At least one warm chunk must be timed.",
+      "state": "needs_review"
+    },
+    "Bench.Summary.LiveKeepsUp": {
+      "source": "Live mode will keep up, with a delay of {0:0.0} seconds.",
+      "state": "needs_review"
+    },
+    "Bench.Summary.LiveTooSlow.Mac": {
+      "source": "Live mode will not keep up on this Mac: tracks are split first and then played.",
+      "state": "needs_review"
+    },
+    "Bench.Summary.LiveTooSlow.Other": {
+      "source": "Live mode will not keep up on this computer: tracks are split first and then played.",
+      "state": "needs_review"
+    },
+    "Bench.Summary.Machine": {
+      "source": "Stem Splitter {0} on {1} with {2} GB, {3}.",
+      "state": "needs_review"
+    },
+    "Bench.Summary.Speed": {
+      "source": "Speed: it separates music {0:0.0} times faster than it plays (a 10 second chunk takes {1:0.00} s).",
+      "state": "needs_review"
+    },
+    "Capture.AlreadyRunning": {
+      "source": "A capture of {0} is already running. Stop it first.",
+      "state": "needs_review"
+    },
+    "Capture.Ambiguous.App": {
+      "source": "More than one app matches \"{0}\": {1}. Use a longer name.",
+      "state": "needs_review"
+    },
+    "Capture.Ambiguous.Input": {
+      "source": "More than one input device matches \"{0}\": {1}. Use a longer name.",
+      "state": "needs_review"
+    },
+    "Capture.AppNotPlaying": {
+      "source": "{0} is not playing audio right now.",
+      "state": "needs_review"
+    },
+    "Capture.AppPlayingAgain": {
+      "source": "{0} is playing again; the capture carries on.",
+      "state": "needs_review"
+    },
+    "Capture.AppQuit": {
+      "source": "{0} quit. The capture carries on when it plays again; stop the capture to leave live mode.",
+      "state": "needs_review"
+    },
+    "Capture.ArrivingAgain": {
+      "source": "Audio is arriving again.",
+      "state": "needs_review"
+    },
+    "Capture.Available": {
+      "source": "Available: {0}.",
+      "state": "needs_review"
+    },
+    "Capture.CouldNotFollow": {
+      "source": "The capture could not follow the change ({0}). Trying again.",
+      "state": "needs_review"
+    },
+    "Capture.CouldNotStart": {
+      "source": "The capture could not start.",
+      "state": "needs_review"
+    },
+    "Capture.FormatChanged": {
+      "source": "The audio format changed; the capture carries on.",
+      "state": "needs_review"
+    },
+    "Capture.InputSilence": {
+      "source": "Only silence is arriving from {0}. Check its cable and level, and that Stem Splitter may use the microphone ({1}).",
+      "state": "needs_review"
+    },
+    "Capture.InputSilence.Linux": {
+      "source": "Only silence is arriving from {0}. Check its cable, and that it is not muted or turned down in {1}.",
+      "state": "needs_review"
+    },
+    "Capture.InputsUnavailable": {
+      "source": "Input devices are not available on this machine.",
+      "state": "needs_review"
+    },
+    "Capture.KindUnsupported": {
+      "source": "Capturing this kind of source does not work on this computer.",
+      "state": "needs_review"
+    },
+    "Capture.Linux.Feedback": {
+      "source": "Stem Splitter plays through {0}, the device whose sound it would capture, so it would capture its own separated sound again. Choose another output device for Stem Splitter in Settings, then capture the system again.",
+      "state": "needs_review"
+    },
+    "Capture.Linux.MonitorSilence": {
+      "source": "Only silence is arriving from {0}: nothing is playing there right now.",
+      "state": "needs_review"
+    },
+    "Capture.Linux.NoApps": {
+      "source": "Capturing a single app is not available on Linux. Capture the system's sound instead, or play the app to an output device of its own and capture that device's monitor (\"Monitor of …\") as an input device.",
+      "state": "needs_review"
+    },
+    "Capture.Linux.NoMonitor": {
+      "source": "The system's sound cannot be captured here: it needs PulseAudio or PipeWire, whose monitor sources carry what each output device plays.",
+      "state": "needs_review"
+    },
+    "Capture.Linux.OutputDevice": {
+      "source": "the output device",
+      "state": "needs_review"
+    },
+    "Capture.Linux.SystemName": {
+      "source": "the system's sound",
+      "state": "needs_review"
+    },
+    "Capture.Mac.AppSilence": {
+      "source": "Only silence is arriving from {0}. It may be paused, or macOS may be refusing the capture (System Settings, Privacy & Security, Screen & System Audio Recording).",
+      "state": "needs_review"
+    },
+    "Capture.Mac.NeedsMac": {
+      "source": "Capturing app or system audio needs macOS.",
+      "state": "needs_review"
+    },
+    "Capture.Mac.NeedsVersion": {
+      "source": "Capturing app or system audio needs macOS 14.2 or later.",
+      "state": "needs_review"
+    },
+    "Capture.Mac.NoAudio": {
+      "source": "No audio is arriving. macOS may be waiting for, or refusing, permission to capture audio (System Settings, Privacy & Security, Screen & System Audio Recording).",
+      "state": "needs_review"
+    },
+    "Capture.Mac.ProcessesFailed": {
+      "source": "The capture could not follow the app's processes (code {0}).",
+      "state": "needs_review"
+    },
+    "Capture.Mac.ProcessesNotListed": {
+      "source": "The system's audio processes could not be listed.",
+      "state": "needs_review"
+    },
+    "Capture.Mac.SystemSilence": {
+      "source": "Nothing has played for a while. The system may be quiet, or macOS may be refusing the capture (System Settings, Privacy & Security, Screen & System Audio Recording).",
+      "state": "needs_review"
+    },
+    "Capture.Mac.WaitingForPermission": {
+      "source": "Waiting for permission. Allow Stem Splitter to capture audio in the dialog macOS is showing; the capture starts when you do.",
+      "state": "needs_review"
+    },
+    "Capture.MicrophoneSettings.Mac": {
+      "source": "System Settings, Privacy & Security, Microphone",
+      "state": "needs_review"
+    },
+    "Capture.MicrophoneSettings.Windows": {
+      "source": "Windows Settings, Privacy & security, Microphone",
+      "state": "needs_review"
+    },
+    "Capture.NoApps": {
+      "source": "No app is playing audio right now.",
+      "state": "needs_review"
+    },
+    "Capture.NoInputs": {
+      "source": "No input device was found.",
+      "state": "needs_review"
+    },
+    "Capture.NoSuch.App": {
+      "source": "There is no app called \"{0}\" to capture. {1}",
+      "state": "needs_review"
+    },
+    "Capture.NoSuch.Input": {
+      "source": "There is no input device called \"{0}\" to capture. {1}",
+      "state": "needs_review"
+    },
+    "Capture.NoneRunning": {
+      "source": "No capture is running.",
+      "state": "needs_review"
+    },
+    "Capture.NotCreated": {
+      "source": "The capture could not be created.",
+      "state": "needs_review"
+    },
+    "Capture.NotStarted": {
+      "source": "The capture could not be started.",
+      "state": "needs_review"
+    },
+    "Capture.OneAtATime": {
+      "source": "Capture one thing at a time: give only one of --app, --system, --input and --simulate.",
+      "state": "needs_review"
+    },
+    "Capture.OutputChanged": {
+      "source": "The output device changed; the capture carries on.",
+      "state": "needs_review"
+    },
+    "Capture.OutputChangedTo": {
+      "source": "The output device changed to {0}; the capture carries on.",
+      "state": "needs_review"
+    },
+    "Capture.Running": {
+      "source": "Audio is arriving; the capture is running.",
+      "state": "needs_review"
+    },
+    "Capture.SayWhat": {
+      "source": "Say what to capture: --app <name>, --system, --input <device> or --simulate <file>.",
+      "state": "needs_review"
+    },
+    "Capture.SayWhatPlain": {
+      "source": "Say what to capture: an app, the system, an input device or a file to simulate.",
+      "state": "needs_review"
+    },
+    "Capture.SimulatedEnded": {
+      "source": "The simulated source reached the end of its file.",
+      "state": "needs_review"
+    },
+    "Capture.Starting": {
+      "source": "Starting the capture",
+      "state": "needs_review"
+    },
+    "Capture.StartingSimulated": {
+      "source": "Starting the simulated capture",
+      "state": "needs_review"
+    },
+    "Capture.Stopping": {
+      "source": "Stopping the capture",
+      "state": "needs_review"
+    },
+    "Capture.SystemUnsupported": {
+      "source": "The system's audio cannot be captured on this computer.",
+      "state": "needs_review"
+    },
+    "Capture.UnknownKind": {
+      "source": "\"{0}\" is not a kind of source. Use app, system or input.",
+      "state": "needs_review"
+    },
+    "Capture.Windows.AppSilence": {
+      "source": "Only silence is arriving from {0}. It may be paused, or muted in the Windows volume mixer.",
+      "state": "needs_review"
+    },
+    "Capture.Windows.LibraryMismatch": {
+      "source": "The capture library does not match this build of Stem Splitter. Install Stem Splitter again.",
+      "state": "needs_review"
+    },
+    "Capture.Windows.LibraryMissing": {
+      "source": "The capture library (stemcapturewin.dll) is missing from this copy of Stem Splitter. Install it again.",
+      "state": "needs_review"
+    },
+    "Capture.Windows.LibraryVersion": {
+      "source": "The capture library is version {0}, but this build of Stem Splitter needs version {1}. Install Stem Splitter again.",
+      "state": "needs_review"
+    },
+    "Capture.Windows.NeedsVersion": {
+      "source": "Capturing app or system audio needs Windows 10 version 2004 or later; this computer runs an older Windows.",
+      "state": "needs_review"
+    },
+    "Capture.Windows.NoAudio": {
+      "source": "No audio is arriving from Windows. Check that an output device is connected and working (Windows Settings, System, Sound).",
+      "state": "needs_review"
+    },
+    "Capture.Windows.NotStarted": {
+      "source": "Windows would not start the capture.",
+      "state": "needs_review"
+    },
+    "Capture.Windows.OnlyWindows": {
+      "source": "Capturing app and system audio this way works only on Windows.",
+      "state": "needs_review"
+    },
+    "Capture.Windows.Refused": {
+      "source": "Windows refused the capture.",
+      "state": "needs_review"
+    },
+    "Capture.Windows.SessionsNotListed": {
+      "source": "Windows did not list the audio sessions (error {0}).",
+      "state": "needs_review"
+    },
+    "Capture.Windows.SystemNotMuted": {
+      "source": "Windows keeps playing the original sound while the whole system is captured. Capture one app instead to have Stem Splitter turn it down.",
+      "state": "needs_review"
+    },
+    "Capture.Windows.SystemSilence": {
+      "source": "Nothing has played for a while. The computer may be quiet, or the sound may be muted in the Windows volume mixer.",
+      "state": "needs_review"
+    },
+    "Capture.Windows.VolumeFailed": {
+      "source": "Windows did not change the app's volume (error {0}).",
+      "state": "needs_review"
+    },
+    "Command.FailedUnexpectedly": {
+      "source": "{0} failed unexpectedly: {1}",
+      "state": "needs_review"
+    },
+    "Command.InvalidArguments": {
+      "source": "The arguments for {0} are not valid: {1}",
+      "state": "needs_review"
+    },
+    "Command.NoFile": {
+      "source": "There is no file at {0}.",
+      "state": "needs_review"
+    },
+    "Command.NoHost": {
+      "source": "This command needs the Stem Splitter app or a host to be running. Open the app, or start one with `stem-splitter host`, then try again.",
+      "state": "needs_review"
+    },
+    "Command.NoSuchStem": {
+      "source": "This track has no stem called \"{0}\". Its stems are {1}.",
+      "state": "needs_review"
+    },
+    "Command.NoSuchTrack": {
+      "source": "There is no track \"{0}\" in the library. Run `stem-splitter library list` to see them.",
+      "state": "needs_review"
+    },
+    "Command.Unknown": {
+      "source": "There is no command named \"{0}\". Run `stem-splitter --help` to see the commands.",
+      "state": "needs_review"
+    },
+    "Control.AlreadyRunning": {
+      "source": "Another Stem Splitter is already running and listening at {0}. Close it, or send commands to it instead.",
+      "state": "needs_review"
+    },
+    "Control.AlreadyRunningOrRefused": {
+      "source": "Another Stem Splitter is already running and listening at {0}, or Windows refused the pipe: {1}",
+      "state": "needs_review"
+    },
+    "Control.ConnectionLost": {
+      "source": "The connection to the running Stem Splitter was lost. Is it still open?",
+      "state": "needs_review"
+    },
+    "Control.ListenFailed": {
+      "source": "Could not listen for commands at {0}: {1}",
+      "state": "needs_review"
+    },
+    "Control.NoAccount": {
+      "source": "Windows did not say which account this is, so the command pipe cannot be secured.",
+      "state": "needs_review"
+    },
+    "Control.PathTooLong": {
+      "source": "The control socket path is too long for this system ({0} bytes, the limit is {1}): {2}",
+      "state": "needs_review"
+    },
+    "Devices.Unavailable": {
+      "source": "Audio devices are not available here.",
+      "state": "needs_review"
+    },
+    "Devices.UnknownKind": {
+      "source": "\"{0}\" is not a kind of device. Use output or input.",
+      "state": "needs_review"
+    },
+    "Doctor.AudioOutputFix": {
+      "source": "Check that an output device is connected and selected in {0}.",
+      "state": "needs_review"
+    },
+    "Doctor.AudioPlaysThrough": {
+      "source": "Audio plays through {0} ({1} output devices available).",
+      "state": "needs_review"
+    },
+    "Doctor.AudioUnavailable": {
+      "source": "Audio output is not available here.",
+      "state": "needs_review"
+    },
+    "Doctor.DevicesNotListed": {
+      "source": "The audio devices could not be listed: {0}",
+      "state": "needs_review"
+    },
+    "Doctor.DevicesNotListedFix": {
+      "source": "Check the audio settings of this computer.",
+      "state": "needs_review"
+    },
+    "Doctor.FfmpegInstallFix": {
+      "source": "Install ffmpeg: it reads your music files and writes MP3s.",
+      "state": "needs_review"
+    },
+    "Doctor.FfmpegInstalled": {
+      "source": "ffmpeg is installed at {0}.",
+      "state": "needs_review"
+    },
+    "Doctor.FfmpegNotFound": {
+      "source": "ffmpeg was not found.",
+      "state": "needs_review"
+    },
+    "Doctor.FixThenRunAgain": {
+      "source": "Fix that, then run doctor again.",
+      "state": "needs_review"
+    },
+    "Doctor.Library.One": {
+      "source": "The library at {1} holds {0} track.",
+      "state": "needs_review"
+    },
+    "Doctor.Library.Other": {
+      "source": "The library at {1} holds {0} tracks.",
+      "state": "needs_review"
+    },
+    "Doctor.LibraryUnreadable": {
+      "source": "The library folder {0} cannot be read: {1}",
+      "state": "needs_review"
+    },
+    "Doctor.LibraryUnreadableFix": {
+      "source": "Check the folder's permissions.",
+      "state": "needs_review"
+    },
+    "Doctor.ModelCannotRun": {
+      "source": "The {0} model cannot run here.",
+      "state": "needs_review"
+    },
+    "Doctor.ModelInstallFix": {
+      "source": "Install the model, then try again.",
+      "state": "needs_review"
+    },
+    "Doctor.ModelReady": {
+      "source": "The {0} model is ready and runs on the {1} engine.",
+      "state": "needs_review"
+    },
+    "Doctor.ModelReadyOn": {
+      "source": "The {0} model is ready and runs on the {1} engine ({2}).",
+      "state": "needs_review"
+    },
+    "Doctor.ModelReadyOnWithNote": {
+      "source": "The {0} model is ready and runs on the {1} engine ({2}). {3}",
+      "state": "needs_review"
+    },
+    "Doctor.NoOutputDevice": {
+      "source": "No audio output device was found.",
+      "state": "needs_review"
+    },
+    "Doctor.NoOutputDeviceFix": {
+      "source": "Connect speakers or headphones.",
+      "state": "needs_review"
+    },
+    "Doctor.OutputDevicesAvailable": {
+      "source": "{0} audio output devices are available.",
+      "state": "needs_review"
+    },
+    "Doctor.SocketListening": {
+      "source": "This process is listening for commands at {0}.",
+      "state": "needs_review"
+    },
+    "Doctor.SocketNotListening": {
+      "source": "Commands can reach a running app or host through {0}. None is running in this process.",
+      "state": "needs_review"
+    },
+    "Doctor.Tier.Cpu": {
+      "source": "This machine is too slow to play while splitting: a track is split first and played when it is done.",
+      "state": "needs_review"
+    },
+    "Doctor.Tier.Gpu": {
+      "source": "This machine separates fast enough to play a track while it is still being split, and it can capture live audio.",
+      "state": "needs_review"
+    },
+    "Doctor.Tier.Unmeasured": {
+      "source": "This machine has not been measured yet. It is measured the first time a model is loaded.",
+      "state": "needs_review"
+    },
+    "Engine.CannotRun": {
+      "source": "{0} cannot run here.",
+      "state": "needs_review"
+    },
+    "Engine.CoreML.Architecture": {
+      "source": "The Core ML engine runs on Apple Silicon and Intel Macs; this process is {0}.",
+      "state": "needs_review"
+    },
+    "Engine.CoreML.CacheFailed": {
+      "source": "The Core ML model cache in {0} could not be written: {1}",
+      "state": "needs_review"
+    },
+    "Engine.CoreML.CompileFailed": {
+      "source": "Core ML could not compile the model.",
+      "state": "needs_review"
+    },
+    "Engine.CoreML.LoadFailed": {
+      "source": "Core ML could not load the model.",
+      "state": "needs_review"
+    },
+    "Engine.CoreML.NeedsVersion": {
+      "source": "The Core ML engine needs macOS {0} or later.",
+      "state": "needs_review"
+    },
+    "Engine.CoreML.NotInstalled": {
+      "source": "The Core ML model {0} is not installed in {1}.",
+      "state": "needs_review"
+    },
+    "Engine.CoreML.OnlyMac": {
+      "source": "The Core ML engine runs only on macOS.",
+      "state": "needs_review"
+    },
+    "Engine.CoreML.PredictFailed": {
+      "source": "Core ML prediction failed (code {0}).",
+      "state": "needs_review"
+    },
+    "Engine.CoreML.StartFailed": {
+      "source": "The Core ML engine could not start {0}: {1}",
+      "state": "needs_review"
+    },
+    "Engine.CoreML.WindowFailed": {
+      "source": "The Core ML engine failed on a window: {0}",
+      "state": "needs_review"
+    },
+    "Engine.FallbackFailed": {
+      "source": "{0} The {1} engine cannot run it either: {2}",
+      "state": "needs_review"
+    },
+    "Engine.FileNotInstalled": {
+      "source": "{0}: {1} is not installed in {2}.",
+      "state": "needs_review"
+    },
+    "Engine.HtdemucsMissing": {
+      "source": "The htdemucs model is not installed. Install it with `stem-splitter models install htdemucs`.",
+      "state": "needs_review"
+    },
+    "Engine.Load.CheckingGpu": {
+      "source": "Checking the graphics card against the CPU (first run only).",
+      "state": "needs_review"
+    },
+    "Engine.Load.CompilingMac": {
+      "source": "Preparing the separation model for this Mac (first run only).",
+      "state": "needs_review"
+    },
+    "Engine.Load.Loading": {
+      "source": "Loading the separation model.",
+      "state": "needs_review"
+    },
+    "Engine.Load.Ready": {
+      "source": "The separation engine is ready.",
+      "state": "needs_review"
+    },
+    "Engine.Load.WarmingUp": {
+      "source": "Warming up the separation engine.",
+      "state": "needs_review"
+    },
+    "Engine.Load.WarmingUpGpu": {
+      "source": "Checking the separation engine on the graphics card.",
+      "state": "needs_review"
+    },
+    "Engine.NotInBuild": {
+      "source": "This build has no \"{0}\" engine, so {1} cannot run here.",
+      "state": "needs_review"
+    },
+    "Engine.NotInManifest": {
+      "source": "The model \"{0}\" is not in the model manifest.",
+      "state": "needs_review"
+    },
+    "Engine.NotInstalled": {
+      "source": "{0} is not installed.",
+      "state": "needs_review"
+    },
+    "Engine.Onnx.Check.Differs": {
+      "source": "DirectML's results on this graphics card differ from the CPU's ({0:0.0} dB on {1}, at least {2:0} dB needed), so the CPU separates instead.",
+      "state": "needs_review"
+    },
+    "Engine.Onnx.Check.Failed": {
+      "source": "DirectML failed on this graphics card's check window ({0}), so the CPU separates instead.",
+      "state": "needs_review"
+    },
+    "Engine.Onnx.Check.Invalid": {
+      "source": "DirectML gave invalid numbers on this graphics card's check window, so the CPU separates instead.",
+      "state": "needs_review"
+    },
+    "Engine.Onnx.Check.Unstable": {
+      "source": "DirectML gave different results for the same window twice on this graphics card, so the CPU separates instead.",
+      "state": "needs_review"
+    },
+    "Engine.Onnx.DirectMLStartFailed": {
+      "source": "DirectML could not start on this computer ({0}), so the CPU separates instead.",
+      "state": "needs_review"
+    },
+    "Engine.Onnx.FileNotInstalled": {
+      "source": "{0} is not installed in {1}.",
+      "state": "needs_review"
+    },
+    "Engine.Onnx.FolderNoGraph": {
+      "source": "The model folder {0} holds no {1} graph.",
+      "state": "needs_review"
+    },
+    "Engine.Onnx.FolderTwoGraphs": {
+      "source": "The model folder {0} holds more than one {1} graph.",
+      "state": "needs_review"
+    },
+    "Engine.Onnx.LibraryMissing": {
+      "source": "The ONNX Runtime library ({0}) is missing from this installation; reinstall the app.",
+      "state": "needs_review"
+    },
+    "Engine.Onnx.NoDirectML": {
+      "source": "This build of ONNX Runtime has no DirectML, so the CPU separates instead.",
+      "state": "needs_review"
+    },
+    "Engine.Onnx.NoGraph": {
+      "source": "The manifest entry for {0} has no {1} file or model folder, so the ONNX engine cannot load it.",
+      "state": "needs_review"
+    },
+    "Engine.Onnx.NoGraphicsCard": {
+      "source": "This computer has no graphics card DirectML can use, so the CPU separates (same result, slower).",
+      "state": "needs_review"
+    },
+    "Engine.Onnx.NotInBuild": {
+      "source": "This build of the app has no ONNX Runtime; the ONNX engine is part of the Windows and Linux builds.",
+      "state": "needs_review"
+    },
+    "Engine.Onnx.NotInstalled": {
+      "source": "The ONNX model {0} is not installed in {1}.",
+      "state": "needs_review"
+    },
+    "Engine.Onnx.OpenFailed": {
+      "source": "The ONNX engine could not open {0} on the {1} provider: {2}.",
+      "state": "needs_review"
+    },
+    "Engine.Onnx.StartFailed": {
+      "source": "ONNX Runtime could not start on this computer: {0}",
+      "state": "needs_review"
+    },
+    "Engine.Onnx.TwoGraphs": {
+      "source": "The manifest entry for {0} lists more than one {1} file or model folder; the ONNX engine loads exactly one.",
+      "state": "needs_review"
+    },
+    "Engine.Onnx.WindowFailed": {
+      "source": "The ONNX engine failed on a window ({0}): {1}.",
+      "state": "needs_review"
+    },
+    "Export.Done": {
+      "source": "Done",
+      "state": "needs_review"
+    },
+    "Export.FolderFailed": {
+      "source": "Could not make the folder {0}: {1}",
+      "state": "needs_review"
+    },
+    "Export.NotFinished": {
+      "source": "\"{0}\" is only {1} of {2} parts separated. Let it finish in the app, or run `stem-splitter split` on the file.",
+      "state": "needs_review"
+    },
+    "Export.Writing": {
+      "source": "Writing {0}",
+      "state": "needs_review"
+    },
+    "License.OwnerBuild": {
+      "source": "Owner build. No license check.",
+      "state": "needs_review"
+    },
+    "Live.CaptureStopped": {
+      "source": "Live capture stopped working.",
+      "state": "needs_review"
+    },
+    "Live.NotRunning": {
+      "source": "No live capture is running.",
+      "state": "needs_review"
+    },
+    "Live.Notice.DeviceChanged": {
+      "source": "The audio device changed; the capture carries on.",
+      "state": "needs_review"
+    },
+    "Live.Notice.FormatChanged": {
+      "source": "The audio format of the source changed; the capture carries on.",
+      "state": "needs_review"
+    },
+    "Live.Notice.Other": {
+      "source": "The capture reported a change.",
+      "state": "needs_review"
+    },
+    "Live.Notice.Silence": {
+      "source": "Only silence is arriving from the source. It may be paused, or the system may be refusing the capture.",
+      "state": "needs_review"
+    },
+    "Live.Notice.SourceQuit": {
+      "source": "The captured app quit. Nothing is captured until it plays again; stop the capture to leave live mode.",
+      "state": "needs_review"
+    },
+    "Live.RewindNeedsKeptStems": {
+      "source": "Turn on \"keep live stems\" in Settings to rewind a live session.",
+      "state": "needs_review"
+    },
+    "Live.SeparationDidNotStop": {
+      "source": "Separation did not stop in time to start the live capture.",
+      "state": "needs_review"
+    },
+    "Live.SeparationStopped": {
+      "source": "Live separation stopped: {0}",
+      "state": "needs_review"
+    },
+    "Live.Unavailable": {
+      "source": "Live capture is not available on this machine.",
+      "state": "needs_review"
+    },
+    "Load.NeedFileOrId": {
+      "source": "Give a file to open, or the id of a track in the library.",
+      "state": "needs_review"
+    },
+    "Load.NotAudio": {
+      "source": "The file {0} is not a readable audio file ({1}).",
+      "state": "needs_review"
+    },
+    "Load.Superseded": {
+      "source": "Another track was opened first, so this one was not opened.",
+      "state": "needs_review"
+    },
+    "Model.Archive.Empty": {
+      "source": "{0} was not installed: the archive holds no files.",
+      "state": "needs_review"
+    },
+    "Model.Archive.NotZip": {
+      "source": "{0} was not installed: the downloaded archive is not a valid zip file ({1}).",
+      "state": "needs_review"
+    },
+    "Model.Archive.Outside": {
+      "source": "{0} for the model was not installed: the archive contains \"{1}\", which would be written outside the model folder.",
+      "state": "needs_review"
+    },
+    "Model.AuthorAttribution": {
+      "source": "Alexandre Défossez, the author of Demucs",
+      "state": "needs_review"
+    },
+    "Model.AuthorStatement": {
+      "source": "The model weights are not covered by the MIT license, and are provided only for scientific purposes.",
+      "state": "needs_review"
+    },
+    "Model.ConsentRequired": {
+      "source": "Setting up {0} needs your agreement first.\n\n{1}\n\n  Source: {2}\n\nOn the weights, {3} says:\n  \"{4}\"\n  ({5}: {6})\n\n{7}\n\nTo agree and set it up, run: stem-splitter models install {0} --accept",
+      "state": "needs_review"
+    },
+    "Model.Error.BuildFailed": {
+      "source": "The download and the model template this copy builds from do not fit together. Try again; if it happens again, please report it.",
+      "state": "needs_review"
+    },
+    "Model.Error.ConsentRequired": {
+      "source": "Setting up the model downloads its weights from their publisher, and that needs your agreement first.",
+      "state": "needs_review"
+    },
+    "Model.Error.DiskFull": {
+      "source": "Setting up the model needs about 300 MB free (the download plus the built model). Free some space and try again; the download picks up where it stopped.",
+      "state": "needs_review"
+    },
+    "Model.Error.HashMismatch": {
+      "source": "The file's fingerprint (SHA-256) is not the one Stem Splitter expects, so it was thrown away and nothing was installed. Try again; if it happens again, the file on the server has changed.",
+      "state": "needs_review"
+    },
+    "Model.Error.Network.Mac": {
+      "source": "This Mac could not reach {0}, or the connection dropped. Check the internet connection and try again; the download picks up where it stopped.",
+      "state": "needs_review"
+    },
+    "Model.Error.Network.Other": {
+      "source": "This computer could not reach {0}, or the connection dropped. Check the internet connection and try again; the download picks up where it stopped.",
+      "state": "needs_review"
+    },
+    "Model.Error.SourceGone": {
+      "source": "{0} says the model file is gone, so it cannot be downloaded from there, and we cannot offer a copy of our own. Look for an update of Stem Splitter.",
+      "state": "needs_review"
+    },
+    "Model.Error.TemplateMissing": {
+      "source": "The model template this copy builds from is missing. Install Stem Splitter again (for the command line, run native/build/install-cli.sh again).",
+      "state": "needs_review"
+    },
+    "Model.ErrorTitle.BuildFailed": {
+      "source": "The model could not be built",
+      "state": "needs_review"
+    },
+    "Model.ErrorTitle.ConsentRequired": {
+      "source": "Your agreement is needed first",
+      "state": "needs_review"
+    },
+    "Model.ErrorTitle.DiskFull": {
+      "source": "The disk is full",
+      "state": "needs_review"
+    },
+    "Model.ErrorTitle.HashMismatch": {
+      "source": "The download did not check out",
+      "state": "needs_review"
+    },
+    "Model.ErrorTitle.Network": {
+      "source": "The download stopped",
+      "state": "needs_review"
+    },
+    "Model.ErrorTitle.Other": {
+      "source": "Setup stopped",
+      "state": "needs_review"
+    },
+    "Model.ErrorTitle.SourceGone": {
+      "source": "Meta's file is no longer there",
+      "state": "needs_review"
+    },
+    "Model.ErrorTitle.TemplateMissing": {
+      "source": "This copy of Stem Splitter is incomplete",
+      "state": "needs_review"
+    },
+    "Model.Install.Built": {
+      "source": "{0} is set up: built on this computer from the weights downloaded from {1}.",
+      "state": "needs_review"
+    },
+    "Model.Install.EngineFailed": {
+      "source": "{0} is installed, but the engine could not start: {1}",
+      "state": "needs_review"
+    },
+    "Model.Install.Installed": {
+      "source": "{0} is installed.",
+      "state": "needs_review"
+    },
+    "Model.Install.Restart": {
+      "source": "{0} is set up. Restart Stem Splitter to use it: this session keeps the {1} engine it started with.",
+      "state": "needs_review"
+    },
+    "Model.Manifest.Invalid": {
+      "source": "the manifest at {0} is not valid ({1})",
+      "state": "needs_review"
+    },
+    "Model.Manifest.Timeout": {
+      "source": "{0} did not answer in time",
+      "state": "needs_review"
+    },
+    "Model.Manifest.Unavailable": {
+      "source": "The model manifest is unavailable and there is no saved copy: {0}.",
+      "state": "needs_review"
+    },
+    "Model.Manifest.Unreadable": {
+      "source": "{0} could not be read ({1})",
+      "state": "needs_review"
+    },
+    "Model.Manifest.UsingSaved": {
+      "source": "Using the saved copy of the model manifest from {0:yyyy-MM-dd}, because {1}.",
+      "state": "needs_review"
+    },
+    "Model.NotOurs": {
+      "source": "The file is Meta's, not ours: Stem Splitter does not make, host or license it, and only fetches it for you. By agreeing, you accept the model on its author's terms.",
+      "state": "needs_review"
+    },
+    "Model.Progress.Building": {
+      "source": "Building the model on this computer: {0:0.0} MB written",
+      "state": "needs_review"
+    },
+    "Model.Progress.CheckingBuilt": {
+      "source": "Checking the built model",
+      "state": "needs_review"
+    },
+    "Model.Progress.CheckingFile": {
+      "source": "Checking {0}",
+      "state": "needs_review"
+    },
+    "Model.Progress.CheckingFingerprint": {
+      "source": "Checking the download's fingerprint (SHA-256)",
+      "state": "needs_review"
+    },
+    "Model.Progress.CheckingTemplate": {
+      "source": "Checking the model template",
+      "state": "needs_review"
+    },
+    "Model.Progress.Compiling": {
+      "source": "Compiling the model for this computer and measuring its speed",
+      "state": "needs_review"
+    },
+    "Model.Progress.Downloading": {
+      "source": "Downloading from {0}: {1:0.0} MB",
+      "state": "needs_review"
+    },
+    "Model.Progress.DownloadingFile": {
+      "source": "Downloading {0} ({1} of {2})",
+      "state": "needs_review"
+    },
+    "Model.Progress.DownloadingOf": {
+      "source": "Downloading from {0}: {1:0.0} of {2:0.0} MB",
+      "state": "needs_review"
+    },
+    "Model.Progress.Preparing": {
+      "source": "Preparing the model for this computer and measuring its speed",
+      "state": "needs_review"
+    },
+    "Model.ServerName.Generic": {
+      "source": "the server",
+      "state": "needs_review"
+    },
+    "Model.ServerName.Meta": {
+      "source": "Meta's server",
+      "state": "needs_review"
+    },
+    "Model.ServerName.Unknown": {
+      "source": "its publisher",
+      "state": "needs_review"
+    },
+    "Model.Size.Gigabytes": {
+      "source": "about {0:0.0} GB",
+      "state": "needs_review"
+    },
+    "Model.Size.Megabytes": {
+      "source": "about {0:0} MB",
+      "state": "needs_review"
+    },
+    "Model.Size.Unknown": {
+      "source": "a few megabytes",
+      "state": "needs_review"
+    },
+    "Model.StatementCitation": {
+      "source": "GitHub, facebookresearch/demucs issue #327, May 2022",
+      "state": "needs_review"
+    },
+    "Model.Status.Incomplete": {
+      "source": "{0}: {1} is incomplete; install it again.",
+      "state": "needs_review"
+    },
+    "Model.Status.NotBuilt": {
+      "source": "{0} is not set up yet: it is built on this computer from its publisher's download.",
+      "state": "needs_review"
+    },
+    "Model.Status.NotDownloaded": {
+      "source": "{0} is not downloaded yet.",
+      "state": "needs_review"
+    },
+    "Model.Store.ConsentRequired": {
+      "source": "Setting up {0} downloads its weights from their publisher ({1}) and builds the model on this computer; that needs your agreement first, and none is recorded.",
+      "state": "needs_review"
+    },
+    "Model.Store.Discarded": {
+      "source": "{0} was not installed: {1}. The download was discarded.",
+      "state": "needs_review"
+    },
+    "Model.Store.DiskFull": {
+      "source": "{0} was not set up: the disk is full. Free some space and try again.",
+      "state": "needs_review"
+    },
+    "Model.Store.DownloadDiskFull": {
+      "source": "Downloading {0} for {1} stopped: the disk is full. Free some space and run the install again to continue where it left off.",
+      "state": "needs_review"
+    },
+    "Model.Store.DownloadStopped": {
+      "source": "Downloading {0} for {1} stopped: {2} Run the install again to continue where it left off.",
+      "state": "needs_review"
+    },
+    "Model.Store.Gone": {
+      "source": "{0} is no longer at {1} (the server answered {2}), so it cannot be downloaded from there.",
+      "state": "needs_review"
+    },
+    "Model.Store.InputDownloadFailed": {
+      "source": "The model {0} for {1} could not be downloaded: {2}",
+      "state": "needs_review"
+    },
+    "Model.Store.InvalidId": {
+      "source": "\"{0}\" is not a valid model id.",
+      "state": "needs_review"
+    },
+    "Model.Store.NoSuchModel": {
+      "source": "The model manifest has no model called \"{0}\".",
+      "state": "needs_review"
+    },
+    "Model.Store.NotSetUp": {
+      "source": "{0} was not set up: {1}",
+      "state": "needs_review"
+    },
+    "Model.Store.ServerAnswered": {
+      "source": "The server answered {0} for {1}.",
+      "state": "needs_review"
+    },
+    "Model.Store.ShaMismatch": {
+      "source": "{0} does not match its SHA-256 (expected {1}..., got {2}...)",
+      "state": "needs_review"
+    },
+    "Model.Store.TreeHashMismatch": {
+      "source": "{0} was not set up: the built model does not match its expected hash (expected {1}..., got {2}...). Nothing was installed.",
+      "state": "needs_review"
+    },
+    "Model.Store.WrongSize": {
+      "source": "{0} is {1} bytes but the manifest says {2}",
+      "state": "needs_review"
+    },
+    "Model.Verify.Changed": {
+      "source": "{0} has changed since it was installed (its files do not match the saved hash).",
+      "state": "needs_review"
+    },
+    "Model.Verify.HashFileMissing": {
+      "source": "{0} is missing, so {1} cannot be checked.",
+      "state": "needs_review"
+    },
+    "Model.Verify.Missing": {
+      "source": "{0} is missing.",
+      "state": "needs_review"
+    },
+    "Model.Verify.NotTheModel": {
+      "source": "{0} is not the model the manifest describes (its tree hash differs); set it up again.",
+      "state": "needs_review"
+    },
+    "Model.Verify.ShaMismatch": {
+      "source": "{0} does not match its SHA-256.",
+      "state": "needs_review"
+    },
+    "Model.Verify.WrongSize": {
+      "source": "{0} is {1} bytes, expected {2}.",
+      "state": "needs_review"
+    },
+    "Model.WhatHappens": {
+      "source": "Stem Splitter separates songs with Demucs, a research model from Meta. Setting it up downloads its trained weights ({0}) from Meta's server and builds the model on this computer, once.",
+      "state": "needs_review"
+    },
+    "Monitor.InputNotConnected": {
+      "source": "The input device \"{0}\" is not connected. Choose another input device.",
+      "state": "needs_review"
+    },
+    "Monitor.InputNotOpened": {
+      "source": "The input device could not be opened.",
+      "state": "needs_review"
+    },
+    "Monitor.InputOpenFailed": {
+      "source": "The input device could not be opened: {0}",
+      "state": "needs_review"
+    },
+    "Monitor.InputsNotListed": {
+      "source": "The input devices could not be listed: {0}",
+      "state": "needs_review"
+    },
+    "Monitor.NoInput": {
+      "source": "No input device was found. Connect a microphone or an instrument interface.",
+      "state": "needs_review"
+    },
+    "Monitor.NoSuchInput": {
+      "source": "There is no input device called \"{0}\". List them with `stem-splitter devices list --kind input`.",
+      "state": "needs_review"
+    },
+    "Monitor.StopRecordingFirst": {
+      "source": "Stop the recording before you change the input device or turn monitoring on, because the audio has to be reopened. Turn monitoring on first, then record.",
+      "state": "needs_review"
+    },
+    "Monitor.Unavailable": {
+      "source": "Input monitoring is not available on this machine.",
+      "state": "needs_review"
+    },
+    "Permissions.CannotRequest": {
+      "source": "This permission cannot be requested here.",
+      "state": "needs_review"
+    },
+    "Permissions.UnknownKind": {
+      "source": "\"{0}\" is not a permission this app asks for. Use systemAudio or microphone.",
+      "state": "needs_review"
+    },
+    "Permissions.Windows.DesktopAppsOff": {
+      "source": "Windows does not let desktop apps use the microphone. Turn on Let desktop apps access your microphone in Windows Settings (Privacy & security, Microphone), then try again.",
+      "state": "needs_review"
+    },
+    "Permissions.Windows.DeviceOff": {
+      "source": "Microphone access is turned off for this device in Windows Settings (Privacy & security, Microphone); an administrator of this computer has to turn it on.",
+      "state": "needs_review"
+    },
+    "Permissions.Windows.UserOff": {
+      "source": "Microphone access is turned off in Windows Settings (Privacy & security, Microphone). Turn on Microphone access, then try again.",
+      "state": "needs_review"
+    },
+    "Platform.FileManager.Mac": {
+      "source": "Finder",
+      "state": "needs_review"
+    },
+    "Platform.FileManager.Other": {
+      "source": "the file manager",
+      "state": "needs_review"
+    },
+    "Platform.FileManager.Windows": {
+      "source": "File Explorer",
+      "state": "needs_review"
+    },
+    "Platform.MicrophoneDenied.Other": {
+      "source": "Microphone access is turned off for Stem Splitter. Allow it in the system's privacy settings (on a Mac: System Settings, Privacy & Security, Microphone), then try again.",
+      "state": "needs_review"
+    },
+    "Platform.MicrophoneDenied.Windows": {
+      "source": "Microphone access is turned off for Stem Splitter. Allow it in Windows Settings (Privacy & security, Microphone: turn on Microphone access and Let desktop apps access your microphone), then try again.",
+      "state": "needs_review"
+    },
+    "Platform.MicrophoneDeniedHint.Other": {
+      "source": "Stem Splitter is not allowed to use input devices. Open System Settings, Privacy & Security, Microphone, and turn on Stem Splitter.",
+      "state": "needs_review"
+    },
+    "Platform.MicrophoneDeniedHint.Windows": {
+      "source": "Stem Splitter is not allowed to use input devices. Open Windows Settings, Privacy & security, Microphone, and turn on Let desktop apps access your microphone.",
+      "state": "needs_review"
+    },
+    "Platform.SoundSettings.Mac": {
+      "source": "System Settings",
+      "state": "needs_review"
+    },
+    "Platform.SoundSettings.Other": {
+      "source": "the system's sound settings",
+      "state": "needs_review"
+    },
+    "Platform.SoundSettings.Windows": {
+      "source": "Windows Settings (System, Sound)",
+      "state": "needs_review"
+    },
+    "Platform.SystemAudioDenied.Other": {
+      "source": "Stem Splitter is not allowed to capture audio from other apps. Allow it in the system's privacy settings (on a Mac: System Settings, Privacy & Security, Screen & System Audio Recording), then try again.",
+      "state": "needs_review"
+    },
+    "Platform.SystemAudioDenied.Windows": {
+      "source": "Windows did not let Stem Splitter capture audio from other apps. Check that the app is still playing, then try again.",
+      "state": "needs_review"
+    },
+    "Platform.SystemAudioDeniedHint.Other": {
+      "source": "Stem Splitter is not allowed to capture audio. Open System Settings, Privacy & Security, Screen & System Audio Recording, and turn on Stem Splitter.",
+      "state": "needs_review"
+    },
+    "Platform.SystemAudioDeniedHint.Windows": {
+      "source": "Windows did not let Stem Splitter capture audio. Check that the app is still playing, then try again.",
+      "state": "needs_review"
+    },
+    "Platform.ThisComputer.Mac": {
+      "source": "this Mac",
+      "state": "needs_review"
+    },
+    "Platform.ThisComputer.Other": {
+      "source": "this computer",
+      "state": "needs_review"
+    },
+    "Platform.ThisComputerCapitalized.Mac": {
+      "source": "This Mac",
+      "state": "needs_review"
+    },
+    "Platform.ThisComputerCapitalized.Other": {
+      "source": "This computer",
+      "state": "needs_review"
+    },
+    "Player.NoSuchStem": {
+      "source": "This track has no stem called '{0}'. Its stems are {1}.",
+      "state": "needs_review"
+    },
+    "Player.OpenTrackFirst": {
+      "source": "Open a track first.",
+      "state": "needs_review"
+    },
+    "Player.PlaybackUnavailable": {
+      "source": "Audio playback is not available on this machine.",
+      "state": "needs_review"
+    },
+    "Player.ReadFailed": {
+      "source": "The track could not be read from the library: {0}",
+      "state": "needs_review"
+    },
+    "Player.SeparationStopped": {
+      "source": "Separation stopped unexpectedly.",
+      "state": "needs_review"
+    },
+    "Player.StillOpening": {
+      "source": "The track is still opening.",
+      "state": "needs_review"
+    },
+    "Player.StillSeparating": {
+      "source": "This track is still being separated. It plays when it is done.",
+      "state": "needs_review"
+    },
+    "Player.StopLiveFirst": {
+      "source": "Stop the live capture before opening a track.",
+      "state": "needs_review"
+    },
+    "Player.TrackGone": {
+      "source": "The track is no longer in the library.",
+      "state": "needs_review"
+    },
+    "Recording.Already": {
+      "source": "Already recording to {0}.",
+      "state": "needs_review"
+    },
+    "Recording.DeviceLost": {
+      "source": "The audio device was disconnected, so the recording stopped. What was recorded up to then is saved.",
+      "state": "needs_review"
+    },
+    "Recording.DiskFull": {
+      "source": "The disk is full, so the recording stopped. What was recorded up to then is saved.",
+      "state": "needs_review"
+    },
+    "Recording.FileFailed": {
+      "source": "The recording file {0} could not be made: {1}",
+      "state": "needs_review"
+    },
+    "Recording.FolderFailed": {
+      "source": "The recordings folder {0} could not be made: {1}",
+      "state": "needs_review"
+    },
+    "Recording.Latency.Clamped": {
+      "source": "The reported latency was longer than two seconds, so the stems were shifted by two seconds only.",
+      "state": "needs_review"
+    },
+    "Recording.Latency.NoInput": {
+      "source": "The audio system reported no input latency, so the stems were shifted by the output latency only. If your playing sits early or late against the stems, give the delay yourself (record start --latency-ms).",
+      "state": "needs_review"
+    },
+    "Recording.Latency.OtherDevice": {
+      "source": "Your input is on a different device than the output, so the recorded stems can hold a faint copy of your playing, and the shift counts the input buffer only, not the device's own latency.",
+      "state": "needs_review"
+    },
+    "Recording.LatencyRange": {
+      "source": "The latency must be between 0 and 2000 milliseconds.",
+      "state": "needs_review"
+    },
+    "Recording.LowDisk": {
+      "source": "There is not enough free disk space to record ({0} MB left). Free some space and try again.",
+      "state": "needs_review"
+    },
+    "Recording.Mp3.Failed": {
+      "source": "The MP3 copy was not made: {0}. The WAV file is saved.",
+      "state": "needs_review"
+    },
+    "Recording.Mp3.FfmpegFailed": {
+      "source": "The MP3 copy was not made: ffmpeg exited with an error. The WAV file is saved.",
+      "state": "needs_review"
+    },
+    "Recording.Mp3.FfmpegNotRun": {
+      "source": "The MP3 copy was not made: ffmpeg could not be run ({0}). The WAV file is saved.",
+      "state": "needs_review"
+    },
+    "Recording.Mp3.NoEncoder": {
+      "source": "The MP3 copy was not made: this ffmpeg build has no MP3 encoder (libmp3lame). The WAV file is saved.",
+      "state": "needs_review"
+    },
+    "Recording.Mp3.NotMade": {
+      "source": "The MP3 copy was not made: {0}",
+      "state": "needs_review"
+    },
+    "Recording.NotRecording": {
+      "source": "Nothing is being recorded. Start with `record start`.",
+      "state": "needs_review"
+    },
+    "Recording.NothingToStop": {
+      "source": "There is no recording to stop.",
+      "state": "needs_review"
+    },
+    "Recording.RevealFailed": {
+      "source": "The file could not be shown in the file manager: {0}",
+      "state": "needs_review"
+    },
+    "Recording.SizeLimit": {
+      "source": "The recording reached the size limit of a WAV file (about four hours) and was stopped. What was recorded is saved.",
+      "state": "needs_review"
+    },
+    "Recording.UnexpectedError": {
+      "source": "The recording stopped because of an unexpected error: {0}",
+      "state": "needs_review"
+    },
+    "Recording.WriteFailed": {
+      "source": "The recording could not be written ({0}), so it stopped. What was recorded up to then is saved.",
+      "state": "needs_review"
+    },
+    "Settings.LanguageUnknown": {
+      "source": "{0} is not a language Stem Splitter knows. Use system or one of: {1}.",
+      "state": "needs_review"
+    },
+    "Settings.NotJson": {
+      "source": "The settings file {0} is not valid JSON, so it was left alone: {1}",
+      "state": "needs_review"
+    },
+    "Settings.NotObject": {
+      "source": "The settings file {0} does not hold a JSON object, so it was left alone.",
+      "state": "needs_review"
+    },
+    "Settings.ReadFailed": {
+      "source": "The settings file {0} could not be read: {1}",
+      "state": "needs_review"
+    },
+    "Settings.SaveFailed": {
+      "source": "The settings could not be saved to {0}: {1}",
+      "state": "needs_review"
+    },
+    "Shell.Linux.NoOpener": {
+      "source": "Opening folders and links needs xdg-open (the xdg-utils package) or gio, and neither was found on this computer.",
+      "state": "needs_review"
+    },
+    "Shell.Linux.OpenFailed": {
+      "source": "{0} could not open {1} (exit code {2}).",
+      "state": "needs_review"
+    },
+    "Shell.Mac.NoOpen": {
+      "source": "The macOS open command was not found.",
+      "state": "needs_review"
+    },
+    "Shell.NothingAt": {
+      "source": "There is nothing at {0} to show.",
+      "state": "needs_review"
+    },
+    "Shell.Unavailable": {
+      "source": "The file manager is not available here.",
+      "state": "needs_review"
+    },
+    "Shell.Windows.NotFound": {
+      "source": "File Explorer could not find {0} (0x{1}).",
+      "state": "needs_review"
+    },
+    "Shell.Windows.NotShown": {
+      "source": "File Explorer could not show {0} (0x{1}).",
+      "state": "needs_review"
+    },
+    "Shell.Windows.OnlyWindows": {
+      "source": "File Explorer is only available on Windows.",
+      "state": "needs_review"
+    },
+    "Split.Failed": {
+      "source": "The track could not be separated.",
+      "state": "needs_review"
+    },
+    "Split.LiveBusy": {
+      "source": "A live capture is using the model, so a file cannot be split now. Stop it with `stem-splitter capture stop`, then split the file.",
+      "state": "needs_review"
+    },
+    "Split.ModelNotUsable": {
+      "source": "The model \"{0}\" cannot be used here: this version separates with {1}. Run `stem-splitter models list` to see what is installed.",
+      "state": "needs_review"
+    },
+    "Split.Reading": {
+      "source": "Reading {0}",
+      "state": "needs_review"
+    },
+    "Split.Removed": {
+      "source": "The track was removed from the library while it was being split.",
+      "state": "needs_review"
+    },
+    "Split.Separating": {
+      "source": "Separating ({0} of {1} parts)",
+      "state": "needs_review"
+    },
+    "Split.Stopped": {
+      "source": "The track stopped being separated before it was finished.",
+      "state": "needs_review"
+    },
+    "Tier.Forced.Live": {
+      "source": "The speed tier was forced to cpu (set by STEM_TIER); live capture needs at least {0:0}x realtime and a 10 second chunk in {1:0} seconds or less.",
+      "state": "needs_review"
+    },
+    "Tier.Forced.Split": {
+      "source": "The speed tier was forced to cpu (set by STEM_TIER), so a track is split first and played when it is done.",
+      "state": "needs_review"
+    },
+    "Tier.Measured.Live": {
+      "source": "This machine separates at {0:0.0}x realtime with {1} on {2}; live capture needs at least {3:0}x realtime and a 10 second chunk in {4:0} seconds or less.",
+      "state": "needs_review"
+    },
+    "Tier.Measured.Split": {
+      "source": "This machine separates at {0:0.0}x realtime with {1} on {2}, so a track is split first and played when it is done.",
+      "state": "needs_review"
+    },
+    "Tier.Unmeasured": {
+      "source": "This machine has not been measured yet.",
+      "state": "needs_review"
+    },
+    "Tools.CompanionMissing.Linux": {
+      "source": "{0} (it comes with ffmpeg) was not found. Install ffmpeg with your package manager (\"sudo apt install ffmpeg\" on Ubuntu or Debian, \"sudo dnf install ffmpeg\" on Fedora), or set {1} to its path.",
+      "state": "needs_review"
+    },
+    "Tools.CompanionMissing.Mac": {
+      "source": "{0} (it comes with ffmpeg) was not found. Install it with \"brew install ffmpeg\", or set {1} to its path.",
+      "state": "needs_review"
+    },
+    "Tools.CompanionMissing.Windows": {
+      "source": "{0} (it comes with ffmpeg) was not found. Install it with \"winget install --id Gyan.FFmpeg -e\", add its folder to PATH, or set {1} to its path.",
+      "state": "needs_review"
+    },
+    "Tools.FfmpegMissing.Linux": {
+      "source": "ffmpeg was not found. Install ffmpeg with your package manager (\"sudo apt install ffmpeg\" on Ubuntu or Debian, \"sudo dnf install ffmpeg\" on Fedora), or set {0} to its path.",
+      "state": "needs_review"
+    },
+    "Tools.FfmpegMissing.Mac": {
+      "source": "ffmpeg was not found. Install it with \"brew install ffmpeg\", or set {0} to its path.",
+      "state": "needs_review"
+    },
+    "Tools.FfmpegMissing.Windows": {
+      "source": "ffmpeg was not found. Install it with \"winget install --id Gyan.FFmpeg -e\", add its folder to PATH, or set {0} to its path.",
+      "state": "needs_review"
+    },
+    "Tools.FfprobeNotFound": {
+      "source": "ffprobe was not found.",
+      "state": "needs_review"
+    },
+    "Tools.OverrideMissing": {
+      "source": "{0} is set to {1}, but there is no file there.",
+      "state": "needs_review"
+    },
+    "Updates.AppImageNeedsLinux": {
+      "source": "Replacing an AppImage needs Linux.",
+      "state": "needs_review"
+    },
+    "Updates.AppImageReadOnly": {
+      "source": "The AppImage is in a folder you cannot change ({0}), so it cannot update itself: move it to a folder of your own, such as ~/Applications, or download the new version from the download page.",
+      "state": "needs_review"
+    },
+    "Updates.AppImageReplaceFailed": {
+      "source": "The AppImage could not be replaced with the update ({0}).",
+      "state": "needs_review"
+    },
+    "Updates.AppOnly": {
+      "source": "Updates come through the app.",
+      "state": "needs_review"
+    },
+    "Updates.BadKey": {
+      "source": "This build's update key is not a base64 Ed25519 public key, so no update can be trusted.",
+      "state": "needs_review"
+    },
+    "Updates.BadSignature": {
+      "source": "The update's signature does not match the publisher's key.",
+      "state": "needs_review"
+    },
+    "Updates.CheckFailed": {
+      "source": "The update check failed.",
+      "state": "needs_review"
+    },
+    "Updates.CopyIncomplete": {
+      "source": "The copy of the update is incomplete.",
+      "state": "needs_review"
+    },
+    "Updates.Distrusted": {
+      "source": "{0} The download was deleted.",
+      "state": "needs_review"
+    },
+    "Updates.DownloadAnswered": {
+      "source": "The update's download answered {0} {1}.",
+      "state": "needs_review"
+    },
+    "Updates.DownloadFailed": {
+      "source": "The update could not be downloaded ({0}).",
+      "state": "needs_review"
+    },
+    "Updates.DownloadGone": {
+      "source": "The update's download is gone from the server ({0}).",
+      "state": "needs_review"
+    },
+    "Updates.DownloadHash": {
+      "source": "The update's download does not match the SHA-256 in the feed.",
+      "state": "needs_review"
+    },
+    "Updates.DownloadShort": {
+      "source": "The update's download ended after {0} of {1} bytes.",
+      "state": "needs_review"
+    },
+    "Updates.DownloadTooLarge": {
+      "source": "The update's download is larger than the {0} bytes the feed gives.",
+      "state": "needs_review"
+    },
+    "Updates.FeedAnswered": {
+      "source": "The update feed answered {0} {1}.",
+      "state": "needs_review"
+    },
+    "Updates.FeedTimeout": {
+      "source": "The update feed did not answer in time.",
+      "state": "needs_review"
+    },
+    "Updates.FeedUnreachable": {
+      "source": "The update feed could not be reached ({0}).",
+      "state": "needs_review"
+    },
+    "Updates.InsecureFeed": {
+      "source": "This build's update feed is not https, so it is not used.",
+      "state": "needs_review"
+    },
+    "Updates.InstallerNotStarted": {
+      "source": "The update installer could not be started.",
+      "state": "needs_review"
+    },
+    "Updates.LinuxUnavailable": {
+      "source": "Updates are not available on Linux in this version.",
+      "state": "needs_review"
+    },
+    "Updates.MsiNeedsWindows": {
+      "source": "Installing an MSI update needs Windows.",
+      "state": "needs_review"
+    },
+    "Updates.NeedsNewerOs": {
+      "source": "Version {0} needs a newer operating system ({1} or later); this computer has {2}.",
+      "state": "needs_review"
+    },
+    "Updates.NoFeed": {
+      "source": "This build has no update feed.",
+      "state": "needs_review"
+    },
+    "Updates.NoKey": {
+      "source": "This build has no key to check updates with.",
+      "state": "needs_review"
+    },
+    "Updates.NoSignature": {
+      "source": "The update feed gives no signature for the download, so it cannot be trusted.",
+      "state": "needs_review"
+    },
+    "Updates.NoSigner": {
+      "source": "The update's signature names no signer.",
+      "state": "needs_review"
+    },
+    "Updates.NotAppImage": {
+      "source": "Updates install into the AppImage, and this copy was not started from one.",
+      "state": "needs_review"
+    },
+    "Updates.NotStarted": {
+      "source": "The updater has not started yet.",
+      "state": "needs_review"
+    },
+    "Updates.SignatureFormat": {
+      "source": "The update feed's signature is not a base64 Ed25519 signature.",
+      "state": "needs_review"
+    },
+    "Updates.SignatureNeedsWindows": {
+      "source": "Checking an installer's signature needs Windows.",
+      "state": "needs_review"
+    },
+    "Updates.SignatureUnreadable": {
+      "source": "The downloaded update could not be read to check its signature ({0}).",
+      "state": "needs_review"
+    },
+    "Updates.SparkleNeedsMac": {
+      "source": "Updates through Sparkle need macOS.",
+      "state": "needs_review"
+    },
+    "Updates.SystemUnavailable": {
+      "source": "Updates are not available on this system.",
+      "state": "needs_review"
+    },
+    "Updates.Trust.BadDigest": {
+      "source": "The update's signature does not match its contents.",
+      "state": "needs_review"
+    },
+    "Updates.Trust.Expired": {
+      "source": "The update's signing certificate has expired and the signature has no timestamp.",
+      "state": "needs_review"
+    },
+    "Updates.Trust.Invalid": {
+      "source": "The update's signature is not valid (WinVerifyTrust 0x{0}).",
+      "state": "needs_review"
+    },
+    "Updates.Trust.NotSigned": {
+      "source": "The update is not signed.",
+      "state": "needs_review"
+    },
+    "Updates.Trust.RevocationOffline": {
+      "source": "The update's signing certificate could not be checked for revocation; try again when online.",
+      "state": "needs_review"
+    },
+    "Updates.Trust.Revoked": {
+      "source": "The update's signing certificate has been revoked.",
+      "state": "needs_review"
+    },
+    "Updates.Trust.UntrustedRoot": {
+      "source": "The update is signed by a certificate Windows does not trust.",
+      "state": "needs_review"
+    },
+    "Updates.WrongSigner": {
+      "source": "The update is signed by \"{0}\", not by \"{1}\".",
+      "state": "needs_review"
+    }
+  },
+  "app-ui": {
+    "Benchmark.Checking.Mac": {
+      "source": "Checking this Mac",
+      "state": "needs_review"
+    },
+    "Benchmark.Checking.Other": {
+      "source": "Checking this computer",
+      "state": "needs_review"
+    },
+    "Benchmark.Copied": {
+      "source": "Copied. Paste it into an email or a message.",
+      "state": "needs_review"
+    },
+    "Benchmark.Done": {
+      "source": "Done. Send the result with Email Results (it opens your mail app with the message ready), or copy it.",
+      "state": "needs_review"
+    },
+    "Benchmark.Downloading": {
+      "source": "Downloading the model",
+      "state": "needs_review"
+    },
+    "Benchmark.Intro.Mac": {
+      "source": "Measures how fast this Mac separates music, so the developer can see how Stem Splitter runs on it. It takes about a minute, plays no sound, and the report holds hardware and timing only.",
+      "state": "needs_review"
+    },
+    "Benchmark.Intro.Other": {
+      "source": "Measures how fast this computer separates music, so the developer can see how Stem Splitter runs on it. It takes about a minute, plays no sound, and the report holds hardware and timing only.",
+      "state": "needs_review"
+    },
+    "Benchmark.MailReady": {
+      "source": "Your mail app has the message ready. Press Send.",
+      "state": "needs_review"
+    },
+    "Benchmark.MailReadyNoAddress": {
+      "source": "Your mail app has the message ready. Add the address you were given, then press Send.",
+      "state": "needs_review"
+    },
+    "Benchmark.NeedsModel": {
+      "source": "The separation model is not installed yet ({0}) Download it first; the benchmark measures it.",
+      "state": "needs_review"
+    },
+    "Benchmark.NoMailApp": {
+      "source": "No mail app opened ({0}). Use Copy Results and paste the text into an email instead.",
+      "state": "needs_review"
+    },
+    "Benchmark.NoReport": {
+      "source": "The benchmark finished but sent no report.",
+      "state": "needs_review"
+    },
+    "Benchmark.Stopped": {
+      "source": "The benchmark was stopped.",
+      "state": "needs_review"
+    },
+    "Bus.UnreadableReply": {
+      "source": "The app sent a reply this screen cannot read ({0}).",
+      "state": "needs_review"
+    },
+    "Format.Clock": {
+      "source": "HH:mm",
+      "state": "needs_review"
+    },
+    "Format.Day": {
+      "source": "d MMM yyyy",
+      "state": "needs_review"
+    },
+    "Format.DaysAgo.One": {
+      "source": "{0} day ago",
+      "state": "needs_review"
+    },
+    "Format.DaysAgo.Other": {
+      "source": "{0} days ago",
+      "state": "needs_review"
+    },
+    "Format.HoursAgo.One": {
+      "source": "{0} hour ago",
+      "state": "needs_review"
+    },
+    "Format.HoursAgo.Other": {
+      "source": "{0} hours ago",
+      "state": "needs_review"
+    },
+    "Format.JustNow": {
+      "source": "just now",
+      "state": "needs_review"
+    },
+    "Format.MinutesAgo.One": {
+      "source": "{0} minute ago",
+      "state": "needs_review"
+    },
+    "Format.MinutesAgo.Other": {
+      "source": "{0} minutes ago",
+      "state": "needs_review"
+    },
+    "Format.MonthDay": {
+      "source": "MMM d",
+      "state": "needs_review"
+    },
+    "Format.Seconds.One": {
+      "source": "{0:0.0} second",
+      "state": "needs_review"
+    },
+    "Format.Seconds.Other": {
+      "source": "{0:0.0} seconds",
+      "state": "needs_review"
+    },
+    "Format.Yesterday": {
+      "source": "yesterday",
+      "state": "needs_review"
+    },
+    "Library.DeleteCapture": {
+      "source": "Delete the recorded session “{0}”? Its stems are the only copy.",
+      "state": "needs_review"
+    },
+    "Library.DeleteTrack": {
+      "source": "Delete the stems of “{0}”? The original file is not touched, and opening it again separates it again.",
+      "state": "needs_review"
+    },
+    "Live.AppsUnsupported": {
+      "source": "Capturing other apps does not work on this computer.",
+      "state": "needs_review"
+    },
+    "Live.DelayBehind": {
+      "source": "{0} behind {1}",
+      "state": "needs_review"
+    },
+    "Live.DelayExplain": {
+      "source": "What you hear happened {0} ago. The delay is fixed for the whole session.",
+      "state": "needs_review"
+    },
+    "Live.HintApp": {
+      "source": "Only this app",
+      "state": "needs_review"
+    },
+    "Live.HintInput": {
+      "source": "An instrument or microphone",
+      "state": "needs_review"
+    },
+    "Live.HintSystem": {
+      "source": "Everything this computer plays",
+      "state": "needs_review"
+    },
+    "Live.InputsUnsupported": {
+      "source": "Capturing from an input device does not work on this computer.",
+      "state": "needs_review"
+    },
+    "Live.KeepingStems": {
+      "source": "Keeping stems",
+      "state": "needs_review"
+    },
+    "Live.Late.One": {
+      "source": "{0} stretch of sound was late and played as silence",
+      "state": "needs_review"
+    },
+    "Live.Late.Other": {
+      "source": "{0} stretches of sound were late and played as silence",
+      "state": "needs_review"
+    },
+    "Live.Live": {
+      "source": "Live",
+      "state": "needs_review"
+    },
+    "Live.NotKeepingStems": {
+      "source": "Not keeping stems",
+      "state": "needs_review"
+    },
+    "Live.ReplayExplain": {
+      "source": "Replaying the session. Back to live follows the sound again.",
+      "state": "needs_review"
+    },
+    "Live.SoundIn": {
+      "source": "Sound in {0:0} s",
+      "state": "needs_review"
+    },
+    "Live.SoundInAMoment": {
+      "source": "Sound in a moment",
+      "state": "needs_review"
+    },
+    "Main.AppName": {
+      "source": "Stem Splitter",
+      "state": "needs_review"
+    },
+    "Main.LiveMeta.One": {
+      "source": "{0} stem, separated as it plays",
+      "state": "needs_review"
+    },
+    "Main.LiveMeta.Other": {
+      "source": "{0} stems, separated as it plays",
+      "state": "needs_review"
+    },
+    "Main.LiveTitle": {
+      "source": "Live: {0}",
+      "state": "needs_review"
+    },
+    "Main.LoadingModel": {
+      "source": "Loading the model",
+      "state": "needs_review"
+    },
+    "Main.NoSong": {
+      "source": "No song open",
+      "state": "needs_review"
+    },
+    "Main.OfDuration": {
+      "source": "of {0}",
+      "state": "needs_review"
+    },
+    "Main.RecordedMeta": {
+      "source": "Recorded live session, {0}",
+      "state": "needs_review"
+    },
+    "Main.SplitsFirst.Mac": {
+      "source": "This Mac splits the whole song before it plays. Playback starts when splitting finishes.",
+      "state": "needs_review"
+    },
+    "Main.SplitsFirst.Other": {
+      "source": "This computer splits the whole song before it plays. Playback starts when splitting finishes.",
+      "state": "needs_review"
+    },
+    "Main.StartingUp": {
+      "source": "Starting up",
+      "state": "needs_review"
+    },
+    "Main.TrackMeta.One": {
+      "source": "{0} stem, separated by {1}",
+      "state": "needs_review"
+    },
+    "Main.TrackMeta.Other": {
+      "source": "{0} stems, separated by {1}",
+      "state": "needs_review"
+    },
+    "Main.WindowTitle": {
+      "source": "{0} — Stem Splitter",
+      "state": "needs_review"
+    },
+    "ModelSetup.Built.Mac": {
+      "source": "Built on this Mac from the weights downloaded from {0}.",
+      "state": "needs_review"
+    },
+    "ModelSetup.Built.Other": {
+      "source": "Built on this computer from the weights downloaded from {0}.",
+      "state": "needs_review"
+    },
+    "ModelSetup.BuiltOn.Mac": {
+      "source": "Built on this Mac on {0} from the weights downloaded from {1}.",
+      "state": "needs_review"
+    },
+    "ModelSetup.BuiltOn.Other": {
+      "source": "Built on this computer on {0} from the weights downloaded from {1}.",
+      "state": "needs_review"
+    },
+    "ModelSetup.Connecting": {
+      "source": "Connecting to {0}",
+      "state": "needs_review"
+    },
+    "ModelSetup.Consented": {
+      "source": "You agreed to the download from {0} on {1} at {2}.",
+      "state": "needs_review"
+    },
+    "ModelSetup.DownloadFrom": {
+      "source": "{0:0.0} MB from {1}",
+      "state": "needs_review"
+    },
+    "ModelSetup.FailedAlert": {
+      "source": "{0}. {1}",
+      "state": "needs_review"
+    },
+    "ModelSetup.Fallback": {
+      "source": "Until then, songs separate on the slower {0} engine.",
+      "state": "needs_review"
+    },
+    "ModelSetup.Heading": {
+      "source": "Set up the separation model",
+      "state": "needs_review"
+    },
+    "ModelSetup.Installed": {
+      "source": "Installed.",
+      "state": "needs_review"
+    },
+    "ModelSetup.InstalledOn": {
+      "source": "Installed on {0}.",
+      "state": "needs_review"
+    },
+    "ModelSetup.IsSetUp": {
+      "source": "The {0} model is set up.",
+      "state": "needs_review"
+    },
+    "ModelSetup.LinkFailed": {
+      "source": "The page could not be opened ({0}). It is at {1}",
+      "state": "needs_review"
+    },
+    "ModelSetup.NothingYet": {
+      "source": "Nothing was downloaded yet.",
+      "state": "needs_review"
+    },
+    "ModelSetup.Partial": {
+      "source": "{0:0.0} of {1:0.0} MB are downloaded; setup picks up where it stopped.",
+      "state": "needs_review"
+    },
+    "ModelSetup.Percent": {
+      "source": "{0}%",
+      "state": "needs_review"
+    },
+    "ModelSetup.Quoted": {
+      "source": "“{0}”",
+      "state": "needs_review"
+    },
+    "ModelSetup.Ready": {
+      "source": "The {0} model is ready and runs on {1}.",
+      "state": "needs_review"
+    },
+    "ModelSetup.Rebuilding": {
+      "source": "Building the model again",
+      "state": "needs_review"
+    },
+    "ModelSetup.Restart": {
+      "source": "Quit and reopen Stem Splitter to start using it. Until then, this session keeps the engine it started with.",
+      "state": "needs_review"
+    },
+    "ModelSetup.Resume": {
+      "source": "Resume",
+      "state": "needs_review"
+    },
+    "ModelSetup.Resuming": {
+      "source": "Resuming the download",
+      "state": "needs_review"
+    },
+    "ModelSetup.SetUp": {
+      "source": "Set up the model",
+      "state": "needs_review"
+    },
+    "ModelSetup.SettingUp": {
+      "source": "Setting up the model",
+      "state": "needs_review"
+    },
+    "ModelSetup.SizeDetail": {
+      "source": "{0:0.0} MB, checked against its SHA-256 before use",
+      "state": "needs_review"
+    },
+    "ModelSetup.StatementLink": {
+      "source": "GitHub issue #327, May 2022",
+      "state": "needs_review"
+    },
+    "ModelSetup.StepBuild": {
+      "source": "Build",
+      "state": "needs_review"
+    },
+    "ModelSetup.StepBuildDetail.Mac": {
+      "source": "On this Mac",
+      "state": "needs_review"
+    },
+    "ModelSetup.StepBuildDetail.Other": {
+      "source": "On this computer",
+      "state": "needs_review"
+    },
+    "ModelSetup.StepCheck": {
+      "source": "Check",
+      "state": "needs_review"
+    },
+    "ModelSetup.StepCheckDetail": {
+      "source": "Its SHA-256 fingerprint",
+      "state": "needs_review"
+    },
+    "ModelSetup.StepCompile": {
+      "source": "Compile",
+      "state": "needs_review"
+    },
+    "ModelSetup.StepCompileDetail": {
+      "source": "For this Mac's chip",
+      "state": "needs_review"
+    },
+    "ModelSetup.StepDownload": {
+      "source": "Download",
+      "state": "needs_review"
+    },
+    "ModelSetup.StepDownloadDetail": {
+      "source": "From Meta's server",
+      "state": "needs_review"
+    },
+    "ModelSetup.StepPrepare": {
+      "source": "Prepare",
+      "state": "needs_review"
+    },
+    "ModelSetup.StepPrepareDetail": {
+      "source": "For this computer",
+      "state": "needs_review"
+    },
+    "Recorder.RevealMac": {
+      "source": "Show in Finder",
+      "state": "needs_review"
+    },
+    "Recorder.RevealOther": {
+      "source": "Show in folder",
+      "state": "needs_review"
+    },
+    "Recorder.RevealWindows": {
+      "source": "Show in File Explorer",
+      "state": "needs_review"
+    },
+    "Settings.Checking": {
+      "source": "Checking this computer",
+      "state": "needs_review"
+    },
+    "Settings.Done": {
+      "source": "Done",
+      "state": "needs_review"
+    },
+    "Settings.Heading": {
+      "source": "Settings",
+      "state": "needs_review"
+    },
+    "Settings.LanguageSystem": {
+      "source": "Same as the computer",
+      "state": "needs_review"
+    },
+    "Settings.Start": {
+      "source": "Start",
+      "state": "needs_review"
+    },
+    "Settings.Welcome": {
+      "source": "Welcome to Stem Splitter",
+      "state": "needs_review"
+    },
+    "Shortcut.Clear": {
+      "source": "Clear mutes and solos",
+      "state": "needs_review"
+    },
+    "Shortcut.Close": {
+      "source": "Close",
+      "state": "needs_review"
+    },
+    "Shortcut.EscKey": {
+      "source": "Esc",
+      "state": "needs_review"
+    },
+    "Shortcut.Library": {
+      "source": "Library",
+      "state": "needs_review"
+    },
+    "Shortcut.Mute": {
+      "source": "Mute a strip",
+      "state": "needs_review"
+    },
+    "Shortcut.PlayPause": {
+      "source": "Play or pause",
+      "state": "needs_review"
+    },
+    "Shortcut.Seek": {
+      "source": "Seek 5 seconds",
+      "state": "needs_review"
+    },
+    "Shortcut.Solo": {
+      "source": "Solo a strip",
+      "state": "needs_review"
+    },
+    "Shortcut.SpaceKey": {
+      "source": "Space",
+      "state": "needs_review"
+    },
+    "Shortcut.To": {
+      "source": "to",
+      "state": "needs_review"
+    },
+    "Status.Behind": {
+      "source": "{0} behind",
+      "state": "needs_review"
+    },
+    "Status.BehindLive": {
+      "source": "{0} behind live",
+      "state": "needs_review"
+    },
+    "Status.Buffering": {
+      "source": "Buffering",
+      "state": "needs_review"
+    },
+    "Status.CouldNotOpen": {
+      "source": "Could not open that file",
+      "state": "needs_review"
+    },
+    "Status.DropAnywhere": {
+      "source": "Drop a file anywhere",
+      "state": "needs_review"
+    },
+    "Status.EveryStemReady": {
+      "source": "Every stem is ready to the end",
+      "state": "needs_review"
+    },
+    "Status.FirstChunk": {
+      "source": "Separating the first chunk",
+      "state": "needs_review"
+    },
+    "Status.FullySeparated": {
+      "source": "Fully separated",
+      "state": "needs_review"
+    },
+    "Status.ListeningTo": {
+      "source": "Listening to {0}",
+      "state": "needs_review"
+    },
+    "Status.LiveFrom": {
+      "source": "Live from {0}",
+      "state": "needs_review"
+    },
+    "Status.LiveStopped": {
+      "source": "Live capture stopped",
+      "state": "needs_review"
+    },
+    "Status.Opening": {
+      "source": "Opening {0}",
+      "state": "needs_review"
+    },
+    "Status.PausedOn": {
+      "source": "Paused on {0}",
+      "state": "needs_review"
+    },
+    "Status.PlayAgain": {
+      "source": "Press Space to play it again",
+      "state": "needs_review"
+    },
+    "Status.PlayedToEnd": {
+      "source": "Played to the end",
+      "state": "needs_review"
+    },
+    "Status.PlayingWhileSeparating": {
+      "source": "Playing while separating",
+      "state": "needs_review"
+    },
+    "Status.ReadingFile": {
+      "source": "Reading the file",
+      "state": "needs_review"
+    },
+    "Status.Ready": {
+      "source": "Ready for a song",
+      "state": "needs_review"
+    },
+    "Status.ReadyInAMoment": {
+      "source": "Playback is ready in a moment",
+      "state": "needs_review"
+    },
+    "Status.ReadyTo": {
+      "source": "Ready to {0} of {1}",
+      "state": "needs_review"
+    },
+    "Status.Replaying": {
+      "source": "Replaying {0}",
+      "state": "needs_review"
+    },
+    "Status.SeeMessage": {
+      "source": "See the message above",
+      "state": "needs_review"
+    },
+    "Status.SeparatingFrom": {
+      "source": "Separating from {0}",
+      "state": "needs_review"
+    },
+    "Status.SeparatingStems": {
+      "source": "Separating stems",
+      "state": "needs_review"
+    },
+    "Status.SoundStartsIn": {
+      "source": "Sound starts in {0} s, {1} behind",
+      "state": "needs_review"
+    },
+    "Status.Splitting": {
+      "source": "Splitting before playback",
+      "state": "needs_review"
+    },
+    "Status.SplittingPercent": {
+      "source": "{0}% done; plays when it finishes",
+      "state": "needs_review"
+    },
+    "Status.StillListening": {
+      "source": "Still listening; resume to catch up",
+      "state": "needs_review"
+    },
+    "Status.Stopped": {
+      "source": "Stopped",
+      "state": "needs_review"
+    },
+    "Stem.bass": {
+      "source": "Bass",
+      "state": "needs_review"
+    },
+    "Stem.drums": {
+      "source": "Drums",
+      "state": "needs_review"
+    },
+    "Stem.guitar": {
+      "source": "Guitar",
+      "state": "needs_review"
+    },
+    "Stem.other": {
+      "source": "Other",
+      "state": "needs_review"
+    },
+    "Stem.piano": {
+      "source": "Piano",
+      "state": "needs_review"
+    },
+    "Stem.vocals": {
+      "source": "Vocals",
+      "state": "needs_review"
+    },
+    "Strip.Muted": {
+      "source": "Muted",
+      "state": "needs_review"
+    },
+    "Strip.OffSolo": {
+      "source": "Off (solo)",
+      "state": "needs_review"
+    },
+    "Updates.Downloaded": {
+      "source": "Version {0} has downloaded and installs when you quit Stem Splitter.",
+      "state": "needs_review"
+    },
+    "Updates.DownloadsWait": {
+      "source": "You chose to download updates automatically, but that only happens while automatic checks are on.",
+      "state": "needs_review"
+    },
+    "Updates.Failed": {
+      "source": "The update check failed.",
+      "state": "needs_review"
+    },
+    "Updates.FailedBecause": {
+      "source": "The update check failed: {0}",
+      "state": "needs_review"
+    },
+    "Updates.Found": {
+      "source": "Version {0} is available.",
+      "state": "needs_review"
+    },
+    "Updates.MenuTitle": {
+      "source": "Check for Updates…",
+      "state": "needs_review"
+    },
+    "Updates.UpToDate": {
+      "source": "Stem Splitter is up to date.",
+      "state": "needs_review"
+    },
+    "Updates.WillInstall": {
+      "source": "Installing version {0}.",
+      "state": "needs_review"
+    }
+  },
+  "app-views": {
+    "Benchmark.Close": {
+      "source": "Close",
+      "state": "needs_review"
+    },
+    "Benchmark.Copy": {
+      "source": "Copy Results",
+      "state": "needs_review"
+    },
+    "Benchmark.DownloadModel": {
+      "source": "Download the model",
+      "state": "needs_review"
+    },
+    "Benchmark.Email": {
+      "source": "Email Results",
+      "state": "needs_review"
+    },
+    "Benchmark.Heading": {
+      "source": "Benchmark",
+      "state": "needs_review"
+    },
+    "Benchmark.Start": {
+      "source": "Start",
+      "state": "needs_review"
+    },
+    "Benchmark.WindowTitle": {
+      "source": "Run Benchmark",
+      "state": "needs_review"
+    },
+    "Input.ChannelName": {
+      "source": "Input channel",
+      "state": "needs_review"
+    },
+    "Input.ChooseDevice": {
+      "source": "Choose a device",
+      "state": "needs_review"
+    },
+    "Input.Decibels": {
+      "source": "dB",
+      "state": "needs_review"
+    },
+    "Input.DeviceName": {
+      "source": "Input device",
+      "state": "needs_review"
+    },
+    "Input.GainName": {
+      "source": "Input gain",
+      "state": "needs_review"
+    },
+    "Input.Monitor": {
+      "source": "Monitor",
+      "state": "needs_review"
+    },
+    "Input.MonitorName": {
+      "source": "Monitor the input",
+      "state": "needs_review"
+    },
+    "Input.MonitorTip": {
+      "source": "Hear this input straight away, with no delay",
+      "state": "needs_review"
+    },
+    "Input.Name": {
+      "source": "Input",
+      "state": "needs_review"
+    },
+    "Library.Close": {
+      "source": "Close library",
+      "state": "needs_review"
+    },
+    "Library.Delete": {
+      "source": "Delete",
+      "state": "needs_review"
+    },
+    "Library.DeleteName": {
+      "source": "Delete {0}",
+      "state": "needs_review"
+    },
+    "Library.DeleteTip": {
+      "source": "Delete from the library",
+      "state": "needs_review"
+    },
+    "Library.Empty": {
+      "source": "Nothing here yet. Songs you open are kept here.",
+      "state": "needs_review"
+    },
+    "Library.Intro": {
+      "source": "Songs you've opened and live sessions you kept. Their stems stay on this computer, so they open instantly.",
+      "state": "needs_review"
+    },
+    "Library.KeepIt": {
+      "source": "Keep it",
+      "state": "needs_review"
+    },
+    "Library.LiveSession": {
+      "source": "Live session",
+      "state": "needs_review"
+    },
+    "Library.OpenName": {
+      "source": "Open {0}",
+      "state": "needs_review"
+    },
+    "Library.PartSeparated": {
+      "source": "part separated",
+      "state": "needs_review"
+    },
+    "Library.Title": {
+      "source": "Library",
+      "state": "needs_review"
+    },
+    "Main.AppName": {
+      "source": "Stem Splitter",
+      "state": "needs_review"
+    },
+    "Main.Back5": {
+      "source": "Back 5 seconds",
+      "state": "needs_review"
+    },
+    "Main.BackToLive": {
+      "source": "Back to live",
+      "state": "needs_review"
+    },
+    "Main.BackToLiveHover": {
+      "source": "back to live",
+      "state": "needs_review"
+    },
+    "Main.BehindLive": {
+      "source": "{0} behind live",
+      "state": "needs_review"
+    },
+    "Main.Captured": {
+      "source": "{0} captured",
+      "state": "needs_review"
+    },
+    "Main.ChooseAnotherFile": {
+      "source": "Choose another file",
+      "state": "needs_review"
+    },
+    "Main.ChooseFile": {
+      "source": "Choose a file",
+      "state": "needs_review"
+    },
+    "Main.ClosedWhileStarting": {
+      "source": "Stem Splitter was closed while it was starting.",
+      "state": "needs_review"
+    },
+    "Main.CouldNotStart": {
+      "source": "Stem Splitter could not start: {0}",
+      "state": "needs_review"
+    },
+    "Main.DismissMessage": {
+      "source": "Dismiss message",
+      "state": "needs_review"
+    },
+    "Main.DropBody": {
+      "source": "It starts playing in a few seconds while the stems keep separating ahead of you. MP3, WAV, FLAC, M4A, AIFF and OGG all work.",
+      "state": "needs_review"
+    },
+    "Main.DropFailed": {
+      "source": "Opening a dropped file failed. ({0})",
+      "state": "needs_review"
+    },
+    "Main.DropHeading": {
+      "source": "Drop a song anywhere",
+      "state": "needs_review"
+    },
+    "Main.DropNoFile": {
+      "source": "Nothing in that drop is a file on this computer. Drop an audio file from {0}.",
+      "state": "needs_review"
+    },
+    "Main.DropPlaybackSoon": {
+      "source": "Playback starts in a few seconds",
+      "state": "needs_review"
+    },
+    "Main.DropToOpen": {
+      "source": "Drop to open",
+      "state": "needs_review"
+    },
+    "Main.DropUnreadable": {
+      "source": "That could not be opened here ({0}). Save it as a file first, then drop the file.",
+      "state": "needs_review"
+    },
+    "Main.FaderResetHint": {
+      "source": "Double-click a fader to reset it to 0 dB",
+      "state": "needs_review"
+    },
+    "Main.Forward5": {
+      "source": "Forward 5 seconds",
+      "state": "needs_review"
+    },
+    "Main.KeySpace": {
+      "source": "Space",
+      "state": "needs_review"
+    },
+    "Main.Library": {
+      "source": "Library",
+      "state": "needs_review"
+    },
+    "Main.LinkNotOpened": {
+      "source": "the system did not open the link",
+      "state": "needs_review"
+    },
+    "Main.ListenLive": {
+      "source": "Listen live",
+      "state": "needs_review"
+    },
+    "Main.ListenLiveInstead": {
+      "source": "Listen live instead",
+      "state": "needs_review"
+    },
+    "Main.ListenLiveTip": {
+      "source": "Separate what an app, the whole computer or an input is playing, live",
+      "state": "needs_review"
+    },
+    "Main.ListeningTo": {
+      "source": "Listening to",
+      "state": "needs_review"
+    },
+    "Main.LiveCap": {
+      "source": "LIVE",
+      "state": "needs_review"
+    },
+    "Main.MeasuringSpeed": {
+      "source": "Measuring this computer's speed",
+      "state": "needs_review"
+    },
+    "Main.NotSeparatedYet": {
+      "source": "not separated yet",
+      "state": "needs_review"
+    },
+    "Main.OpenAgain": {
+      "source": "Open again",
+      "state": "needs_review"
+    },
+    "Main.OpenSong": {
+      "source": "Open song",
+      "state": "needs_review"
+    },
+    "Main.OpenSongName": {
+      "source": "Open a song",
+      "state": "needs_review"
+    },
+    "Main.Opening": {
+      "source": "Opening {0}",
+      "state": "needs_review"
+    },
+    "Main.PauseReplay": {
+      "source": "Pause or resume the replay",
+      "state": "needs_review"
+    },
+    "Main.PickerAudioFiles": {
+      "source": "Audio",
+      "state": "needs_review"
+    },
+    "Main.PickerTitle": {
+      "source": "Choose a song",
+      "state": "needs_review"
+    },
+    "Main.PlayPause": {
+      "source": "Play or pause",
+      "state": "needs_review"
+    },
+    "Main.RewindLive": {
+      "source": "Rewind the live session",
+      "state": "needs_review"
+    },
+    "Main.SecondsUnit": {
+      "source": "s",
+      "state": "needs_review"
+    },
+    "Main.Seek": {
+      "source": "Seek",
+      "state": "needs_review"
+    },
+    "Main.SeekFailed": {
+      "source": "Seeking failed. ({0})",
+      "state": "needs_review"
+    },
+    "Main.Settings": {
+      "source": "Settings",
+      "state": "needs_review"
+    },
+    "Main.SettingsTip": {
+      "source": "Settings: checks, devices, live stems",
+      "state": "needs_review"
+    },
+    "Main.StepKeys": {
+      "source": "Left and Right keys step 5 seconds",
+      "state": "needs_review"
+    },
+    "Main.StopListening": {
+      "source": "Stop listening",
+      "state": "needs_review"
+    },
+    "Main.StopListeningTip": {
+      "source": "Stop, and let the original play again",
+      "state": "needs_review"
+    },
+    "Main.UnhandledError": {
+      "source": "Something went wrong ({0}). Stem Splitter kept running; the details are in {1}.",
+      "state": "needs_review"
+    },
+    "Master.ChannelName": {
+      "source": "Master channel",
+      "state": "needs_review"
+    },
+    "Master.Clear": {
+      "source": "Clear",
+      "state": "needs_review"
+    },
+    "Master.ClearName": {
+      "source": "Clear all mutes and solos",
+      "state": "needs_review"
+    },
+    "Master.ClearTip": {
+      "source": "Clear every mute and solo",
+      "state": "needs_review"
+    },
+    "Master.Decibels": {
+      "source": "dB",
+      "state": "needs_review"
+    },
+    "Master.FaderName": {
+      "source": "Master fader",
+      "state": "needs_review"
+    },
+    "Master.Name": {
+      "source": "Master",
+      "state": "needs_review"
+    },
+    "Menu.CheckForUpdates": {
+      "source": "Check for Updates…",
+      "state": "needs_review"
+    },
+    "Menu.Help": {
+      "source": "Help",
+      "state": "needs_review"
+    },
+    "Menu.RunBenchmark": {
+      "source": "Run Benchmark…",
+      "state": "needs_review"
+    },
+    "ModelSetup.AgreeAndDownload": {
+      "source": "Agree and download",
+      "state": "needs_review"
+    },
+    "ModelSetup.AuthorSays": {
+      "source": "On the weights, their author says:",
+      "state": "needs_review"
+    },
+    "ModelSetup.Cancel": {
+      "source": "Cancel",
+      "state": "needs_review"
+    },
+    "ModelSetup.CancelTip": {
+      "source": "Stops here. What is downloaded stays, and the setup picks up from there next time.",
+      "state": "needs_review"
+    },
+    "ModelSetup.CloseWhileWorking": {
+      "source": "You can close this sheet; the setup carries on. Songs separate once it is done.",
+      "state": "needs_review"
+    },
+    "ModelSetup.FromLabel": {
+      "source": "FROM",
+      "state": "needs_review"
+    },
+    "ModelSetup.NoModelBody": {
+      "source": "Songs you have already separated still open and play. To separate a new song, set up the model here whenever you are ready.",
+      "state": "needs_review"
+    },
+    "ModelSetup.NoModelYet": {
+      "source": "No separation model yet.",
+      "state": "needs_review"
+    },
+    "ModelSetup.NotNow": {
+      "source": "Not now",
+      "state": "needs_review"
+    },
+    "ModelSetup.NotSetUpTitle": {
+      "source": "The separation model is not set up yet",
+      "state": "needs_review"
+    },
+    "ModelSetup.Paused": {
+      "source": "Setup paused",
+      "state": "needs_review"
+    },
+    "ModelSetup.Rebuild": {
+      "source": "Rebuild the model",
+      "state": "needs_review"
+    },
+    "ModelSetup.RebuildTip": {
+      "source": "Downloads the weights again and builds the model from scratch. The current model keeps working until the new one is ready.",
+      "state": "needs_review"
+    },
+    "ModelSetup.SetUp": {
+      "source": "Set up the model",
+      "state": "needs_review"
+    },
+    "ModelSetup.SizeLabel": {
+      "source": "SIZE",
+      "state": "needs_review"
+    },
+    "ModelSetup.SourceLabel": {
+      "source": "SOURCE",
+      "state": "needs_review"
+    },
+    "ModelSetup.TryAgain": {
+      "source": "Try again",
+      "state": "needs_review"
+    },
+    "Recorder.Record": {
+      "source": "Record",
+      "state": "needs_review"
+    },
+    "Recorder.Recording": {
+      "source": "Recording",
+      "state": "needs_review"
+    },
+    "Recorder.Tip": {
+      "source": "Record what you hear, your input included, to a file",
+      "state": "needs_review"
+    },
+    "Recorder.ToggleName": {
+      "source": "Record or stop recording",
+      "state": "needs_review"
+    },
+    "Settings.AutoUpdate": {
+      "source": "Check for updates automatically",
+      "state": "needs_review"
+    },
+    "Settings.AutoUpdateBody": {
+      "source": "Looks for a new version once a day and asks before installing it. Updates you let download on their own install when you quit, never during a session.",
+      "state": "needs_review"
+    },
+    "Settings.Close": {
+      "source": "Close settings",
+      "state": "needs_review"
+    },
+    "Settings.DevicesSection": {
+      "source": "Devices",
+      "state": "needs_review"
+    },
+    "Settings.Input": {
+      "source": "Input",
+      "state": "needs_review"
+    },
+    "Settings.InputDevice": {
+      "source": "Input device",
+      "state": "needs_review"
+    },
+    "Settings.KeepLiveStems": {
+      "source": "Keep live stems",
+      "state": "needs_review"
+    },
+    "Settings.KeepLiveStemsBody": {
+      "source": "Save each live session's stems to the library, so you can rewind while it runs and replay it later. Off by default; kept sessions use disk space until you delete them.",
+      "state": "needs_review"
+    },
+    "Settings.LanguageLabel": {
+      "source": "Language",
+      "state": "needs_review"
+    },
+    "Settings.LanguageName": {
+      "source": "Display language",
+      "state": "needs_review"
+    },
+    "Settings.LanguageNote": {
+      "source": "Stem Splitter uses the new language the next time it opens.",
+      "state": "needs_review"
+    },
+    "Settings.LanguageRestart": {
+      "source": "Quit and reopen Stem Splitter to see it in the new language.",
+      "state": "needs_review"
+    },
+    "Settings.LanguageSection": {
+      "source": "Language",
+      "state": "needs_review"
+    },
+    "Settings.LiveSection": {
+      "source": "Live sessions",
+      "state": "needs_review"
+    },
+    "Settings.NeedsSection": {
+      "source": "What Stem Splitter needs",
+      "state": "needs_review"
+    },
+    "Settings.NothingToTune": {
+      "source": "The live delay and this computer's speed are measured, not set, so there is nothing to tune here.",
+      "state": "needs_review"
+    },
+    "Settings.Output": {
+      "source": "Output",
+      "state": "needs_review"
+    },
+    "Settings.OutputDevice": {
+      "source": "Output device",
+      "state": "needs_review"
+    },
+    "Settings.UpdatesSection": {
+      "source": "Updates",
+      "state": "needs_review"
+    },
+    "SourcePicker.AllowAccess": {
+      "source": "Allow access",
+      "state": "needs_review"
+    },
+    "SourcePicker.AppsPlaying": {
+      "source": "Apps playing sound",
+      "state": "needs_review"
+    },
+    "SourcePicker.Close": {
+      "source": "Close",
+      "state": "needs_review"
+    },
+    "SourcePicker.ForTesting": {
+      "source": "For testing",
+      "state": "needs_review"
+    },
+    "SourcePicker.InputDevices": {
+      "source": "Input devices",
+      "state": "needs_review"
+    },
+    "SourcePicker.Intro": {
+      "source": "Choose what to separate. Stem Splitter silences the original and plays it back a few seconds later, with every stem on its own fader.",
+      "state": "needs_review"
+    },
+    "SourcePicker.ListenTo": {
+      "source": "Listen to {0}",
+      "state": "needs_review"
+    },
+    "SourcePicker.ListeningNow": {
+      "source": "Listening now",
+      "state": "needs_review"
+    },
+    "SourcePicker.MicAsk": {
+      "source": "Stem Splitter needs your permission to use input devices.",
+      "state": "needs_review"
+    },
+    "SourcePicker.NotAvailable": {
+      "source": "Not available here",
+      "state": "needs_review"
+    },
+    "SourcePicker.SimulateHint": {
+      "source": "Nothing is captured or silenced",
+      "state": "needs_review"
+    },
+    "SourcePicker.SimulateName": {
+      "source": "Play a file as if it were captured",
+      "state": "needs_review"
+    },
+    "SourcePicker.SimulateTitle": {
+      "source": "Play a file as if captured",
+      "state": "needs_review"
+    },
+    "SourcePicker.Stop": {
+      "source": "Stop",
+      "state": "needs_review"
+    },
+    "SourcePicker.SystemAudioAsk": {
+      "source": "Stem Splitter needs your permission to hear other apps. macOS asks once; after that the original goes quiet while Stem Splitter plays it.",
+      "state": "needs_review"
+    },
+    "SourcePicker.ThisComputer": {
+      "source": "This computer",
+      "state": "needs_review"
+    },
+    "SourcePicker.Title": {
+      "source": "Listen live",
+      "state": "needs_review"
+    },
+    "Strip.ChannelName": {
+      "source": "{0} channel",
+      "state": "needs_review"
+    },
+    "Strip.Decibels": {
+      "source": "dB",
+      "state": "needs_review"
+    },
+    "Strip.FaderName": {
+      "source": "{0} fader",
+      "state": "needs_review"
+    },
+    "Strip.FaderTip": {
+      "source": "Drag, scroll or use the arrow keys. Double-click to reset to 0 dB. Hold Shift for fine moves.",
+      "state": "needs_review"
+    },
+    "Strip.Mute": {
+      "source": "Mute",
+      "state": "needs_review"
+    },
+    "Strip.MuteName": {
+      "source": "Mute {0}",
+      "state": "needs_review"
+    },
+    "Strip.Solo": {
+      "source": "Solo",
+      "state": "needs_review"
+    },
+    "Strip.SoloName": {
+      "source": "Solo {0}",
+      "state": "needs_review"
+    }
+  },
+  "page": {
+    "download.arm64.body": {
+      "source": "Macs with an M1, M2, M3, M4 or later chip.",
+      "state": "needs_review"
+    },
+    "download.button": {
+      "source": "Download ({size})",
+      "state": "needs_review"
+    },
+    "download.heading": {
+      "source": "Download",
+      "state": "needs_review"
+    },
+    "download.windows.body": {
+      "source": "64-bit PCs. Installs for your user only.",
+      "state": "needs_review"
+    },
+    "download.windows.heading": {
+      "source": "Windows 10 or 11",
+      "state": "needs_review"
+    },
+    "download.x64.body": {
+      "source": "Older Macs with an Intel processor.",
+      "state": "needs_review"
+    },
+    "download.yourComputer": {
+      "source": "your computer",
+      "state": "needs_review"
+    },
+    "features.benchmark.body": {
+      "source": "Help, Run Benchmark measures your computer and writes a short report you can email.",
+      "state": "needs_review"
+    },
+    "features.benchmark.title": {
+      "source": "Built-in benchmark",
+      "state": "needs_review"
+    },
+    "features.gpu.body": {
+      "source": "The separation runs on the graphics chip, without Python: Core ML on a Mac, DirectML on Windows. An M-series Mac or a gaming PC splits many times faster than real time.",
+      "state": "needs_review"
+    },
+    "features.gpu.title": {
+      "source": "Fast on the GPU",
+      "state": "needs_review"
+    },
+    "features.heading": {
+      "source": "What else it does",
+      "state": "needs_review"
+    },
+    "features.mixer.body": {
+      "source": "A fader, mute and solo for drums, bass, vocals and other, plus a master. Keyboard shortcuts for all of it.",
+      "state": "needs_review"
+    },
+    "features.mixer.title": {
+      "source": "A mixer for every stem",
+      "state": "needs_review"
+    },
+    "features.record.body": {
+      "source": "Plug in an instrument or a microphone and hear yourself alongside the stems with no delay. Record what you hear to a WAV file.",
+      "state": "needs_review"
+    },
+    "features.record.title": {
+      "source": "Play along and record",
+      "state": "needs_review"
+    },
+    "figures.yourMix": {
+      "source": "Your mix",
+      "state": "needs_review"
+    },
+    "footer.sourceLink": {
+      "source": "Source on GitHub",
+      "state": "needs_review"
+    },
+    "hero.pitch": {
+      "source": "Practice along with any song by splitting it into drums, bass, vocals and other.",
+      "state": "needs_review"
+    },
+    "hero.skipToDownloads": {
+      "source": "Skip to the downloads",
+      "state": "needs_review"
+    },
+    "hero.version": {
+      "source": "Version {version} (build {build}) for Mac and Windows. Needs macOS {min_macos} or later, or 64-bit Windows 10 or 11.",
+      "state": "needs_review"
+    },
+    "install.ffmpeg": {
+      "source": "Install ffmpeg as above if you have not.",
+      "state": "needs_review"
+    },
+    "installMac.drag": {
+      "source": "Open the downloaded file and drag <strong>Stem Splitter</strong> onto the Applications folder.",
+      "state": "needs_review"
+    },
+    "installMac.firstOpen": {
+      "source": "Start it from Applications. The first time, macOS asks whether to open an app downloaded from the internet; choose Open.",
+      "state": "needs_review"
+    },
+    "installMac.heading": {
+      "source": "Install on a Mac",
+      "state": "needs_review"
+    },
+    "installWindows.heading": {
+      "source": "Install on Windows",
+      "state": "needs_review"
+    },
+    "installWindows.open": {
+      "source": "Open the downloaded <strong>.msi</strong> file. It installs for your user only, so Windows does not ask for an administrator.",
+      "state": "needs_review"
+    },
+    "installWindows.smartScreen": {
+      "source": "Windows may show <strong>Windows protected your PC</strong>, because the app is new and few people have downloaded it yet. Choose <strong>More info</strong>, check that the publisher is Interapp Development, Inc., then choose <strong>Run anyway</strong>.",
+      "state": "needs_review"
+    },
+    "installWindows.start": {
+      "source": "Start <strong>Stem Splitter</strong> from the Start menu.",
+      "state": "needs_review"
+    },
+    "languages.label": {
+      "source": "Language",
+      "state": "needs_review"
+    },
+    "liveNotes.mac.body": {
+      "source": "The original goes quiet while Stem Splitter plays it. macOS asks once for the System Audio Recording permission, and for Microphone if you choose an input device.",
+      "state": "needs_review"
+    },
+    "liveNotes.mac.title": {
+      "source": "Listening live on a Mac",
+      "state": "needs_review"
+    },
+    "liveNotes.rights.body": {
+      "source": "Listen live is for practicing along with music you already have access to. You are responsible for respecting the terms of whatever you play through it.",
+      "state": "needs_review"
+    },
+    "liveNotes.rights.title": {
+      "source": "What you listen to",
+      "state": "needs_review"
+    },
+    "liveNotes.windows.body": {
+      "source": "A captured app is turned down by 60 dB while you listen and put back when you stop. Capturing the whole system leaves the original playing as well.",
+      "state": "needs_review"
+    },
+    "liveNotes.windows.title": {
+      "source": "Listening live on Windows",
+      "state": "needs_review"
+    },
+    "model.note": {
+      "source": "<strong>About the model.</strong> On first run the app asks to download Meta's Demucs research model and builds it on your computer. The model isn't ours and isn't covered by this app's licence.",
+      "state": "needs_review"
+    },
+    "modes.file.body": {
+      "source": "Drag an audio file onto the window, or choose <strong>Open song</strong>. On a fast enough computer it starts playing almost at once, and the splitting stays ahead of where you are listening.",
+      "state": "needs_review"
+    },
+    "modes.file.figure.ahead": {
+      "source": "Split so far,\nstaying ahead",
+      "state": "needs_review"
+    },
+    "modes.file.figure.description": {
+      "source": "A song file is split into drums, bass, other and vocals. The splitting runs ahead of the point that is playing. Each stem has its own fader; in this picture the bass is turned down.",
+      "state": "needs_review"
+    },
+    "modes.file.figure.playhead": {
+      "source": "You are here",
+      "state": "needs_review"
+    },
+    "modes.file.figure.source": {
+      "source": "Your song file",
+      "state": "needs_review"
+    },
+    "modes.file.figure.split": {
+      "source": "split into four stems",
+      "state": "needs_review"
+    },
+    "modes.file.figure.title": {
+      "source": "How a song file is played",
+      "state": "needs_review"
+    },
+    "modes.file.formats": {
+      "source": "Reads MP3, WAV, FLAC, M4A and anything else ffmpeg can read (see Requirements below).",
+      "state": "needs_review"
+    },
+    "modes.file.heading": {
+      "source": "Open a song file",
+      "state": "needs_review"
+    },
+    "modes.file.library": {
+      "source": "Every song you split is kept in a library on your computer, so it opens again at once. Nothing is uploaded anywhere.",
+      "state": "needs_review"
+    },
+    "modes.file.slower": {
+      "source": "On a slower computer the whole song is split first, then played.",
+      "state": "needs_review"
+    },
+    "modes.heading": {
+      "source": "Two ways to get music in",
+      "state": "needs_review"
+    },
+    "modes.lede": {
+      "source": "Open a song file, or listen to whatever is already playing on your computer. Either way you get the same four stems, each on its own fader, so you can turn down the part you play.",
+      "state": "needs_review"
+    },
+    "modes.live.body": {
+      "source": "Choose an app (the music app or browser you already stream from), everything the computer plays, or an input device. Stem Splitter splits the sound as it arrives and plays it back a few seconds behind, so you can practice along with no song file at all.",
+      "state": "needs_review"
+    },
+    "modes.live.delay": {
+      "source": "The delay depends on your computer. It stays the same for the whole session, and the app shows it.",
+      "state": "needs_review"
+    },
+    "modes.live.figure.behind": {
+      "source": "You hear this,\na few seconds behind",
+      "state": "needs_review"
+    },
+    "modes.live.figure.description": {
+      "source": "Sound from an app, the whole system or an input is captured and split into drums, bass, other and vocals as it arrives. What you hear is a few seconds behind what the source is playing now. Each stem has its own fader; in this picture the drums are turned down.",
+      "state": "needs_review"
+    },
+    "modes.live.figure.now": {
+      "source": "Playing\nnow",
+      "state": "needs_review"
+    },
+    "modes.live.figure.source": {
+      "source": "An app, the system sound or an input",
+      "state": "needs_review"
+    },
+    "modes.live.figure.split": {
+      "source": "split as it arrives",
+      "state": "needs_review"
+    },
+    "modes.live.figure.title": {
+      "source": "How listening live works",
+      "state": "needs_review"
+    },
+    "modes.live.heading": {
+      "source": "Listen live",
+      "state": "needs_review"
+    },
+    "modes.live.tooSlow": {
+      "source": "A computer too slow to keep up cannot listen live, and the app says so.",
+      "state": "needs_review"
+    },
+    "page.title": {
+      "source": "Stem Splitter {version} for Mac and Windows",
+      "state": "needs_review"
+    },
+    "requirements.ffmpeg": {
+      "source": "<strong>ffmpeg</strong>, a free tool that reads your song files. On a Mac, with <a href=\"https://brew.sh\">Homebrew</a>: <code>brew install ffmpeg</code>. On Windows, in a terminal: <code>winget install --id Gyan.FFmpeg -e</code>.",
+      "state": "needs_review"
+    },
+    "requirements.heading": {
+      "source": "Requirements",
+      "state": "needs_review"
+    },
+    "requirements.mac": {
+      "source": "<strong>Mac:</strong> macOS {min_macos} or later, on an Apple Silicon or an Intel Mac.",
+      "state": "needs_review"
+    },
+    "requirements.windows": {
+      "source": "<strong>Windows:</strong> Windows 10 (version 2004 or later) or Windows 11, 64-bit. A graphics card makes it much faster; without one the processor does the work, more slowly.",
+      "state": "needs_review"
+    },
+    "screenshot.alt": {
+      "source": "The Stem Splitter window: a song loaded with a fader, mute and solo for drums, bass, other and vocals, plus an input strip and a master fader.",
+      "state": "needs_review"
+    },
+    "screenshot.caption": {
+      "source": "One fader, mute and solo for each stem, and a master. Turn the part you play down, and play it yourself.",
+      "state": "needs_review"
+    },
+    "source.body": {
+      "source": "Stem Splitter is open source under the MIT licence: <a href=\"https://github.com/mikejoseph23/stem-splitter\">github.com/mikejoseph23/stem-splitter</a>. Report problems or ideas there.",
+      "state": "needs_review"
+    },
+    "source.heading": {
+      "source": "Source code",
+      "state": "needs_review"
+    },
+    "stems.bass": {
+      "source": "Bass",
+      "state": "needs_review"
+    },
+    "stems.drums": {
+      "source": "Drums",
+      "state": "needs_review"
+    },
+    "stems.other": {
+      "source": "Other",
+      "state": "needs_review"
+    },
+    "stems.vocals": {
+      "source": "Vocals",
+      "state": "needs_review"
+    },
+    "whichMac.body": {
+      "source": "Open the Apple menu and choose <strong>About This Mac</strong>. If it shows <strong>Chip: Apple M…</strong>, take the Apple Silicon download. If it shows <strong>Processor: …Intel…</strong>, take the Intel one.",
+      "state": "needs_review"
+    },
+    "whichMac.heading": {
+      "source": "Which Mac do I have?",
+      "state": "needs_review"
+    }
+  }
+}

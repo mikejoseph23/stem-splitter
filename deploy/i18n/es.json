@@ -1,0 +1,141 @@
+{
+  "page": {
+    "title": "Stem Splitter {version} para Mac y Windows"
+  },
+  "hero": {
+    "pitch": "Toca encima de cualquier canción: sepárala en batería, bajo, voz y otros.",
+    "version": "Versión {version} (compilación {build}) para Mac y Windows. Requiere macOS {min_macos} o posterior, o Windows 10 u 11 de 64 bits.",
+    "skipToDownloads": "Ir a las descargas"
+  },
+  "screenshot": {
+    "alt": "La ventana de Stem Splitter: una canción cargada con un fader y botones Mute y Solo para batería, bajo, otros y voz, además de un canal de entrada y un fader master.",
+    "caption": "Un fader con Mute y Solo para cada stem, y un master. Baja la parte que tocas y tócala tú."
+  },
+  "modes": {
+    "heading": "Dos formas de poner música",
+    "lede": "Abre un archivo de canción o escucha lo que ya esté sonando en tu ordenador. En ambos casos obtienes los mismos cuatro stems, cada uno en su propio fader, para que bajes la parte que tocas.",
+    "file": {
+      "heading": "Abrir un archivo de canción",
+      "figure": {
+        "title": "Cómo se reproduce un archivo de canción",
+        "description": "Un archivo de canción se separa en batería, bajo, otros y voz. La separación va por delante del punto que se está reproduciendo. Cada stem tiene su propio fader; en esta imagen el bajo tiene el volumen bajado.",
+        "source": "Tu archivo de canción",
+        "split": "separada en cuatro stems",
+        "playhead": "Estás aquí",
+        "ahead": "Ya separado,\nsiempre por delante"
+      },
+      "body": "Arrastra un archivo de audio a la ventana o elige <strong>Abrir canción</strong>. En un ordenador lo bastante rápido empieza a sonar casi al instante, y la separación siempre va por delante de lo que estás escuchando.",
+      "slower": "En un ordenador más lento, primero se separa la canción entera y después se reproduce.",
+      "formats": "Lee MP3, WAV, FLAC, M4A y cualquier otro formato que ffmpeg sepa leer (consulta Requisitos más abajo).",
+      "library": "Cada canción que separas se guarda en una biblioteca en tu ordenador, así que vuelve a abrirse al instante. No se sube nada a ninguna parte."
+    },
+    "live": {
+      "heading": "Escuchar en directo",
+      "figure": {
+        "title": "Cómo funciona la escucha en directo",
+        "description": "El sonido de una app, de todo el sistema o de una entrada se captura y se separa en batería, bajo, otros y voz a medida que llega. Lo que oyes va unos segundos por detrás de lo que la fuente está reproduciendo en ese momento. Cada stem tiene su propio fader; en esta imagen la batería tiene el volumen bajado.",
+        "source": "Una app, el sistema o una entrada",
+        "split": "separado según llega",
+        "behind": "Oyes esto,\nunos segundos después",
+        "now": "Suena\nahora"
+      },
+      "body": "Elige una app (la app de música o el navegador desde el que ya escuchas en streaming), todo lo que suena en el ordenador o un dispositivo de entrada. Stem Splitter separa el sonido a medida que llega y lo reproduce unos segundos después, para que puedas tocar encima sin necesidad de ningún archivo de canción.",
+      "delay": "El retraso depende de tu ordenador. Se mantiene igual durante toda la sesión, y la app te lo muestra.",
+      "tooSlow": "Un ordenador demasiado lento para seguir el ritmo no puede escuchar en directo, y la app te lo indica."
+    }
+  },
+  "figures": {
+    "yourMix": "Tu mezcla"
+  },
+  "stems": {
+    "drums": "Batería",
+    "bass": "Bajo",
+    "other": "Otros",
+    "vocals": "Voz"
+  },
+  "liveNotes": {
+    "mac": {
+      "title": "Escuchar en directo en un Mac",
+      "body": "El original se silencia mientras Stem Splitter lo reproduce. macOS pide una sola vez el permiso de Grabación de audio del sistema, y el de Micrófono si eliges un dispositivo de entrada."
+    },
+    "windows": {
+      "title": "Escuchar en directo en Windows",
+      "body": "Una app capturada baja su volumen 60 dB mientras escuchas y lo recupera cuando paras. Si capturas todo el sistema, el original sigue sonando también."
+    },
+    "rights": {
+      "title": "Lo que escuchas",
+      "body": "Escuchar en directo sirve para practicar con música a la que ya tienes acceso. Eres responsable de respetar las condiciones de todo lo que reproduzcas con esta función."
+    }
+  },
+  "download": {
+    "heading": "Descargar",
+    "yourComputer": "tu ordenador",
+    "button": "Descargar ({size})",
+    "arm64": {
+      "body": "Mac con chip M1, M2, M3, M4 o posterior."
+    },
+    "x64": {
+      "body": "Mac más antiguos con procesador Intel."
+    },
+    "windows": {
+      "heading": "Windows 10 u 11",
+      "body": "PC de 64 bits. Se instala solo para tu usuario."
+    }
+  },
+  "whichMac": {
+    "heading": "¿Qué Mac tengo?",
+    "body": "Abre el menú Apple y elige <strong>Acerca de este Mac</strong>. Si aparece <strong>Chip: Apple M…</strong>, descarga la versión para Apple Silicon. Si aparece <strong>Procesador: …Intel…</strong>, descarga la de Intel."
+  },
+  "features": {
+    "heading": "Qué más hace",
+    "mixer": {
+      "title": "Un mezclador para cada stem",
+      "body": "Fader, Mute y Solo para batería, bajo, voz y otros, y un master. Con atajos de teclado para todo."
+    },
+    "record": {
+      "title": "Toca encima y graba",
+      "body": "Conecta un instrumento o un micrófono y escúchate junto a los stems sin retraso. Graba lo que oyes en un archivo WAV."
+    },
+    "gpu": {
+      "title": "Rápido en la GPU",
+      "body": "La separación se hace en el chip gráfico, sin Python: Core ML en un Mac y DirectML en Windows. Un Mac con chip de la serie M o un PC para juegos separa muchas veces más rápido que en tiempo real."
+    },
+    "benchmark": {
+      "title": "Prueba de rendimiento integrada",
+      "body": "«Ayuda, Ejecutar prueba de rendimiento» mide tu ordenador y crea un breve informe que puedes enviar por correo."
+    }
+  },
+  "requirements": {
+    "heading": "Requisitos",
+    "mac": "<strong>Mac:</strong> macOS {min_macos} o posterior, en un Mac con Apple Silicon o Intel.",
+    "windows": "<strong>Windows:</strong> Windows 10 (versión 2004 o posterior) o Windows 11, de 64 bits. Con una tarjeta gráfica es mucho más rápido; sin ella, el trabajo lo hace el procesador, más despacio.",
+    "ffmpeg": "<strong>ffmpeg</strong>, una herramienta gratuita que lee tus archivos de canciones. En un Mac, con <a href=\"https://brew.sh\">Homebrew</a>: <code>brew install ffmpeg</code>. En Windows, en un terminal: <code>winget install --id Gyan.FFmpeg -e</code>."
+  },
+  "installMac": {
+    "heading": "Instalar en un Mac",
+    "drag": "Abre el archivo descargado y arrastra <strong>Stem Splitter</strong> a la carpeta Aplicaciones.",
+    "firstOpen": "Ábrelo desde Aplicaciones. La primera vez, macOS te pregunta si quieres abrir una app descargada de internet; elige Abrir."
+  },
+  "install": {
+    "ffmpeg": "Instala ffmpeg como se indica arriba si aún no lo has hecho."
+  },
+  "installWindows": {
+    "heading": "Instalar en Windows",
+    "open": "Abre el archivo <strong>.msi</strong> descargado. Se instala solo para tu usuario, así que Windows no pide permisos de administrador.",
+    "smartScreen": "Puede que Windows muestre <strong>Windows protegió su PC</strong>, porque la app es nueva y todavía la han descargado pocas personas. Elige <strong>Más información</strong>, comprueba que el editor es Interapp Development, Inc. y después elige <strong>Ejecutar de todas formas</strong>.",
+    "start": "Abre <strong>Stem Splitter</strong> desde el menú Inicio."
+  },
+  "model": {
+    "note": "<strong>Sobre el modelo.</strong> La primera vez que se ejecuta, la app pide permiso para descargar el modelo de investigación Demucs de Meta y lo genera en tu ordenador. El modelo no es nuestro y no está cubierto por la licencia de esta app."
+  },
+  "source": {
+    "heading": "Código fuente",
+    "body": "Stem Splitter es de código abierto con licencia MIT: <a href=\"https://github.com/mikejoseph23/stem-splitter\">github.com/mikejoseph23/stem-splitter</a>. Cuéntanos allí cualquier problema o idea."
+  },
+  "footer": {
+    "sourceLink": "Código fuente en GitHub"
+  },
+  "languages": {
+    "label": "Idioma"
+  }
+}

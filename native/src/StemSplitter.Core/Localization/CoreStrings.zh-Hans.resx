@@ -1,0 +1,1567 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Settings.LanguageUnknown" xml:space="preserve">
+    <value>{0} 不是 Stem Splitter 支持的语言。请使用 system 或以下之一：{1}。</value>
+    <comment>settings.set error. {0} is what the user typed; {1} is a list of language codes such as en, fr, de.</comment>
+  </data>
+  <data name="Platform.ThisComputer.Mac" xml:space="preserve">
+    <value>这台 Mac</value>
+    <comment>A fragment some older sentences insert; prefer whole sentences. Lower case, for the middle of a sentence. Mac is a product name.</comment>
+  </data>
+  <data name="Platform.ThisComputer.Other" xml:space="preserve">
+    <value>这台电脑</value>
+    <comment>A fragment some older sentences insert; prefer whole sentences. Lower case, for the middle of a sentence (Windows and Linux).</comment>
+  </data>
+  <data name="Platform.ThisComputerCapitalized.Mac" xml:space="preserve">
+    <value>这台 Mac</value>
+    <comment>A fragment some older sentences insert; prefer whole sentences. Starts a sentence. Mac is a product name.</comment>
+  </data>
+  <data name="Platform.ThisComputerCapitalized.Other" xml:space="preserve">
+    <value>这台电脑</value>
+    <comment>A fragment some older sentences insert; prefer whole sentences. Starts a sentence (Windows and Linux).</comment>
+  </data>
+  <data name="Platform.FileManager.Mac" xml:space="preserve">
+    <value>访达</value>
+    <comment>The macOS file manager's name; use the name macOS shows in this language.</comment>
+  </data>
+  <data name="Platform.FileManager.Windows" xml:space="preserve">
+    <value>文件资源管理器</value>
+    <comment>The Windows file manager's name; use the name Windows shows in this language.</comment>
+  </data>
+  <data name="Platform.FileManager.Other" xml:space="preserve">
+    <value>文件管理器</value>
+    <comment>Linux: the desktop's file manager, lower case for the middle of a sentence.</comment>
+  </data>
+  <data name="Platform.SoundSettings.Mac" xml:space="preserve">
+    <value>系统设置</value>
+    <comment>The macOS settings app's name; use the name macOS shows in this language.</comment>
+  </data>
+  <data name="Platform.SoundSettings.Windows" xml:space="preserve">
+    <value>Windows 设置（系统、声音）</value>
+    <comment>Where Windows chooses the output device; use the names Windows shows in this language.</comment>
+  </data>
+  <data name="Platform.SoundSettings.Other" xml:space="preserve">
+    <value>系统的声音设置</value>
+    <comment>Linux: where the output device is chosen, lower case for the middle of a sentence.</comment>
+  </data>
+  <data name="Platform.MicrophoneDenied.Windows" xml:space="preserve">
+    <value>Stem Splitter 的麦克风访问已关闭。请在 Windows 设置中允许（隐私和安全性、麦克风：打开“麦克风访问权限”和“允许桌面应用访问你的麦克风”），然后重试。</value>
+    <comment>Error when Windows has the microphone switched off for the app. The setting names are Windows' own; use the names Windows shows in this language. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Platform.MicrophoneDenied.Other" xml:space="preserve">
+    <value>Stem Splitter 的麦克风访问已关闭。请在系统的隐私设置中允许（在 Mac 上：系统设置、隐私与安全性、麦克风），然后重试。</value>
+    <comment>Error when macOS or Linux has the microphone switched off for the app. Use the macOS setting names macOS shows in this language. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Platform.SystemAudioDenied.Windows" xml:space="preserve">
+    <value>Windows 未允许 Stem Splitter 捕获其他应用的音频。请确认该应用仍在播放，然后重试。</value>
+    <comment>Error when capturing another app's sound failed on Windows. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Platform.SystemAudioDenied.Other" xml:space="preserve">
+    <value>Stem Splitter 无权捕获其他应用的音频。请在系统的隐私设置中允许（在 Mac 上：系统设置、隐私与安全性、录屏与系统录音），然后重试。</value>
+    <comment>Error when the system refused capturing other apps' sound. Use the macOS setting names macOS shows in this language. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Platform.SystemAudioDeniedHint.Windows" xml:space="preserve">
+    <value>Windows 未允许 Stem Splitter 捕获音频。请确认该应用仍在播放，然后重试。</value>
+    <comment>Live source picker, when capturing system audio was refused on Windows. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Platform.SystemAudioDeniedHint.Other" xml:space="preserve">
+    <value>Stem Splitter 无权捕获音频。打开系统设置、隐私与安全性、录屏与系统录音，然后开启 Stem Splitter。</value>
+    <comment>Live source picker, when system audio capture was refused (macOS). Use the setting names macOS shows in this language. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Platform.MicrophoneDeniedHint.Windows" xml:space="preserve">
+    <value>Stem Splitter 无权使用输入设备。打开 Windows 设置、隐私和安全性、麦克风，然后开启“允许桌面应用访问你的麦克风”。</value>
+    <comment>Live source picker, when the microphone was refused on Windows. Use the setting names Windows shows in this language. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Platform.MicrophoneDeniedHint.Other" xml:space="preserve">
+    <value>Stem Splitter 无权使用输入设备。打开系统设置、隐私与安全性、麦克风，然后开启 Stem Splitter。</value>
+    <comment>Live source picker, when the microphone was refused (macOS). Use the setting names macOS shows in this language. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Model.AuthorStatement" xml:space="preserve">
+    <value>模型权重不在 MIT 许可证的涵盖范围内，仅为科学目的而提供。</value>
+    <comment>Word-for-word quotation of the Demucs author on the weights' licence (GitHub issue #327). The app shows it in quotation marks with the author's name. Translate faithfully; keep MIT as is.</comment>
+  </data>
+  <data name="Model.AuthorAttribution" xml:space="preserve">
+    <value>Alexandre Défossez，Demucs 的作者</value>
+    <comment>Who said the quoted statement. Keep the person's name and Demucs as is.</comment>
+  </data>
+  <data name="Model.StatementCitation" xml:space="preserve">
+    <value>GitHub，facebookresearch/demucs 议题 #327，2022 年 5 月</value>
+    <comment>Where the statement was made. Keep GitHub and facebookresearch/demucs as is; translate 'issue' and the month.</comment>
+  </data>
+  <data name="Model.WhatHappens" xml:space="preserve">
+    <value>Stem Splitter 使用 Meta 的研究模型 Demucs 分离歌曲。配置时会从 Meta 的服务器下载它训练好的权重（{0}），并在这台电脑上构建模型，仅此一次。</value>
+    <comment>Model setup consent step: what agreeing does. {0} is a size such as 'about 84 MB'. Do not translate Stem Splitter, Demucs or Meta.</comment>
+  </data>
+  <data name="Model.NotOurs" xml:space="preserve">
+    <value>该文件属于 Meta，而不是我们：Stem Splitter 不制作、不托管、也不授予它的许可，只是替你获取。同意即表示你按其作者的条款接受该模型。</value>
+    <comment>Model setup consent step: the weights file is not ours, and what agreeing means. Do not translate Stem Splitter, Demucs or Meta.</comment>
+  </data>
+  <data name="Model.Size.Unknown" xml:space="preserve">
+    <value>几 MB</value>
+    <comment>A download size when it is not known, inserted in the consent sentence (lower case).</comment>
+  </data>
+  <data name="Model.Size.Gigabytes" xml:space="preserve">
+    <value>约 {0:0.0} GB</value>
+    <comment>A download size, inserted in the consent sentence. {0} is the number of gigabytes.</comment>
+  </data>
+  <data name="Model.Size.Megabytes" xml:space="preserve">
+    <value>约 {0:0} MB</value>
+    <comment>A download size, inserted in the consent sentence. {0} is the number of megabytes.</comment>
+  </data>
+  <data name="Model.ServerName.Unknown" xml:space="preserve">
+    <value>发布方</value>
+    <comment>Where a download comes from when the address cannot be read; inserted in sentences such as 'Connecting to {0}'.</comment>
+  </data>
+  <data name="Model.ServerName.Meta" xml:space="preserve">
+    <value>Meta 的服务器</value>
+    <comment>Where the model weights are downloaded from; inserted in sentences such as 'Connecting to {0}'. Do not translate Meta.</comment>
+  </data>
+  <data name="Model.ConsentRequired" xml:space="preserve">
+    <value>配置 {0} 前需要先征得你的同意。
+
+{1}
+
+  来源：{2}
+
+关于权重，{3} 说：
+  “{4}”
+  （{5}：{6}）
+
+{7}
+
+如需同意并完成配置，请运行：stem-splitter models install {0} --accept</value>
+    <comment>Command-line error when setting up the model without agreeing. {0} model id (htdemucs); {1} the what-happens paragraph; {2} download address; {3} the author's name and role; {4} the author's statement; {5} where it was said; {6} its web address; {7} the not-ours paragraph. Keep the line breaks, the indentation and the command as is.</comment>
+  </data>
+  <data name="Model.ErrorTitle.ConsentRequired" xml:space="preserve">
+    <value>需要先征得你的同意</value>
+    <comment>Title of the model setup's error card.</comment>
+  </data>
+  <data name="Model.ErrorTitle.Network" xml:space="preserve">
+    <value>下载已中断</value>
+    <comment>Title of the model setup's error card.</comment>
+  </data>
+  <data name="Model.ErrorTitle.SourceGone" xml:space="preserve">
+    <value>Meta 的文件已不存在</value>
+    <comment>Title of the model setup's error card. Do not translate Meta.</comment>
+  </data>
+  <data name="Model.ErrorTitle.HashMismatch" xml:space="preserve">
+    <value>下载的文件未通过校验</value>
+    <comment>Title of the model setup's error card: the file's fingerprint was wrong.</comment>
+  </data>
+  <data name="Model.ErrorTitle.DiskFull" xml:space="preserve">
+    <value>磁盘已满</value>
+    <comment>Title of the model setup's error card.</comment>
+  </data>
+  <data name="Model.ErrorTitle.TemplateMissing" xml:space="preserve">
+    <value>此 Stem Splitter 副本不完整</value>
+    <comment>Title of the model setup's error card. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Model.ErrorTitle.BuildFailed" xml:space="preserve">
+    <value>无法构建模型</value>
+    <comment>Title of the model setup's error card.</comment>
+  </data>
+  <data name="Model.ErrorTitle.Other" xml:space="preserve">
+    <value>配置已停止</value>
+    <comment>Title of the model setup's error card for any other failure.</comment>
+  </data>
+  <data name="Model.Error.Network.Mac" xml:space="preserve">
+    <value>这台 Mac 无法连接到 {0}，或连接已中断。请检查网络连接后重试；下载会从中断处继续。</value>
+    <comment>Model setup error on a Mac. {0} is where the file comes from, such as 'Meta's server'.</comment>
+  </data>
+  <data name="Model.Error.Network.Other" xml:space="preserve">
+    <value>这台电脑无法连接到 {0}，或连接已中断。请检查网络连接后重试；下载会从中断处继续。</value>
+    <comment>Model setup error on Windows and Linux. {0} is where the file comes from, such as 'Meta's server'.</comment>
+  </data>
+  <data name="Model.Error.SourceGone" xml:space="preserve">
+    <value>{0} 表示模型文件已不存在，因此无法从那里下载，我们也无法提供自己的副本。请留意 Stem Splitter 的更新。</value>
+    <comment>Model setup error. {0} is where the file comes from, such as 'Meta's server'. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Model.Error.HashMismatch" xml:space="preserve">
+    <value>文件的指纹 (SHA-256) 与 Stem Splitter 预期的不符，因此已将其丢弃，未安装任何内容。请重试；如果再次出现，说明服务器上的文件已更改。</value>
+    <comment>Model setup error. Keep SHA-256 as is. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Model.Error.DiskFull" xml:space="preserve">
+    <value>配置模型需要约 300 MB 可用空间（下载文件加上构建好的模型）。请释放一些空间后重试；下载会从中断处继续。</value>
+    <comment>Model setup error.</comment>
+  </data>
+  <data name="Model.Error.TemplateMissing" xml:space="preserve">
+    <value>此副本用于构建的模型模板缺失。请重新安装 Stem Splitter（命令行版本请重新运行 native/build/install-cli.sh）。</value>
+    <comment>Model setup error. Keep the script path as is. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Model.Error.BuildFailed" xml:space="preserve">
+    <value>下载的文件与此副本用于构建的模型模板不匹配。请重试；如果再次出现，请报告此问题。</value>
+    <comment>Model setup error.</comment>
+  </data>
+  <data name="Model.Error.ConsentRequired" xml:space="preserve">
+    <value>配置模型会从发布方下载它的权重，因此需要先征得你的同意。</value>
+    <comment>Model setup error when the user has not agreed yet.</comment>
+  </data>
+  <data name="Doctor.ModelReady" xml:space="preserve">
+    <value>{0} 模型已就绪，运行在 {1} 引擎上。</value>
+    <comment>Settings sheet and doctor command: the model check. {0} model id (htdemucs); {1} engine id (coreml, onnx, python). Keep both as is.</comment>
+  </data>
+  <data name="Doctor.ModelReadyOn" xml:space="preserve">
+    <value>{0} 模型已就绪，运行在 {1} 引擎上 ({2})。</value>
+    <comment>Settings sheet and doctor command: the model check. {0} model id; {1} engine id; {2} where it computes (gpu, cpu, directml), kept as is.</comment>
+  </data>
+  <data name="Doctor.ModelReadyOnWithNote" xml:space="preserve">
+    <value>{0} 模型已就绪，运行在 {1} 引擎上 ({2})。{3}</value>
+    <comment>Settings sheet and doctor command: the model check. {0} model id; {1} engine id; {2} where it computes (gpu, cpu, directml); {3} a further sentence about it.</comment>
+  </data>
+  <data name="Doctor.ModelCannotRun" xml:space="preserve">
+    <value>{0} 模型无法在此运行。</value>
+    <comment>Settings sheet and doctor command: the model check failed. {0} model id (htdemucs).</comment>
+  </data>
+  <data name="Doctor.ModelInstallFix" xml:space="preserve">
+    <value>请安装模型，然后重试。</value>
+    <comment>Settings sheet and doctor command: what to do when the model is missing.</comment>
+  </data>
+  <data name="Doctor.FixThenRunAgain" xml:space="preserve">
+    <value>解决该问题后，再次运行 doctor。</value>
+    <comment>Settings sheet and doctor command: what to do after a model problem. 'doctor' is a command name; keep it as is.</comment>
+  </data>
+  <data name="Doctor.FfmpegInstalled" xml:space="preserve">
+    <value>ffmpeg 已安装在 {0}。</value>
+    <comment>Settings sheet and doctor command: {0} is a file path. Do not translate ffmpeg.</comment>
+  </data>
+  <data name="Doctor.FfmpegNotFound" xml:space="preserve">
+    <value>未找到 ffmpeg。</value>
+    <comment>Settings sheet and doctor command: Do not translate ffmpeg.</comment>
+  </data>
+  <data name="Doctor.FfmpegInstallFix" xml:space="preserve">
+    <value>请安装 ffmpeg：它用于读取你的音乐文件并写入 MP3。</value>
+    <comment>Settings sheet and doctor command: what to do when ffmpeg is missing. Do not translate ffmpeg or MP3.</comment>
+  </data>
+  <data name="Doctor.AudioUnavailable" xml:space="preserve">
+    <value>此处无法使用音频输出。</value>
+    <comment>Settings sheet and doctor command: the audio check failed.</comment>
+  </data>
+  <data name="Doctor.AudioOutputFix" xml:space="preserve">
+    <value>请检查是否已连接输出设备，并在 {0} 中选中它。</value>
+    <comment>Settings sheet and doctor command: {0} is where the system chooses its output device, such as 'System Settings'.</comment>
+  </data>
+  <data name="Doctor.NoOutputDevice" xml:space="preserve">
+    <value>未找到音频输出设备。</value>
+    <comment>Settings sheet and doctor command: the audio check.</comment>
+  </data>
+  <data name="Doctor.NoOutputDeviceFix" xml:space="preserve">
+    <value>请连接扬声器或耳机。</value>
+    <comment>Settings sheet and doctor command: what to do when there is no output device.</comment>
+  </data>
+  <data name="Doctor.OutputDevicesAvailable" xml:space="preserve">
+    <value>有 {0} 个音频输出设备可用。</value>
+    <comment>Settings sheet and doctor command: {0} is a number of devices (two or more in practice).</comment>
+  </data>
+  <data name="Doctor.AudioPlaysThrough" xml:space="preserve">
+    <value>音频通过 {0} 播放（有 {1} 个输出设备可用）。</value>
+    <comment>Settings sheet and doctor command: {0} is a device name; {1} is the number of output devices.</comment>
+  </data>
+  <data name="Doctor.DevicesNotListed" xml:space="preserve">
+    <value>无法列出音频设备：{0}</value>
+    <comment>Settings sheet and doctor command: {0} is the system's own error message (may be English).</comment>
+  </data>
+  <data name="Doctor.DevicesNotListedFix" xml:space="preserve">
+    <value>请检查这台电脑的音频设置。</value>
+    <comment>Settings sheet and doctor command: what to do when devices cannot be listed.</comment>
+  </data>
+  <data name="Doctor.Library.One" xml:space="preserve">
+    <value>位于 {1} 的资料库包含 {0} 首曲目。</value>
+    <comment>Settings sheet and doctor command: {0} is the number of tracks (one); {1} is a folder path.</comment>
+  </data>
+  <data name="Doctor.Library.Other" xml:space="preserve">
+    <value>位于 {1} 的资料库包含 {0} 首曲目。</value>
+    <comment>Settings sheet and doctor command: {0} is the number of tracks; {1} is a folder path.</comment>
+  </data>
+  <data name="Doctor.LibraryUnreadable" xml:space="preserve">
+    <value>无法读取资料库文件夹 {0}：{1}</value>
+    <comment>Settings sheet and doctor command: {0} is a folder path; {1} the system's error message.</comment>
+  </data>
+  <data name="Doctor.LibraryUnreadableFix" xml:space="preserve">
+    <value>请检查该文件夹的权限。</value>
+    <comment>Settings sheet and doctor command: what to do when the library folder cannot be read.</comment>
+  </data>
+  <data name="Doctor.SocketListening" xml:space="preserve">
+    <value>此进程正在 {0} 监听命令。</value>
+    <comment>Doctor command: {0} is a socket path or pipe name.</comment>
+  </data>
+  <data name="Doctor.SocketNotListening" xml:space="preserve">
+    <value>命令可以通过 {0} 发送到正在运行的应用或宿主进程。此进程中没有运行任何应用或宿主进程。</value>
+    <comment>Doctor command: {0} is a socket path or pipe name.</comment>
+  </data>
+  <data name="Doctor.Tier.Gpu" xml:space="preserve">
+    <value>这台电脑的分离速度足以在曲目仍在分离时播放，并且可以捕获实时音频。</value>
+    <comment>Settings sheet and doctor command: the measured speed tier, fast machine.</comment>
+  </data>
+  <data name="Doctor.Tier.Cpu" xml:space="preserve">
+    <value>这台电脑速度太慢，无法边分离边播放：曲目会先分离，完成后再播放。</value>
+    <comment>Settings sheet and doctor command: the measured speed tier, slow machine.</comment>
+  </data>
+  <data name="Doctor.Tier.Unmeasured" xml:space="preserve">
+    <value>尚未测量这台电脑的速度。首次加载模型时会进行测量。</value>
+    <comment>Settings sheet and doctor command: the speed tier before the first measurement.</comment>
+  </data>
+  <data name="Command.NoHost" xml:space="preserve">
+    <value>此命令需要 Stem Splitter 应用或宿主进程正在运行。请打开应用，或使用 `stem-splitter host` 启动宿主进程，然后重试。</value>
+    <comment>Command-line and MCP error. Keep the command in backticks as is. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Model.Manifest.Timeout" xml:space="preserve">
+    <value>{0} 未及时响应</value>
+    <comment>Reason the model list could not be fetched; inserted into other model-manifest sentences (no full stop). {0} is a web address.</comment>
+  </data>
+  <data name="Model.Manifest.Unreadable" xml:space="preserve">
+    <value>无法读取 {0} ({1})</value>
+    <comment>Reason the model list could not be fetched; inserted into other sentences (no full stop). {0} web address; {1} the system's error message.</comment>
+  </data>
+  <data name="Model.Manifest.Invalid" xml:space="preserve">
+    <value>位于 {0} 的清单无效 ({1})</value>
+    <comment>Reason the model list could not be used; inserted into other sentences, lower case, no full stop. {0} web address; {1} a technical message.</comment>
+  </data>
+  <data name="Model.Manifest.UsingSaved" xml:space="preserve">
+    <value>正在使用 {0:yyyy-MM-dd} 保存的模型清单副本，因为 {1}。</value>
+    <comment>Notice when the model list was read from a saved copy. {0} the date of the copy; {1} the reason, such as 'https://… did not answer in time'.</comment>
+  </data>
+  <data name="Model.Manifest.Unavailable" xml:space="preserve">
+    <value>模型清单不可用，且没有保存的副本：{0}。</value>
+    <comment>Error. {0} the reason, such as 'https://… did not answer in time'.</comment>
+  </data>
+  <data name="Model.Status.Incomplete" xml:space="preserve">
+    <value>{0}：{1} 不完整，请重新安装。</value>
+    <comment>Model status. {0} model id (htdemucs); {1} a file name.</comment>
+  </data>
+  <data name="Model.Status.NotBuilt" xml:space="preserve">
+    <value>{0} 尚未配置：它会在这台电脑上用发布方的下载文件构建。</value>
+    <comment>Model status. {0} model id (htdemucs).</comment>
+  </data>
+  <data name="Model.Status.NotDownloaded" xml:space="preserve">
+    <value>{0} 尚未下载。</value>
+    <comment>Model status. {0} model id (htdemucs).</comment>
+  </data>
+  <data name="Model.Store.ConsentRequired" xml:space="preserve">
+    <value>配置 {0} 会从发布方 ({1}) 下载它的权重，并在这台电脑上构建模型；这需要先征得你的同意，而目前没有同意记录。</value>
+    <comment>Model setup error. {0} model id (htdemucs); {1} the server's host name.</comment>
+  </data>
+  <data name="Model.Store.NotSetUp" xml:space="preserve">
+    <value>{0} 未配置：{1}</value>
+    <comment>Model setup error. {0} model id (htdemucs); {1} a technical reason (English).</comment>
+  </data>
+  <data name="Model.Store.TreeHashMismatch" xml:space="preserve">
+    <value>{0} 未配置：构建好的模型与预期的哈希值不符（预期 {1}…，实际 {2}…）。未安装任何内容。</value>
+    <comment>Model setup error. {0} model id; {1} and {2} the first characters of two hashes, kept as is.</comment>
+  </data>
+  <data name="Model.Store.DiskFull" xml:space="preserve">
+    <value>{0} 未配置：磁盘已满。请释放一些空间后重试。</value>
+    <comment>Model setup error. {0} model id (htdemucs).</comment>
+  </data>
+  <data name="Model.Store.InputDownloadFailed" xml:space="preserve">
+    <value>无法下载 {1} 的模型 {0}：{2}</value>
+    <comment>Model setup error. {0} 'template' or 'mapping' (English word); {1} model id; {2} the system's error message.</comment>
+  </data>
+  <data name="Model.Store.DownloadDiskFull" xml:space="preserve">
+    <value>下载 {1} 的 {0} 已停止：磁盘已满。请释放一些空间，然后再次运行安装，从中断处继续。</value>
+    <comment>Model download error. {0} a file name; {1} model id.</comment>
+  </data>
+  <data name="Model.Store.DownloadStopped" xml:space="preserve">
+    <value>下载 {1} 的 {0} 已停止：{2} 再次运行安装即可从中断处继续。</value>
+    <comment>Model download error. {0} a file name; {1} model id; {2} the system's error message, ending in a full stop.</comment>
+  </data>
+  <data name="Model.Store.WrongSize" xml:space="preserve">
+    <value>{0} 为 {1} 字节，但清单中为 {2} 字节</value>
+    <comment>Inserted into Model.Store.Discarded (no full stop). {0} a file name; {1} and {2} numbers of bytes.</comment>
+  </data>
+  <data name="Model.Store.ShaMismatch" xml:space="preserve">
+    <value>{0} 与其 SHA-256 不符（预期 {1}…，实际 {2}…）</value>
+    <comment>Inserted into Model.Store.Discarded (no full stop). {0} a file name; {1} and {2} hash prefixes kept as is.</comment>
+  </data>
+  <data name="Model.Store.Discarded" xml:space="preserve">
+    <value>{0} 未安装：{1}。下载的文件已丢弃。</value>
+    <comment>Model download error. {0} model id; {1} what was wrong, such as 'x.th does not match its SHA-256 (…)'.</comment>
+  </data>
+  <data name="Model.Store.Gone" xml:space="preserve">
+    <value>{0} 已不在 {1} 上（服务器返回 {2}），因此无法从那里下载。</value>
+    <comment>Model download error. {0} a file name; {1} a host name; {2} an HTTP status number.</comment>
+  </data>
+  <data name="Model.Store.ServerAnswered" xml:space="preserve">
+    <value>服务器对 {1} 返回了 {0}。</value>
+    <comment>Model download error. {0} an HTTP status number; {1} a file name.</comment>
+  </data>
+  <data name="Model.Store.NoSuchModel" xml:space="preserve">
+    <value>模型清单中没有名为“{0}”的模型。</value>
+    <comment>Error. {0} model id as typed.</comment>
+  </data>
+  <data name="Model.Store.InvalidId" xml:space="preserve">
+    <value>“{0}”不是有效的模型 ID。</value>
+    <comment>Error. {0} model id as typed.</comment>
+  </data>
+  <data name="Model.Verify.Missing" xml:space="preserve">
+    <value>{0} 缺失。</value>
+    <comment>Model check (models verify). {0} a file name.</comment>
+  </data>
+  <data name="Model.Verify.HashFileMissing" xml:space="preserve">
+    <value>{0} 缺失，因此无法检查 {1}。</value>
+    <comment>Model check. {0} and {1} file names.</comment>
+  </data>
+  <data name="Model.Verify.Changed" xml:space="preserve">
+    <value>{0} 在安装后已被更改（其文件与保存的哈希值不符）。</value>
+    <comment>Model check. {0} a file name.</comment>
+  </data>
+  <data name="Model.Verify.NotTheModel" xml:space="preserve">
+    <value>{0} 不是清单所描述的模型（其树哈希值不同）；请重新配置。</value>
+    <comment>Model check. {0} a file name.</comment>
+  </data>
+  <data name="Model.Verify.WrongSize" xml:space="preserve">
+    <value>{0} 为 {1} 字节，预期为 {2} 字节。</value>
+    <comment>Model check. {0} a file name; {1} and {2} numbers of bytes.</comment>
+  </data>
+  <data name="Model.Verify.ShaMismatch" xml:space="preserve">
+    <value>{0} 与其 SHA-256 不符。</value>
+    <comment>Model check. {0} a file name. Keep SHA-256 as is.</comment>
+  </data>
+  <data name="Command.NoSuchTrack" xml:space="preserve">
+    <value>资料库中没有曲目“{0}”。运行 `stem-splitter library list` 查看所有曲目。</value>
+    <comment>Error. {0} a track id. Keep the command in backticks as is.</comment>
+  </data>
+  <data name="Command.NoFile" xml:space="preserve">
+    <value>{0} 处没有文件。</value>
+    <comment>Error. {0} a file path.</comment>
+  </data>
+  <data name="Command.NoSuchStem" xml:space="preserve">
+    <value>此曲目没有名为“{0}”的分轨。它的分轨为 {1}。</value>
+    <comment>Error. {0} the stem name asked for; {1} a list of stem names (vocals, drums, bass, other), kept as is.</comment>
+  </data>
+  <data name="Command.Unknown" xml:space="preserve">
+    <value>没有名为“{0}”的命令。运行 `stem-splitter --help` 查看所有命令。</value>
+    <comment>Command-line error. {0} the command typed. Keep the command in backticks as is.</comment>
+  </data>
+  <data name="Command.FailedUnexpectedly" xml:space="preserve">
+    <value>{0} 意外失败：{1}</value>
+    <comment>Error. {0} a command name (such as load), kept as is; {1} a technical message (English).</comment>
+  </data>
+  <data name="Command.InvalidArguments" xml:space="preserve">
+    <value>{0} 的参数无效：{1}</value>
+    <comment>Error. {0} a command name, kept as is; {1} a technical message (English).</comment>
+  </data>
+  <data name="Bench.ClipTooShort" xml:space="preserve">
+    <value>片段长度至少为 10 秒。</value>
+    <comment>Benchmark command error.</comment>
+  </data>
+  <data name="Bench.NeedOneRun" xml:space="preserve">
+    <value>至少要计时一个预热后的片段。</value>
+    <comment>Benchmark command error: the number of timed runs must be one or more.</comment>
+  </data>
+  <data name="Bench.Loading" xml:space="preserve">
+    <value>正在加载 {0} 并测量这台电脑</value>
+    <comment>Benchmark progress. {0} model id (htdemucs).</comment>
+  </data>
+  <data name="Bench.Measuring" xml:space="preserve">
+    <value>正在测量这台电脑</value>
+    <comment>Benchmark progress.</comment>
+  </data>
+  <data name="Model.ServerName.Generic" xml:space="preserve">
+    <value>服务器</value>
+    <comment>Where a download comes from when it has no named publisher; inserted in sentences such as 'Downloading from {0}'.</comment>
+  </data>
+  <data name="Model.Install.Installed" xml:space="preserve">
+    <value>{0} 已安装。</value>
+    <comment>Model setup result. {0} model id (htdemucs).</comment>
+  </data>
+  <data name="Model.Install.Built" xml:space="preserve">
+    <value>{0} 已配置：已用从 {1} 下载的权重在这台电脑上构建。</value>
+    <comment>Model setup result. {0} model id; {1} where the weights came from, such as 'Meta's server'.</comment>
+  </data>
+  <data name="Model.Install.Restart" xml:space="preserve">
+    <value>{0} 已配置。重新启动 Stem Splitter 即可使用：本次会话会继续使用启动时的 {1} 引擎。</value>
+    <comment>Model setup result. {0} model id; {1} engine id (coreml, onnx, python), kept as is. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Model.Install.EngineFailed" xml:space="preserve">
+    <value>{0} 已安装，但引擎无法启动：{1}</value>
+    <comment>Model setup result. {0} model id; {1} the engine's own error message.</comment>
+  </data>
+  <data name="Model.Progress.Compiling" xml:space="preserve">
+    <value>正在为这台电脑编译模型并测量其速度</value>
+    <comment>Model setup progress, the last step on a Mac.</comment>
+  </data>
+  <data name="Model.Progress.Preparing" xml:space="preserve">
+    <value>正在为这台电脑准备模型并测量其速度</value>
+    <comment>Model setup progress, the last step on Windows and Linux.</comment>
+  </data>
+  <data name="Model.Progress.CheckingFile" xml:space="preserve">
+    <value>正在检查 {0}</value>
+    <comment>Model download progress. {0} a file name.</comment>
+  </data>
+  <data name="Model.Progress.DownloadingFile" xml:space="preserve">
+    <value>正在下载 {0}（第 {1} 个，共 {2} 个）</value>
+    <comment>Model download progress. {0} a file name; {1} its number; {2} the number of files.</comment>
+  </data>
+  <data name="Model.Progress.DownloadingOf" xml:space="preserve">
+    <value>正在从 {0} 下载：{1:0.0} / {2:0.0} MB</value>
+    <comment>Model setup progress. {0} where from, such as 'Meta's server'; {1} megabytes so far; {2} megabytes in all.</comment>
+  </data>
+  <data name="Model.Progress.Downloading" xml:space="preserve">
+    <value>正在从 {0} 下载：{1:0.0} MB</value>
+    <comment>Model setup progress. {0} where from, such as 'Meta's server'; {1} megabytes so far.</comment>
+  </data>
+  <data name="Model.Progress.CheckingFingerprint" xml:space="preserve">
+    <value>正在检查下载文件的指纹 (SHA-256)</value>
+    <comment>Model setup progress. Keep SHA-256 as is.</comment>
+  </data>
+  <data name="Model.Progress.CheckingTemplate" xml:space="preserve">
+    <value>正在检查模型模板</value>
+    <comment>Model setup progress.</comment>
+  </data>
+  <data name="Model.Progress.Building" xml:space="preserve">
+    <value>正在这台电脑上构建模型：已写入 {0:0.0} MB</value>
+    <comment>Model setup progress. {0} megabytes written so far.</comment>
+  </data>
+  <data name="Model.Progress.CheckingBuilt" xml:space="preserve">
+    <value>正在检查构建好的模型</value>
+    <comment>Model setup progress.</comment>
+  </data>
+  <data name="Capture.StartingSimulated" xml:space="preserve">
+    <value>正在开始模拟捕获</value>
+    <comment>Live capture progress (testing mode: a file plays as if captured).</comment>
+  </data>
+  <data name="Capture.Starting" xml:space="preserve">
+    <value>正在开始捕获</value>
+    <comment>Live capture progress.</comment>
+  </data>
+  <data name="Capture.SayWhat" xml:space="preserve">
+    <value>请指定要捕获的内容：--app &lt;名称&gt;、--system、--input &lt;设备&gt; 或 --simulate &lt;文件&gt;。</value>
+    <comment>Command-line error. Keep the options (--app, --system, --input, --simulate) as is; translate &lt;name&gt;, &lt;device&gt;, &lt;file&gt;.</comment>
+  </data>
+  <data name="Capture.OneAtATime" xml:space="preserve">
+    <value>一次只能捕获一项：--app、--system、--input 和 --simulate 只能指定其中一个。</value>
+    <comment>Command-line error. Keep the options as is.</comment>
+  </data>
+  <data name="Capture.Stopping" xml:space="preserve">
+    <value>正在停止捕获</value>
+    <comment>Live capture progress.</comment>
+  </data>
+  <data name="Capture.UnknownKind" xml:space="preserve">
+    <value>“{0}”不是有效的来源类型。请使用 app、system 或 input。</value>
+    <comment>Command-line error. {0} what was typed. Keep app, system and input as is (they are values to type).</comment>
+  </data>
+  <data name="Split.ModelNotUsable" xml:space="preserve">
+    <value>无法在此使用模型“{0}”：此版本使用 {1} 进行分离。运行 `stem-splitter models list` 查看已安装的模型。</value>
+    <comment>Split command error. {0} model asked for; {1} model id (htdemucs). Keep the command in backticks as is.</comment>
+  </data>
+  <data name="Split.LiveBusy" xml:space="preserve">
+    <value>实时捕获正在使用模型，因此现在无法分离文件。请用 `stem-splitter capture stop` 停止捕获，然后再分离该文件。</value>
+    <comment>Split command error. Keep the command in backticks as is.</comment>
+  </data>
+  <data name="Split.Removed" xml:space="preserve">
+    <value>曲目在分离过程中已从资料库中移除。</value>
+    <comment>Split command error.</comment>
+  </data>
+  <data name="Split.Failed" xml:space="preserve">
+    <value>无法分离该曲目。</value>
+    <comment>Split command error.</comment>
+  </data>
+  <data name="Split.Stopped" xml:space="preserve">
+    <value>曲目在分离完成前已停止分离。</value>
+    <comment>Split command error.</comment>
+  </data>
+  <data name="Export.NotFinished" xml:space="preserve">
+    <value>“{0}”仅分离了 {1} / {2} 个部分。请在应用中让它完成分离，或对该文件运行 `stem-splitter split`。</value>
+    <comment>Export error. {0} a track title; {1} parts done; {2} parts in all. Keep the command in backticks as is.</comment>
+  </data>
+  <data name="Export.FolderFailed" xml:space="preserve">
+    <value>无法创建文件夹 {0}：{1}</value>
+    <comment>Export error. {0} a folder path; {1} the system's error message.</comment>
+  </data>
+  <data name="Load.NeedFileOrId" xml:space="preserve">
+    <value>请提供要打开的文件，或资料库中某首曲目的 ID。</value>
+    <comment>Load command error.</comment>
+  </data>
+  <data name="Load.Superseded" xml:space="preserve">
+    <value>另一首曲目先被打开了，因此未打开这首。</value>
+    <comment>Error when two tracks were opened at once.</comment>
+  </data>
+  <data name="Load.NotAudio" xml:space="preserve">
+    <value>文件 {0} 不是可读取的音频文件 ({1})。</value>
+    <comment>Error when a dropped or chosen file is not audio. {0} the file name; {1} ffmpeg's own message (English).</comment>
+  </data>
+  <data name="Player.OpenTrackFirst" xml:space="preserve">
+    <value>请先打开一首曲目。</value>
+    <comment>Error when a player command needs an open track.</comment>
+  </data>
+  <data name="Devices.UnknownKind" xml:space="preserve">
+    <value>“{0}”不是有效的设备类型。请使用 output 或 input。</value>
+    <comment>Command-line error. {0} what was typed. Keep output and input as is.</comment>
+  </data>
+  <data name="Devices.Unavailable" xml:space="preserve">
+    <value>此处无法使用音频设备。</value>
+    <comment>Error when the audio system is missing.</comment>
+  </data>
+  <data name="Shell.Unavailable" xml:space="preserve">
+    <value>此处无法使用文件管理器。</value>
+    <comment>Error when showing a file in the file manager is not possible.</comment>
+  </data>
+  <data name="Shell.NothingAt" xml:space="preserve">
+    <value>{0} 处没有可显示的内容。</value>
+    <comment>Error. {0} a file path.</comment>
+  </data>
+  <data name="Permissions.UnknownKind" xml:space="preserve">
+    <value>“{0}”不是此应用会请求的权限。请使用 systemAudio 或 microphone。</value>
+    <comment>Command-line error. {0} what was typed. Keep systemAudio and microphone as is.</comment>
+  </data>
+  <data name="Permissions.CannotRequest" xml:space="preserve">
+    <value>此处无法请求该权限。</value>
+    <comment>Error when the OS has no prompt for this permission.</comment>
+  </data>
+  <data name="Recording.Mp3.NotMade" xml:space="preserve">
+    <value>未生成 MP3 副本：{0}</value>
+    <comment>Recording notice. {0} why, a sentence such as 'ffmpeg was not found.'. Do not translate MP3.</comment>
+  </data>
+  <data name="Recording.Mp3.FfmpegNotRun" xml:space="preserve">
+    <value>未生成 MP3 副本：无法运行 ffmpeg ({0})。WAV 文件已保存。</value>
+    <comment>Recording notice. {0} the system's error message. Do not translate MP3, WAV, ffmpeg.</comment>
+  </data>
+  <data name="Recording.Mp3.NoEncoder" xml:space="preserve">
+    <value>未生成 MP3 副本：此 ffmpeg 版本没有 MP3 编码器 (libmp3lame)。WAV 文件已保存。</value>
+    <comment>Recording notice. Do not translate MP3, WAV, ffmpeg, libmp3lame.</comment>
+  </data>
+  <data name="Recording.Mp3.FfmpegFailed" xml:space="preserve">
+    <value>未生成 MP3 副本：ffmpeg 出错退出。WAV 文件已保存。</value>
+    <comment>Recording notice. Do not translate MP3, WAV, ffmpeg.</comment>
+  </data>
+  <data name="Recording.Mp3.Failed" xml:space="preserve">
+    <value>未生成 MP3 副本：{0}。WAV 文件已保存。</value>
+    <comment>Recording notice. {0} ffmpeg's last line of output (English). Do not translate MP3, WAV.</comment>
+  </data>
+  <data name="Recording.LatencyRange" xml:space="preserve">
+    <value>延迟必须在 0 到 2000 毫秒之间。</value>
+    <comment>Recording error (command line).</comment>
+  </data>
+  <data name="Recording.Already" xml:space="preserve">
+    <value>已在录音到 {0}。</value>
+    <comment>Recording error. {0} a file path.</comment>
+  </data>
+  <data name="Recording.NotRecording" xml:space="preserve">
+    <value>当前没有在录音。使用 `record start` 开始录音。</value>
+    <comment>Recording error (command line). Keep the command in backticks as is.</comment>
+  </data>
+  <data name="Recording.RevealFailed" xml:space="preserve">
+    <value>无法在文件管理器中显示该文件：{0}</value>
+    <comment>Recording warning. {0} the system's error message.</comment>
+  </data>
+  <data name="Recording.DeviceLost" xml:space="preserve">
+    <value>音频设备已断开，因此录音已停止。此前录下的内容已保存。</value>
+    <comment>Recording notice.</comment>
+  </data>
+  <data name="Recording.FolderFailed" xml:space="preserve">
+    <value>无法创建录音文件夹 {0}：{1}</value>
+    <comment>Recording error. {0} folder path; {1} the system's error message.</comment>
+  </data>
+  <data name="Recording.FileFailed" xml:space="preserve">
+    <value>无法创建录音文件 {0}：{1}</value>
+    <comment>Recording error. {0} file path; {1} the system's error message.</comment>
+  </data>
+  <data name="Recording.NothingToStop" xml:space="preserve">
+    <value>没有可停止的录音。</value>
+    <comment>Recording error.</comment>
+  </data>
+  <data name="Recording.UnexpectedError" xml:space="preserve">
+    <value>录音因意外错误而停止：{0}</value>
+    <comment>Recording notice. {0} a technical message (English).</comment>
+  </data>
+  <data name="Recording.SizeLimit" xml:space="preserve">
+    <value>录音已达到 WAV 文件的大小上限（约四小时），已停止。录下的内容已保存。</value>
+    <comment>Recording notice. Do not translate WAV.</comment>
+  </data>
+  <data name="Recording.LowDisk" xml:space="preserve">
+    <value>磁盘可用空间不足，无法录音（剩余 {0} MB）。请释放一些空间后重试。</value>
+    <comment>Recording error. {0} megabytes free.</comment>
+  </data>
+  <data name="Recording.DiskFull" xml:space="preserve">
+    <value>磁盘已满，因此录音已停止。此前录下的内容已保存。</value>
+    <comment>Recording notice.</comment>
+  </data>
+  <data name="Recording.WriteFailed" xml:space="preserve">
+    <value>无法写入录音 ({0})，因此录音已停止。此前录下的内容已保存。</value>
+    <comment>Recording notice. {0} the system's error message.</comment>
+  </data>
+  <data name="Recording.Latency.Clamped" xml:space="preserve">
+    <value>报告的延迟超过两秒，因此分轨只偏移了两秒。</value>
+    <comment>Recording note about lining up the recorded stems with what was played.</comment>
+  </data>
+  <data name="Recording.Latency.NoInput" xml:space="preserve">
+    <value>音频系统没有报告输入延迟，因此分轨只按输出延迟偏移。如果你的演奏相对分轨偏早或偏晚，请自行指定延迟 (record start --latency-ms)。</value>
+    <comment>Recording note. Keep the command in parentheses as is.</comment>
+  </data>
+  <data name="Recording.Latency.OtherDevice" xml:space="preserve">
+    <value>你的输入与输出不在同一设备上，因此录下的分轨中可能有你演奏的微弱副本，而且偏移只计入输入缓冲区，不包括设备自身的延迟。</value>
+    <comment>Recording note.</comment>
+  </data>
+  <data name="Updates.NoFeed" xml:space="preserve">
+    <value>此版本没有更新源。</value>
+    <comment>Settings, Updates group: why automatic updates are not available.</comment>
+  </data>
+  <data name="Updates.NotStarted" xml:space="preserve">
+    <value>更新程序尚未启动。</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Updates.Distrusted" xml:space="preserve">
+    <value>{0} 下载的文件已删除。</value>
+    <comment>Update error. {0} a sentence saying why the download is not trusted.</comment>
+  </data>
+  <data name="Updates.NeedsNewerOs" xml:space="preserve">
+    <value>版本 {0} 需要更新的操作系统（{1} 或更高版本）；这台电脑是 {2}。</value>
+    <comment>Update status. {0} a version number; {1} and {2} operating system versions.</comment>
+  </data>
+  <data name="Updates.FeedAnswered" xml:space="preserve">
+    <value>更新源返回了 {0} {1}。</value>
+    <comment>Update error. {0} an HTTP status number; {1} its English reason phrase (such as Not Found), kept as is.</comment>
+  </data>
+  <data name="Updates.FeedUnreachable" xml:space="preserve">
+    <value>无法连接到更新源 ({0})。</value>
+    <comment>Update error. {0} the system's error message.</comment>
+  </data>
+  <data name="Updates.FeedTimeout" xml:space="preserve">
+    <value>更新源未及时响应。</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Updates.DownloadGone" xml:space="preserve">
+    <value>更新的下载文件已不在服务器上 ({0})。</value>
+    <comment>Update error. {0} an HTTP status number.</comment>
+  </data>
+  <data name="Updates.DownloadAnswered" xml:space="preserve">
+    <value>更新的下载返回了 {0} {1}。</value>
+    <comment>Update error. {0} an HTTP status number; {1} its English reason phrase, kept as is.</comment>
+  </data>
+  <data name="Updates.DownloadTooLarge" xml:space="preserve">
+    <value>更新的下载文件大于更新源给出的 {0} 字节。</value>
+    <comment>Update error. {0} a number of bytes.</comment>
+  </data>
+  <data name="Updates.DownloadShort" xml:space="preserve">
+    <value>更新的下载在 {0} / {1} 字节处中断。</value>
+    <comment>Update error. {0} and {1} numbers of bytes.</comment>
+  </data>
+  <data name="Updates.DownloadHash" xml:space="preserve">
+    <value>更新的下载文件与更新源中的 SHA-256 不符。</value>
+    <comment>Update error. Keep SHA-256 as is.</comment>
+  </data>
+  <data name="Updates.DownloadFailed" xml:space="preserve">
+    <value>无法下载更新 ({0})。</value>
+    <comment>Update error. {0} the system's error message.</comment>
+  </data>
+  <data name="Live.SeparationStopped" xml:space="preserve">
+    <value>实时分离已停止：{0}</value>
+    <comment>Live session error. {0} a technical message (English).</comment>
+  </data>
+  <data name="Live.Unavailable" xml:space="preserve">
+    <value>这台电脑无法使用实时捕获。</value>
+    <comment>Live mode refusal.</comment>
+  </data>
+  <data name="Capture.AlreadyRunning" xml:space="preserve">
+    <value>已在捕获 {0}。请先停止。</value>
+    <comment>Live capture error. {0} the source's name (an app or device name).</comment>
+  </data>
+  <data name="Capture.SayWhatPlain" xml:space="preserve">
+    <value>请指定要捕获的内容：某个应用、系统、某个输入设备，或用于模拟的文件。</value>
+    <comment>Live capture error.</comment>
+  </data>
+  <data name="Capture.KindUnsupported" xml:space="preserve">
+    <value>这台电脑无法捕获此类来源。</value>
+    <comment>Live capture error.</comment>
+  </data>
+  <data name="Capture.SystemUnsupported" xml:space="preserve">
+    <value>这台电脑无法捕获系统音频。</value>
+    <comment>Live capture error.</comment>
+  </data>
+  <data name="Capture.Ambiguous.App" xml:space="preserve">
+    <value>有多个应用与“{0}”匹配：{1}。请使用更长的名称。</value>
+    <comment>Live capture error. {0} the name typed; {1} a list of app names.</comment>
+  </data>
+  <data name="Capture.Ambiguous.Input" xml:space="preserve">
+    <value>有多个输入设备与“{0}”匹配：{1}。请使用更长的名称。</value>
+    <comment>Live capture error. {0} the name typed; {1} a list of device names.</comment>
+  </data>
+  <data name="Capture.NoApps" xml:space="preserve">
+    <value>目前没有应用在播放音频。</value>
+    <comment>Live capture: second sentence of Capture.NoSuch.App.</comment>
+  </data>
+  <data name="Capture.NoInputs" xml:space="preserve">
+    <value>未找到输入设备。</value>
+    <comment>Live capture: second sentence of Capture.NoSuch.Input.</comment>
+  </data>
+  <data name="Capture.Available" xml:space="preserve">
+    <value>可用：{0}。</value>
+    <comment>Live capture: second sentence of Capture.NoSuch.*. {0} a list of app or device names.</comment>
+  </data>
+  <data name="Capture.NoSuch.App" xml:space="preserve">
+    <value>没有名为“{0}”的应用可供捕获。{1}</value>
+    <comment>Live capture error. {0} the name typed; {1} a further sentence (Capture.NoApps or Capture.Available).</comment>
+  </data>
+  <data name="Capture.NoSuch.Input" xml:space="preserve">
+    <value>没有名为“{0}”的输入设备可供捕获。{1}</value>
+    <comment>Live capture error. {0} the name typed; {1} a further sentence (Capture.NoInputs or Capture.Available).</comment>
+  </data>
+  <data name="Capture.NoneRunning" xml:space="preserve">
+    <value>没有正在进行的捕获。</value>
+    <comment>Live capture error.</comment>
+  </data>
+  <data name="Capture.SimulatedEnded" xml:space="preserve">
+    <value>模拟来源已播放到文件末尾。</value>
+    <comment>Live notice in testing mode (a file plays as if captured).</comment>
+  </data>
+  <data name="Monitor.Unavailable" xml:space="preserve">
+    <value>这台电脑无法使用输入监听。</value>
+    <comment>Input strip error.</comment>
+  </data>
+  <data name="Monitor.NoSuchInput" xml:space="preserve">
+    <value>没有名为“{0}”的输入设备。用 `stem-splitter devices list --kind input` 列出所有输入设备。</value>
+    <comment>Error. {0} the device name given. Keep the command in backticks as is.</comment>
+  </data>
+  <data name="Monitor.StopRecordingFirst" xml:space="preserve">
+    <value>更改输入设备或开启监听前，请先停止录音，因为需要重新打开音频。请先开启监听，再录音。</value>
+    <comment>Input strip error.</comment>
+  </data>
+  <data name="Monitor.InputNotOpened" xml:space="preserve">
+    <value>无法打开输入设备。</value>
+    <comment>Input strip error.</comment>
+  </data>
+  <data name="Monitor.InputOpenFailed" xml:space="preserve">
+    <value>无法打开输入设备：{0}</value>
+    <comment>Input strip error. {0} the system's error message.</comment>
+  </data>
+  <data name="Monitor.InputsNotListed" xml:space="preserve">
+    <value>无法列出输入设备：{0}</value>
+    <comment>Input strip error. {0} the system's error message.</comment>
+  </data>
+  <data name="Monitor.NoInput" xml:space="preserve">
+    <value>未找到输入设备。请连接麦克风或乐器音频接口。</value>
+    <comment>Input strip error.</comment>
+  </data>
+  <data name="Monitor.InputNotConnected" xml:space="preserve">
+    <value>输入设备“{0}”未连接。请选择其他输入设备。</value>
+    <comment>Input strip error. {0} a device name.</comment>
+  </data>
+  <data name="Player.PlaybackUnavailable" xml:space="preserve">
+    <value>这台电脑无法播放音频。</value>
+    <comment>Player error.</comment>
+  </data>
+  <data name="Player.NoSuchStem" xml:space="preserve">
+    <value>此曲目没有名为“{0}”的分轨。它的分轨为 {1}。</value>
+    <comment>Player error. {0} the stem asked for; {1} a list of stem names (vocals, drums, bass, other), kept as is.</comment>
+  </data>
+  <data name="Player.ReadFailed" xml:space="preserve">
+    <value>无法从资料库读取该曲目：{0}</value>
+    <comment>Player error. {0} the system's error message.</comment>
+  </data>
+  <data name="Player.StillOpening" xml:space="preserve">
+    <value>曲目仍在打开中。</value>
+    <comment>Player refusal.</comment>
+  </data>
+  <data name="Player.StillSeparating" xml:space="preserve">
+    <value>此曲目仍在分离中。分离完成后即可播放。</value>
+    <comment>Player refusal on a slow computer.</comment>
+  </data>
+  <data name="Player.StopLiveFirst" xml:space="preserve">
+    <value>打开曲目前，请先停止实时捕获。</value>
+    <comment>Player refusal.</comment>
+  </data>
+  <data name="Player.SeparationStopped" xml:space="preserve">
+    <value>分离意外停止。</value>
+    <comment>Player error.</comment>
+  </data>
+  <data name="Player.TrackGone" xml:space="preserve">
+    <value>该曲目已不在资料库中。</value>
+    <comment>Player error.</comment>
+  </data>
+  <data name="Live.RewindNeedsKeptStems" xml:space="preserve">
+    <value>要回退实时会话，请在设置中开启“保留实时分轨”。</value>
+    <comment>Live mode refusal. "keep live stems" is the name of a switch in Settings: use the same words as that switch's label.</comment>
+  </data>
+  <data name="Live.CaptureStopped" xml:space="preserve">
+    <value>实时捕获已停止工作。</value>
+    <comment>Live error.</comment>
+  </data>
+  <data name="Live.Notice.FormatChanged" xml:space="preserve">
+    <value>来源的音频格式已改变；捕获仍在继续。</value>
+    <comment>Live notice under the status line.</comment>
+  </data>
+  <data name="Live.Notice.DeviceChanged" xml:space="preserve">
+    <value>音频设备已改变；捕获仍在继续。</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Live.Notice.SourceQuit" xml:space="preserve">
+    <value>被捕获的应用已退出。在它再次播放前不会捕获任何内容；停止捕获即可退出实时模式。</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Live.Notice.Silence" xml:space="preserve">
+    <value>来源只传来静音。它可能已暂停，或者系统可能拒绝了捕获。</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Live.Notice.Other" xml:space="preserve">
+    <value>捕获报告了一项变化。</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Live.NotRunning" xml:space="preserve">
+    <value>没有正在进行的实时捕获。</value>
+    <comment>Live error.</comment>
+  </data>
+  <data name="Live.SeparationDidNotStop" xml:space="preserve">
+    <value>分离未能及时停止，无法开始实时捕获。</value>
+    <comment>Live error.</comment>
+  </data>
+  <data name="Bench.Summary.Machine" xml:space="preserve">
+    <value>Stem Splitter {0}，运行于 {1}，内存 {2} GB，{3}。</value>
+    <comment>Benchmark result, first line. {0} app version; {1} processor name; {2} memory in gigabytes; {3} operating system and version. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Bench.Summary.Speed" xml:space="preserve">
+    <value>速度：分离音乐的速度是播放速度的 {0:0.0} 倍（一个 10 秒的片段需要 {1:0.00} 秒）。</value>
+    <comment>Benchmark result. {0} speed factor; {1} seconds.</comment>
+  </data>
+  <data name="Bench.Summary.LiveKeepsUp" xml:space="preserve">
+    <value>实时模式可以跟上，延迟 {0:0.0} 秒。</value>
+    <comment>Benchmark result. {0} seconds.</comment>
+  </data>
+  <data name="Bench.Summary.LiveTooSlow.Mac" xml:space="preserve">
+    <value>实时模式在这台 Mac 上跟不上：曲目会先分离，然后再播放。</value>
+    <comment>Benchmark result on a Mac.</comment>
+  </data>
+  <data name="Bench.Summary.LiveTooSlow.Other" xml:space="preserve">
+    <value>实时模式在这台电脑上跟不上：曲目会先分离，然后再播放。</value>
+    <comment>Benchmark result on Windows and Linux.</comment>
+  </data>
+  <data name="Tier.Unmeasured" xml:space="preserve">
+    <value>尚未测量这台电脑的速度。</value>
+    <comment>Why play-while-splitting and live mode are not offered yet.</comment>
+  </data>
+  <data name="Tier.Forced.Split" xml:space="preserve">
+    <value>速度等级被强制设为 cpu（由 STEM_TIER 设置），因此曲目会先分离，完成后再播放。</value>
+    <comment>Slow-tier reason when a developer forced it. Keep cpu and STEM_TIER as is.</comment>
+  </data>
+  <data name="Tier.Forced.Live" xml:space="preserve">
+    <value>速度等级被强制设为 cpu（由 STEM_TIER 设置）；实时捕获需要至少 {0:0} 倍实时速度，且一个 10 秒的片段需在 {1:0} 秒内完成。</value>
+    <comment>Live refusal when a developer forced the slow tier. Keep cpu and STEM_TIER as is. {0} speed factor; {1} seconds.</comment>
+  </data>
+  <data name="Tier.Measured.Split" xml:space="preserve">
+    <value>这台电脑使用 {1} 在 {2} 上的分离速度为 {0:0.0} 倍实时速度，因此曲目会先分离，完成后再播放。</value>
+    <comment>Slow-tier reason. {0} speed factor; {1} model id (htdemucs); {2} engine id (coreml, onnx, python), kept as is.</comment>
+  </data>
+  <data name="Tier.Measured.Live" xml:space="preserve">
+    <value>这台电脑使用 {1} 在 {2} 上的分离速度为 {0:0.0} 倍实时速度；实时捕获需要至少 {3:0} 倍实时速度，且一个 10 秒的片段需在 {4:0} 秒内完成。</value>
+    <comment>Live refusal on a slow machine. {0} speed factor; {1} model id; {2} engine id; {3} the speed factor needed; {4} seconds.</comment>
+  </data>
+  <data name="Settings.SaveFailed" xml:space="preserve">
+    <value>无法将设置保存到 {0}：{1}</value>
+    <comment>Error. {0} a file path; {1} the system's error message.</comment>
+  </data>
+  <data name="Settings.NotObject" xml:space="preserve">
+    <value>设置文件 {0} 不包含 JSON 对象，因此未作改动。</value>
+    <comment>Error. {0} a file path. Keep JSON as is.</comment>
+  </data>
+  <data name="Settings.NotJson" xml:space="preserve">
+    <value>设置文件 {0} 不是有效的 JSON，因此未作改动：{1}</value>
+    <comment>Error. {0} a file path; {1} a technical message. Keep JSON as is.</comment>
+  </data>
+  <data name="Settings.ReadFailed" xml:space="preserve">
+    <value>无法读取设置文件 {0}：{1}</value>
+    <comment>Error. {0} a file path; {1} the system's error message.</comment>
+  </data>
+  <data name="Engine.NotInManifest" xml:space="preserve">
+    <value>模型清单中没有模型“{0}”。</value>
+    <comment>Error. {0} model id.</comment>
+  </data>
+  <data name="Engine.CannotRun" xml:space="preserve">
+    <value>{0} 无法在此运行。</value>
+    <comment>Error. {0} model id (htdemucs).</comment>
+  </data>
+  <data name="Engine.NotInBuild" xml:space="preserve">
+    <value>此版本没有“{0}”引擎，因此 {1} 无法在此运行。</value>
+    <comment>Error. {0} engine id (coreml, onnx, python), kept as is; {1} model id.</comment>
+  </data>
+  <data name="Engine.NotInstalled" xml:space="preserve">
+    <value>{0} 尚未安装。</value>
+    <comment>Error. {0} model id (htdemucs).</comment>
+  </data>
+  <data name="Tools.FfprobeNotFound" xml:space="preserve">
+    <value>未找到 ffprobe。</value>
+    <comment>Error. Do not translate ffprobe.</comment>
+  </data>
+  <data name="License.OwnerBuild" xml:space="preserve">
+    <value>所有者版本。不检查许可证。</value>
+    <comment>Licence status in developer builds.</comment>
+  </data>
+  <data name="Audio.DeviceLost" xml:space="preserve">
+    <value>音频设备已断开。请选择其他输出设备。</value>
+    <comment>Player error when the output device goes away.</comment>
+  </data>
+  <data name="Updates.AppOnly" xml:space="preserve">
+    <value>更新通过应用获取。</value>
+    <comment>Settings, Updates group, where updates are not handled by this build itself.</comment>
+  </data>
+  <data name="Engine.FallbackFailed" xml:space="preserve">
+    <value>{0} {1} 引擎也无法运行它：{2}</value>
+    <comment>Why the model cannot run. {0} why the main engine cannot run it (a sentence); {1} the fallback engine id (python), kept as is; {2} why that one cannot either.</comment>
+  </data>
+  <data name="Tools.FfmpegMissing.Mac" xml:space="preserve">
+    <value>未找到 ffmpeg。请用“brew install ffmpeg”安装，或将 {0} 设为它的路径。</value>
+    <comment>Settings sheet / doctor, macOS. {0} an environment variable name (STEM_FFMPEG). Keep the command in quotes and ffmpeg as is.</comment>
+  </data>
+  <data name="Tools.FfmpegMissing.Windows" xml:space="preserve">
+    <value>未找到 ffmpeg。请用“winget install --id Gyan.FFmpeg -e”安装并将其文件夹添加到 PATH，或将 {0} 设为它的路径。</value>
+    <comment>Settings sheet / doctor, Windows. {0} an environment variable name. Keep the command in quotes, PATH and ffmpeg as is.</comment>
+  </data>
+  <data name="Tools.FfmpegMissing.Linux" xml:space="preserve">
+    <value>未找到 ffmpeg。请用你的包管理器安装 ffmpeg（Ubuntu 或 Debian 上用“sudo apt install ffmpeg”，Fedora 上用“sudo dnf install ffmpeg”），或将 {0} 设为它的路径。</value>
+    <comment>Settings sheet / doctor, Linux. {0} an environment variable name. Keep the commands in quotes and the distribution names as is.</comment>
+  </data>
+  <data name="Tools.CompanionMissing.Mac" xml:space="preserve">
+    <value>未找到 {0}（随 ffmpeg 一起提供）。请用“brew install ffmpeg”安装，或将 {1} 设为它的路径。</value>
+    <comment>Doctor, macOS. {0} a tool name (ffprobe); {1} an environment variable name. Keep the command in quotes as is.</comment>
+  </data>
+  <data name="Tools.CompanionMissing.Windows" xml:space="preserve">
+    <value>未找到 {0}（随 ffmpeg 一起提供）。请用“winget install --id Gyan.FFmpeg -e”安装并将其文件夹添加到 PATH，或将 {1} 设为它的路径。</value>
+    <comment>Doctor, Windows. {0} a tool name (ffprobe); {1} an environment variable name. Keep the command in quotes as is.</comment>
+  </data>
+  <data name="Tools.CompanionMissing.Linux" xml:space="preserve">
+    <value>未找到 {0}（随 ffmpeg 一起提供）。请用你的包管理器安装 ffmpeg（Ubuntu 或 Debian 上用“sudo apt install ffmpeg”，Fedora 上用“sudo dnf install ffmpeg”），或将 {1} 设为它的路径。</value>
+    <comment>Doctor, Linux. {0} a tool name (ffprobe); {1} an environment variable name. Keep the commands in quotes as is.</comment>
+  </data>
+  <data name="Tools.OverrideMissing" xml:space="preserve">
+    <value>{0} 被设为 {1}，但该位置没有文件。</value>
+    <comment>Doctor. {0} an environment variable name; {1} a path.</comment>
+  </data>
+  <data name="Capture.InputsUnavailable" xml:space="preserve">
+    <value>这台电脑无法使用输入设备。</value>
+    <comment>Live capture error.</comment>
+  </data>
+  <data name="Capture.InputSilence.Linux" xml:space="preserve">
+    <value>{0} 只传来静音。请检查它的连接线，并确认它在{1}中没有被静音或调低音量。</value>
+    <comment>Live notice on Linux. {0} an input device name; {1} where the sound settings are (Platform.SoundSettings.Other).</comment>
+  </data>
+  <data name="Capture.InputSilence" xml:space="preserve">
+    <value>{0} 只传来静音。请检查它的连接线和电平，并确认 Stem Splitter 有权使用麦克风（{1}）。</value>
+    <comment>Live notice. {0} an input device name; {1} where the microphone permission is, such as 'System Settings, Privacy &amp; Security, Microphone'. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Capture.ArrivingAgain" xml:space="preserve">
+    <value>音频已重新传入。</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Capture.MicrophoneSettings.Windows" xml:space="preserve">
+    <value>Windows 设置、隐私和安全性、麦克风</value>
+    <comment>Where Windows keeps the microphone permission; inserted in Capture.InputSilence. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Capture.MicrophoneSettings.Mac" xml:space="preserve">
+    <value>系统设置、隐私与安全性、麦克风</value>
+    <comment>Where macOS keeps the microphone permission; inserted in Capture.InputSilence. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Shell.Mac.NoOpen" xml:space="preserve">
+    <value>未找到 macOS 的 open 命令。</value>
+    <comment>Error. 'open' is a command name; keep it as is.</comment>
+  </data>
+  <data name="Capture.Mac.NeedsMac" xml:space="preserve">
+    <value>捕获应用或系统音频需要 macOS。</value>
+    <comment>Live source picker, why capture is unavailable.</comment>
+  </data>
+  <data name="Capture.Mac.NeedsVersion" xml:space="preserve">
+    <value>捕获应用或系统音频需要 macOS 14.2 或更高版本。</value>
+    <comment>Live source picker, why capture is unavailable.</comment>
+  </data>
+  <data name="Capture.NotCreated" xml:space="preserve">
+    <value>无法创建捕获。</value>
+    <comment>Live capture error.</comment>
+  </data>
+  <data name="Capture.NotStarted" xml:space="preserve">
+    <value>无法启动捕获。</value>
+    <comment>Live capture error.</comment>
+  </data>
+  <data name="Capture.Mac.ProcessesFailed" xml:space="preserve">
+    <value>捕获无法跟随该应用的进程（代码 {0}）。</value>
+    <comment>Live capture error. {0} an error code number.</comment>
+  </data>
+  <data name="Capture.Mac.ProcessesNotListed" xml:space="preserve">
+    <value>无法列出系统的音频进程。</value>
+    <comment>Live source picker error.</comment>
+  </data>
+  <data name="Capture.AppNotPlaying" xml:space="preserve">
+    <value>{0} 目前没有在播放音频。</value>
+    <comment>Live capture error. {0} an app name.</comment>
+  </data>
+  <data name="Capture.AppQuit" xml:space="preserve">
+    <value>{0} 已退出。它再次播放时捕获会继续；停止捕获即可退出实时模式。</value>
+    <comment>Live notice. {0} an app name.</comment>
+  </data>
+  <data name="Capture.AppPlayingAgain" xml:space="preserve">
+    <value>{0} 已重新开始播放；捕获仍在继续。</value>
+    <comment>Live notice. {0} an app name.</comment>
+  </data>
+  <data name="Capture.CouldNotFollow" xml:space="preserve">
+    <value>捕获无法跟随这一变化 ({0})。正在重试。</value>
+    <comment>Live notice. {0} a technical message.</comment>
+  </data>
+  <data name="Capture.OutputChangedTo" xml:space="preserve">
+    <value>输出设备已改为 {0}；捕获仍在继续。</value>
+    <comment>Live notice. {0} a device name.</comment>
+  </data>
+  <data name="Capture.OutputChanged" xml:space="preserve">
+    <value>输出设备已改变；捕获仍在继续。</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Capture.FormatChanged" xml:space="preserve">
+    <value>音频格式已改变；捕获仍在继续。</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Capture.CouldNotStart" xml:space="preserve">
+    <value>捕获无法开始。</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Capture.Mac.WaitingForPermission" xml:space="preserve">
+    <value>正在等待权限。请在 macOS 显示的对话框中允许 Stem Splitter 捕获音频；允许后捕获即会开始。</value>
+    <comment>Live notice on a Mac. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Capture.Mac.NoAudio" xml:space="preserve">
+    <value>没有音频传入。macOS 可能正在等待或拒绝捕获音频的权限（系统设置、隐私与安全性、录屏与系统录音）。</value>
+    <comment>Live notice on a Mac. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Capture.Running" xml:space="preserve">
+    <value>音频正在传入；捕获正在进行。</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Capture.Mac.AppSilence" xml:space="preserve">
+    <value>{0} 只传来静音。它可能已暂停，或者 macOS 可能拒绝了捕获（系统设置、隐私与安全性、录屏与系统录音）。</value>
+    <comment>Live notice on a Mac. {0} an app name. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Capture.Mac.SystemSilence" xml:space="preserve">
+    <value>已有一段时间没有播放任何内容。系统可能处于静音状态，或者 macOS 可能拒绝了捕获（系统设置、隐私与安全性、录屏与系统录音）。</value>
+    <comment>Live notice on a Mac. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Updates.InsecureFeed" xml:space="preserve">
+    <value>此版本的更新源不是 https，因此不会使用。</value>
+    <comment>Settings, Updates group: why updates are unavailable. Keep https as is.</comment>
+  </data>
+  <data name="Updates.NoKey" xml:space="preserve">
+    <value>此版本没有用于检查更新的密钥。</value>
+    <comment>Settings, Updates group: why updates are unavailable.</comment>
+  </data>
+  <data name="Updates.CheckFailed" xml:space="preserve">
+    <value>检查更新失败。</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Updates.NoSignature" xml:space="preserve">
+    <value>更新源没有为下载文件提供签名，因此无法信任它。</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Updates.BadSignature" xml:space="preserve">
+    <value>更新的签名与发布方的密钥不符。</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Updates.BadKey" xml:space="preserve">
+    <value>此版本的更新密钥不是 base64 编码的 Ed25519 公钥，因此无法信任任何更新。</value>
+    <comment>Update error. Keep base64 and Ed25519 as is.</comment>
+  </data>
+  <data name="Updates.SignatureFormat" xml:space="preserve">
+    <value>更新源的签名不是 base64 编码的 Ed25519 签名。</value>
+    <comment>Update error. Keep base64 and Ed25519 as is.</comment>
+  </data>
+  <data name="Updates.SignatureUnreadable" xml:space="preserve">
+    <value>无法读取下载的更新以检查其签名 ({0})。</value>
+    <comment>Update error. {0} the system's error message.</comment>
+  </data>
+  <data name="Updates.SparkleNeedsMac" xml:space="preserve">
+    <value>通过 Sparkle 更新需要 macOS。</value>
+    <comment>Settings, Updates group. Do not translate Sparkle.</comment>
+  </data>
+  <data name="Audio.NoBuffers" xml:space="preserve">
+    <value>音频引擎无法分配缓冲区。</value>
+    <comment>Audio error.</comment>
+  </data>
+  <data name="Audio.DeviceFailed" xml:space="preserve">
+    <value>音频设备出现故障。</value>
+    <comment>Audio error.</comment>
+  </data>
+  <data name="Updates.LinuxUnavailable" xml:space="preserve">
+    <value>此版本在 Linux 上不提供更新。</value>
+    <comment>Settings, Updates group.</comment>
+  </data>
+  <data name="Updates.NotAppImage" xml:space="preserve">
+    <value>更新会安装到 AppImage 中，而此副本不是从 AppImage 启动的。</value>
+    <comment>Settings, Updates group on Linux. Keep AppImage as is.</comment>
+  </data>
+  <data name="Updates.AppImageNeedsLinux" xml:space="preserve">
+    <value>替换 AppImage 需要 Linux。</value>
+    <comment>Update error. Keep AppImage as is.</comment>
+  </data>
+  <data name="Updates.CopyIncomplete" xml:space="preserve">
+    <value>更新的副本不完整。</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Updates.AppImageReplaceFailed" xml:space="preserve">
+    <value>无法用更新替换 AppImage ({0})。</value>
+    <comment>Update error. {0} the system's error message. Keep AppImage as is.</comment>
+  </data>
+  <data name="Updates.AppImageReadOnly" xml:space="preserve">
+    <value>AppImage 位于你无法更改的文件夹中 ({0})，因此无法自行更新：请将它移到你自己的文件夹（例如 ~/Applications），或从下载页面下载新版本。</value>
+    <comment>Settings, Updates group on Linux. {0} a folder path. Keep AppImage and ~/Applications as is.</comment>
+  </data>
+  <data name="Capture.Linux.NoApps" xml:space="preserve">
+    <value>Linux 上无法捕获单个应用。请改为捕获系统声音，或让该应用通过它专用的输出设备播放，然后将该设备的监视源（“Monitor of …”）作为输入设备捕获。</value>
+    <comment>Live source picker on Linux. "Monitor of …" is how PulseAudio names monitor sources; keep it in English.</comment>
+  </data>
+  <data name="Capture.Linux.NoMonitor" xml:space="preserve">
+    <value>此处无法捕获系统声音：这需要 PulseAudio 或 PipeWire，它们的监视源承载每个输出设备播放的内容。</value>
+    <comment>Live source picker on Linux. Keep PulseAudio and PipeWire as is.</comment>
+  </data>
+  <data name="Capture.Linux.Feedback" xml:space="preserve">
+    <value>Stem Splitter 正通过 {0} 播放，而这正是它要捕获声音的设备，因此它会再次捕获自己分离出的声音。请在设置中为 Stem Splitter 选择其他输出设备，然后重新捕获系统声音。</value>
+    <comment>Live capture error on Linux. {0} a device name. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Capture.Linux.SystemName" xml:space="preserve">
+    <value>系统声音</value>
+    <comment>The name of the system sound as a live source on Linux, inserted in sentences such as 'Only silence is arriving from {0}'.</comment>
+  </data>
+  <data name="Capture.Linux.OutputDevice" xml:space="preserve">
+    <value>输出设备</value>
+    <comment>Inserted in Capture.Linux.MonitorSilence when the device has no name.</comment>
+  </data>
+  <data name="Capture.Linux.MonitorSilence" xml:space="preserve">
+    <value>{0} 只传来静音：那里目前没有播放任何内容。</value>
+    <comment>Live notice on Linux. {0} a device name or 'the output device'.</comment>
+  </data>
+  <data name="Shell.Linux.NoOpener" xml:space="preserve">
+    <value>打开文件夹和链接需要 xdg-open（xdg-utils 软件包）或 gio，但这台电脑上两者都没有找到。</value>
+    <comment>Error on Linux. Keep xdg-open, xdg-utils and gio as is.</comment>
+  </data>
+  <data name="Shell.Linux.OpenFailed" xml:space="preserve">
+    <value>{0} 无法打开 {1}（退出代码 {2}）。</value>
+    <comment>Error on Linux. {0} a program name (xdg-open); {1} a path or link; {2} a number.</comment>
+  </data>
+  <data name="Permissions.Windows.DeviceOff" xml:space="preserve">
+    <value>此设备的麦克风访问已在 Windows 设置（隐私和安全性、麦克风）中关闭；需要这台电脑的管理员将其开启。</value>
+    <comment>Permission error on Windows. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Permissions.Windows.UserOff" xml:space="preserve">
+    <value>麦克风访问已在 Windows 设置（隐私和安全性、麦克风）中关闭。请开启“麦克风访问权限”，然后重试。</value>
+    <comment>Permission error on Windows. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Permissions.Windows.DesktopAppsOff" xml:space="preserve">
+    <value>Windows 不允许桌面应用使用麦克风。请在 Windows 设置（隐私和安全性、麦克风）中开启“允许桌面应用访问你的麦克风”，然后重试。</value>
+    <comment>Permission error on Windows. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Updates.MsiNeedsWindows" xml:space="preserve">
+    <value>安装 MSI 更新需要 Windows。</value>
+    <comment>Update error. Keep MSI as is.</comment>
+  </data>
+  <data name="Updates.InstallerNotStarted" xml:space="preserve">
+    <value>无法启动更新安装程序。</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Shell.Windows.OnlyWindows" xml:space="preserve">
+    <value>文件资源管理器仅在 Windows 上可用。</value>
+    <comment>Error. Use the name Windows gives File Explorer in this language.</comment>
+  </data>
+  <data name="Shell.Windows.NotFound" xml:space="preserve">
+    <value>文件资源管理器找不到 {0} (0x{1})。</value>
+    <comment>Error on Windows. {0} a path; {1} an error code, kept as is.</comment>
+  </data>
+  <data name="Shell.Windows.NotShown" xml:space="preserve">
+    <value>文件资源管理器无法显示 {0} (0x{1})。</value>
+    <comment>Error on Windows. {0} a path; {1} an error code, kept as is.</comment>
+  </data>
+  <data name="Updates.SignatureNeedsWindows" xml:space="preserve">
+    <value>检查安装程序的签名需要 Windows。</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Updates.NoSigner" xml:space="preserve">
+    <value>更新的签名中没有签名者。</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Updates.WrongSigner" xml:space="preserve">
+    <value>更新的签名者是“{0}”，而不是“{1}”。</value>
+    <comment>Update error. {0} and {1} company names.</comment>
+  </data>
+  <data name="Updates.Trust.NotSigned" xml:space="preserve">
+    <value>更新未签名。</value>
+    <comment>Update error on Windows.</comment>
+  </data>
+  <data name="Updates.Trust.BadDigest" xml:space="preserve">
+    <value>更新的签名与其内容不符。</value>
+    <comment>Update error on Windows.</comment>
+  </data>
+  <data name="Updates.Trust.UntrustedRoot" xml:space="preserve">
+    <value>更新所用的签名证书不受 Windows 信任。</value>
+    <comment>Update error on Windows.</comment>
+  </data>
+  <data name="Updates.Trust.Revoked" xml:space="preserve">
+    <value>更新的签名证书已被吊销。</value>
+    <comment>Update error on Windows.</comment>
+  </data>
+  <data name="Updates.Trust.RevocationOffline" xml:space="preserve">
+    <value>无法检查更新的签名证书是否已被吊销；请在联网后重试。</value>
+    <comment>Update error on Windows.</comment>
+  </data>
+  <data name="Updates.Trust.Expired" xml:space="preserve">
+    <value>更新的签名证书已过期，且签名没有时间戳。</value>
+    <comment>Update error on Windows.</comment>
+  </data>
+  <data name="Updates.Trust.Invalid" xml:space="preserve">
+    <value>更新的签名无效 (WinVerifyTrust 0x{0})。</value>
+    <comment>Update error on Windows. {0} an error code; keep WinVerifyTrust as is.</comment>
+  </data>
+  <data name="Capture.Windows.SystemNotMuted" xml:space="preserve">
+    <value>捕获整个系统时，Windows 会继续播放原声。请改为捕获单个应用，这样 Stem Splitter 可以将其调低。</value>
+    <comment>Live notice on Windows. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Capture.Windows.NoAudio" xml:space="preserve">
+    <value>Windows 没有传来音频。请检查输出设备是否已连接且工作正常（Windows 设置、系统、声音）。</value>
+    <comment>Live notice on Windows. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Capture.Windows.AppSilence" xml:space="preserve">
+    <value>{0} 只传来静音。它可能已暂停，或在 Windows 音量合成器中被静音。</value>
+    <comment>Live notice on Windows. {0} an app name.</comment>
+  </data>
+  <data name="Capture.Windows.SystemSilence" xml:space="preserve">
+    <value>已有一段时间没有播放任何内容。电脑可能处于静音状态，或者声音可能在 Windows 音量合成器中被静音。</value>
+    <comment>Live notice on Windows.</comment>
+  </data>
+  <data name="Capture.Windows.OnlyWindows" xml:space="preserve">
+    <value>以这种方式捕获应用和系统音频仅适用于 Windows。</value>
+    <comment>Live source picker.</comment>
+  </data>
+  <data name="Capture.Windows.NeedsVersion" xml:space="preserve">
+    <value>捕获应用或系统音频需要 Windows 10 版本 2004 或更高版本；这台电脑运行的是较旧的 Windows。</value>
+    <comment>Live source picker on Windows.</comment>
+  </data>
+  <data name="Capture.Windows.LibraryVersion" xml:space="preserve">
+    <value>捕获库的版本为 {0}，但此版本的 Stem Splitter 需要版本 {1}。请重新安装 Stem Splitter。</value>
+    <comment>Live source picker on Windows. {0} and {1} version numbers. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Capture.Windows.LibraryMismatch" xml:space="preserve">
+    <value>捕获库与此版本的 Stem Splitter 不匹配。请重新安装 Stem Splitter。</value>
+    <comment>Live source picker on Windows. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Capture.Windows.LibraryMissing" xml:space="preserve">
+    <value>此 Stem Splitter 副本缺少捕获库 (stemcapturewin.dll)。请重新安装。</value>
+    <comment>Live source picker on Windows. Keep the file name as is. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Capture.Windows.SessionsNotListed" xml:space="preserve">
+    <value>Windows 未列出音频会话（错误 {0}）。</value>
+    <comment>Live source picker error on Windows. {0} an error number.</comment>
+  </data>
+  <data name="Capture.Windows.VolumeFailed" xml:space="preserve">
+    <value>Windows 未更改该应用的音量（错误 {0}）。</value>
+    <comment>Live capture error on Windows. {0} an error number.</comment>
+  </data>
+  <data name="Capture.Windows.Refused" xml:space="preserve">
+    <value>Windows 拒绝了捕获。</value>
+    <comment>Live capture error on Windows.</comment>
+  </data>
+  <data name="Capture.Windows.NotStarted" xml:space="preserve">
+    <value>Windows 无法启动捕获。</value>
+    <comment>Live capture error on Windows.</comment>
+  </data>
+  <data name="Engine.CoreML.CompileFailed" xml:space="preserve">
+    <value>Core ML 无法编译模型。</value>
+    <comment>Engine error on a Mac. Do not translate Core ML.</comment>
+  </data>
+  <data name="Engine.CoreML.LoadFailed" xml:space="preserve">
+    <value>Core ML 无法加载模型。</value>
+    <comment>Engine error on a Mac. Do not translate Core ML.</comment>
+  </data>
+  <data name="Engine.CoreML.PredictFailed" xml:space="preserve">
+    <value>Core ML 预测失败（代码 {0}）。</value>
+    <comment>Engine error on a Mac. {0} an error code. Do not translate Core ML.</comment>
+  </data>
+  <data name="Engine.CoreML.OnlyMac" xml:space="preserve">
+    <value>Core ML 引擎仅在 macOS 上运行。</value>
+    <comment>Engine availability. Do not translate Core ML.</comment>
+  </data>
+  <data name="Engine.CoreML.Architecture" xml:space="preserve">
+    <value>Core ML 引擎可在 Apple Silicon 和 Intel Mac 上运行；此进程为 {0}。</value>
+    <comment>Engine availability. {0} a processor architecture name (Arm64, X64), kept as is.</comment>
+  </data>
+  <data name="Engine.CoreML.NeedsVersion" xml:space="preserve">
+    <value>Core ML 引擎需要 macOS {0} 或更高版本。</value>
+    <comment>Engine availability. {0} a macOS version number.</comment>
+  </data>
+  <data name="Engine.FileNotInstalled" xml:space="preserve">
+    <value>{0}：{1} 未安装在 {2} 中。</value>
+    <comment>Engine availability. {0} model id; {1} file name; {2} folder path.</comment>
+  </data>
+  <data name="Engine.CoreML.NotInstalled" xml:space="preserve">
+    <value>Core ML 模型 {0} 未安装在 {1} 中。</value>
+    <comment>Engine error. {0} a model package name; {1} a folder path.</comment>
+  </data>
+  <data name="Engine.CoreML.StartFailed" xml:space="preserve">
+    <value>Core ML 引擎无法启动 {0}：{1}</value>
+    <comment>Engine error. {0} model id; {1} Core ML's own message (English).</comment>
+  </data>
+  <data name="Engine.CoreML.CacheFailed" xml:space="preserve">
+    <value>无法写入 {0} 中的 Core ML 模型缓存：{1}</value>
+    <comment>Engine error. {0} a folder path; {1} the system's error message.</comment>
+  </data>
+  <data name="Engine.CoreML.WindowFailed" xml:space="preserve">
+    <value>Core ML 引擎处理窗口时失败：{0}</value>
+    <comment>Engine error while separating. {0} Core ML's own message.</comment>
+  </data>
+  <data name="Engine.Load.WarmingUp" xml:space="preserve">
+    <value>正在预热分离引擎。</value>
+    <comment>Status window and first-run sheet while the app starts.</comment>
+  </data>
+  <data name="Engine.Load.Ready" xml:space="preserve">
+    <value>分离引擎已就绪。</value>
+    <comment>Status window while the app starts.</comment>
+  </data>
+  <data name="Engine.Load.CompilingMac" xml:space="preserve">
+    <value>正在为这台 Mac 准备分离模型（仅首次运行）。</value>
+    <comment>Status window and first-run sheet on a Mac.</comment>
+  </data>
+  <data name="Engine.Load.Loading" xml:space="preserve">
+    <value>正在加载分离模型。</value>
+    <comment>Status window and first-run sheet while the app starts.</comment>
+  </data>
+  <data name="Engine.Load.CheckingGpu" xml:space="preserve">
+    <value>正在对照 CPU 检查显卡（仅首次运行）。</value>
+    <comment>Status window and first-run sheet on Windows and Linux.</comment>
+  </data>
+  <data name="Engine.Load.WarmingUpGpu" xml:space="preserve">
+    <value>正在显卡上检查分离引擎。</value>
+    <comment>Status window and first-run sheet on Windows and Linux.</comment>
+  </data>
+  <data name="Engine.Onnx.LibraryMissing" xml:space="preserve">
+    <value>此安装缺少 ONNX Runtime 库 ({0})；请重新安装应用。</value>
+    <comment>Engine availability. {0} a library file name. Do not translate ONNX Runtime.</comment>
+  </data>
+  <data name="Engine.Onnx.NotInBuild" xml:space="preserve">
+    <value>此版本的应用不含 ONNX Runtime；ONNX 引擎包含在 Windows 和 Linux 版本中。</value>
+    <comment>Engine availability. Do not translate ONNX Runtime or ONNX.</comment>
+  </data>
+  <data name="Engine.Onnx.StartFailed" xml:space="preserve">
+    <value>ONNX Runtime 无法在这台电脑上启动：{0}</value>
+    <comment>Engine availability. {0} a technical message.</comment>
+  </data>
+  <data name="Engine.Onnx.NoGraphicsCard" xml:space="preserve">
+    <value>这台电脑没有 DirectML 可用的显卡，因此由 CPU 进行分离（结果相同，速度较慢）。</value>
+    <comment>Settings sheet note about where separation runs. Do not translate DirectML.</comment>
+  </data>
+  <data name="Engine.Onnx.DirectMLStartFailed" xml:space="preserve">
+    <value>DirectML 无法在这台电脑上启动 ({0})，因此改由 CPU 进行分离。</value>
+    <comment>Settings sheet note. {0} a technical message. Do not translate DirectML.</comment>
+  </data>
+  <data name="Engine.Onnx.Check.Invalid" xml:space="preserve">
+    <value>DirectML 在这块显卡的校验窗口上给出了无效数值，因此改由 CPU 进行分离。</value>
+    <comment>Settings sheet note after the graphics card check. Do not translate DirectML.</comment>
+  </data>
+  <data name="Engine.Onnx.Check.Unstable" xml:space="preserve">
+    <value>DirectML 在这块显卡上对同一窗口两次给出了不同结果，因此改由 CPU 进行分离。</value>
+    <comment>Settings sheet note after the graphics card check. Do not translate DirectML.</comment>
+  </data>
+  <data name="Engine.Onnx.Check.Differs" xml:space="preserve">
+    <value>DirectML 在这块显卡上的结果与 CPU 的不同（{1} 上为 {0:0.0} dB，至少需要 {2:0} dB），因此改由 CPU 进行分离。</value>
+    <comment>Settings sheet note. {0} a quality figure in decibels; {1} a stem name (vocals, drums, bass, other), kept as is; {2} the figure needed. Do not translate DirectML.</comment>
+  </data>
+  <data name="Engine.Onnx.Check.Failed" xml:space="preserve">
+    <value>DirectML 在这块显卡的校验窗口上失败 ({0})，因此改由 CPU 进行分离。</value>
+    <comment>Settings sheet note. {0} a technical message. Do not translate DirectML.</comment>
+  </data>
+  <data name="Engine.Onnx.NoGraph" xml:space="preserve">
+    <value>{0} 的清单条目没有 {1} 文件或模型文件夹，因此 ONNX 引擎无法加载它。</value>
+    <comment>Engine availability. {0} model id; {1} a file extension (.onnx).</comment>
+  </data>
+  <data name="Engine.Onnx.TwoGraphs" xml:space="preserve">
+    <value>{0} 的清单条目列出了多个 {1} 文件或模型文件夹；ONNX 引擎只能加载一个。</value>
+    <comment>Engine availability. {0} model id; {1} a file extension (.onnx).</comment>
+  </data>
+  <data name="Engine.Onnx.FileNotInstalled" xml:space="preserve">
+    <value>{0} 未安装在 {1} 中。</value>
+    <comment>Engine availability. {0} a file name; {1} a folder path.</comment>
+  </data>
+  <data name="Engine.Onnx.FolderNoGraph" xml:space="preserve">
+    <value>模型文件夹 {0} 中没有 {1} 计算图。</value>
+    <comment>Engine availability. {0} a folder name; {1} a file extension (.onnx).</comment>
+  </data>
+  <data name="Engine.Onnx.FolderTwoGraphs" xml:space="preserve">
+    <value>模型文件夹 {0} 中有多个 {1} 计算图。</value>
+    <comment>Engine availability. {0} a folder name; {1} a file extension (.onnx).</comment>
+  </data>
+  <data name="Engine.Onnx.NotInstalled" xml:space="preserve">
+    <value>ONNX 模型 {0} 未安装在 {1} 中。</value>
+    <comment>Engine error. {0} a file name; {1} a folder path.</comment>
+  </data>
+  <data name="Engine.Onnx.NoDirectML" xml:space="preserve">
+    <value>此版本的 ONNX Runtime 不含 DirectML，因此改由 CPU 进行分离。</value>
+    <comment>Settings sheet note. Do not translate ONNX Runtime or DirectML.</comment>
+  </data>
+  <data name="Engine.Onnx.OpenFailed" xml:space="preserve">
+    <value>ONNX 引擎无法在 {1} 提供程序上打开 {0}：{2}。</value>
+    <comment>Engine error. {0} model id; {1} a provider name (DirectML, CPU), kept as is; {2} a technical message.</comment>
+  </data>
+  <data name="Engine.Onnx.WindowFailed" xml:space="preserve">
+    <value>ONNX 引擎处理窗口时失败 ({0})：{1}。</value>
+    <comment>Engine error while separating. {0} a provider name; {1} a technical message.</comment>
+  </data>
+  <data name="Engine.HtdemucsMissing" xml:space="preserve">
+    <value>htdemucs 模型尚未安装。请用 `stem-splitter models install htdemucs` 安装。</value>
+    <comment>Error. Keep htdemucs and the command in backticks as is.</comment>
+  </data>
+  <data name="Control.AlreadyRunning" xml:space="preserve">
+    <value>另一个 Stem Splitter 已在运行，并在 {0} 监听。请关闭它，或改为向它发送命令。</value>
+    <comment>Startup error. {0} a socket path or pipe name. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Control.NoAccount" xml:space="preserve">
+    <value>Windows 未提供当前账户信息，因此无法保护命令管道。</value>
+    <comment>Startup error on Windows.</comment>
+  </data>
+  <data name="Control.ListenFailed" xml:space="preserve">
+    <value>无法在 {0} 监听命令：{1}</value>
+    <comment>Startup error. {0} a socket path; {1} the system's error message.</comment>
+  </data>
+  <data name="Control.AlreadyRunningOrRefused" xml:space="preserve">
+    <value>另一个 Stem Splitter 已在运行并在 {0} 监听，或者 Windows 拒绝了该管道：{1}</value>
+    <comment>Startup error on Windows. {0} a pipe name; {1} the system's error message. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Control.PathTooLong" xml:space="preserve">
+    <value>控制套接字路径对此系统来说太长（{0} 字节，上限为 {1}）：{2}</value>
+    <comment>Startup error. {0} and {1} numbers of bytes; {2} the path.</comment>
+  </data>
+  <data name="Control.ConnectionLost" xml:space="preserve">
+    <value>与正在运行的 Stem Splitter 的连接已断开。它是否仍在运行？</value>
+    <comment>Command-line error. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Updates.SystemUnavailable" xml:space="preserve">
+    <value>此系统不提供更新。</value>
+    <comment>Settings, Updates group.</comment>
+  </data>
+  <data name="Export.Writing" xml:space="preserve">
+    <value>正在写入 {0}</value>
+    <comment>Export progress. {0} a file name such as vocals.wav.</comment>
+  </data>
+  <data name="Export.Done" xml:space="preserve">
+    <value>完成</value>
+    <comment>Export progress when finished.</comment>
+  </data>
+  <data name="Split.Reading" xml:space="preserve">
+    <value>正在读取 {0}</value>
+    <comment>Split progress. {0} a file name.</comment>
+  </data>
+  <data name="Split.Separating" xml:space="preserve">
+    <value>正在分离（{0} / {1} 个部分）</value>
+    <comment>Split progress. {0} parts done; {1} parts in all.</comment>
+  </data>
+  <data name="Model.Archive.Outside" xml:space="preserve">
+    <value>模型的 {0} 未安装：压缩包中包含“{1}”，它会被写到模型文件夹之外。</value>
+    <comment>Model download error. {0} a file name; {1} a path inside the archive.</comment>
+  </data>
+  <data name="Model.Archive.NotZip" xml:space="preserve">
+    <value>{0} 未安装：下载的压缩包不是有效的 zip 文件 ({1})。</value>
+    <comment>Model download error. {0} a file name; {1} a technical message.</comment>
+  </data>
+  <data name="Model.Archive.Empty" xml:space="preserve">
+    <value>{0} 未安装：压缩包中没有文件。</value>
+    <comment>Model download error. {0} a file name.</comment>
+  </data>
+</root>

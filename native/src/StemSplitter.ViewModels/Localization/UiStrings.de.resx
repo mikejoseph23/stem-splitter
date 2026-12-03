@@ -1,0 +1,655 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Format.Seconds.One" xml:space="preserve">
+    <value>{0:0.0} Sekunde</value>
+    <comment>A delay length used inside other sentences, singular (about 1.0). {0} is the number of seconds with one decimal.</comment>
+  </data>
+  <data name="Format.Seconds.Other" xml:space="preserve">
+    <value>{0:0.0} Sekunden</value>
+    <comment>A delay length used inside other sentences, e.g. '8.6 seconds'. {0} is the number of seconds with one decimal.</comment>
+  </data>
+  <data name="Format.JustNow" xml:space="preserve">
+    <value>gerade eben</value>
+    <comment>Library: when a song was last opened, under a minute ago. Lower case, shown on its own in a small line.</comment>
+  </data>
+  <data name="Format.MinutesAgo.One" xml:space="preserve">
+    <value>vor {0} Minute</value>
+    <comment>Library: when a song was last opened. {0} is the count (1). Lower case.</comment>
+  </data>
+  <data name="Format.MinutesAgo.Other" xml:space="preserve">
+    <value>vor {0} Minuten</value>
+    <comment>Library: when a song was last opened. {0} is the count of minutes. Lower case.</comment>
+  </data>
+  <data name="Format.HoursAgo.One" xml:space="preserve">
+    <value>vor {0} Stunde</value>
+    <comment>Library: when a song was last opened. {0} is the count (1). Lower case.</comment>
+  </data>
+  <data name="Format.HoursAgo.Other" xml:space="preserve">
+    <value>vor {0} Stunden</value>
+    <comment>Library: when a song was last opened. {0} is the count of hours. Lower case.</comment>
+  </data>
+  <data name="Format.Yesterday" xml:space="preserve">
+    <value>gestern</value>
+    <comment>Library: when a song was last opened. Lower case.</comment>
+  </data>
+  <data name="Format.DaysAgo.One" xml:space="preserve">
+    <value>vor {0} Tag</value>
+    <comment>Library: when a song was last opened. {0} is the count (1). Lower case.</comment>
+  </data>
+  <data name="Format.DaysAgo.Other" xml:space="preserve">
+    <value>vor {0} Tagen</value>
+    <comment>Library: when a song was last opened. {0} is the count of days (2 to 6). Lower case.</comment>
+  </data>
+  <data name="Format.MonthDay" xml:space="preserve">
+    <value>d. MMM</value>
+    <comment>.NET custom date format for a month and day, e.g. 'Nov 2' (library, older than a week). Translate the pattern, not the letters' meaning: de 'd. MMM', fr 'd MMM', ja 'M月d日', zh 'M月d日'.</comment>
+  </data>
+  <data name="Format.Day" xml:space="preserve">
+    <value>d. MMM yyyy</value>
+    <comment>.NET custom date format for a full date, e.g. '2 Dec 2026' (model setup). de 'd. MMM yyyy', ja 'yyyy年M月d日', zh 'yyyy年M月d日'.</comment>
+  </data>
+  <data name="Format.Clock" xml:space="preserve">
+    <value>HH:mm</value>
+    <comment>.NET custom time format, e.g. '22:41'. Usually unchanged.</comment>
+  </data>
+  <data name="Stem.vocals" xml:space="preserve">
+    <value>Gesang</value>
+    <comment>Strip label for the vocals stem. Short (about 8 characters), shown large on a mixer strip.</comment>
+  </data>
+  <data name="Stem.drums" xml:space="preserve">
+    <value>Drums</value>
+    <comment>Strip label for the drums stem. Short (about 8 characters), shown large on a mixer strip.</comment>
+  </data>
+  <data name="Stem.bass" xml:space="preserve">
+    <value>Bass</value>
+    <comment>Strip label for the bass stem. Short (about 8 characters), shown large on a mixer strip.</comment>
+  </data>
+  <data name="Stem.other" xml:space="preserve">
+    <value>Andere</value>
+    <comment>Strip label for the stem holding everything that is not vocals, drums or bass. Short (about 8 characters), shown large on a mixer strip.</comment>
+  </data>
+  <data name="Stem.guitar" xml:space="preserve">
+    <value>Gitarre</value>
+    <comment>Strip label for the guitar stem (six-stem models). Short (about 8 characters).</comment>
+  </data>
+  <data name="Stem.piano" xml:space="preserve">
+    <value>Klavier</value>
+    <comment>Strip label for the piano stem (six-stem models). Short (about 8 characters).</comment>
+  </data>
+  <data name="Status.Ready" xml:space="preserve">
+    <value>Bereit für einen Song</value>
+    <comment>Status window in the top bar, first line, when nothing is open. Short (about 25 characters).</comment>
+  </data>
+  <data name="Status.DropAnywhere" xml:space="preserve">
+    <value>Datei irgendwo ablegen</value>
+    <comment>Status window, second line under 'Ready for a song': drag an audio file onto the window. Short.</comment>
+  </data>
+  <data name="Status.Opening" xml:space="preserve">
+    <value>{0} wird geöffnet</value>
+    <comment>Status window, first line. {0} is a file name.</comment>
+  </data>
+  <data name="Status.ReadingFile" xml:space="preserve">
+    <value>Datei wird gelesen</value>
+    <comment>Status window, second line while a file opens.</comment>
+  </data>
+  <data name="Status.LiveStopped" xml:space="preserve">
+    <value>Live-Erfassung gestoppt</value>
+    <comment>Status window, first line, when live capture failed.</comment>
+  </data>
+  <data name="Status.SeeMessage" xml:space="preserve">
+    <value>Siehe Meldung oben</value>
+    <comment>Status window, second line after an error; the message is in the alert bar above. Short.</comment>
+  </data>
+  <data name="Status.ListeningTo" xml:space="preserve">
+    <value>Hört zu: {0}</value>
+    <comment>Status window, first line, while a live session fills its delay. {0} is the source: an app name, 'System', or an input device.</comment>
+  </data>
+  <data name="Status.SoundStartsIn" xml:space="preserve">
+    <value>Ton startet in {0} s, {1} Verzögerung</value>
+    <comment>Status window, second line while a live session fills. {0} is whole seconds until sound; {1} is the delay, e.g. '8.6 seconds'. 's' is the seconds unit.</comment>
+  </data>
+  <data name="Status.LiveFrom" xml:space="preserve">
+    <value>Live von {0}</value>
+    <comment>Status window, first line during a live session. {0} is the source (an app name, 'System' or an input device).</comment>
+  </data>
+  <data name="Status.Replaying" xml:space="preserve">
+    <value>Erneut anhören: {0}</value>
+    <comment>Status window, first line while replaying earlier audio of a kept live session. {0} is the source.</comment>
+  </data>
+  <data name="Status.BehindLive" xml:space="preserve">
+    <value>{0} hinter Live</value>
+    <comment>Status window, second line while replaying. {0} is a time such as 0:42.</comment>
+  </data>
+  <data name="Status.PausedOn" xml:space="preserve">
+    <value>Pausiert bei {0}</value>
+    <comment>Status window, first line when a live session is paused. {0} is the source.</comment>
+  </data>
+  <data name="Status.StillListening" xml:space="preserve">
+    <value>Hört weiter zu; fortsetzen zum Aufholen</value>
+    <comment>Status window, second line when a live session is paused: capture continues.</comment>
+  </data>
+  <data name="Status.Behind" xml:space="preserve">
+    <value>{0} verzögert</value>
+    <comment>Status window, second line during a live session. {0} is the delay, e.g. '8.6 seconds'.</comment>
+  </data>
+  <data name="Status.CouldNotOpen" xml:space="preserve">
+    <value>Datei konnte nicht geöffnet werden</value>
+    <comment>Status window, first line when a file failed to open.</comment>
+  </data>
+  <data name="Status.Stopped" xml:space="preserve">
+    <value>Angehalten</value>
+    <comment>Status window, first line when playback stopped on an error.</comment>
+  </data>
+  <data name="Status.FirstChunk" xml:space="preserve">
+    <value>Erster Abschnitt wird getrennt</value>
+    <comment>Status window, first line: the first few seconds of the song are being split into stems.</comment>
+  </data>
+  <data name="Status.ReadyInAMoment" xml:space="preserve">
+    <value>Wiedergabe gleich bereit</value>
+    <comment>Status window, second line under 'Separating the first chunk'.</comment>
+  </data>
+  <data name="Status.Splitting" xml:space="preserve">
+    <value>Trennung vor der Wiedergabe</value>
+    <comment>Status window, first line on slower computers: the whole song is split into stems before it plays.</comment>
+  </data>
+  <data name="Status.SplittingPercent" xml:space="preserve">
+    <value>{0} % fertig; Wiedergabe startet danach</value>
+    <comment>Status window, second line while splitting first. {0} is a whole percentage.</comment>
+  </data>
+  <data name="Status.Buffering" xml:space="preserve">
+    <value>Puffern</value>
+    <comment>Status window, first line: playback waits for the part under the playhead to be separated.</comment>
+  </data>
+  <data name="Status.SeparatingFrom" xml:space="preserve">
+    <value>Trennung ab {0}</value>
+    <comment>Status window, second line while buffering. {0} is a time such as 1:05.</comment>
+  </data>
+  <data name="Status.PlayedToEnd" xml:space="preserve">
+    <value>Bis zum Ende abgespielt</value>
+    <comment>Status window, first line when the song ended.</comment>
+  </data>
+  <data name="Status.PlayAgain" xml:space="preserve">
+    <value>Leertaste zum erneuten Abspielen</value>
+    <comment>Status window, second line when the song ended. Space is the space bar key.</comment>
+  </data>
+  <data name="Status.FullySeparated" xml:space="preserve">
+    <value>Vollständig getrennt</value>
+    <comment>Status window, first line: every part of the song is split into stems.</comment>
+  </data>
+  <data name="Status.EveryStemReady" xml:space="preserve">
+    <value>Alle Stems sind bis zum Ende bereit</value>
+    <comment>Status window, second line under 'Fully separated'.</comment>
+  </data>
+  <data name="Status.PlayingWhileSeparating" xml:space="preserve">
+    <value>Wiedergabe während der Trennung</value>
+    <comment>Status window, first line: playing while the rest of the song is still being split.</comment>
+  </data>
+  <data name="Status.SeparatingStems" xml:space="preserve">
+    <value>Stems werden getrennt</value>
+    <comment>Status window, first line: the song is being split into stems (not playing).</comment>
+  </data>
+  <data name="Status.ReadyTo" xml:space="preserve">
+    <value>Bereit bis {0} von {1}</value>
+    <comment>Status window, second line: how far the song can play without waiting. {0} and {1} are times such as 1:20 and 3:45.</comment>
+  </data>
+  <data name="Shortcut.SpaceKey" xml:space="preserve">
+    <value>Leertaste</value>
+    <comment>Keyboard legend: the space bar, printed on a small key cap. Very short (about 6 characters); use the name printed on keyboards in your language.</comment>
+  </data>
+  <data name="Shortcut.EscKey" xml:space="preserve">
+    <value>Esc</value>
+    <comment>Keyboard legend: the Escape key, printed on a small key cap. Usually unchanged.</comment>
+  </data>
+  <data name="Shortcut.To" xml:space="preserve">
+    <value>bis</value>
+    <comment>Keyboard legend: the word between two key caps, as in '1 to 9'. One short word.</comment>
+  </data>
+  <data name="Shortcut.PlayPause" xml:space="preserve">
+    <value>Abspielen oder Pause</value>
+    <comment>Keyboard legend: what the space bar does. Short.</comment>
+  </data>
+  <data name="Shortcut.Seek" xml:space="preserve">
+    <value>5 Sekunden springen</value>
+    <comment>Keyboard legend: what the left and right arrow keys do (jump back or forward 5 seconds). Short.</comment>
+  </data>
+  <data name="Shortcut.Mute" xml:space="preserve">
+    <value>Kanalzug stummschalten</value>
+    <comment>Keyboard legend: keys 1 to 9 mute a mixer strip. Short.</comment>
+  </data>
+  <data name="Shortcut.Solo" xml:space="preserve">
+    <value>Kanalzug solo schalten</value>
+    <comment>Keyboard legend: Shift + 1 to 9 solo a mixer strip (play only that strip). Short.</comment>
+  </data>
+  <data name="Shortcut.Clear" xml:space="preserve">
+    <value>Stumm und Solo aufheben</value>
+    <comment>Keyboard legend: key 0 turns every mute and solo off. Short.</comment>
+  </data>
+  <data name="Shortcut.Library" xml:space="preserve">
+    <value>Mediathek</value>
+    <comment>Keyboard legend: key L opens the library of separated songs. Short.</comment>
+  </data>
+  <data name="Shortcut.Close" xml:space="preserve">
+    <value>Schließen</value>
+    <comment>Keyboard legend: Esc closes the open drawer or sheet. Short.</comment>
+  </data>
+  <data name="Main.LoadingModel" xml:space="preserve">
+    <value>Modell wird geladen</value>
+    <comment>Status window and first-run sheet while the app starts: the separation model is being loaded.</comment>
+  </data>
+  <data name="Main.StartingUp" xml:space="preserve">
+    <value>Wird gestartet</value>
+    <comment>Status window, first line, while the app starts.</comment>
+  </data>
+  <data name="Main.NoSong" xml:space="preserve">
+    <value>Kein Song geöffnet</value>
+    <comment>Title area when no song is open.</comment>
+  </data>
+  <data name="Main.AppName" xml:space="preserve">
+    <value>Stem Splitter</value>
+    <comment>The window title when nothing is open: the app's name. Do not translate.</comment>
+  </data>
+  <data name="Main.WindowTitle" xml:space="preserve">
+    <value>{0} – Stem Splitter</value>
+    <comment>The window title. {0} is the song title or 'Live: &lt;source&gt;'. Stem Splitter is the app's name; do not translate.</comment>
+  </data>
+  <data name="Main.OfDuration" xml:space="preserve">
+    <value>von {0}</value>
+    <comment>Transport: after the playhead time, the song length, as in '1:05 of 3:45'. {0} is the length.</comment>
+  </data>
+  <data name="Main.LiveTitle" xml:space="preserve">
+    <value>Live: {0}</value>
+    <comment>Title area during a live session. {0} is the source (an app name, 'System' or an input device).</comment>
+  </data>
+  <data name="Main.LiveMeta.One" xml:space="preserve">
+    <value>{0} Stem, getrennt während der Wiedergabe</value>
+    <comment>Second line under the title during a live session. {0} is the number of stems (1).</comment>
+  </data>
+  <data name="Main.LiveMeta.Other" xml:space="preserve">
+    <value>{0} Stems, getrennt während der Wiedergabe</value>
+    <comment>Second line under the title during a live session. {0} is the number of stems (usually 4).</comment>
+  </data>
+  <data name="Main.RecordedMeta" xml:space="preserve">
+    <value>Aufgenommene Live-Sitzung, {0}</value>
+    <comment>Second line under the title of a kept live session. {0} is its length, e.g. 12:30.</comment>
+  </data>
+  <data name="Main.TrackMeta.One" xml:space="preserve">
+    <value>{0} Stem, getrennt mit {1}</value>
+    <comment>Second line under the song title. {0} is the number of stems (1); {1} is the model's id, e.g. htdemucs (do not translate).</comment>
+  </data>
+  <data name="Main.TrackMeta.Other" xml:space="preserve">
+    <value>{0} Stems, getrennt mit {1}</value>
+    <comment>Second line under the song title. {0} is the number of stems (usually 4); {1} is the model's id, e.g. htdemucs (do not translate).</comment>
+  </data>
+  <data name="Main.SplitsFirst.Mac" xml:space="preserve">
+    <value>Dieser Mac trennt den ganzen Song, bevor er ihn abspielt. Die Wiedergabe beginnt, wenn die Trennung fertig ist.</value>
+    <comment>Alert when play is pressed on a slower Mac that must split the song first.</comment>
+  </data>
+  <data name="Main.SplitsFirst.Other" xml:space="preserve">
+    <value>Dieser Computer trennt den ganzen Song, bevor er ihn abspielt. Die Wiedergabe beginnt, wenn die Trennung fertig ist.</value>
+    <comment>Alert when play is pressed on a slower Windows or Linux computer that must split the song first.</comment>
+  </data>
+  <data name="Bus.UnreadableReply" xml:space="preserve">
+    <value>Die App hat eine Antwort gesendet, die dieser Bildschirm nicht lesen kann ({0}).</value>
+    <comment>Alert when the app's own back end answers in an unexpected shape (a bug). {0} is a technical message in English.</comment>
+  </data>
+  <data name="Library.DeleteCapture" xml:space="preserve">
+    <value>Die aufgenommene Sitzung „{0}“ löschen? Ihre Stems sind die einzige Kopie.</value>
+    <comment>Library drawer: confirmation before deleting a kept live session. {0} is its title. Use your language's quotation marks.</comment>
+  </data>
+  <data name="Library.DeleteTrack" xml:space="preserve">
+    <value>Die Stems von „{0}“ löschen? Die Originaldatei bleibt unberührt, und beim erneuten Öffnen wird sie erneut getrennt.</value>
+    <comment>Library drawer: confirmation before deleting a song's separated stems. {0} is the song title. Use your language's quotation marks.</comment>
+  </data>
+  <data name="Updates.MenuTitle" xml:space="preserve">
+    <value>Nach Updates suchen …</value>
+    <comment>Application menu item (macOS app menu). Ends with an ellipsis because it opens a window. Use the platform's usual wording in your language.</comment>
+  </data>
+  <data name="Updates.DownloadsWait" xml:space="preserve">
+    <value>Sie haben das automatische Herunterladen von Updates gewählt, aber das geschieht nur, solange die automatische Suche aktiv ist.</value>
+    <comment>Settings, Updates group: warning under the automatic-checks switch when it is off but automatic downloads were chosen.</comment>
+  </data>
+  <data name="Updates.Found" xml:space="preserve">
+    <value>Version {0} ist verfügbar.</value>
+    <comment>Settings, Updates group status line. {0} is a version number such as 1.2.0.</comment>
+  </data>
+  <data name="Updates.UpToDate" xml:space="preserve">
+    <value>Stem Splitter ist auf dem neuesten Stand.</value>
+    <comment>Settings, Updates group status line. Stem Splitter is the app's name; do not translate.</comment>
+  </data>
+  <data name="Updates.Downloaded" xml:space="preserve">
+    <value>Version {0} wurde heruntergeladen und wird beim Beenden von Stem Splitter installiert.</value>
+    <comment>Settings, Updates group status line. {0} is a version number. Stem Splitter is the app's name.</comment>
+  </data>
+  <data name="Updates.WillInstall" xml:space="preserve">
+    <value>Version {0} wird installiert.</value>
+    <comment>Settings, Updates group status line. {0} is a version number.</comment>
+  </data>
+  <data name="Updates.Failed" xml:space="preserve">
+    <value>Die Suche nach Updates ist fehlgeschlagen.</value>
+    <comment>Settings, Updates group status line.</comment>
+  </data>
+  <data name="Updates.FailedBecause" xml:space="preserve">
+    <value>Die Suche nach Updates ist fehlgeschlagen: {0}</value>
+    <comment>Settings, Updates group status line. {0} is the reason, a sentence from the updater (may be in English).</comment>
+  </data>
+  <data name="Live.AppsUnsupported" xml:space="preserve">
+    <value>Die Erfassung anderer Apps funktioniert auf diesem Computer nicht.</value>
+    <comment>Source picker: shown when capturing apps' audio is not possible on this computer and no other reason was given.</comment>
+  </data>
+  <data name="Live.InputsUnsupported" xml:space="preserve">
+    <value>Die Erfassung über ein Eingabegerät funktioniert auf diesem Computer nicht.</value>
+    <comment>Source picker: shown when capturing from a microphone or instrument input is not possible here.</comment>
+  </data>
+  <data name="Live.DelayBehind" xml:space="preserve">
+    <value>{0} hinter {1}</value>
+    <comment>Live status: how far behind the source playback is. {0} is the delay, e.g. '8.6 seconds'; {1} is the source (an app name, 'System' or an input device).</comment>
+  </data>
+  <data name="Live.DelayExplain" xml:space="preserve">
+    <value>Was Sie hören, geschah vor {0}. Die Verzögerung bleibt für die ganze Sitzung gleich.</value>
+    <comment>Live status, under the delay readout. {0} is the delay, e.g. '8.6 seconds'.</comment>
+  </data>
+  <data name="Live.ReplayExplain" xml:space="preserve">
+    <value>Die Sitzung wird erneut angehört. Mit „Zurück zu Live“ folgen Sie wieder dem aktuellen Ton.</value>
+    <comment>Live status while replaying earlier audio. 'Back to live' is the name of the button that returns to the live sound.</comment>
+  </data>
+  <data name="Live.KeepingStems" xml:space="preserve">
+    <value>Stems werden behalten</value>
+    <comment>Live status: the session's stems are saved to the library. Short label.</comment>
+  </data>
+  <data name="Live.NotKeepingStems" xml:space="preserve">
+    <value>Stems werden nicht behalten</value>
+    <comment>Live status: the session's stems are not saved. Short label.</comment>
+  </data>
+  <data name="Live.Late.One" xml:space="preserve">
+    <value>{0} Tonabschnitt kam zu spät und wurde als Stille abgespielt</value>
+    <comment>Live status: the computer fell behind once. {0} is the count (1).</comment>
+  </data>
+  <data name="Live.Late.Other" xml:space="preserve">
+    <value>{0} Tonabschnitte kamen zu spät und wurden als Stille abgespielt</value>
+    <comment>Live status: the computer fell behind several times. {0} is the count.</comment>
+  </data>
+  <data name="Live.Live" xml:space="preserve">
+    <value>Live</value>
+    <comment>Live rewind bar: shown when playback is at the live edge. One short word, like an 'on air' sign.</comment>
+  </data>
+  <data name="Live.SoundInAMoment" xml:space="preserve">
+    <value>Gleich Ton</value>
+    <comment>Live status while the delay fills, at the last second. Short.</comment>
+  </data>
+  <data name="Live.SoundIn" xml:space="preserve">
+    <value>Ton in {0:0} s</value>
+    <comment>Live status while the delay fills. {0} is whole seconds until sound; 's' is the seconds unit. Short.</comment>
+  </data>
+  <data name="Live.HintSystem" xml:space="preserve">
+    <value>Alles, was dieser Computer abspielt</value>
+    <comment>Source picker row hint under 'System': captures all the computer's sound. Short (one line in a 440 px drawer).</comment>
+  </data>
+  <data name="Live.HintInput" xml:space="preserve">
+    <value>Instrument oder Mikrofon</value>
+    <comment>Source picker row hint under an input device's name. Short.</comment>
+  </data>
+  <data name="Live.HintApp" xml:space="preserve">
+    <value>Nur diese App</value>
+    <comment>Source picker row hint under an app's name: captures only that app's sound. Short.</comment>
+  </data>
+  <data name="Strip.Muted" xml:space="preserve">
+    <value>Stumm</value>
+    <comment>Mixer strip tag when the strip is muted. Very short (about 8 characters).</comment>
+  </data>
+  <data name="Strip.OffSolo" xml:space="preserve">
+    <value>Aus (Solo)</value>
+    <comment>Mixer strip tag when the strip is silent because another strip is soloed. Very short (about 10 characters).</comment>
+  </data>
+  <data name="Recorder.RevealMac" xml:space="preserve">
+    <value>Im Finder zeigen</value>
+    <comment>Recorder: link that shows the recorded file in Finder (macOS). Use Apple's wording in your language.</comment>
+  </data>
+  <data name="Recorder.RevealWindows" xml:space="preserve">
+    <value>Im Explorer anzeigen</value>
+    <comment>Recorder: link that shows the recorded file in File Explorer (Windows). Use Microsoft's wording in your language.</comment>
+  </data>
+  <data name="Recorder.RevealOther" xml:space="preserve">
+    <value>Im Ordner anzeigen</value>
+    <comment>Recorder: link that opens the folder holding the recorded file (Linux).</comment>
+  </data>
+  <data name="Benchmark.Intro.Mac" xml:space="preserve">
+    <value>Misst, wie schnell dieser Mac Musik trennt, damit der Entwickler sehen kann, wie Stem Splitter darauf läuft. Es dauert etwa eine Minute, spielt keinen Ton ab, und der Bericht enthält nur Hardware- und Zeitangaben.</value>
+    <comment>Benchmark window (Help &gt; Run Benchmark), on a Mac. Stem Splitter is the app's name.</comment>
+  </data>
+  <data name="Benchmark.Intro.Other" xml:space="preserve">
+    <value>Misst, wie schnell dieser Computer Musik trennt, damit der Entwickler sehen kann, wie Stem Splitter darauf läuft. Es dauert etwa eine Minute, spielt keinen Ton ab, und der Bericht enthält nur Hardware- und Zeitangaben.</value>
+    <comment>Benchmark window (Help &gt; Run Benchmark), on Windows or Linux. Stem Splitter is the app's name.</comment>
+  </data>
+  <data name="Benchmark.Checking.Mac" xml:space="preserve">
+    <value>Dieser Mac wird geprüft</value>
+    <comment>Benchmark window while it checks the model is installed, on a Mac.</comment>
+  </data>
+  <data name="Benchmark.Checking.Other" xml:space="preserve">
+    <value>Dieser Computer wird geprüft</value>
+    <comment>Benchmark window while it checks the model is installed, on Windows or Linux.</comment>
+  </data>
+  <data name="Benchmark.NeedsModel" xml:space="preserve">
+    <value>Das Trennmodell ist noch nicht installiert ({0}) Laden Sie es zuerst herunter; der Benchmark misst es.</value>
+    <comment>Benchmark window. {0} is the model check's sentence (ends with its own period).</comment>
+  </data>
+  <data name="Benchmark.Downloading" xml:space="preserve">
+    <value>Modell wird heruntergeladen</value>
+    <comment>Benchmark window while the separation model downloads.</comment>
+  </data>
+  <data name="Benchmark.Stopped" xml:space="preserve">
+    <value>Der Benchmark wurde angehalten.</value>
+    <comment>Benchmark window after it was cancelled.</comment>
+  </data>
+  <data name="Benchmark.NoReport" xml:space="preserve">
+    <value>Der Benchmark wurde beendet, hat aber keinen Bericht gesendet.</value>
+    <comment>Benchmark window: an unexpected failure.</comment>
+  </data>
+  <data name="Benchmark.Done" xml:space="preserve">
+    <value>Fertig. Senden Sie das Ergebnis mit „Ergebnisse mailen“ (das öffnet Ihre Mail-App mit vorbereiteter Nachricht) oder kopieren Sie es.</value>
+    <comment>Benchmark window when finished. 'Email Results' is the name of a button in the same window (Benchmark.EmailResults in ViewStrings); keep the two the same.</comment>
+  </data>
+  <data name="Benchmark.MailReadyNoAddress" xml:space="preserve">
+    <value>Ihre Mail-App hat die Nachricht vorbereitet. Tragen Sie die Adresse ein, die Sie erhalten haben, und klicken Sie auf „Senden“.</value>
+    <comment>Benchmark window after Email Results, when no address is filled in. 'Send' is the mail app's button.</comment>
+  </data>
+  <data name="Benchmark.MailReady" xml:space="preserve">
+    <value>Ihre Mail-App hat die Nachricht vorbereitet. Klicken Sie auf „Senden“.</value>
+    <comment>Benchmark window after Email Results. 'Send' is the mail app's button.</comment>
+  </data>
+  <data name="Benchmark.NoMailApp" xml:space="preserve">
+    <value>Es hat sich keine Mail-App geöffnet ({0}). Verwenden Sie stattdessen „Ergebnisse kopieren“ und fügen Sie den Text in eine E-Mail ein.</value>
+    <comment>Benchmark window. {0} is a technical reason from the system (English). 'Copy Results' is a button name in the same window.</comment>
+  </data>
+  <data name="Benchmark.Copied" xml:space="preserve">
+    <value>Kopiert. Fügen Sie es in eine E-Mail oder Nachricht ein.</value>
+    <comment>Benchmark window after Copy Results.</comment>
+  </data>
+  <data name="Settings.Checking" xml:space="preserve">
+    <value>Dieser Computer wird geprüft</value>
+    <comment>Settings and first-run sheet while it checks the model, ffmpeg and audio.</comment>
+  </data>
+  <data name="Settings.Welcome" xml:space="preserve">
+    <value>Willkommen bei Stem Splitter</value>
+    <comment>First-run sheet heading (large, bold). Stem Splitter is the app's name; do not translate.</comment>
+  </data>
+  <data name="Settings.Heading" xml:space="preserve">
+    <value>Einstellungen</value>
+    <comment>Settings sheet heading (large, bold). Use the platform's usual word.</comment>
+  </data>
+  <data name="Settings.Start" xml:space="preserve">
+    <value>Start</value>
+    <comment>First-run sheet button that closes the sheet and starts using the app. Short.</comment>
+  </data>
+  <data name="Settings.Done" xml:space="preserve">
+    <value>Fertig</value>
+    <comment>Settings sheet button that closes the sheet. Short.</comment>
+  </data>
+  <data name="Settings.LanguageSystem" xml:space="preserve">
+    <value>Wie der Computer</value>
+    <comment>Settings, Language menu: the first choice, follow the computer's language. The other choices are language names written in their own language.</comment>
+  </data>
+  <data name="ModelSetup.StepDownload" xml:space="preserve">
+    <value>Download</value>
+    <comment>Model setup step title (one of four in a row). Very short (about 10 characters).</comment>
+  </data>
+  <data name="ModelSetup.StepDownloadDetail" xml:space="preserve">
+    <value>Vom Meta-Server</value>
+    <comment>Model setup step detail under 'Download'. Meta is a company name. Short.</comment>
+  </data>
+  <data name="ModelSetup.StepCheck" xml:space="preserve">
+    <value>Prüfen</value>
+    <comment>Model setup step title: verify the download. Very short.</comment>
+  </data>
+  <data name="ModelSetup.StepCheckDetail" xml:space="preserve">
+    <value>Fingerabdruck (SHA-256)</value>
+    <comment>Model setup step detail under 'Check'. SHA-256 is a technical name. Short.</comment>
+  </data>
+  <data name="ModelSetup.StepBuild" xml:space="preserve">
+    <value>Erstellen</value>
+    <comment>Model setup step title: build the model from the download. Very short.</comment>
+  </data>
+  <data name="ModelSetup.StepBuildDetail.Mac" xml:space="preserve">
+    <value>Auf diesem Mac</value>
+    <comment>Model setup step detail under 'Build', on a Mac. Short.</comment>
+  </data>
+  <data name="ModelSetup.StepBuildDetail.Other" xml:space="preserve">
+    <value>Auf diesem Computer</value>
+    <comment>Model setup step detail under 'Build', on Windows or Linux. Short.</comment>
+  </data>
+  <data name="ModelSetup.StepCompile" xml:space="preserve">
+    <value>Kompilieren</value>
+    <comment>Model setup step title on a Mac: Core ML compiles the model for the chip. Very short.</comment>
+  </data>
+  <data name="ModelSetup.StepCompileDetail" xml:space="preserve">
+    <value>Für den Chip dieses Mac</value>
+    <comment>Model setup step detail under 'Compile', on a Mac. Short.</comment>
+  </data>
+  <data name="ModelSetup.StepPrepare" xml:space="preserve">
+    <value>Vorbereiten</value>
+    <comment>Model setup step title on Windows or Linux: the first load prepares the model. Very short.</comment>
+  </data>
+  <data name="ModelSetup.StepPrepareDetail" xml:space="preserve">
+    <value>Für diesen Computer</value>
+    <comment>Model setup step detail under 'Prepare'. Short.</comment>
+  </data>
+  <data name="ModelSetup.SizeDetail" xml:space="preserve">
+    <value>{0:0.0} MB, vor der Nutzung mit SHA-256 geprüft</value>
+    <comment>Model setup consent step: the download's size. {0} is megabytes with one decimal. MB is the unit.</comment>
+  </data>
+  <data name="ModelSetup.Heading" xml:space="preserve">
+    <value>Trennmodell einrichten</value>
+    <comment>Model setup card heading in the first-run and Settings sheet.</comment>
+  </data>
+  <data name="ModelSetup.Quoted" xml:space="preserve">
+    <value>„{0}“</value>
+    <comment>Wraps a quotation (the model author's statement). Use your language's quotation marks.</comment>
+  </data>
+  <data name="ModelSetup.StatementLink" xml:space="preserve">
+    <value>GitHub-Issue #327, Mai 2022</value>
+    <comment>Link text naming where the model author's statement was made. Keep 'GitHub' and '#327'.</comment>
+  </data>
+  <data name="ModelSetup.Consented" xml:space="preserve">
+    <value>Sie haben dem Download vom {0} am {1} um {2} Uhr zugestimmt.</value>
+    <comment>Model setup: when the user agreed. {0} is the server, e.g. Meta's server; {1} is a date; {2} is a time of day.</comment>
+  </data>
+  <data name="ModelSetup.Percent" xml:space="preserve">
+    <value>{0} %</value>
+    <comment>Model setup progress percentage. {0} is a whole number. Adjust spacing or sign position for your language.</comment>
+  </data>
+  <data name="ModelSetup.SettingUp" xml:space="preserve">
+    <value>Modell wird eingerichtet</value>
+    <comment>Model setup heading over the steps while it works.</comment>
+  </data>
+  <data name="ModelSetup.Rebuilding" xml:space="preserve">
+    <value>Modell wird neu erstellt</value>
+    <comment>Model setup heading over the steps while it rebuilds an installed model.</comment>
+  </data>
+  <data name="ModelSetup.Partial" xml:space="preserve">
+    <value>{0:0.0} von {1:0.0} MB sind geladen; die Einrichtung setzt dort fort, wo sie angehalten wurde.</value>
+    <comment>Model setup after it was paused. {0} and {1} are megabytes with one decimal.</comment>
+  </data>
+  <data name="ModelSetup.NothingYet" xml:space="preserve">
+    <value>Es wurde noch nichts heruntergeladen.</value>
+    <comment>Model setup after it was paused before any download.</comment>
+  </data>
+  <data name="ModelSetup.Resume" xml:space="preserve">
+    <value>Fortsetzen</value>
+    <comment>Model setup button that continues a paused download. Short.</comment>
+  </data>
+  <data name="ModelSetup.SetUp" xml:space="preserve">
+    <value>Modell einrichten</value>
+    <comment>Model setup button that starts the setup. Short.</comment>
+  </data>
+  <data name="ModelSetup.Restart" xml:space="preserve">
+    <value>Beenden Sie Stem Splitter und öffnen Sie die App erneut, um sie zu verwenden. Bis dahin behält diese Sitzung die Engine, mit der sie gestartet wurde.</value>
+    <comment>Model setup, after installing while another engine was already loaded. Stem Splitter is the app's name.</comment>
+  </data>
+  <data name="ModelSetup.Fallback" xml:space="preserve">
+    <value>Bis dahin werden Songs mit der langsameren {0}-Engine getrennt.</value>
+    <comment>Model setup, before the model is installed, when songs still separate on a slower engine. {0} is an engine name such as Python (do not translate).</comment>
+  </data>
+  <data name="ModelSetup.Ready" xml:space="preserve">
+    <value>Das Modell {0} ist bereit und läuft mit {1}.</value>
+    <comment>Model setup when installed. {0} is the model id, e.g. htdemucs; {1} is an engine name such as Core ML or ONNX Runtime (do not translate either).</comment>
+  </data>
+  <data name="ModelSetup.IsSetUp" xml:space="preserve">
+    <value>Das Modell {0} ist eingerichtet.</value>
+    <comment>Model setup when installed (engine not confirmed yet). {0} is the model id, e.g. htdemucs.</comment>
+  </data>
+  <data name="ModelSetup.BuiltOn.Mac" xml:space="preserve">
+    <value>Erstellt am {0} auf diesem Mac aus den vom {1} geladenen Gewichten.</value>
+    <comment>Model setup, installed model's source, on a Mac. {0} is a date; {1} is the server, e.g. Meta's server.</comment>
+  </data>
+  <data name="ModelSetup.BuiltOn.Other" xml:space="preserve">
+    <value>Erstellt am {0} auf diesem Computer aus den vom {1} geladenen Gewichten.</value>
+    <comment>Model setup, installed model's source, on Windows or Linux. {0} is a date; {1} is the server, e.g. Meta's server.</comment>
+  </data>
+  <data name="ModelSetup.Built.Mac" xml:space="preserve">
+    <value>Auf diesem Mac aus den vom {0} geladenen Gewichten erstellt.</value>
+    <comment>Model setup, installed model's source, on a Mac, date unknown. {0} is the server, e.g. Meta's server.</comment>
+  </data>
+  <data name="ModelSetup.Built.Other" xml:space="preserve">
+    <value>Auf diesem Computer aus den vom {0} geladenen Gewichten erstellt.</value>
+    <comment>Model setup, installed model's source, on Windows or Linux, date unknown. {0} is the server.</comment>
+  </data>
+  <data name="ModelSetup.InstalledOn" xml:space="preserve">
+    <value>Installiert am {0}.</value>
+    <comment>Model setup: a model installed as a ready file. {0} is a date.</comment>
+  </data>
+  <data name="ModelSetup.Installed" xml:space="preserve">
+    <value>Installiert.</value>
+    <comment>Model setup: a model installed as a ready file, date unknown.</comment>
+  </data>
+  <data name="ModelSetup.LinkFailed" xml:space="preserve">
+    <value>Die Seite konnte nicht geöffnet werden ({0}). Sie befindet sich unter {1}</value>
+    <comment>Alert when the browser could not open the author's statement. {0} is a technical reason (English); {1} is the web address.</comment>
+  </data>
+  <data name="ModelSetup.DownloadFrom" xml:space="preserve">
+    <value>{0:0.0} MB vom {1}</value>
+    <comment>Model setup step detail under 'Download' while working. {0} is megabytes with one decimal; {1} is the server, e.g. Meta's server. Short.</comment>
+  </data>
+  <data name="ModelSetup.Resuming" xml:space="preserve">
+    <value>Download wird fortgesetzt</value>
+    <comment>Model setup progress line when continuing a paused download.</comment>
+  </data>
+  <data name="ModelSetup.Connecting" xml:space="preserve">
+    <value>Verbindung zum {0}</value>
+    <comment>Model setup progress line. {0} is the server, e.g. Meta's server.</comment>
+  </data>
+  <data name="ModelSetup.FailedAlert" xml:space="preserve">
+    <value>{0}. {1}</value>
+    <comment>Alert bar when the model setup failed while its sheet was closed: {0} is a short title (no final period), {1} the explanation. Change the punctuation if your language needs it.</comment>
+  </data>
+</root>

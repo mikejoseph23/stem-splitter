@@ -41,50 +41,377 @@ Machine-checked rules live in the skill's `typography.json` (fr, de, ja, zh-Hans
 
 ## Terms (fr)
 
-French. Fill this before drafting so every batch uses the same words.
+French (France). Every batch uses these words.
+
+Typography and register: vous; infinitive on buttons and menu items (« Ouvrir un morceau »), sentence case (only the first word capitalised); « guillemets » with a narrow no-break space (U+202F) inside them and before ; : ! ? (write it as `\u202f` in a draft file; also between a placeholder and a colon: `{0}\u202f: {1}`); a no-break space (U+00A0, `\u00a0`) between a number and its unit or % (`{0}\u00a0%`, `{0:0.0}\u00a0Mo`); decimal comma comes from the app's number formatting, never type one into a placeholder; MB is Mo, GB is Go, bytes are octets; dB and s stay; e-mail (not courriel).
+
+Fragments. `Model.ServerName.*` are masculine nouns without an article (`serveur de Meta`, `serveur de l'éditeur`, `serveur`: each starts with a consonant, so « le », « au » and « du » never elide) and every sentence that takes one supplies the article or contraction: `Connexion au {0}`, `depuis le {0}`, `Le {0} indique que…`, `n'a pas pu joindre le {0}`. `Platform.ThisComputer.*` is `ce Mac` / `cet ordinateur`. `Platform.SoundSettings.*` and `Platform.FileManager.*` are written to follow « dans » and « depuis » without contraction trouble: `Réglages Système`, `Paramètres Windows (Système, Son)`, `les réglages audio du système`; `le Finder`, `l'Explorateur de fichiers`, `le gestionnaire de fichiers` (so the sentence says `depuis {0}`). `Model.Size.*` follow « ({0}) ». `Model.Manifest.*` reasons follow « car » and take no capital.
 
 | English | French | Notes |
 | --- | --- | --- |
-| <term> | <translation> | <gender, platform wording, why> |
-
-Typography and register: vous; « guillemets » with a narrow no-break space (U+202F) inside them and before ; : ! ?; sentence case (only the first word capitalised).
+| stem | stem | Masculine: un stem, les stems. Not « piste ». |
+| separate, split | séparer | One verb for both English words; noun « séparation ». « Splitting before playback »: « Séparation avant la lecture ». |
+| separation model | modèle de séparation | « the model »: le modèle. |
+| weights | poids | « les poids du modèle ». |
+| song | morceau | Not « chanson » (a song may be instrumental). |
+| track | morceau | The same thing as a song in this app; never « piste ». |
+| library | bibliothèque | Top bar button and drawer: Bibliothèque. |
+| Open song | Ouvrir un morceau | Button; the page quotes it. |
+| Listen live | Écouter en direct | Button, picker title and the mode's name; the page quotes it. |
+| live | en direct | Adjective; noun « le direct ». « Live session »: session en direct. « LIVE » cap: DIRECT. « Live » (one word sign): En direct. |
+| Back to live | Retour au direct | Button; quoted in another sentence. |
+| Keep live stems | Conserver les stems du direct | Switch in Réglages; quoted in an error. |
+| capture | capture, capturer | Not « enregistrer » (that is record). |
+| record, recording | enregistrer, enregistrement | Short label « Record »: Enregistrer; « Recording » (label while recording, 12 characters): En cours. |
+| source | source | What is captured live. |
+| delay | retard | « 8,6 secondes de retard », « a few seconds behind »: avec quelques secondes de retard. « behind live »: de retard sur le direct. |
+| replay | réécoute, réécouter | Of a kept live session. |
+| rewind | revenir en arrière | |
+| fader | fader | Masculine. |
+| strip | tranche | A mixer strip. « channel » in accessibility names: voie. |
+| Mute | Muet | Button (5 characters). Verb in sentences: couper (« Couper {0} »); tag « Muted »: Muet; « mutes »: coupures. |
+| Solo | Solo | Verb: mettre en solo. « Off (solo) »: Coupé (solo). |
+| Clear | Effacer | Master strip button: turns every mute and solo off. |
+| Master | Master | |
+| Input | Entrée | Strip name and Settings label. |
+| Output | Sortie | |
+| input device | périphérique d'entrée | |
+| output device | périphérique de sortie | |
+| Monitor | Écoute | Button (8 characters); « Monitor the input »: Écouter l'entrée; monitoring: écoute directe. |
+| Vocals | Voix | Stem names: 8 characters at most. |
+| Drums | Batterie | |
+| Bass | Basse | |
+| Other | Autres | |
+| Guitar | Guitare | |
+| Piano | Piano | |
+| Settings | Réglages | The app's own settings (macOS wording). |
+| Library | Bibliothèque | |
+| Help | Aide | Menu. |
+| Run Benchmark… | Lancer le test de performance… | Help menu item and window title; the page quotes « Aide, Lancer le test de performance ». |
+| benchmark | test de performance | |
+| Email Results | Envoyer par e-mail | Button; quoted in another sentence. |
+| Copy Results | Copier les résultats | Button; quoted in another sentence. |
+| Check for Updates… | Rechercher les mises à jour… | macOS wording. |
+| update | mise à jour | « update feed »: flux de mises à jour. |
+| set up | configurer | Noun: configuration. « Set up the model »: Configurer le modèle. |
+| build | construire | The model is built on the computer: « construit sur cet ordinateur ». Step title « Build »: Construire. « this build » (of the app): cette version. |
+| compile | compiler | |
+| engine | moteur | « separation engine »: moteur de séparation. |
+| fingerprint | empreinte | « empreinte (SHA-256) ». |
+| model manifest | manifeste des modèles | |
+| chunk | segment | |
+| playhead | tête de lecture | |
+| play, playback | lire, lecture | |
+| graphics card | carte graphique | « chip » (Mac): puce. |
+| computer | ordinateur | « this machine »: cet ordinateur. |
+| permission | autorisation | |
+| Space | Espace | Key cap. Esc: Échap. Shift: Maj. |
+| download | télécharger, téléchargement | |
+| System Settings | Réglages Système | macOS. « Privacy & Security »: Confidentialité et sécurité; « Microphone »: Microphone; « Screen & System Audio Recording »: Enregistrement de l'écran et de l'audio système; « System Audio Recording »: Enregistrement de l'audio système. |
+| About This Mac | À propos de ce Mac | « Chip »: Puce; « Processor »: Processeur; Applications folder: Applications; « Open » (Gatekeeper dialog): Ouvrir; Apple menu: menu Pomme. |
+| Show in Finder | Afficher dans le Finder | |
+| Windows Settings | Paramètres Windows | « Privacy & security »: Confidentialité et sécurité; « Microphone access »: Accès au microphone; « Let desktop apps access your microphone »: Autoriser les applications de bureau à accéder à votre microphone; « System, Sound »: Système, Son; volume mixer: mélangeur de volume. |
+| File Explorer | Explorateur de fichiers | « Show in File Explorer »: Afficher dans l'Explorateur de fichiers. |
+| Windows protected your PC | Windows a protégé votre ordinateur | SmartScreen. « More info »: Informations complémentaires; « Run anyway »: Exécuter quand même; Start menu: menu Démarrer. |
 
 ## Terms (de)
 
-German. Fill this before drafting so every batch uses the same words.
+German (Germany). Every batch uses these words.
+
+Typography and register: Sie; infinitive on buttons and menu items („Song öffnen“); nouns capitalised, otherwise sentence case; „Anführungszeichen“ (never straight quotes, also around a command the English puts in straight quotes); no space before ; : ! ?; a spaced en dash ( – ), never an em dash (the window title is `{0} – Stem Splitter`); a no-break space (U+00A0, `\u00a0` in a draft file) between a number and % (`{0}\u00a0%`); a space before the ellipsis of a menu item (`Nach Updates suchen …`); compounds with a name take a hyphen after the name, which itself is never changed (`MP3-Kopie`, `WAV-Datei`, `Update-Feed`, `ONNX-Engine`, `Core ML-Engine`, `MIT-Lizenz`); decimal comma comes from the app's number formatting; MB, GB, dB and s stay.
+
+Never-translate names must stand as their own word: `Metas` is refused, so write `der Server von Meta`, `die Datei von Meta`, or a hyphen compound (`Meta-Server`).
+
+Fragments. `Model.ServerName.*` are masculine nouns without an article (`Meta-Server`, `Herausgeber`, `Server`) and every sentence that takes one supplies the article in the right case: `Verbindung zum {0}`, `vom {0}`, `Der {0} meldet, dass …`, `konnte den {0} nicht erreichen`. `Platform.ThisComputer.*` is nominative (`dieser Mac`, `dieser Computer`). `Platform.SoundSettings.*` and `Capture.MicrophoneSettings.*` are names that follow „unter“ or stand in brackets without an article (`Systemeinstellungen`, `Windows-Einstellungen (System, Sound)`, `den Toneinstellungen des Systems`). `Platform.FileManager.*` follows „aus“: `dem Finder`, `dem Explorer`, `dem Dateimanager`. `Model.Manifest.*` reasons are main clauses in lower case, and the sentences that take one put it after a colon (`… Grund: {1}.`), never inside a „weil“ clause.
 
 | English | German | Notes |
 | --- | --- | --- |
-| <term> | <translation> | <gender, platform wording, why> |
-
-Typography and register: Sie; „Anführungszeichen“; no space before punctuation; a spaced en dash, never an em dash.
+| stem | Stem | Der Stem, die Stems. |
+| separate, split | trennen | One verb for both English words; noun „Trennung“. |
+| separation model | Trennmodell | „the model“: das Modell. |
+| weights | Gewichte | „Modellgewichte“. |
+| song | Song | „Song öffnen“. |
+| track | Titel | The same thing as a song, in the library and in error messages. |
+| library | Mediathek | Top bar button and drawer. |
+| Open song | Song öffnen | Button; the page quotes it. |
+| Listen live | Live hören | Button, picker title and the mode's name; the page quotes it. |
+| live | live | „Live-Sitzung“, „Live-Modus“, „Live-Stems“. „LIVE“ cap: LIVE. „Live“ (one word sign): Live. |
+| Back to live | Zurück zu Live | Button; quoted in another sentence. |
+| Keep live stems | Live-Stems behalten | Switch in Einstellungen; quoted in an error. |
+| capture | erfassen, Erfassung | Not „aufnehmen“ (that is record). |
+| record, recording | aufnehmen, Aufnahme | Short labels: „Record“ Aufnahme, „Recording“ Läuft. |
+| source | Quelle | What is captured live. |
+| delay | Verzögerung | „8,6 Sekunden Verzögerung“; „behind“: verzögert / hinter Live. |
+| replay | Wiedergabe der Sitzung, erneut anhören | Of a kept live session. |
+| rewind | zurückspulen | |
+| fader | Fader | Der Fader. |
+| strip | Kanalzug | „channel“ in accessibility names: Kanal. |
+| Mute | Stumm | Button (5 characters). Verb: stummschalten; tag „Muted“: Stumm; „mutes“: Stummschaltungen. |
+| Solo | Solo | Verb: solo schalten. „Off (solo)“: Aus (Solo). |
+| Clear | Aufheben | Master strip button: turns every mute and solo off. |
+| Master | Master | |
+| Input | Eingang | Strip name and Settings label. |
+| Output | Ausgang | |
+| input device | Eingabegerät | |
+| output device | Ausgabegerät | |
+| Monitor | Mithören | Button (8 characters); monitoring: Mithören. |
+| Vocals | Gesang | Stem names: 8 characters at most. |
+| Drums | Drums | „Schlagzeug“ is too long for the strip; in running text of the page „Schlagzeug“ is fine only where the label is not meant. |
+| Bass | Bass | |
+| Other | Andere | |
+| Guitar | Gitarre | |
+| Piano | Klavier | |
+| Settings | Einstellungen | The app's own settings. |
+| Library | Mediathek | |
+| Help | Hilfe | Menu. |
+| Run Benchmark… | Benchmark ausführen … | Help menu item and window title; the page quotes „Hilfe, Benchmark ausführen“. |
+| benchmark | Benchmark | Der Benchmark. |
+| Email Results | Ergebnisse mailen | Button; quoted in another sentence. |
+| Copy Results | Ergebnisse kopieren | Button; quoted in another sentence. |
+| Check for Updates… | Nach Updates suchen … | macOS wording. |
+| update | Update | „update feed“: Update-Feed. |
+| set up | einrichten | Noun: Einrichtung. „Set up the model“: Modell einrichten. |
+| build | erstellen | The model is built on the computer: „auf diesem Computer erstellt“. Step title „Build“: Erstellen. „this build“ (of the app): diese Version. |
+| compile | kompilieren | |
+| engine | Engine | Die Engine; „separation engine“: Trenn-Engine. |
+| fingerprint | Fingerabdruck | „Fingerabdruck (SHA-256)“. |
+| model manifest | Modellmanifest | |
+| chunk | Abschnitt | |
+| playhead | Abspielposition | |
+| play, playback | abspielen, Wiedergabe | |
+| graphics card | Grafikkarte | „chip“ (Mac): Chip. |
+| computer | Computer | „this machine“: dieser Computer. |
+| permission | Berechtigung | „Allow access“: Zugriff erlauben. |
+| Space | Leertaste | Key cap. Esc: Esc. Shift: Umschalttaste. |
+| download | laden, Download | „Download“ as a heading and button: Laden / Download. |
+| System Settings | Systemeinstellungen | macOS. „Privacy & Security“: Datenschutz & Sicherheit; „Microphone“: Mikrofon; „Screen & System Audio Recording“: Bildschirm- & Systemaudioaufnahme; „System Audio Recording“: Systemaudioaufnahme. |
+| About This Mac | Über diesen Mac | „Chip“: Chip; „Processor“: Prozessor; Applications folder: Programme; „Open“ (Gatekeeper dialog): Öffnen; Apple menu: Apple-Menü. |
+| Show in Finder | Im Finder zeigen | |
+| Windows Settings | Windows-Einstellungen | „Privacy & security“: Datenschutz und Sicherheit; „Microphone access“: Mikrofonzugriff; „Let desktop apps access your microphone“: Zulassen, dass Desktop-Apps auf Ihr Mikrofon zugreifen; „System, Sound“: System, Sound; volume mixer: Lautstärkemixer. |
+| File Explorer | Explorer | „Show in File Explorer“: Im Explorer anzeigen. |
+| Windows protected your PC | Der Computer wurde durch Windows geschützt | SmartScreen. „More info“: Weitere Informationen; „Run anyway“: Trotzdem ausführen; Start menu: Startmenü. |
 
 ## Terms (es)
 
-Spanish. Fill this before drafting so every batch uses the same words.
+Spanish. Spain's Spanish as the base (ordenador, en directo, este Mac, Ajustes), kept as neutral as that allows; a Latin American variant would be a separate locale later.
+
+Typography and register: tú (never usted, never vosotros: address one person); infinitive on buttons and menu items («Abrir canción»), sentence case (only the first word capitalised); opening ¿ and ¡; «comillas angulares» with no space inside, never straight quotes; no space before : ; ! ?; a no-break space (U+00A0, `\u00a0` in a draft file) between a number and % (`{0}\u00a0%`), a plain space before other units; decimal comma comes from the app's number formatting; MB, GB, dB and s stay; bytes stay bytes.
+
+Fragments. `Model.ServerName.*` are masculine nouns without an article (`servidor de Meta`, `distribuidor`, `servidor`) and every sentence that takes one supplies the article or contraction: `Conectando al {0}`, `desde el {0}`, `El {0} indica que…`, `no ha podido conectar con el {0}`. `Platform.ThisComputer.*` is `este Mac` / `este ordenador`. `Platform.SoundSettings.*` and `Capture.MicrophoneSettings.*` are names that follow «en» without an article (`Ajustes del Sistema`, `Configuración de Windows (Sistema, Sonido)`, `los ajustes de sonido del sistema`). `Platform.FileManager.*` follows «desde» with its own article: `el Finder`, `el Explorador de archivos`, `el gestor de archivos` (the sentence says `desde {0}`). `Model.Manifest.*` reasons follow «porque» and take no capital.
 
 | English | Spanish | Notes |
 | --- | --- | --- |
-| <term> | <translation> | <gender, platform wording, why> |
-
-Typography and register: tú or usted: <decide once for the product>; opening ¿ and ¡; « » or “ ” quotes; sentence case.
+| stem | stem | Masculine: el stem, los stems. Not «pista». |
+| separate, split | separar | One verb for both English words; noun «separación». |
+| separation model | modelo de separación | «the model»: el modelo. |
+| weights | pesos | «los pesos del modelo». |
+| song | canción | |
+| track | canción | The same thing as a song in this app; never «pista». |
+| library | biblioteca | Top bar button and drawer: Biblioteca. |
+| Open song | Abrir canción | Button; the page quotes it. |
+| Listen live | Escuchar en directo | Button, picker title and the mode's name; the page quotes it. |
+| live | en directo | Noun «el directo». «Live session»: sesión en directo. «LIVE» cap: DIRECTO. «Live» (one word sign): En directo. |
+| Back to live | Volver al directo | Button; quoted in another sentence. |
+| Keep live stems | Conservar los stems del directo | Switch in Ajustes; quoted in an error. |
+| capture | capturar, captura | Not «grabar» (that is record). |
+| record, recording | grabar, grabación | Short labels: «Record» Grabar, «Recording» Grabando. |
+| source | fuente | What is captured live. |
+| delay | retraso | «8,6 segundos de retraso»; «behind live»: por detrás del directo. |
+| replay | volver a escuchar, repetición | Of a kept live session. |
+| rewind | retroceder | |
+| fader | fader | Masculine. |
+| strip | canal | A mixer strip and «channel» are both «canal». |
+| Mute | Mute | Button (5 characters; «Silenciar» does not fit). Verb in sentences and accessibility names: silenciar («Silenciar {0}»); tag «Muted»: Mute; «mutes»: silencios. |
+| Solo | Solo | Verb: poner en solo. «Off (solo)» (10 characters): Off (solo). |
+| Clear | Limpiar | Master strip button: turns every mute and solo off. |
+| Master | Master | |
+| Input | Entrada | Strip name and Settings label. |
+| Output | Salida | |
+| input device | dispositivo de entrada | |
+| output device | dispositivo de salida | |
+| Monitor | Monitor | Button (8 characters); «Monitor the input»: Monitorizar la entrada. |
+| Vocals | Voz | Stem names: 8 characters at most. |
+| Drums | Batería | |
+| Bass | Bajo | |
+| Other | Otros | |
+| Guitar | Guitarra | |
+| Piano | Piano | |
+| Settings | Ajustes | The app's own settings (macOS wording). |
+| Library | Biblioteca | |
+| Help | Ayuda | Menu. |
+| Run Benchmark… | Ejecutar prueba de rendimiento… | Help menu item and window title; the page quotes «Ayuda, Ejecutar prueba de rendimiento». |
+| benchmark | prueba de rendimiento | |
+| Email Results | Enviar por correo | Button; quoted in another sentence. |
+| Copy Results | Copiar resultados | Button; quoted in another sentence. |
+| Check for Updates… | Buscar actualizaciones… | macOS wording. |
+| update | actualización | «update feed»: canal de actualizaciones. |
+| set up | configurar | Noun: configuración. «Set up the model»: Configurar el modelo. |
+| build | generar | The model is built on the computer: «generado en este ordenador». Step title «Build»: Generar. «this build» (of the app): esta versión. |
+| compile | compilar | |
+| engine | motor | «separation engine»: motor de separación. |
+| fingerprint | huella | «huella (SHA-256)». |
+| model manifest | manifiesto de modelos | |
+| chunk | fragmento | |
+| playhead | cursor de reproducción | |
+| play, playback | reproducir, reproducción | |
+| graphics card | tarjeta gráfica | «chip» (Mac): chip. |
+| computer | ordenador | «this machine»: este ordenador. |
+| permission | permiso | |
+| Space | Espacio | Key cap. Esc: Esc. Shift: Mayús. |
+| download | descargar, descarga | |
+| System Settings | Ajustes del Sistema | macOS. «Privacy & Security»: Privacidad y seguridad; «Microphone»: Micrófono; «Screen & System Audio Recording»: Grabación de pantalla y audio del sistema; «System Audio Recording»: Grabación de audio del sistema. |
+| About This Mac | Acerca de este Mac | «Chip»: Chip; «Processor»: Procesador; Applications folder: Aplicaciones; «Open» (Gatekeeper dialog): Abrir; Apple menu: menú Apple. |
+| Show in Finder | Mostrar en el Finder | |
+| Windows Settings | Configuración de Windows | «Privacy & security»: Privacidad y seguridad; «Microphone access»: Acceso al micrófono; «Let desktop apps access your microphone»: Permitir que las aplicaciones de escritorio accedan al micrófono; «System, Sound»: Sistema, Sonido; volume mixer: mezclador de volumen. |
+| File Explorer | Explorador de archivos | «Show in File Explorer»: Mostrar en el Explorador de archivos. |
+| Windows protected your PC | Windows protegió su PC | SmartScreen (Windows' own wording, which uses usted). «More info»: Más información; «Run anyway»: Ejecutar de todas formas; Start menu: menú Inicio. |
 
 ## Terms (ja)
 
-Japanese. Fill this before drafting so every batch uses the same words.
+Japanese. Every batch uses these words.
+
+Typography and register: です・ます polite form in sentences, no honorific excess (no 〜させていただきます); buttons, menus, labels and headings are noun or plain-verb phrases with no trailing 。 (「曲を開く」「閉じる」); full-width punctuation 、。！？： and 「 」 quotes (never straight or curly quotes; a command the English puts in straight quotes goes in 「 」); full-width parentheses （ ） around Japanese text, half-width ( ) only around purely Latin or numeric content; no space between Japanese and Latin words or numbers (`このMac`, `5秒`, `Stem Splitterは`), except inside a name the system shows with spaces; katakana loanwords keep the long vowel mark (コンピューター, サーバー, フォルダー, ユーザー, フェーダー, ミキサー, マスター, モニター; ライブラリ and メモリ have none); the ellipsis of a menu item stays `…`; plurals: the same text in `.One` and `.Other`; counters: `{0}個のステム`, `{0}曲`, `{0}分前`.
+
+Fragments. Pieces inserted into other sentences (`Model.ServerName.*`, `Platform.*`, `Model.Size.*`, `Capture.MicrophoneSettings.*`, `Model.Manifest.*`) are noun phrases that can take any particle: `Metaのサーバー`, `配布元`, `サーバー`, `このMac`, `このコンピューター`, `システム設定`. The `Model.Manifest.*` reasons are noun-ending or plain-form clauses that fit before `ため`.
 
 | English | Japanese | Notes |
 | --- | --- | --- |
-| <term> | <translation> | <gender, platform wording, why> |
-
-Typography and register: です・ます polite form, no honorific excess; full-width punctuation 、。！？： and 「 」 quotes; katakana for established loanwords; no trailing 。 on buttons, menus and labels.
+| stem | ステム | |
+| separate, split | 分離する | One verb for both English words; noun 分離. |
+| separation model | 分離モデル | "the model": モデル. |
+| weights | 重み | モデルの重み. |
+| song | 曲 | |
+| track | トラック | In the library and in error messages; the same thing as a 曲. |
+| library | ライブラリ | Top bar button and drawer. |
+| Open song | 曲を開く | Button; the page quotes it. |
+| Listen live | ライブで聴く | Button, picker title and the mode's name; the page quotes it. |
+| live | ライブ | ライブセッション, ライブモード. "LIVE" cap: LIVE. "Live" (one word sign): ライブ. |
+| Back to live | ライブに戻る | Button; quoted in another sentence. |
+| Keep live stems | ライブのステムを保存 | Switch in 設定; quoted in an error. |
+| capture | キャプチャ, キャプチャする | Not 録音 (that is record). |
+| record, recording | 録音する, 録音 | Short labels: "Record" 録音, "Recording" 録音中. |
+| source | ソース | What is captured live; the original sound: 元の音. |
+| delay | 遅延 | 「8.6秒の遅延」; "behind": 遅れ (「ライブから0:42遅れ」). |
+| replay | 再生し直す, リプレイ | Of a kept live session: リプレイ. |
+| rewind | 巻き戻す | |
+| fader | フェーダー | |
+| strip | ストリップ | A mixer strip; "channel" in accessibility names: チャンネル. |
+| Mute | ミュート | Button (the button is about 50 px wide: check it fits; else M). Tag "Muted": ミュート中. |
+| Solo | ソロ | "Off (solo)": オフ（ソロ）. |
+| Clear | クリア | Master strip button: turns every mute and solo off. |
+| Master | マスター | |
+| Input | 入力 | Strip name and Settings label. |
+| Output | 出力 | |
+| input device | 入力デバイス | |
+| output device | 出力デバイス | |
+| Monitor | モニター | Button; "Monitor the input": 入力をモニターする. |
+| Vocals | ボーカル | Stem names: about 4 full-width characters. |
+| Drums | ドラム | |
+| Bass | ベース | |
+| Other | その他 | |
+| Guitar | ギター | |
+| Piano | ピアノ | |
+| Settings | 設定 | The app's own settings. |
+| Library | ライブラリ | |
+| Help | ヘルプ | Menu. |
+| Run Benchmark… | ベンチマークを実行… | Help menu item and window title; the page quotes 「ヘルプ」＞「ベンチマークを実行」. |
+| benchmark | ベンチマーク | |
+| Email Results | 結果をメールで送信 | Button; quoted in another sentence. |
+| Copy Results | 結果をコピー | Button; quoted in another sentence. |
+| Check for Updates… | アップデートを確認… | macOS wording. |
+| update | アップデート | "update feed": アップデートフィード. |
+| set up | セットアップする | Noun: セットアップ. "Set up the model": モデルをセットアップ. |
+| build | 構築する | The model is built on the computer: 「このコンピューター上で構築」. Step title "Build": 構築. "this build" (of the app): このビルド. |
+| compile | コンパイルする | |
+| engine | エンジン | "separation engine": 分離エンジン. |
+| fingerprint | フィンガープリント | 「フィンガープリント（SHA-256）」. |
+| model manifest | モデルマニフェスト | |
+| chunk | チャンク | |
+| playhead | 再生ヘッド | |
+| play, playback | 再生する, 再生 | |
+| graphics card | グラフィックカード | "chip" (Mac): チップ. |
+| computer | コンピューター | "this machine": このコンピューター; "this Mac": このMac. |
+| permission | アクセス許可 | "Allow access": アクセスを許可. |
+| Space | スペース | Key cap. Esc: Esc. Shift: Shift. |
+| download | ダウンロードする, ダウンロード | |
+| System Settings | システム設定 | macOS. "Privacy & Security": プライバシーとセキュリティ; "Microphone": マイク; "Screen & System Audio Recording": 画面収録とシステムオーディオ録音; "System Audio Recording": システムオーディオ録音. |
+| About This Mac | このMacについて | "Chip": チップ; "Processor": プロセッサ; Applications folder: アプリケーション; "Open" (Gatekeeper dialog): 開く; Apple menu: アップルメニュー. |
+| Show in Finder | Finderに表示 | |
+| Windows Settings | Windowsの設定 | "Privacy & security": プライバシーとセキュリティ; "Microphone access": マイクへのアクセス; "Let desktop apps access your microphone": デスクトップ アプリにマイクへのアクセスを許可する; "System, Sound": システム、サウンド; volume mixer: 音量ミキサー. |
+| File Explorer | エクスプローラー | "Show in File Explorer": エクスプローラーで表示. |
+| Windows protected your PC | WindowsによってPCが保護されました | SmartScreen. "More info": 詳細情報; "Run anyway": 実行; Start menu: スタートメニュー. |
 
 ## Terms (zh-Hans)
 
-Chinese (Simplified). Fill this before drafting so every batch uses the same words.
+Chinese (Simplified, mainland usage). Every batch uses these words.
+
+Typography and register: 你 (never 您); short and plain, no 请 on buttons; buttons, menus, labels and headings have no trailing 。; full-width punctuation ，。！？：； and “ ” quotes (never straight quotes or 「 」; a command the English puts in straight quotes goes in “ ”); full-width parentheses （ ） around Chinese text, half-width ( ) only around purely Latin or numeric content; one space between Chinese and a Latin word or a number (`这台 Mac`, `5 秒`, `Stem Splitter 会`, `{0} MB`), none between a number and % or next to full-width punctuation; the ellipsis of a menu item stays `…`; plurals: the same text in `.One` and `.Other`; measure words: `{0} 个分轨`, `{0} 首歌曲`, `{0} 分钟前`.
+
+Fragments. Pieces inserted into other sentences (`Model.ServerName.*`, `Platform.*`, `Model.Size.*`, `Capture.MicrophoneSettings.*`, `Model.Manifest.*`) are noun phrases: `Meta 的服务器`, `发布方`, `服务器`, `这台 Mac`, `这台电脑`, `系统设置`. The `Model.Manifest.*` reasons are clauses that fit after `因为`.
 
 | English | Chinese (Simplified) | Notes |
 | --- | --- | --- |
-| <term> | <translation> | <gender, platform wording, why> |
-
-Typography and register: 您 or 你: <decide once>; full-width punctuation ，。！？： and “ ” quotes; no 。 on buttons and labels; a space between Chinese and Latin words or numbers: <decide once>.
+| stem | 分轨 | |
+| separate, split | 分离 | One verb for both English words. |
+| separation model | 分离模型 | "the model": 模型. |
+| weights | 权重 | 模型权重. |
+| song | 歌曲 | |
+| track | 曲目 | In the library and in error messages; the same thing as a 歌曲. |
+| library | 资料库 | Top bar button and drawer. |
+| Open song | 打开歌曲 | Button; the page quotes it. |
+| Listen live | 实时聆听 | Button, picker title and the mode's name; the page quotes it. |
+| live | 实时 | 实时会话, 实时模式. "LIVE" cap: 实时. "Live" (one word sign): 实时. |
+| Back to live | 回到实时 | Button; quoted in another sentence. |
+| Keep live stems | 保留实时分轨 | Switch in 设置; quoted in an error. |
+| capture | 捕获 | Not 录制 (that is record). |
+| record, recording | 录音 | Short labels: "Record" 录音, "Recording" 正在录音. A recorded file: 录音文件. |
+| source | 来源 | What is captured live; the original sound: 原声. |
+| delay | 延迟 | “延迟 8.6 秒”; "behind live": 落后实时. |
+| replay | 回放 | Of a kept live session. |
+| rewind | 回退 | |
+| fader | 推子 | |
+| strip | 通道条 | A mixer strip; "channel" in accessibility names: 通道. |
+| Mute | 静音 | Button. Tag "Muted": 已静音. |
+| Solo | 独奏 | "Off (solo)": 关（独奏）. |
+| Clear | 清除 | Master strip button: turns every mute and solo off. |
+| Master | 主控 | |
+| Input | 输入 | Strip name and Settings label. |
+| Output | 输出 | |
+| input device | 输入设备 | |
+| output device | 输出设备 | |
+| Monitor | 监听 | Button; "Monitor the input": 监听输入. |
+| Vocals | 人声 | Stem names. |
+| Drums | 鼓 | |
+| Bass | 贝斯 | |
+| Other | 其他 | |
+| Guitar | 吉他 | |
+| Piano | 钢琴 | |
+| Settings | 设置 | The app's own settings. |
+| Library | 资料库 | |
+| Help | 帮助 | Menu. |
+| Run Benchmark… | 运行基准测试… | Help menu item and window title; the page quotes “帮助”>“运行基准测试”. |
+| benchmark | 基准测试 | |
+| Email Results | 用邮件发送结果 | Button; quoted in another sentence. |
+| Copy Results | 复制结果 | Button; quoted in another sentence. |
+| Check for Updates… | 检查更新… | macOS wording. |
+| update | 更新 | "update feed": 更新源. |
+| set up | 配置 | Not 设置 (that is Settings). "Set up the model": 配置模型; "Setup paused": 配置已暂停. |
+| build | 构建 | The model is built on the computer: “在这台电脑上构建”. Step title "Build": 构建. "this build" (of the app): 此版本. |
+| compile | 编译 | |
+| engine | 引擎 | "separation engine": 分离引擎. |
+| fingerprint | 指纹 | “指纹 (SHA-256)”. |
+| model manifest | 模型清单 | |
+| chunk | 片段 | |
+| playhead | 播放头 | |
+| play, playback | 播放 | |
+| graphics card | 显卡 | "chip" (Mac): 芯片. |
+| computer | 电脑 | "this machine": 这台电脑; "this Mac": 这台 Mac. |
+| permission | 权限 | "Allow access": 允许访问. |
+| Space | 空格 | Key cap. Esc: Esc. Shift: Shift. |
+| download | 下载 | |
+| System Settings | 系统设置 | macOS. "Privacy & Security": 隐私与安全性; "Microphone": 麦克风; "Screen & System Audio Recording": 录屏与系统录音; "System Audio Recording": 系统录音. |
+| About This Mac | 关于本机 | "Chip": 芯片; "Processor": 处理器; Applications folder: 应用程序; "Open" (Gatekeeper dialog): 打开; Apple menu: 苹果菜单. |
+| Show in Finder | 在访达中显示 | Finder is 访达 in Chinese. |
+| Windows Settings | Windows 设置 | "Privacy & security": 隐私和安全性; "Microphone access": 麦克风访问权限; "Let desktop apps access your microphone": 允许桌面应用访问你的麦克风; "System, Sound": 系统、声音; volume mixer: 音量合成器. |
+| File Explorer | 文件资源管理器 | "Show in File Explorer": 在文件资源管理器中显示. |
+| Windows protected your PC | Windows 已保护你的电脑 | SmartScreen. "More info": 更多信息; "Run anyway": 仍要运行; Start menu: “开始”菜单. |

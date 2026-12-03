@@ -1,0 +1,1567 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Settings.LanguageUnknown" xml:space="preserve">
+    <value>{0}はStem Splitterが認識できる言語ではありません。systemまたは次のいずれかを指定してください：{1}。</value>
+    <comment>settings.set error. {0} is what the user typed; {1} is a list of language codes such as en, fr, de.</comment>
+  </data>
+  <data name="Platform.ThisComputer.Mac" xml:space="preserve">
+    <value>このMac</value>
+    <comment>A fragment some older sentences insert; prefer whole sentences. Lower case, for the middle of a sentence. Mac is a product name.</comment>
+  </data>
+  <data name="Platform.ThisComputer.Other" xml:space="preserve">
+    <value>このコンピューター</value>
+    <comment>A fragment some older sentences insert; prefer whole sentences. Lower case, for the middle of a sentence (Windows and Linux).</comment>
+  </data>
+  <data name="Platform.ThisComputerCapitalized.Mac" xml:space="preserve">
+    <value>このMac</value>
+    <comment>A fragment some older sentences insert; prefer whole sentences. Starts a sentence. Mac is a product name.</comment>
+  </data>
+  <data name="Platform.ThisComputerCapitalized.Other" xml:space="preserve">
+    <value>このコンピューター</value>
+    <comment>A fragment some older sentences insert; prefer whole sentences. Starts a sentence (Windows and Linux).</comment>
+  </data>
+  <data name="Platform.FileManager.Mac" xml:space="preserve">
+    <value>Finder</value>
+    <comment>The macOS file manager's name; use the name macOS shows in this language.</comment>
+  </data>
+  <data name="Platform.FileManager.Windows" xml:space="preserve">
+    <value>エクスプローラー</value>
+    <comment>The Windows file manager's name; use the name Windows shows in this language.</comment>
+  </data>
+  <data name="Platform.FileManager.Other" xml:space="preserve">
+    <value>ファイルマネージャー</value>
+    <comment>Linux: the desktop's file manager, lower case for the middle of a sentence.</comment>
+  </data>
+  <data name="Platform.SoundSettings.Mac" xml:space="preserve">
+    <value>システム設定</value>
+    <comment>The macOS settings app's name; use the name macOS shows in this language.</comment>
+  </data>
+  <data name="Platform.SoundSettings.Windows" xml:space="preserve">
+    <value>Windowsの設定（システム、サウンド）</value>
+    <comment>Where Windows chooses the output device; use the names Windows shows in this language.</comment>
+  </data>
+  <data name="Platform.SoundSettings.Other" xml:space="preserve">
+    <value>システムのサウンド設定</value>
+    <comment>Linux: where the output device is chosen, lower case for the middle of a sentence.</comment>
+  </data>
+  <data name="Platform.MicrophoneDenied.Windows" xml:space="preserve">
+    <value>Stem Splitterのマイクへのアクセスがオフになっています。Windowsの設定（「プライバシーとセキュリティ」＞「マイク」で「マイクへのアクセス」と「デスクトップ アプリにマイクへのアクセスを許可する」をオン）で許可してから、もう一度お試しください。</value>
+    <comment>Error when Windows has the microphone switched off for the app. The setting names are Windows' own; use the names Windows shows in this language. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Platform.MicrophoneDenied.Other" xml:space="preserve">
+    <value>Stem Splitterのマイクへのアクセスがオフになっています。システムのプライバシー設定（Macでは「システム設定」＞「プライバシーとセキュリティ」＞「マイク」）で許可してから、もう一度お試しください。</value>
+    <comment>Error when macOS or Linux has the microphone switched off for the app. Use the macOS setting names macOS shows in this language. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Platform.SystemAudioDenied.Windows" xml:space="preserve">
+    <value>WindowsがStem Splitterによる他のアプリの音声のキャプチャを許可しませんでした。そのアプリがまだ再生中か確認してから、もう一度お試しください。</value>
+    <comment>Error when capturing another app's sound failed on Windows. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Platform.SystemAudioDenied.Other" xml:space="preserve">
+    <value>Stem Splitterは他のアプリの音声のキャプチャを許可されていません。システムのプライバシー設定（Macでは「システム設定」＞「プライバシーとセキュリティ」＞「画面収録とシステムオーディオ録音」）で許可してから、もう一度お試しください。</value>
+    <comment>Error when the system refused capturing other apps' sound. Use the macOS setting names macOS shows in this language. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Platform.SystemAudioDeniedHint.Windows" xml:space="preserve">
+    <value>WindowsがStem Splitterによる音声のキャプチャを許可しませんでした。そのアプリがまだ再生中か確認してから、もう一度お試しください。</value>
+    <comment>Live source picker, when capturing system audio was refused on Windows. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Platform.SystemAudioDeniedHint.Other" xml:space="preserve">
+    <value>Stem Splitterは音声のキャプチャを許可されていません。「システム設定」＞「プライバシーとセキュリティ」＞「画面収録とシステムオーディオ録音」を開き、Stem Splitterをオンにしてください。</value>
+    <comment>Live source picker, when system audio capture was refused (macOS). Use the setting names macOS shows in this language. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Platform.MicrophoneDeniedHint.Windows" xml:space="preserve">
+    <value>Stem Splitterは入力デバイスの使用を許可されていません。「Windowsの設定」＞「プライバシーとセキュリティ」＞「マイク」を開き、「デスクトップ アプリにマイクへのアクセスを許可する」をオンにしてください。</value>
+    <comment>Live source picker, when the microphone was refused on Windows. Use the setting names Windows shows in this language. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Platform.MicrophoneDeniedHint.Other" xml:space="preserve">
+    <value>Stem Splitterは入力デバイスの使用を許可されていません。「システム設定」＞「プライバシーとセキュリティ」＞「マイク」を開き、Stem Splitterをオンにしてください。</value>
+    <comment>Live source picker, when the microphone was refused (macOS). Use the setting names macOS shows in this language. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Model.AuthorStatement" xml:space="preserve">
+    <value>モデルの重みはMITライセンスの対象外であり、科学的な目的でのみ提供されています。</value>
+    <comment>Word-for-word quotation of the Demucs author on the weights' licence (GitHub issue #327). The app shows it in quotation marks with the author's name. Translate faithfully; keep MIT as is.</comment>
+  </data>
+  <data name="Model.AuthorAttribution" xml:space="preserve">
+    <value>Demucsの作者、Alexandre Défossez</value>
+    <comment>Who said the quoted statement. Keep the person's name and Demucs as is.</comment>
+  </data>
+  <data name="Model.StatementCitation" xml:space="preserve">
+    <value>GitHub、facebookresearch/demucsのIssue #327、2022年5月</value>
+    <comment>Where the statement was made. Keep GitHub and facebookresearch/demucs as is; translate 'issue' and the month.</comment>
+  </data>
+  <data name="Model.WhatHappens" xml:space="preserve">
+    <value>Stem Splitterは、Metaの研究用モデルであるDemucsで曲を分離します。セットアップすると、学習済みの重み（{0}）をMetaのサーバーからダウンロードし、このコンピューター上でモデルを一度だけ構築します。</value>
+    <comment>Model setup consent step: what agreeing does. {0} is a size such as 'about 84 MB'. Do not translate Stem Splitter, Demucs or Meta.</comment>
+  </data>
+  <data name="Model.NotOurs" xml:space="preserve">
+    <value>このファイルはMetaのものであり、当方のものではありません。Stem Splitterはこのファイルを作成、ホスト、ライセンス供与しておらず、あなたの代わりに取得するだけです。同意することで、あなたはモデルをその作者の条件のもとで受け入れることになります。</value>
+    <comment>Model setup consent step: the weights file is not ours, and what agreeing means. Do not translate Stem Splitter, Demucs or Meta.</comment>
+  </data>
+  <data name="Model.Size.Unknown" xml:space="preserve">
+    <value>数メガバイト</value>
+    <comment>A download size when it is not known, inserted in the consent sentence (lower case).</comment>
+  </data>
+  <data name="Model.Size.Gigabytes" xml:space="preserve">
+    <value>約{0:0.0} GB</value>
+    <comment>A download size, inserted in the consent sentence. {0} is the number of gigabytes.</comment>
+  </data>
+  <data name="Model.Size.Megabytes" xml:space="preserve">
+    <value>約{0:0} MB</value>
+    <comment>A download size, inserted in the consent sentence. {0} is the number of megabytes.</comment>
+  </data>
+  <data name="Model.ServerName.Unknown" xml:space="preserve">
+    <value>配布元</value>
+    <comment>Where a download comes from when the address cannot be read; inserted in sentences such as 'Connecting to {0}'.</comment>
+  </data>
+  <data name="Model.ServerName.Meta" xml:space="preserve">
+    <value>Metaのサーバー</value>
+    <comment>Where the model weights are downloaded from; inserted in sentences such as 'Connecting to {0}'. Do not translate Meta.</comment>
+  </data>
+  <data name="Model.ConsentRequired" xml:space="preserve">
+    <value>{0}をセットアップするには、まず同意が必要です。
+
+{1}
+
+  ダウンロード元：{2}
+
+重みについて、{3}は次のように述べています：
+  「{4}」
+  （{5}：{6}）
+
+{7}
+
+同意してセットアップするには、次を実行してください：stem-splitter models install {0} --accept</value>
+    <comment>Command-line error when setting up the model without agreeing. {0} model id (htdemucs); {1} the what-happens paragraph; {2} download address; {3} the author's name and role; {4} the author's statement; {5} where it was said; {6} its web address; {7} the not-ours paragraph. Keep the line breaks, the indentation and the command as is.</comment>
+  </data>
+  <data name="Model.ErrorTitle.ConsentRequired" xml:space="preserve">
+    <value>まず同意が必要です</value>
+    <comment>Title of the model setup's error card.</comment>
+  </data>
+  <data name="Model.ErrorTitle.Network" xml:space="preserve">
+    <value>ダウンロードが中断されました</value>
+    <comment>Title of the model setup's error card.</comment>
+  </data>
+  <data name="Model.ErrorTitle.SourceGone" xml:space="preserve">
+    <value>Metaのファイルはもう存在しません</value>
+    <comment>Title of the model setup's error card. Do not translate Meta.</comment>
+  </data>
+  <data name="Model.ErrorTitle.HashMismatch" xml:space="preserve">
+    <value>ダウンロードの検証に失敗しました</value>
+    <comment>Title of the model setup's error card: the file's fingerprint was wrong.</comment>
+  </data>
+  <data name="Model.ErrorTitle.DiskFull" xml:space="preserve">
+    <value>ディスクがいっぱいです</value>
+    <comment>Title of the model setup's error card.</comment>
+  </data>
+  <data name="Model.ErrorTitle.TemplateMissing" xml:space="preserve">
+    <value>このStem Splitterは不完全です</value>
+    <comment>Title of the model setup's error card. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Model.ErrorTitle.BuildFailed" xml:space="preserve">
+    <value>モデルを構築できませんでした</value>
+    <comment>Title of the model setup's error card.</comment>
+  </data>
+  <data name="Model.ErrorTitle.Other" xml:space="preserve">
+    <value>セットアップが中断されました</value>
+    <comment>Title of the model setup's error card for any other failure.</comment>
+  </data>
+  <data name="Model.Error.Network.Mac" xml:space="preserve">
+    <value>このMacから{0}に接続できなかったか、接続が切断されました。インターネット接続を確認して、もう一度お試しください。ダウンロードは中断したところから再開されます。</value>
+    <comment>Model setup error on a Mac. {0} is where the file comes from, such as 'Meta's server'.</comment>
+  </data>
+  <data name="Model.Error.Network.Other" xml:space="preserve">
+    <value>このコンピューターから{0}に接続できなかったか、接続が切断されました。インターネット接続を確認して、もう一度お試しください。ダウンロードは中断したところから再開されます。</value>
+    <comment>Model setup error on Windows and Linux. {0} is where the file comes from, such as 'Meta's server'.</comment>
+  </data>
+  <data name="Model.Error.SourceGone" xml:space="preserve">
+    <value>{0}によるとモデルファイルは削除されているため、そこからはダウンロードできません。また、当方でコピーを提供することもできません。Stem Splitterのアップデートを確認してください。</value>
+    <comment>Model setup error. {0} is where the file comes from, such as 'Meta's server'. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Model.Error.HashMismatch" xml:space="preserve">
+    <value>ファイルのフィンガープリント（SHA-256）がStem Splitterの想定と一致しないため、ファイルは破棄され、何もインストールされていません。もう一度お試しください。再び起きる場合は、サーバー上のファイルが変更されています。</value>
+    <comment>Model setup error. Keep SHA-256 as is. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Model.Error.DiskFull" xml:space="preserve">
+    <value>モデルのセットアップには約300 MBの空き容量が必要です（ダウンロードと構築後のモデル）。空き容量を確保して、もう一度お試しください。ダウンロードは中断したところから再開されます。</value>
+    <comment>Model setup error.</comment>
+  </data>
+  <data name="Model.Error.TemplateMissing" xml:space="preserve">
+    <value>このコピーの構築に使うモデルテンプレートが見つかりません。Stem Splitterをインストールし直してください（コマンドラインの場合は、native/build/install-cli.shをもう一度実行してください）。</value>
+    <comment>Model setup error. Keep the script path as is. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Model.Error.BuildFailed" xml:space="preserve">
+    <value>ダウンロードしたファイルと、このコピーの構築に使うモデルテンプレートが合いません。もう一度お試しください。再び起きる場合は、報告してください。</value>
+    <comment>Model setup error.</comment>
+  </data>
+  <data name="Model.Error.ConsentRequired" xml:space="preserve">
+    <value>モデルのセットアップでは重みを配布元からダウンロードするため、まず同意が必要です。</value>
+    <comment>Model setup error when the user has not agreed yet.</comment>
+  </data>
+  <data name="Doctor.ModelReady" xml:space="preserve">
+    <value>{0}モデルは準備ができており、{1}エンジンで動作します。</value>
+    <comment>Settings sheet and doctor command: the model check. {0} model id (htdemucs); {1} engine id (coreml, onnx, python). Keep both as is.</comment>
+  </data>
+  <data name="Doctor.ModelReadyOn" xml:space="preserve">
+    <value>{0}モデルは準備ができており、{1}エンジン({2})で動作します。</value>
+    <comment>Settings sheet and doctor command: the model check. {0} model id; {1} engine id; {2} where it computes (gpu, cpu, directml), kept as is.</comment>
+  </data>
+  <data name="Doctor.ModelReadyOnWithNote" xml:space="preserve">
+    <value>{0}モデルは準備ができており、{1}エンジン({2})で動作します。{3}</value>
+    <comment>Settings sheet and doctor command: the model check. {0} model id; {1} engine id; {2} where it computes (gpu, cpu, directml); {3} a further sentence about it.</comment>
+  </data>
+  <data name="Doctor.ModelCannotRun" xml:space="preserve">
+    <value>{0}モデルはここでは実行できません。</value>
+    <comment>Settings sheet and doctor command: the model check failed. {0} model id (htdemucs).</comment>
+  </data>
+  <data name="Doctor.ModelInstallFix" xml:space="preserve">
+    <value>モデルをインストールしてから、もう一度お試しください。</value>
+    <comment>Settings sheet and doctor command: what to do when the model is missing.</comment>
+  </data>
+  <data name="Doctor.FixThenRunAgain" xml:space="preserve">
+    <value>問題を解決してから、doctorをもう一度実行してください。</value>
+    <comment>Settings sheet and doctor command: what to do after a model problem. 'doctor' is a command name; keep it as is.</comment>
+  </data>
+  <data name="Doctor.FfmpegInstalled" xml:space="preserve">
+    <value>ffmpegは{0}にインストールされています。</value>
+    <comment>Settings sheet and doctor command: {0} is a file path. Do not translate ffmpeg.</comment>
+  </data>
+  <data name="Doctor.FfmpegNotFound" xml:space="preserve">
+    <value>ffmpegが見つかりませんでした。</value>
+    <comment>Settings sheet and doctor command: Do not translate ffmpeg.</comment>
+  </data>
+  <data name="Doctor.FfmpegInstallFix" xml:space="preserve">
+    <value>ffmpegをインストールしてください。音楽ファイルの読み込みとMP3の書き出しに使います。</value>
+    <comment>Settings sheet and doctor command: what to do when ffmpeg is missing. Do not translate ffmpeg or MP3.</comment>
+  </data>
+  <data name="Doctor.AudioUnavailable" xml:space="preserve">
+    <value>ここではオーディオ出力を利用できません。</value>
+    <comment>Settings sheet and doctor command: the audio check failed.</comment>
+  </data>
+  <data name="Doctor.AudioOutputFix" xml:space="preserve">
+    <value>{0}で出力デバイスが接続され、選択されているか確認してください。</value>
+    <comment>Settings sheet and doctor command: {0} is where the system chooses its output device, such as 'System Settings'.</comment>
+  </data>
+  <data name="Doctor.NoOutputDevice" xml:space="preserve">
+    <value>オーディオ出力デバイスが見つかりませんでした。</value>
+    <comment>Settings sheet and doctor command: the audio check.</comment>
+  </data>
+  <data name="Doctor.NoOutputDeviceFix" xml:space="preserve">
+    <value>スピーカーまたはヘッドフォンを接続してください。</value>
+    <comment>Settings sheet and doctor command: what to do when there is no output device.</comment>
+  </data>
+  <data name="Doctor.OutputDevicesAvailable" xml:space="preserve">
+    <value>{0}台のオーディオ出力デバイスを利用できます。</value>
+    <comment>Settings sheet and doctor command: {0} is a number of devices (two or more in practice).</comment>
+  </data>
+  <data name="Doctor.AudioPlaysThrough" xml:space="preserve">
+    <value>オーディオは{0}から再生されます（出力デバイス{1}台を利用可能）。</value>
+    <comment>Settings sheet and doctor command: {0} is a device name; {1} is the number of output devices.</comment>
+  </data>
+  <data name="Doctor.DevicesNotListed" xml:space="preserve">
+    <value>オーディオデバイスの一覧を取得できませんでした：{0}</value>
+    <comment>Settings sheet and doctor command: {0} is the system's own error message (may be English).</comment>
+  </data>
+  <data name="Doctor.DevicesNotListedFix" xml:space="preserve">
+    <value>このコンピューターのオーディオ設定を確認してください。</value>
+    <comment>Settings sheet and doctor command: what to do when devices cannot be listed.</comment>
+  </data>
+  <data name="Doctor.Library.One" xml:space="preserve">
+    <value>{1}のライブラリには{0}曲のトラックがあります。</value>
+    <comment>Settings sheet and doctor command: {0} is the number of tracks (one); {1} is a folder path.</comment>
+  </data>
+  <data name="Doctor.Library.Other" xml:space="preserve">
+    <value>{1}のライブラリには{0}曲のトラックがあります。</value>
+    <comment>Settings sheet and doctor command: {0} is the number of tracks; {1} is a folder path.</comment>
+  </data>
+  <data name="Doctor.LibraryUnreadable" xml:space="preserve">
+    <value>ライブラリフォルダー{0}を読み取れません：{1}</value>
+    <comment>Settings sheet and doctor command: {0} is a folder path; {1} the system's error message.</comment>
+  </data>
+  <data name="Doctor.LibraryUnreadableFix" xml:space="preserve">
+    <value>フォルダーのアクセス許可を確認してください。</value>
+    <comment>Settings sheet and doctor command: what to do when the library folder cannot be read.</comment>
+  </data>
+  <data name="Doctor.SocketListening" xml:space="preserve">
+    <value>このプロセスは{0}でコマンドを待ち受けています。</value>
+    <comment>Doctor command: {0} is a socket path or pipe name.</comment>
+  </data>
+  <data name="Doctor.SocketNotListening" xml:space="preserve">
+    <value>実行中のアプリまたはホストには、{0}経由でコマンドを送れます。このプロセスでは実行されていません。</value>
+    <comment>Doctor command: {0} is a socket path or pipe name.</comment>
+  </data>
+  <data name="Doctor.Tier.Gpu" xml:space="preserve">
+    <value>このコンピューターは分離が十分に速いため、トラックを分離しながら再生でき、ライブ音声もキャプチャできます。</value>
+    <comment>Settings sheet and doctor command: the measured speed tier, fast machine.</comment>
+  </data>
+  <data name="Doctor.Tier.Cpu" xml:space="preserve">
+    <value>このコンピューターは分離しながら再生するには遅すぎます。トラックは先に分離され、完了してから再生されます。</value>
+    <comment>Settings sheet and doctor command: the measured speed tier, slow machine.</comment>
+  </data>
+  <data name="Doctor.Tier.Unmeasured" xml:space="preserve">
+    <value>このコンピューターはまだ計測されていません。初めてモデルを読み込むときに計測されます。</value>
+    <comment>Settings sheet and doctor command: the speed tier before the first measurement.</comment>
+  </data>
+  <data name="Command.NoHost" xml:space="preserve">
+    <value>このコマンドを使うには、Stem Splitterアプリまたはホストが実行中である必要があります。アプリを開くか、`stem-splitter host`でホストを起動してから、もう一度お試しください。</value>
+    <comment>Command-line and MCP error. Keep the command in backticks as is. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Model.Manifest.Timeout" xml:space="preserve">
+    <value>{0}が時間内に応答しなかった</value>
+    <comment>Reason the model list could not be fetched; inserted into other model-manifest sentences (no full stop). {0} is a web address.</comment>
+  </data>
+  <data name="Model.Manifest.Unreadable" xml:space="preserve">
+    <value>{0}を読み取れなかった（{1}）</value>
+    <comment>Reason the model list could not be fetched; inserted into other sentences (no full stop). {0} web address; {1} the system's error message.</comment>
+  </data>
+  <data name="Model.Manifest.Invalid" xml:space="preserve">
+    <value>{0}のマニフェストが有効ではない（{1}）</value>
+    <comment>Reason the model list could not be used; inserted into other sentences, lower case, no full stop. {0} web address; {1} a technical message.</comment>
+  </data>
+  <data name="Model.Manifest.UsingSaved" xml:space="preserve">
+    <value>{1}ため、{0:yyyy-MM-dd}に保存したモデルマニフェストのコピーを使用しています。</value>
+    <comment>Notice when the model list was read from a saved copy. {0} the date of the copy; {1} the reason, such as 'https://… did not answer in time'.</comment>
+  </data>
+  <data name="Model.Manifest.Unavailable" xml:space="preserve">
+    <value>モデルマニフェストを利用できず、保存されたコピーもありません：{0}。</value>
+    <comment>Error. {0} the reason, such as 'https://… did not answer in time'.</comment>
+  </data>
+  <data name="Model.Status.Incomplete" xml:space="preserve">
+    <value>{0}：{1}が不完全です。もう一度インストールしてください。</value>
+    <comment>Model status. {0} model id (htdemucs); {1} a file name.</comment>
+  </data>
+  <data name="Model.Status.NotBuilt" xml:space="preserve">
+    <value>{0}はまだセットアップされていません。配布元からダウンロードしたファイルをもとに、このコンピューター上で構築されます。</value>
+    <comment>Model status. {0} model id (htdemucs).</comment>
+  </data>
+  <data name="Model.Status.NotDownloaded" xml:space="preserve">
+    <value>{0}はまだダウンロードされていません。</value>
+    <comment>Model status. {0} model id (htdemucs).</comment>
+  </data>
+  <data name="Model.Store.ConsentRequired" xml:space="preserve">
+    <value>{0}をセットアップすると、重みを配布元({1})からダウンロードし、このコンピューター上でモデルを構築します。これにはまず同意が必要ですが、同意は記録されていません。</value>
+    <comment>Model setup error. {0} model id (htdemucs); {1} the server's host name.</comment>
+  </data>
+  <data name="Model.Store.NotSetUp" xml:space="preserve">
+    <value>{0}はセットアップされませんでした：{1}</value>
+    <comment>Model setup error. {0} model id (htdemucs); {1} a technical reason (English).</comment>
+  </data>
+  <data name="Model.Store.TreeHashMismatch" xml:space="preserve">
+    <value>{0}はセットアップされませんでした：構築したモデルが想定のハッシュと一致しません（期待値{1}…、実際{2}…）。何もインストールされていません。</value>
+    <comment>Model setup error. {0} model id; {1} and {2} the first characters of two hashes, kept as is.</comment>
+  </data>
+  <data name="Model.Store.DiskFull" xml:space="preserve">
+    <value>{0}はセットアップされませんでした：ディスクがいっぱいです。空き容量を確保して、もう一度お試しください。</value>
+    <comment>Model setup error. {0} model id (htdemucs).</comment>
+  </data>
+  <data name="Model.Store.InputDownloadFailed" xml:space="preserve">
+    <value>{1}のモデル{0}をダウンロードできませんでした：{2}</value>
+    <comment>Model setup error. {0} 'template' or 'mapping' (English word); {1} model id; {2} the system's error message.</comment>
+  </data>
+  <data name="Model.Store.DownloadDiskFull" xml:space="preserve">
+    <value>{1}の{0}のダウンロードが停止しました：ディスクがいっぱいです。空き容量を確保してもう一度インストールを実行すると、中断したところから再開します。</value>
+    <comment>Model download error. {0} a file name; {1} model id.</comment>
+  </data>
+  <data name="Model.Store.DownloadStopped" xml:space="preserve">
+    <value>{1}の{0}のダウンロードが停止しました：{2}もう一度インストールを実行すると、中断したところから再開します。</value>
+    <comment>Model download error. {0} a file name; {1} model id; {2} the system's error message, ending in a full stop.</comment>
+  </data>
+  <data name="Model.Store.WrongSize" xml:space="preserve">
+    <value>{0}は{1}バイトだが、マニフェストでは{2}バイトとなっている</value>
+    <comment>Inserted into Model.Store.Discarded (no full stop). {0} a file name; {1} and {2} numbers of bytes.</comment>
+  </data>
+  <data name="Model.Store.ShaMismatch" xml:space="preserve">
+    <value>{0}がSHA-256と一致しない（期待値{1}…、実際{2}…）</value>
+    <comment>Inserted into Model.Store.Discarded (no full stop). {0} a file name; {1} and {2} hash prefixes kept as is.</comment>
+  </data>
+  <data name="Model.Store.Discarded" xml:space="preserve">
+    <value>{0}はインストールされませんでした：{1}。ダウンロードしたファイルは破棄されました。</value>
+    <comment>Model download error. {0} model id; {1} what was wrong, such as 'x.th does not match its SHA-256 (…)'.</comment>
+  </data>
+  <data name="Model.Store.Gone" xml:space="preserve">
+    <value>{0}はもう{1}にないため（サーバーの応答：{2}）、そこからはダウンロードできません。</value>
+    <comment>Model download error. {0} a file name; {1} a host name; {2} an HTTP status number.</comment>
+  </data>
+  <data name="Model.Store.ServerAnswered" xml:space="preserve">
+    <value>{1}に対してサーバーが{0}を返しました。</value>
+    <comment>Model download error. {0} an HTTP status number; {1} a file name.</comment>
+  </data>
+  <data name="Model.Store.NoSuchModel" xml:space="preserve">
+    <value>モデルマニフェストに「{0}」というモデルはありません。</value>
+    <comment>Error. {0} model id as typed.</comment>
+  </data>
+  <data name="Model.Store.InvalidId" xml:space="preserve">
+    <value>「{0}」は有効なモデルIDではありません。</value>
+    <comment>Error. {0} model id as typed.</comment>
+  </data>
+  <data name="Model.Verify.Missing" xml:space="preserve">
+    <value>{0}が見つかりません。</value>
+    <comment>Model check (models verify). {0} a file name.</comment>
+  </data>
+  <data name="Model.Verify.HashFileMissing" xml:space="preserve">
+    <value>{0}が見つからないため、{1}を確認できません。</value>
+    <comment>Model check. {0} and {1} file names.</comment>
+  </data>
+  <data name="Model.Verify.Changed" xml:space="preserve">
+    <value>{0}はインストール後に変更されています（ファイルが保存されたハッシュと一致しません）。</value>
+    <comment>Model check. {0} a file name.</comment>
+  </data>
+  <data name="Model.Verify.NotTheModel" xml:space="preserve">
+    <value>{0}はマニフェストに記載されたモデルではありません（ツリーハッシュが異なります）。もう一度セットアップしてください。</value>
+    <comment>Model check. {0} a file name.</comment>
+  </data>
+  <data name="Model.Verify.WrongSize" xml:space="preserve">
+    <value>{0}は{1}バイトですが、{2}バイトのはずです。</value>
+    <comment>Model check. {0} a file name; {1} and {2} numbers of bytes.</comment>
+  </data>
+  <data name="Model.Verify.ShaMismatch" xml:space="preserve">
+    <value>{0}がSHA-256と一致しません。</value>
+    <comment>Model check. {0} a file name. Keep SHA-256 as is.</comment>
+  </data>
+  <data name="Command.NoSuchTrack" xml:space="preserve">
+    <value>ライブラリに「{0}」というトラックはありません。`stem-splitter library list`を実行すると一覧を表示できます。</value>
+    <comment>Error. {0} a track id. Keep the command in backticks as is.</comment>
+  </data>
+  <data name="Command.NoFile" xml:space="preserve">
+    <value>{0}にファイルがありません。</value>
+    <comment>Error. {0} a file path.</comment>
+  </data>
+  <data name="Command.NoSuchStem" xml:space="preserve">
+    <value>このトラックに「{0}」というステムはありません。ステムは{1}です。</value>
+    <comment>Error. {0} the stem name asked for; {1} a list of stem names (vocals, drums, bass, other), kept as is.</comment>
+  </data>
+  <data name="Command.Unknown" xml:space="preserve">
+    <value>「{0}」というコマンドはありません。`stem-splitter --help`を実行するとコマンドの一覧を表示できます。</value>
+    <comment>Command-line error. {0} the command typed. Keep the command in backticks as is.</comment>
+  </data>
+  <data name="Command.FailedUnexpectedly" xml:space="preserve">
+    <value>{0}が予期せず失敗しました：{1}</value>
+    <comment>Error. {0} a command name (such as load), kept as is; {1} a technical message (English).</comment>
+  </data>
+  <data name="Command.InvalidArguments" xml:space="preserve">
+    <value>{0}の引数が無効です：{1}</value>
+    <comment>Error. {0} a command name, kept as is; {1} a technical message (English).</comment>
+  </data>
+  <data name="Bench.ClipTooShort" xml:space="preserve">
+    <value>クリップは10秒以上必要です。</value>
+    <comment>Benchmark command error.</comment>
+  </data>
+  <data name="Bench.NeedOneRun" xml:space="preserve">
+    <value>ウォーム状態のチャンクを少なくとも1つ計測する必要があります。</value>
+    <comment>Benchmark command error: the number of timed runs must be one or more.</comment>
+  </data>
+  <data name="Bench.Loading" xml:space="preserve">
+    <value>{0}を読み込み、このコンピューターを計測しています</value>
+    <comment>Benchmark progress. {0} model id (htdemucs).</comment>
+  </data>
+  <data name="Bench.Measuring" xml:space="preserve">
+    <value>このコンピューターを計測しています</value>
+    <comment>Benchmark progress.</comment>
+  </data>
+  <data name="Model.ServerName.Generic" xml:space="preserve">
+    <value>サーバー</value>
+    <comment>Where a download comes from when it has no named publisher; inserted in sentences such as 'Downloading from {0}'.</comment>
+  </data>
+  <data name="Model.Install.Installed" xml:space="preserve">
+    <value>{0}はインストールされています。</value>
+    <comment>Model setup result. {0} model id (htdemucs).</comment>
+  </data>
+  <data name="Model.Install.Built" xml:space="preserve">
+    <value>{0}をセットアップしました：{1}からダウンロードした重みをもとに、このコンピューター上で構築しました。</value>
+    <comment>Model setup result. {0} model id; {1} where the weights came from, such as 'Meta's server'.</comment>
+  </data>
+  <data name="Model.Install.Restart" xml:space="preserve">
+    <value>{0}をセットアップしました。使うにはStem Splitterを再起動してください。このセッションでは、起動時の{1}エンジンが引き続き使われます。</value>
+    <comment>Model setup result. {0} model id; {1} engine id (coreml, onnx, python), kept as is. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Model.Install.EngineFailed" xml:space="preserve">
+    <value>{0}はインストールされていますが、エンジンを起動できませんでした：{1}</value>
+    <comment>Model setup result. {0} model id; {1} the engine's own error message.</comment>
+  </data>
+  <data name="Model.Progress.Compiling" xml:space="preserve">
+    <value>このコンピューター用にモデルをコンパイルし、速度を計測しています</value>
+    <comment>Model setup progress, the last step on a Mac.</comment>
+  </data>
+  <data name="Model.Progress.Preparing" xml:space="preserve">
+    <value>このコンピューター用にモデルを準備し、速度を計測しています</value>
+    <comment>Model setup progress, the last step on Windows and Linux.</comment>
+  </data>
+  <data name="Model.Progress.CheckingFile" xml:space="preserve">
+    <value>{0}を確認しています</value>
+    <comment>Model download progress. {0} a file name.</comment>
+  </data>
+  <data name="Model.Progress.DownloadingFile" xml:space="preserve">
+    <value>{0}をダウンロードしています({1}/{2})</value>
+    <comment>Model download progress. {0} a file name; {1} its number; {2} the number of files.</comment>
+  </data>
+  <data name="Model.Progress.DownloadingOf" xml:space="preserve">
+    <value>{0}からダウンロードしています：{1:0.0} / {2:0.0} MB</value>
+    <comment>Model setup progress. {0} where from, such as 'Meta's server'; {1} megabytes so far; {2} megabytes in all.</comment>
+  </data>
+  <data name="Model.Progress.Downloading" xml:space="preserve">
+    <value>{0}からダウンロードしています：{1:0.0} MB</value>
+    <comment>Model setup progress. {0} where from, such as 'Meta's server'; {1} megabytes so far.</comment>
+  </data>
+  <data name="Model.Progress.CheckingFingerprint" xml:space="preserve">
+    <value>ダウンロードしたファイルのフィンガープリント（SHA-256）を確認しています</value>
+    <comment>Model setup progress. Keep SHA-256 as is.</comment>
+  </data>
+  <data name="Model.Progress.CheckingTemplate" xml:space="preserve">
+    <value>モデルテンプレートを確認しています</value>
+    <comment>Model setup progress.</comment>
+  </data>
+  <data name="Model.Progress.Building" xml:space="preserve">
+    <value>このコンピューター上でモデルを構築しています：{0:0.0} MB書き込み済み</value>
+    <comment>Model setup progress. {0} megabytes written so far.</comment>
+  </data>
+  <data name="Model.Progress.CheckingBuilt" xml:space="preserve">
+    <value>構築したモデルを確認しています</value>
+    <comment>Model setup progress.</comment>
+  </data>
+  <data name="Capture.StartingSimulated" xml:space="preserve">
+    <value>シミュレーションのキャプチャを開始しています</value>
+    <comment>Live capture progress (testing mode: a file plays as if captured).</comment>
+  </data>
+  <data name="Capture.Starting" xml:space="preserve">
+    <value>キャプチャを開始しています</value>
+    <comment>Live capture progress.</comment>
+  </data>
+  <data name="Capture.SayWhat" xml:space="preserve">
+    <value>キャプチャする対象を指定してください：--app &lt;名前&gt;、--system、--input &lt;デバイス&gt;、または--simulate &lt;ファイル&gt;。</value>
+    <comment>Command-line error. Keep the options (--app, --system, --input, --simulate) as is; translate &lt;name&gt;, &lt;device&gt;, &lt;file&gt;.</comment>
+  </data>
+  <data name="Capture.OneAtATime" xml:space="preserve">
+    <value>キャプチャできるのは一度に1つだけです：--app、--system、--input、--simulateのうち1つだけを指定してください。</value>
+    <comment>Command-line error. Keep the options as is.</comment>
+  </data>
+  <data name="Capture.Stopping" xml:space="preserve">
+    <value>キャプチャを停止しています</value>
+    <comment>Live capture progress.</comment>
+  </data>
+  <data name="Capture.UnknownKind" xml:space="preserve">
+    <value>「{0}」はソースの種類ではありません。app、system、inputのいずれかを指定してください。</value>
+    <comment>Command-line error. {0} what was typed. Keep app, system and input as is (they are values to type).</comment>
+  </data>
+  <data name="Split.ModelNotUsable" xml:space="preserve">
+    <value>モデル「{0}」はここでは使用できません。このバージョンは{1}で分離します。`stem-splitter models list`を実行すると、インストール済みのモデルを確認できます。</value>
+    <comment>Split command error. {0} model asked for; {1} model id (htdemucs). Keep the command in backticks as is.</comment>
+  </data>
+  <data name="Split.LiveBusy" xml:space="preserve">
+    <value>ライブキャプチャがモデルを使用中のため、今はファイルを分離できません。`stem-splitter capture stop`で停止してから、ファイルを分離してください。</value>
+    <comment>Split command error. Keep the command in backticks as is.</comment>
+  </data>
+  <data name="Split.Removed" xml:space="preserve">
+    <value>分離中にトラックがライブラリから削除されました。</value>
+    <comment>Split command error.</comment>
+  </data>
+  <data name="Split.Failed" xml:space="preserve">
+    <value>トラックを分離できませんでした。</value>
+    <comment>Split command error.</comment>
+  </data>
+  <data name="Split.Stopped" xml:space="preserve">
+    <value>トラックの分離が完了前に停止しました。</value>
+    <comment>Split command error.</comment>
+  </data>
+  <data name="Export.NotFinished" xml:space="preserve">
+    <value>「{0}」は{2}パート中{1}パートしか分離されていません。アプリで完了させるか、ファイルに対して`stem-splitter split`を実行してください。</value>
+    <comment>Export error. {0} a track title; {1} parts done; {2} parts in all. Keep the command in backticks as is.</comment>
+  </data>
+  <data name="Export.FolderFailed" xml:space="preserve">
+    <value>フォルダー{0}を作成できませんでした：{1}</value>
+    <comment>Export error. {0} a folder path; {1} the system's error message.</comment>
+  </data>
+  <data name="Load.NeedFileOrId" xml:space="preserve">
+    <value>開くファイル、またはライブラリ内のトラックのIDを指定してください。</value>
+    <comment>Load command error.</comment>
+  </data>
+  <data name="Load.Superseded" xml:space="preserve">
+    <value>別のトラックが先に開かれたため、このトラックは開かれませんでした。</value>
+    <comment>Error when two tracks were opened at once.</comment>
+  </data>
+  <data name="Load.NotAudio" xml:space="preserve">
+    <value>ファイル{0}は読み取り可能なオーディオファイルではありません（{1}）。</value>
+    <comment>Error when a dropped or chosen file is not audio. {0} the file name; {1} ffmpeg's own message (English).</comment>
+  </data>
+  <data name="Player.OpenTrackFirst" xml:space="preserve">
+    <value>先にトラックを開いてください。</value>
+    <comment>Error when a player command needs an open track.</comment>
+  </data>
+  <data name="Devices.UnknownKind" xml:space="preserve">
+    <value>「{0}」はデバイスの種類ではありません。outputまたはinputを指定してください。</value>
+    <comment>Command-line error. {0} what was typed. Keep output and input as is.</comment>
+  </data>
+  <data name="Devices.Unavailable" xml:space="preserve">
+    <value>ここではオーディオデバイスを利用できません。</value>
+    <comment>Error when the audio system is missing.</comment>
+  </data>
+  <data name="Shell.Unavailable" xml:space="preserve">
+    <value>ここではファイルマネージャーを利用できません。</value>
+    <comment>Error when showing a file in the file manager is not possible.</comment>
+  </data>
+  <data name="Shell.NothingAt" xml:space="preserve">
+    <value>{0}に表示できるものがありません。</value>
+    <comment>Error. {0} a file path.</comment>
+  </data>
+  <data name="Permissions.UnknownKind" xml:space="preserve">
+    <value>「{0}」はこのアプリが求めるアクセス許可ではありません。systemAudioまたはmicrophoneを指定してください。</value>
+    <comment>Command-line error. {0} what was typed. Keep systemAudio and microphone as is.</comment>
+  </data>
+  <data name="Permissions.CannotRequest" xml:space="preserve">
+    <value>ここではこのアクセス許可を要求できません。</value>
+    <comment>Error when the OS has no prompt for this permission.</comment>
+  </data>
+  <data name="Recording.Mp3.NotMade" xml:space="preserve">
+    <value>MP3のコピーは作成されませんでした：{0}</value>
+    <comment>Recording notice. {0} why, a sentence such as 'ffmpeg was not found.'. Do not translate MP3.</comment>
+  </data>
+  <data name="Recording.Mp3.FfmpegNotRun" xml:space="preserve">
+    <value>MP3のコピーは作成されませんでした：ffmpegを実行できませんでした（{0}）。WAVファイルは保存されています。</value>
+    <comment>Recording notice. {0} the system's error message. Do not translate MP3, WAV, ffmpeg.</comment>
+  </data>
+  <data name="Recording.Mp3.NoEncoder" xml:space="preserve">
+    <value>MP3のコピーは作成されませんでした：このffmpegのビルドにはMP3エンコーダー(libmp3lame)がありません。WAVファイルは保存されています。</value>
+    <comment>Recording notice. Do not translate MP3, WAV, ffmpeg, libmp3lame.</comment>
+  </data>
+  <data name="Recording.Mp3.FfmpegFailed" xml:space="preserve">
+    <value>MP3のコピーは作成されませんでした：ffmpegがエラーで終了しました。WAVファイルは保存されています。</value>
+    <comment>Recording notice. Do not translate MP3, WAV, ffmpeg.</comment>
+  </data>
+  <data name="Recording.Mp3.Failed" xml:space="preserve">
+    <value>MP3のコピーは作成されませんでした：{0}。WAVファイルは保存されています。</value>
+    <comment>Recording notice. {0} ffmpeg's last line of output (English). Do not translate MP3, WAV.</comment>
+  </data>
+  <data name="Recording.LatencyRange" xml:space="preserve">
+    <value>レイテンシーは0〜2000ミリ秒の範囲で指定してください。</value>
+    <comment>Recording error (command line).</comment>
+  </data>
+  <data name="Recording.Already" xml:space="preserve">
+    <value>すでに{0}に録音しています。</value>
+    <comment>Recording error. {0} a file path.</comment>
+  </data>
+  <data name="Recording.NotRecording" xml:space="preserve">
+    <value>何も録音されていません。`record start`で開始してください。</value>
+    <comment>Recording error (command line). Keep the command in backticks as is.</comment>
+  </data>
+  <data name="Recording.RevealFailed" xml:space="preserve">
+    <value>ファイルをファイルマネージャーで表示できませんでした：{0}</value>
+    <comment>Recording warning. {0} the system's error message.</comment>
+  </data>
+  <data name="Recording.DeviceLost" xml:space="preserve">
+    <value>オーディオデバイスが切断されたため、録音が停止しました。それまでに録音した内容は保存されています。</value>
+    <comment>Recording notice.</comment>
+  </data>
+  <data name="Recording.FolderFailed" xml:space="preserve">
+    <value>録音フォルダー{0}を作成できませんでした：{1}</value>
+    <comment>Recording error. {0} folder path; {1} the system's error message.</comment>
+  </data>
+  <data name="Recording.FileFailed" xml:space="preserve">
+    <value>録音ファイル{0}を作成できませんでした：{1}</value>
+    <comment>Recording error. {0} file path; {1} the system's error message.</comment>
+  </data>
+  <data name="Recording.NothingToStop" xml:space="preserve">
+    <value>停止する録音はありません。</value>
+    <comment>Recording error.</comment>
+  </data>
+  <data name="Recording.UnexpectedError" xml:space="preserve">
+    <value>予期しないエラーのため、録音が停止しました：{0}</value>
+    <comment>Recording notice. {0} a technical message (English).</comment>
+  </data>
+  <data name="Recording.SizeLimit" xml:space="preserve">
+    <value>録音がWAVファイルのサイズ上限（約4時間）に達したため、停止しました。録音した内容は保存されています。</value>
+    <comment>Recording notice. Do not translate WAV.</comment>
+  </data>
+  <data name="Recording.LowDisk" xml:space="preserve">
+    <value>録音に必要なディスクの空き容量が足りません（残り{0} MB）。空き容量を確保して、もう一度お試しください。</value>
+    <comment>Recording error. {0} megabytes free.</comment>
+  </data>
+  <data name="Recording.DiskFull" xml:space="preserve">
+    <value>ディスクがいっぱいになったため、録音が停止しました。それまでに録音した内容は保存されています。</value>
+    <comment>Recording notice.</comment>
+  </data>
+  <data name="Recording.WriteFailed" xml:space="preserve">
+    <value>録音を書き込めなかったため（{0}）、録音が停止しました。それまでに録音した内容は保存されています。</value>
+    <comment>Recording notice. {0} the system's error message.</comment>
+  </data>
+  <data name="Recording.Latency.Clamped" xml:space="preserve">
+    <value>報告されたレイテンシーが2秒を超えていたため、ステムは2秒だけずらしました。</value>
+    <comment>Recording note about lining up the recorded stems with what was played.</comment>
+  </data>
+  <data name="Recording.Latency.NoInput" xml:space="preserve">
+    <value>オーディオシステムが入力のレイテンシーを報告しなかったため、ステムは出力のレイテンシー分だけずらしました。演奏がステムに対して早すぎたり遅すぎたりする場合は、遅延を自分で指定してください（record start --latency-ms）。</value>
+    <comment>Recording note. Keep the command in parentheses as is.</comment>
+  </data>
+  <data name="Recording.Latency.OtherDevice" xml:space="preserve">
+    <value>入力が出力とは別のデバイスにあるため、録音したステムに演奏がかすかに混入することがあります。また、ずらす量には入力バッファーだけが含まれ、デバイス自体のレイテンシーは含まれません。</value>
+    <comment>Recording note.</comment>
+  </data>
+  <data name="Updates.NoFeed" xml:space="preserve">
+    <value>このビルドにはアップデートフィードがありません。</value>
+    <comment>Settings, Updates group: why automatic updates are not available.</comment>
+  </data>
+  <data name="Updates.NotStarted" xml:space="preserve">
+    <value>アップデーターはまだ起動していません。</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Updates.Distrusted" xml:space="preserve">
+    <value>{0}ダウンロードしたファイルは削除されました。</value>
+    <comment>Update error. {0} a sentence saying why the download is not trusted.</comment>
+  </data>
+  <data name="Updates.NeedsNewerOs" xml:space="preserve">
+    <value>バージョン{0}には、より新しいOS（{1}以降）が必要です。このコンピューターは{2}です。</value>
+    <comment>Update status. {0} a version number; {1} and {2} operating system versions.</comment>
+  </data>
+  <data name="Updates.FeedAnswered" xml:space="preserve">
+    <value>アップデートフィードが{0} {1}を返しました。</value>
+    <comment>Update error. {0} an HTTP status number; {1} its English reason phrase (such as Not Found), kept as is.</comment>
+  </data>
+  <data name="Updates.FeedUnreachable" xml:space="preserve">
+    <value>アップデートフィードに接続できませんでした（{0}）。</value>
+    <comment>Update error. {0} the system's error message.</comment>
+  </data>
+  <data name="Updates.FeedTimeout" xml:space="preserve">
+    <value>アップデートフィードが時間内に応答しませんでした。</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Updates.DownloadGone" xml:space="preserve">
+    <value>アップデートのダウンロードがサーバーから削除されています({0})。</value>
+    <comment>Update error. {0} an HTTP status number.</comment>
+  </data>
+  <data name="Updates.DownloadAnswered" xml:space="preserve">
+    <value>アップデートのダウンロードが{0} {1}を返しました。</value>
+    <comment>Update error. {0} an HTTP status number; {1} its English reason phrase, kept as is.</comment>
+  </data>
+  <data name="Updates.DownloadTooLarge" xml:space="preserve">
+    <value>アップデートのダウンロードが、フィードに記載された{0}バイトより大きくなっています。</value>
+    <comment>Update error. {0} a number of bytes.</comment>
+  </data>
+  <data name="Updates.DownloadShort" xml:space="preserve">
+    <value>アップデートのダウンロードが{1}バイト中{0}バイトで終了しました。</value>
+    <comment>Update error. {0} and {1} numbers of bytes.</comment>
+  </data>
+  <data name="Updates.DownloadHash" xml:space="preserve">
+    <value>アップデートのダウンロードがフィードのSHA-256と一致しません。</value>
+    <comment>Update error. Keep SHA-256 as is.</comment>
+  </data>
+  <data name="Updates.DownloadFailed" xml:space="preserve">
+    <value>アップデートをダウンロードできませんでした（{0}）。</value>
+    <comment>Update error. {0} the system's error message.</comment>
+  </data>
+  <data name="Live.SeparationStopped" xml:space="preserve">
+    <value>ライブの分離が停止しました：{0}</value>
+    <comment>Live session error. {0} a technical message (English).</comment>
+  </data>
+  <data name="Live.Unavailable" xml:space="preserve">
+    <value>このコンピューターではライブキャプチャを利用できません。</value>
+    <comment>Live mode refusal.</comment>
+  </data>
+  <data name="Capture.AlreadyRunning" xml:space="preserve">
+    <value>{0}のキャプチャがすでに実行中です。先に停止してください。</value>
+    <comment>Live capture error. {0} the source's name (an app or device name).</comment>
+  </data>
+  <data name="Capture.SayWhatPlain" xml:space="preserve">
+    <value>キャプチャする対象を指定してください：アプリ、システム、入力デバイス、またはシミュレーションするファイル。</value>
+    <comment>Live capture error.</comment>
+  </data>
+  <data name="Capture.KindUnsupported" xml:space="preserve">
+    <value>この種類のソースのキャプチャは、このコンピューターでは動作しません。</value>
+    <comment>Live capture error.</comment>
+  </data>
+  <data name="Capture.SystemUnsupported" xml:space="preserve">
+    <value>このコンピューターではシステムの音声をキャプチャできません。</value>
+    <comment>Live capture error.</comment>
+  </data>
+  <data name="Capture.Ambiguous.App" xml:space="preserve">
+    <value>「{0}」に一致するアプリが複数あります：{1}。より長い名前を指定してください。</value>
+    <comment>Live capture error. {0} the name typed; {1} a list of app names.</comment>
+  </data>
+  <data name="Capture.Ambiguous.Input" xml:space="preserve">
+    <value>「{0}」に一致する入力デバイスが複数あります：{1}。より長い名前を指定してください。</value>
+    <comment>Live capture error. {0} the name typed; {1} a list of device names.</comment>
+  </data>
+  <data name="Capture.NoApps" xml:space="preserve">
+    <value>現在、音声を再生しているアプリはありません。</value>
+    <comment>Live capture: second sentence of Capture.NoSuch.App.</comment>
+  </data>
+  <data name="Capture.NoInputs" xml:space="preserve">
+    <value>入力デバイスが見つかりませんでした。</value>
+    <comment>Live capture: second sentence of Capture.NoSuch.Input.</comment>
+  </data>
+  <data name="Capture.Available" xml:space="preserve">
+    <value>利用可能：{0}。</value>
+    <comment>Live capture: second sentence of Capture.NoSuch.*. {0} a list of app or device names.</comment>
+  </data>
+  <data name="Capture.NoSuch.App" xml:space="preserve">
+    <value>キャプチャする「{0}」というアプリはありません。{1}</value>
+    <comment>Live capture error. {0} the name typed; {1} a further sentence (Capture.NoApps or Capture.Available).</comment>
+  </data>
+  <data name="Capture.NoSuch.Input" xml:space="preserve">
+    <value>キャプチャする「{0}」という入力デバイスはありません。{1}</value>
+    <comment>Live capture error. {0} the name typed; {1} a further sentence (Capture.NoInputs or Capture.Available).</comment>
+  </data>
+  <data name="Capture.NoneRunning" xml:space="preserve">
+    <value>実行中のキャプチャはありません。</value>
+    <comment>Live capture error.</comment>
+  </data>
+  <data name="Capture.SimulatedEnded" xml:space="preserve">
+    <value>シミュレーションのソースがファイルの最後に達しました。</value>
+    <comment>Live notice in testing mode (a file plays as if captured).</comment>
+  </data>
+  <data name="Monitor.Unavailable" xml:space="preserve">
+    <value>このコンピューターでは入力のモニターを利用できません。</value>
+    <comment>Input strip error.</comment>
+  </data>
+  <data name="Monitor.NoSuchInput" xml:space="preserve">
+    <value>「{0}」という入力デバイスはありません。`stem-splitter devices list --kind input`で一覧を表示できます。</value>
+    <comment>Error. {0} the device name given. Keep the command in backticks as is.</comment>
+  </data>
+  <data name="Monitor.StopRecordingFirst" xml:space="preserve">
+    <value>オーディオを開き直す必要があるため、入力デバイスを変更したりモニターをオンにしたりする前に、録音を停止してください。先にモニターをオンにしてから録音してください。</value>
+    <comment>Input strip error.</comment>
+  </data>
+  <data name="Monitor.InputNotOpened" xml:space="preserve">
+    <value>入力デバイスを開けませんでした。</value>
+    <comment>Input strip error.</comment>
+  </data>
+  <data name="Monitor.InputOpenFailed" xml:space="preserve">
+    <value>入力デバイスを開けませんでした：{0}</value>
+    <comment>Input strip error. {0} the system's error message.</comment>
+  </data>
+  <data name="Monitor.InputsNotListed" xml:space="preserve">
+    <value>入力デバイスの一覧を取得できませんでした：{0}</value>
+    <comment>Input strip error. {0} the system's error message.</comment>
+  </data>
+  <data name="Monitor.NoInput" xml:space="preserve">
+    <value>入力デバイスが見つかりませんでした。マイクまたはオーディオインターフェイスを接続してください。</value>
+    <comment>Input strip error.</comment>
+  </data>
+  <data name="Monitor.InputNotConnected" xml:space="preserve">
+    <value>入力デバイス「{0}」が接続されていません。別の入力デバイスを選択してください。</value>
+    <comment>Input strip error. {0} a device name.</comment>
+  </data>
+  <data name="Player.PlaybackUnavailable" xml:space="preserve">
+    <value>このコンピューターではオーディオを再生できません。</value>
+    <comment>Player error.</comment>
+  </data>
+  <data name="Player.NoSuchStem" xml:space="preserve">
+    <value>このトラックに「{0}」というステムはありません。ステムは{1}です。</value>
+    <comment>Player error. {0} the stem asked for; {1} a list of stem names (vocals, drums, bass, other), kept as is.</comment>
+  </data>
+  <data name="Player.ReadFailed" xml:space="preserve">
+    <value>ライブラリからトラックを読み取れませんでした：{0}</value>
+    <comment>Player error. {0} the system's error message.</comment>
+  </data>
+  <data name="Player.StillOpening" xml:space="preserve">
+    <value>トラックはまだ開いている途中です。</value>
+    <comment>Player refusal.</comment>
+  </data>
+  <data name="Player.StillSeparating" xml:space="preserve">
+    <value>このトラックはまだ分離中です。完了すると再生されます。</value>
+    <comment>Player refusal on a slow computer.</comment>
+  </data>
+  <data name="Player.StopLiveFirst" xml:space="preserve">
+    <value>トラックを開く前に、ライブキャプチャを停止してください。</value>
+    <comment>Player refusal.</comment>
+  </data>
+  <data name="Player.SeparationStopped" xml:space="preserve">
+    <value>分離が予期せず停止しました。</value>
+    <comment>Player error.</comment>
+  </data>
+  <data name="Player.TrackGone" xml:space="preserve">
+    <value>トラックはもうライブラリにありません。</value>
+    <comment>Player error.</comment>
+  </data>
+  <data name="Live.RewindNeedsKeptStems" xml:space="preserve">
+    <value>ライブセッションを巻き戻すには、設定で「ライブのステムを保存」をオンにしてください。</value>
+    <comment>Live mode refusal. "keep live stems" is the name of a switch in Settings: use the same words as that switch's label.</comment>
+  </data>
+  <data name="Live.CaptureStopped" xml:space="preserve">
+    <value>ライブキャプチャが動作しなくなりました。</value>
+    <comment>Live error.</comment>
+  </data>
+  <data name="Live.Notice.FormatChanged" xml:space="preserve">
+    <value>ソースのオーディオフォーマットが変わりました。キャプチャは続行します。</value>
+    <comment>Live notice under the status line.</comment>
+  </data>
+  <data name="Live.Notice.DeviceChanged" xml:space="preserve">
+    <value>オーディオデバイスが変わりました。キャプチャは続行します。</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Live.Notice.SourceQuit" xml:space="preserve">
+    <value>キャプチャ中のアプリが終了しました。再び再生されるまで何もキャプチャされません。ライブモードを終了するには、キャプチャを停止してください。</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Live.Notice.Silence" xml:space="preserve">
+    <value>ソースから無音しか届いていません。一時停止しているか、システムがキャプチャを拒否している可能性があります。</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Live.Notice.Other" xml:space="preserve">
+    <value>キャプチャから変更が報告されました。</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Live.NotRunning" xml:space="preserve">
+    <value>実行中のライブキャプチャはありません。</value>
+    <comment>Live error.</comment>
+  </data>
+  <data name="Live.SeparationDidNotStop" xml:space="preserve">
+    <value>ライブキャプチャを開始するまでに分離が停止しませんでした。</value>
+    <comment>Live error.</comment>
+  </data>
+  <data name="Bench.Summary.Machine" xml:space="preserve">
+    <value>Stem Splitter {0}（{1}、メモリ{2} GB、{3}）。</value>
+    <comment>Benchmark result, first line. {0} app version; {1} processor name; {2} memory in gigabytes; {3} operating system and version. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Bench.Summary.Speed" xml:space="preserve">
+    <value>速度：再生の{0:0.0}倍の速さで音楽を分離します（10秒のチャンクに{1:0.00}秒）。</value>
+    <comment>Benchmark result. {0} speed factor; {1} seconds.</comment>
+  </data>
+  <data name="Bench.Summary.LiveKeepsUp" xml:space="preserve">
+    <value>ライブモードは{0:0.0}秒の遅延で追従できます。</value>
+    <comment>Benchmark result. {0} seconds.</comment>
+  </data>
+  <data name="Bench.Summary.LiveTooSlow.Mac" xml:space="preserve">
+    <value>このMacではライブモードが追従できません。トラックは先に分離されてから再生されます。</value>
+    <comment>Benchmark result on a Mac.</comment>
+  </data>
+  <data name="Bench.Summary.LiveTooSlow.Other" xml:space="preserve">
+    <value>このコンピューターではライブモードが追従できません。トラックは先に分離されてから再生されます。</value>
+    <comment>Benchmark result on Windows and Linux.</comment>
+  </data>
+  <data name="Tier.Unmeasured" xml:space="preserve">
+    <value>このコンピューターはまだ計測されていません。</value>
+    <comment>Why play-while-splitting and live mode are not offered yet.</comment>
+  </data>
+  <data name="Tier.Forced.Split" xml:space="preserve">
+    <value>速度ティアがcpuに固定されている（STEM_TIERで設定）ため、トラックは先に分離され、完了してから再生されます。</value>
+    <comment>Slow-tier reason when a developer forced it. Keep cpu and STEM_TIER as is.</comment>
+  </data>
+  <data name="Tier.Forced.Live" xml:space="preserve">
+    <value>速度ティアがcpuに固定されています（STEM_TIERで設定）。ライブキャプチャには、リアルタイムの{0:0}倍以上の速度と、10秒のチャンクを{1:0}秒以内に処理できることが必要です。</value>
+    <comment>Live refusal when a developer forced the slow tier. Keep cpu and STEM_TIER as is. {0} speed factor; {1} seconds.</comment>
+  </data>
+  <data name="Tier.Measured.Split" xml:space="preserve">
+    <value>このコンピューターは、{1}と{2}エンジンでリアルタイムの{0:0.0}倍の速さで分離するため、トラックは先に分離され、完了してから再生されます。</value>
+    <comment>Slow-tier reason. {0} speed factor; {1} model id (htdemucs); {2} engine id (coreml, onnx, python), kept as is.</comment>
+  </data>
+  <data name="Tier.Measured.Live" xml:space="preserve">
+    <value>このコンピューターは、{1}と{2}エンジンでリアルタイムの{0:0.0}倍の速さで分離します。ライブキャプチャには、リアルタイムの{3:0}倍以上の速度と、10秒のチャンクを{4:0}秒以内に処理できることが必要です。</value>
+    <comment>Live refusal on a slow machine. {0} speed factor; {1} model id; {2} engine id; {3} the speed factor needed; {4} seconds.</comment>
+  </data>
+  <data name="Settings.SaveFailed" xml:space="preserve">
+    <value>設定を{0}に保存できませんでした：{1}</value>
+    <comment>Error. {0} a file path; {1} the system's error message.</comment>
+  </data>
+  <data name="Settings.NotObject" xml:space="preserve">
+    <value>設定ファイル{0}にJSONオブジェクトが含まれていないため、変更しませんでした。</value>
+    <comment>Error. {0} a file path. Keep JSON as is.</comment>
+  </data>
+  <data name="Settings.NotJson" xml:space="preserve">
+    <value>設定ファイル{0}は有効なJSONではないため、変更しませんでした：{1}</value>
+    <comment>Error. {0} a file path; {1} a technical message. Keep JSON as is.</comment>
+  </data>
+  <data name="Settings.ReadFailed" xml:space="preserve">
+    <value>設定ファイル{0}を読み取れませんでした：{1}</value>
+    <comment>Error. {0} a file path; {1} the system's error message.</comment>
+  </data>
+  <data name="Engine.NotInManifest" xml:space="preserve">
+    <value>モデル「{0}」はモデルマニフェストにありません。</value>
+    <comment>Error. {0} model id.</comment>
+  </data>
+  <data name="Engine.CannotRun" xml:space="preserve">
+    <value>{0}はここでは実行できません。</value>
+    <comment>Error. {0} model id (htdemucs).</comment>
+  </data>
+  <data name="Engine.NotInBuild" xml:space="preserve">
+    <value>このビルドには「{0}」エンジンがないため、{1}はここでは実行できません。</value>
+    <comment>Error. {0} engine id (coreml, onnx, python), kept as is; {1} model id.</comment>
+  </data>
+  <data name="Engine.NotInstalled" xml:space="preserve">
+    <value>{0}はインストールされていません。</value>
+    <comment>Error. {0} model id (htdemucs).</comment>
+  </data>
+  <data name="Tools.FfprobeNotFound" xml:space="preserve">
+    <value>ffprobeが見つかりませんでした。</value>
+    <comment>Error. Do not translate ffprobe.</comment>
+  </data>
+  <data name="License.OwnerBuild" xml:space="preserve">
+    <value>オーナービルド。ライセンスの確認はありません。</value>
+    <comment>Licence status in developer builds.</comment>
+  </data>
+  <data name="Audio.DeviceLost" xml:space="preserve">
+    <value>オーディオデバイスが切断されました。別の出力デバイスを選択してください。</value>
+    <comment>Player error when the output device goes away.</comment>
+  </data>
+  <data name="Updates.AppOnly" xml:space="preserve">
+    <value>アップデートはアプリから提供されます。</value>
+    <comment>Settings, Updates group, where updates are not handled by this build itself.</comment>
+  </data>
+  <data name="Engine.FallbackFailed" xml:space="preserve">
+    <value>{0}{1}エンジンでも実行できません：{2}</value>
+    <comment>Why the model cannot run. {0} why the main engine cannot run it (a sentence); {1} the fallback engine id (python), kept as is; {2} why that one cannot either.</comment>
+  </data>
+  <data name="Tools.FfmpegMissing.Mac" xml:space="preserve">
+    <value>ffmpegが見つかりませんでした。「brew install ffmpeg」でインストールするか、{0}にパスを設定してください。</value>
+    <comment>Settings sheet / doctor, macOS. {0} an environment variable name (STEM_FFMPEG). Keep the command in quotes and ffmpeg as is.</comment>
+  </data>
+  <data name="Tools.FfmpegMissing.Windows" xml:space="preserve">
+    <value>ffmpegが見つかりませんでした。「winget install --id Gyan.FFmpeg -e」でインストールしてそのフォルダーをPATHに追加するか、{0}にパスを設定してください。</value>
+    <comment>Settings sheet / doctor, Windows. {0} an environment variable name. Keep the command in quotes, PATH and ffmpeg as is.</comment>
+  </data>
+  <data name="Tools.FfmpegMissing.Linux" xml:space="preserve">
+    <value>ffmpegが見つかりませんでした。パッケージマネージャーでffmpegをインストールするか（UbuntuまたはDebianでは「sudo apt install ffmpeg」、Fedoraでは「sudo dnf install ffmpeg」）、{0}にパスを設定してください。</value>
+    <comment>Settings sheet / doctor, Linux. {0} an environment variable name. Keep the commands in quotes and the distribution names as is.</comment>
+  </data>
+  <data name="Tools.CompanionMissing.Mac" xml:space="preserve">
+    <value>{0}（ffmpegに付属）が見つかりませんでした。「brew install ffmpeg」でインストールするか、{1}にパスを設定してください。</value>
+    <comment>Doctor, macOS. {0} a tool name (ffprobe); {1} an environment variable name. Keep the command in quotes as is.</comment>
+  </data>
+  <data name="Tools.CompanionMissing.Windows" xml:space="preserve">
+    <value>{0}（ffmpegに付属）が見つかりませんでした。「winget install --id Gyan.FFmpeg -e」でインストールしてそのフォルダーをPATHに追加するか、{1}にパスを設定してください。</value>
+    <comment>Doctor, Windows. {0} a tool name (ffprobe); {1} an environment variable name. Keep the command in quotes as is.</comment>
+  </data>
+  <data name="Tools.CompanionMissing.Linux" xml:space="preserve">
+    <value>{0}（ffmpegに付属）が見つかりませんでした。パッケージマネージャーでffmpegをインストールするか（UbuntuまたはDebianでは「sudo apt install ffmpeg」、Fedoraでは「sudo dnf install ffmpeg」）、{1}にパスを設定してください。</value>
+    <comment>Doctor, Linux. {0} a tool name (ffprobe); {1} an environment variable name. Keep the commands in quotes as is.</comment>
+  </data>
+  <data name="Tools.OverrideMissing" xml:space="preserve">
+    <value>{0}は{1}に設定されていますが、そこにファイルがありません。</value>
+    <comment>Doctor. {0} an environment variable name; {1} a path.</comment>
+  </data>
+  <data name="Capture.InputsUnavailable" xml:space="preserve">
+    <value>このコンピューターでは入力デバイスを利用できません。</value>
+    <comment>Live capture error.</comment>
+  </data>
+  <data name="Capture.InputSilence.Linux" xml:space="preserve">
+    <value>{0}から無音しか届いていません。ケーブルを確認し、{1}でミュートされたり音量が下げられたりしていないか確認してください。</value>
+    <comment>Live notice on Linux. {0} an input device name; {1} where the sound settings are (Platform.SoundSettings.Other).</comment>
+  </data>
+  <data name="Capture.InputSilence" xml:space="preserve">
+    <value>{0}から無音しか届いていません。ケーブルとレベル、およびStem Splitterがマイクを使用できるか（{1}）を確認してください。</value>
+    <comment>Live notice. {0} an input device name; {1} where the microphone permission is, such as 'System Settings, Privacy &amp; Security, Microphone'. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Capture.ArrivingAgain" xml:space="preserve">
+    <value>音声が再び届いています。</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Capture.MicrophoneSettings.Windows" xml:space="preserve">
+    <value>「Windowsの設定」＞「プライバシーとセキュリティ」＞「マイク」</value>
+    <comment>Where Windows keeps the microphone permission; inserted in Capture.InputSilence. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Capture.MicrophoneSettings.Mac" xml:space="preserve">
+    <value>「システム設定」＞「プライバシーとセキュリティ」＞「マイク」</value>
+    <comment>Where macOS keeps the microphone permission; inserted in Capture.InputSilence. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Shell.Mac.NoOpen" xml:space="preserve">
+    <value>macOSのopenコマンドが見つかりませんでした。</value>
+    <comment>Error. 'open' is a command name; keep it as is.</comment>
+  </data>
+  <data name="Capture.Mac.NeedsMac" xml:space="preserve">
+    <value>アプリやシステムの音声をキャプチャするにはmacOSが必要です。</value>
+    <comment>Live source picker, why capture is unavailable.</comment>
+  </data>
+  <data name="Capture.Mac.NeedsVersion" xml:space="preserve">
+    <value>アプリやシステムの音声をキャプチャするにはmacOS 14.2以降が必要です。</value>
+    <comment>Live source picker, why capture is unavailable.</comment>
+  </data>
+  <data name="Capture.NotCreated" xml:space="preserve">
+    <value>キャプチャを作成できませんでした。</value>
+    <comment>Live capture error.</comment>
+  </data>
+  <data name="Capture.NotStarted" xml:space="preserve">
+    <value>キャプチャを開始できませんでした。</value>
+    <comment>Live capture error.</comment>
+  </data>
+  <data name="Capture.Mac.ProcessesFailed" xml:space="preserve">
+    <value>キャプチャがアプリのプロセスを追跡できませんでした（コード{0}）。</value>
+    <comment>Live capture error. {0} an error code number.</comment>
+  </data>
+  <data name="Capture.Mac.ProcessesNotListed" xml:space="preserve">
+    <value>システムのオーディオプロセスの一覧を取得できませんでした。</value>
+    <comment>Live source picker error.</comment>
+  </data>
+  <data name="Capture.AppNotPlaying" xml:space="preserve">
+    <value>{0}は現在、音声を再生していません。</value>
+    <comment>Live capture error. {0} an app name.</comment>
+  </data>
+  <data name="Capture.AppQuit" xml:space="preserve">
+    <value>{0}が終了しました。再び再生されるとキャプチャは続行します。ライブモードを終了するには、キャプチャを停止してください。</value>
+    <comment>Live notice. {0} an app name.</comment>
+  </data>
+  <data name="Capture.AppPlayingAgain" xml:space="preserve">
+    <value>{0}が再び再生しています。キャプチャは続行します。</value>
+    <comment>Live notice. {0} an app name.</comment>
+  </data>
+  <data name="Capture.CouldNotFollow" xml:space="preserve">
+    <value>キャプチャが変更に追従できませんでした（{0}）。再試行しています。</value>
+    <comment>Live notice. {0} a technical message.</comment>
+  </data>
+  <data name="Capture.OutputChangedTo" xml:space="preserve">
+    <value>出力デバイスが{0}に変わりました。キャプチャは続行します。</value>
+    <comment>Live notice. {0} a device name.</comment>
+  </data>
+  <data name="Capture.OutputChanged" xml:space="preserve">
+    <value>出力デバイスが変わりました。キャプチャは続行します。</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Capture.FormatChanged" xml:space="preserve">
+    <value>オーディオフォーマットが変わりました。キャプチャは続行します。</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Capture.CouldNotStart" xml:space="preserve">
+    <value>キャプチャを開始できませんでした。</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Capture.Mac.WaitingForPermission" xml:space="preserve">
+    <value>アクセス許可を待っています。macOSが表示しているダイアログで、Stem Splitterによる音声のキャプチャを許可してください。許可するとキャプチャが始まります。</value>
+    <comment>Live notice on a Mac. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Capture.Mac.NoAudio" xml:space="preserve">
+    <value>音声が届いていません。macOSが音声のキャプチャのアクセス許可を待っているか、拒否している可能性があります（「システム設定」＞「プライバシーとセキュリティ」＞「画面収録とシステムオーディオ録音」）。</value>
+    <comment>Live notice on a Mac. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Capture.Running" xml:space="preserve">
+    <value>音声が届いています。キャプチャは実行中です。</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Capture.Mac.AppSilence" xml:space="preserve">
+    <value>{0}から無音しか届いていません。一時停止しているか、macOSがキャプチャを拒否している可能性があります（「システム設定」＞「プライバシーとセキュリティ」＞「画面収録とシステムオーディオ録音」）。</value>
+    <comment>Live notice on a Mac. {0} an app name. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Capture.Mac.SystemSilence" xml:space="preserve">
+    <value>しばらく何も再生されていません。システムが無音であるか、macOSがキャプチャを拒否している可能性があります（「システム設定」＞「プライバシーとセキュリティ」＞「画面収録とシステムオーディオ録音」）。</value>
+    <comment>Live notice on a Mac. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Updates.InsecureFeed" xml:space="preserve">
+    <value>このビルドのアップデートフィードはhttpsではないため、使用されません。</value>
+    <comment>Settings, Updates group: why updates are unavailable. Keep https as is.</comment>
+  </data>
+  <data name="Updates.NoKey" xml:space="preserve">
+    <value>このビルドには、アップデートを確認するための鍵がありません。</value>
+    <comment>Settings, Updates group: why updates are unavailable.</comment>
+  </data>
+  <data name="Updates.CheckFailed" xml:space="preserve">
+    <value>アップデートの確認に失敗しました。</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Updates.NoSignature" xml:space="preserve">
+    <value>アップデートフィードにダウンロードの署名がないため、信頼できません。</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Updates.BadSignature" xml:space="preserve">
+    <value>アップデートの署名が発行元の鍵と一致しません。</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Updates.BadKey" xml:space="preserve">
+    <value>このビルドのアップデート鍵がbase64形式のEd25519公開鍵ではないため、どのアップデートも信頼できません。</value>
+    <comment>Update error. Keep base64 and Ed25519 as is.</comment>
+  </data>
+  <data name="Updates.SignatureFormat" xml:space="preserve">
+    <value>アップデートフィードの署名がbase64形式のEd25519署名ではありません。</value>
+    <comment>Update error. Keep base64 and Ed25519 as is.</comment>
+  </data>
+  <data name="Updates.SignatureUnreadable" xml:space="preserve">
+    <value>署名を確認するために、ダウンロードしたアップデートを読み取れませんでした（{0}）。</value>
+    <comment>Update error. {0} the system's error message.</comment>
+  </data>
+  <data name="Updates.SparkleNeedsMac" xml:space="preserve">
+    <value>Sparkleによるアップデートには、macOSが必要です。</value>
+    <comment>Settings, Updates group. Do not translate Sparkle.</comment>
+  </data>
+  <data name="Audio.NoBuffers" xml:space="preserve">
+    <value>オーディオエンジンがバッファーを確保できませんでした。</value>
+    <comment>Audio error.</comment>
+  </data>
+  <data name="Audio.DeviceFailed" xml:space="preserve">
+    <value>オーディオデバイスでエラーが発生しました。</value>
+    <comment>Audio error.</comment>
+  </data>
+  <data name="Updates.LinuxUnavailable" xml:space="preserve">
+    <value>このバージョンでは、Linuxでアップデートを利用できません。</value>
+    <comment>Settings, Updates group.</comment>
+  </data>
+  <data name="Updates.NotAppImage" xml:space="preserve">
+    <value>アップデートはAppImageにインストールされますが、このコピーはAppImageから起動されていません。</value>
+    <comment>Settings, Updates group on Linux. Keep AppImage as is.</comment>
+  </data>
+  <data name="Updates.AppImageNeedsLinux" xml:space="preserve">
+    <value>AppImageの置き換えにはLinuxが必要です。</value>
+    <comment>Update error. Keep AppImage as is.</comment>
+  </data>
+  <data name="Updates.CopyIncomplete" xml:space="preserve">
+    <value>アップデートのコピーが不完全です。</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Updates.AppImageReplaceFailed" xml:space="preserve">
+    <value>AppImageをアップデートで置き換えられませんでした（{0}）。</value>
+    <comment>Update error. {0} the system's error message. Keep AppImage as is.</comment>
+  </data>
+  <data name="Updates.AppImageReadOnly" xml:space="preserve">
+    <value>AppImageが変更できないフォルダー({0})にあるため、自身をアップデートできません。~/Applicationsなど自分のフォルダーに移動するか、ダウンロードページから新しいバージョンをダウンロードしてください。</value>
+    <comment>Settings, Updates group on Linux. {0} a folder path. Keep AppImage and ~/Applications as is.</comment>
+  </data>
+  <data name="Capture.Linux.NoApps" xml:space="preserve">
+    <value>Linuxでは単一のアプリのキャプチャは利用できません。代わりにシステムの音声をキャプチャするか、アプリを専用の出力デバイスで再生し、そのデバイスのモニター（「Monitor of …」）を入力デバイスとしてキャプチャしてください。</value>
+    <comment>Live source picker on Linux. "Monitor of …" is how PulseAudio names monitor sources; keep it in English.</comment>
+  </data>
+  <data name="Capture.Linux.NoMonitor" xml:space="preserve">
+    <value>ここではシステムの音声をキャプチャできません。各出力デバイスの再生音を伝えるモニターソースを持つ、PulseAudioまたはPipeWireが必要です。</value>
+    <comment>Live source picker on Linux. Keep PulseAudio and PipeWire as is.</comment>
+  </data>
+  <data name="Capture.Linux.Feedback" xml:space="preserve">
+    <value>Stem Splitterはキャプチャ対象のデバイスである{0}で再生しているため、分離した自分の音を再びキャプチャしてしまいます。設定でStem Splitterの出力デバイスを別のものに変えてから、もう一度システムをキャプチャしてください。</value>
+    <comment>Live capture error on Linux. {0} a device name. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Capture.Linux.SystemName" xml:space="preserve">
+    <value>システムの音声</value>
+    <comment>The name of the system sound as a live source on Linux, inserted in sentences such as 'Only silence is arriving from {0}'.</comment>
+  </data>
+  <data name="Capture.Linux.OutputDevice" xml:space="preserve">
+    <value>出力デバイス</value>
+    <comment>Inserted in Capture.Linux.MonitorSilence when the device has no name.</comment>
+  </data>
+  <data name="Capture.Linux.MonitorSilence" xml:space="preserve">
+    <value>{0}から無音しか届いていません。現在そこでは何も再生されていません。</value>
+    <comment>Live notice on Linux. {0} a device name or 'the output device'.</comment>
+  </data>
+  <data name="Shell.Linux.NoOpener" xml:space="preserve">
+    <value>フォルダーやリンクを開くにはxdg-open（xdg-utilsパッケージ）またはgioが必要ですが、このコンピューターにはどちらも見つかりませんでした。</value>
+    <comment>Error on Linux. Keep xdg-open, xdg-utils and gio as is.</comment>
+  </data>
+  <data name="Shell.Linux.OpenFailed" xml:space="preserve">
+    <value>{0}で{1}を開けませんでした（終了コード{2}）。</value>
+    <comment>Error on Linux. {0} a program name (xdg-open); {1} a path or link; {2} a number.</comment>
+  </data>
+  <data name="Permissions.Windows.DeviceOff" xml:space="preserve">
+    <value>このデバイスのマイクへのアクセスが、Windowsの設定（「プライバシーとセキュリティ」＞「マイク」）でオフになっています。このコンピューターの管理者がオンにする必要があります。</value>
+    <comment>Permission error on Windows. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Permissions.Windows.UserOff" xml:space="preserve">
+    <value>Windowsの設定（「プライバシーとセキュリティ」＞「マイク」）でマイクへのアクセスがオフになっています。「マイクへのアクセス」をオンにしてから、もう一度お試しください。</value>
+    <comment>Permission error on Windows. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Permissions.Windows.DesktopAppsOff" xml:space="preserve">
+    <value>Windowsがデスクトップアプリによるマイクの使用を許可していません。Windowsの設定（「プライバシーとセキュリティ」＞「マイク」）で「デスクトップ アプリにマイクへのアクセスを許可する」をオンにしてから、もう一度お試しください。</value>
+    <comment>Permission error on Windows. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Updates.MsiNeedsWindows" xml:space="preserve">
+    <value>MSIのアップデートをインストールするには、Windowsが必要です。</value>
+    <comment>Update error. Keep MSI as is.</comment>
+  </data>
+  <data name="Updates.InstallerNotStarted" xml:space="preserve">
+    <value>アップデートのインストーラーを起動できませんでした。</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Shell.Windows.OnlyWindows" xml:space="preserve">
+    <value>エクスプローラーはWindowsでのみ利用できます。</value>
+    <comment>Error. Use the name Windows gives File Explorer in this language.</comment>
+  </data>
+  <data name="Shell.Windows.NotFound" xml:space="preserve">
+    <value>エクスプローラーで{0}が見つかりませんでした(0x{1})。</value>
+    <comment>Error on Windows. {0} a path; {1} an error code, kept as is.</comment>
+  </data>
+  <data name="Shell.Windows.NotShown" xml:space="preserve">
+    <value>エクスプローラーで{0}を表示できませんでした(0x{1})。</value>
+    <comment>Error on Windows. {0} a path; {1} an error code, kept as is.</comment>
+  </data>
+  <data name="Updates.SignatureNeedsWindows" xml:space="preserve">
+    <value>インストーラーの署名を確認するには、Windowsが必要です。</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Updates.NoSigner" xml:space="preserve">
+    <value>アップデートの署名に署名者が記載されていません。</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Updates.WrongSigner" xml:space="preserve">
+    <value>アップデートは「{1}」ではなく「{0}」によって署名されています。</value>
+    <comment>Update error. {0} and {1} company names.</comment>
+  </data>
+  <data name="Updates.Trust.NotSigned" xml:space="preserve">
+    <value>アップデートは署名されていません。</value>
+    <comment>Update error on Windows.</comment>
+  </data>
+  <data name="Updates.Trust.BadDigest" xml:space="preserve">
+    <value>アップデートの署名が内容と一致しません。</value>
+    <comment>Update error on Windows.</comment>
+  </data>
+  <data name="Updates.Trust.UntrustedRoot" xml:space="preserve">
+    <value>アップデートは、Windowsが信頼していない証明書で署名されています。</value>
+    <comment>Update error on Windows.</comment>
+  </data>
+  <data name="Updates.Trust.Revoked" xml:space="preserve">
+    <value>アップデートの署名証明書は失効しています。</value>
+    <comment>Update error on Windows.</comment>
+  </data>
+  <data name="Updates.Trust.RevocationOffline" xml:space="preserve">
+    <value>アップデートの署名証明書の失効を確認できませんでした。オンライン時にもう一度お試しください。</value>
+    <comment>Update error on Windows.</comment>
+  </data>
+  <data name="Updates.Trust.Expired" xml:space="preserve">
+    <value>アップデートの署名証明書は有効期限が切れており、署名にタイムスタンプがありません。</value>
+    <comment>Update error on Windows.</comment>
+  </data>
+  <data name="Updates.Trust.Invalid" xml:space="preserve">
+    <value>アップデートの署名が無効です(WinVerifyTrust 0x{0})。</value>
+    <comment>Update error on Windows. {0} an error code; keep WinVerifyTrust as is.</comment>
+  </data>
+  <data name="Capture.Windows.SystemNotMuted" xml:space="preserve">
+    <value>システム全体をキャプチャしている間、Windowsは元の音を再生し続けます。Stem Splitterに音量を下げさせるには、代わりに1つのアプリをキャプチャしてください。</value>
+    <comment>Live notice on Windows. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Capture.Windows.NoAudio" xml:space="preserve">
+    <value>Windowsから音声が届いていません。出力デバイスが接続され、正常に動作しているか確認してください（「Windowsの設定」＞「システム」＞「サウンド」）。</value>
+    <comment>Live notice on Windows. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Capture.Windows.AppSilence" xml:space="preserve">
+    <value>{0}から無音しか届いていません。一時停止しているか、Windowsの音量ミキサーでミュートされている可能性があります。</value>
+    <comment>Live notice on Windows. {0} an app name.</comment>
+  </data>
+  <data name="Capture.Windows.SystemSilence" xml:space="preserve">
+    <value>しばらく何も再生されていません。コンピューターが無音であるか、Windowsの音量ミキサーで音がミュートされている可能性があります。</value>
+    <comment>Live notice on Windows.</comment>
+  </data>
+  <data name="Capture.Windows.OnlyWindows" xml:space="preserve">
+    <value>この方法でのアプリやシステムの音声のキャプチャは、Windowsでのみ動作します。</value>
+    <comment>Live source picker.</comment>
+  </data>
+  <data name="Capture.Windows.NeedsVersion" xml:space="preserve">
+    <value>アプリやシステムの音声をキャプチャするには、Windows 10バージョン2004以降が必要です。このコンピューターのWindowsはそれより古いバージョンです。</value>
+    <comment>Live source picker on Windows.</comment>
+  </data>
+  <data name="Capture.Windows.LibraryVersion" xml:space="preserve">
+    <value>キャプチャライブラリのバージョンは{0}ですが、このStem Splitterのビルドにはバージョン{1}が必要です。Stem Splitterをインストールし直してください。</value>
+    <comment>Live source picker on Windows. {0} and {1} version numbers. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Capture.Windows.LibraryMismatch" xml:space="preserve">
+    <value>キャプチャライブラリがこのStem Splitterのビルドと一致しません。Stem Splitterをインストールし直してください。</value>
+    <comment>Live source picker on Windows. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Capture.Windows.LibraryMissing" xml:space="preserve">
+    <value>このStem Splitterにキャプチャライブラリ(stemcapturewin.dll)がありません。インストールし直してください。</value>
+    <comment>Live source picker on Windows. Keep the file name as is. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Capture.Windows.SessionsNotListed" xml:space="preserve">
+    <value>Windowsがオーディオセッションの一覧を返しませんでした（エラー{0}）。</value>
+    <comment>Live source picker error on Windows. {0} an error number.</comment>
+  </data>
+  <data name="Capture.Windows.VolumeFailed" xml:space="preserve">
+    <value>Windowsがアプリの音量を変更しませんでした（エラー{0}）。</value>
+    <comment>Live capture error on Windows. {0} an error number.</comment>
+  </data>
+  <data name="Capture.Windows.Refused" xml:space="preserve">
+    <value>Windowsがキャプチャを拒否しました。</value>
+    <comment>Live capture error on Windows.</comment>
+  </data>
+  <data name="Capture.Windows.NotStarted" xml:space="preserve">
+    <value>Windowsがキャプチャを開始しませんでした。</value>
+    <comment>Live capture error on Windows.</comment>
+  </data>
+  <data name="Engine.CoreML.CompileFailed" xml:space="preserve">
+    <value>Core MLがモデルをコンパイルできませんでした。</value>
+    <comment>Engine error on a Mac. Do not translate Core ML.</comment>
+  </data>
+  <data name="Engine.CoreML.LoadFailed" xml:space="preserve">
+    <value>Core MLがモデルを読み込めませんでした。</value>
+    <comment>Engine error on a Mac. Do not translate Core ML.</comment>
+  </data>
+  <data name="Engine.CoreML.PredictFailed" xml:space="preserve">
+    <value>Core MLの推論に失敗しました（コード{0}）。</value>
+    <comment>Engine error on a Mac. {0} an error code. Do not translate Core ML.</comment>
+  </data>
+  <data name="Engine.CoreML.OnlyMac" xml:space="preserve">
+    <value>Core MLエンジンはmacOSでのみ動作します。</value>
+    <comment>Engine availability. Do not translate Core ML.</comment>
+  </data>
+  <data name="Engine.CoreML.Architecture" xml:space="preserve">
+    <value>Core MLエンジンはApple SiliconとIntelのMacで動作します。このプロセスは{0}です。</value>
+    <comment>Engine availability. {0} a processor architecture name (Arm64, X64), kept as is.</comment>
+  </data>
+  <data name="Engine.CoreML.NeedsVersion" xml:space="preserve">
+    <value>Core MLエンジンにはmacOS {0}以降が必要です。</value>
+    <comment>Engine availability. {0} a macOS version number.</comment>
+  </data>
+  <data name="Engine.FileNotInstalled" xml:space="preserve">
+    <value>{0}：{1}が{2}にインストールされていません。</value>
+    <comment>Engine availability. {0} model id; {1} file name; {2} folder path.</comment>
+  </data>
+  <data name="Engine.CoreML.NotInstalled" xml:space="preserve">
+    <value>Core MLモデル{0}が{1}にインストールされていません。</value>
+    <comment>Engine error. {0} a model package name; {1} a folder path.</comment>
+  </data>
+  <data name="Engine.CoreML.StartFailed" xml:space="preserve">
+    <value>Core MLエンジンで{0}を起動できませんでした：{1}</value>
+    <comment>Engine error. {0} model id; {1} Core ML's own message (English).</comment>
+  </data>
+  <data name="Engine.CoreML.CacheFailed" xml:space="preserve">
+    <value>{0}のCore MLモデルキャッシュに書き込めませんでした：{1}</value>
+    <comment>Engine error. {0} a folder path; {1} the system's error message.</comment>
+  </data>
+  <data name="Engine.CoreML.WindowFailed" xml:space="preserve">
+    <value>Core MLエンジンがウインドウの処理に失敗しました：{0}</value>
+    <comment>Engine error while separating. {0} Core ML's own message.</comment>
+  </data>
+  <data name="Engine.Load.WarmingUp" xml:space="preserve">
+    <value>分離エンジンを準備しています。</value>
+    <comment>Status window and first-run sheet while the app starts.</comment>
+  </data>
+  <data name="Engine.Load.Ready" xml:space="preserve">
+    <value>分離エンジンの準備ができました。</value>
+    <comment>Status window while the app starts.</comment>
+  </data>
+  <data name="Engine.Load.CompilingMac" xml:space="preserve">
+    <value>このMac用に分離モデルを準備しています（初回のみ）。</value>
+    <comment>Status window and first-run sheet on a Mac.</comment>
+  </data>
+  <data name="Engine.Load.Loading" xml:space="preserve">
+    <value>分離モデルを読み込んでいます。</value>
+    <comment>Status window and first-run sheet while the app starts.</comment>
+  </data>
+  <data name="Engine.Load.CheckingGpu" xml:space="preserve">
+    <value>グラフィックカードをCPUと照合しています（初回のみ）。</value>
+    <comment>Status window and first-run sheet on Windows and Linux.</comment>
+  </data>
+  <data name="Engine.Load.WarmingUpGpu" xml:space="preserve">
+    <value>グラフィックカードで分離エンジンを確認しています。</value>
+    <comment>Status window and first-run sheet on Windows and Linux.</comment>
+  </data>
+  <data name="Engine.Onnx.LibraryMissing" xml:space="preserve">
+    <value>このインストールにはONNX Runtimeのライブラリ({0})がありません。アプリをインストールし直してください。</value>
+    <comment>Engine availability. {0} a library file name. Do not translate ONNX Runtime.</comment>
+  </data>
+  <data name="Engine.Onnx.NotInBuild" xml:space="preserve">
+    <value>このビルドのアプリにはONNX Runtimeが含まれていません。ONNXエンジンはWindows版とLinux版に含まれています。</value>
+    <comment>Engine availability. Do not translate ONNX Runtime or ONNX.</comment>
+  </data>
+  <data name="Engine.Onnx.StartFailed" xml:space="preserve">
+    <value>このコンピューターでONNX Runtimeを起動できませんでした：{0}</value>
+    <comment>Engine availability. {0} a technical message.</comment>
+  </data>
+  <data name="Engine.Onnx.NoGraphicsCard" xml:space="preserve">
+    <value>このコンピューターにはDirectMLが使えるグラフィックカードがないため、CPUで分離します（結果は同じですが、遅くなります）。</value>
+    <comment>Settings sheet note about where separation runs. Do not translate DirectML.</comment>
+  </data>
+  <data name="Engine.Onnx.DirectMLStartFailed" xml:space="preserve">
+    <value>このコンピューターでDirectMLを起動できなかったため（{0}）、代わりにCPUで分離します。</value>
+    <comment>Settings sheet note. {0} a technical message. Do not translate DirectML.</comment>
+  </data>
+  <data name="Engine.Onnx.Check.Invalid" xml:space="preserve">
+    <value>このグラフィックカードの確認用ウインドウでDirectMLが無効な数値を返したため、代わりにCPUで分離します。</value>
+    <comment>Settings sheet note after the graphics card check. Do not translate DirectML.</comment>
+  </data>
+  <data name="Engine.Onnx.Check.Unstable" xml:space="preserve">
+    <value>このグラフィックカードでDirectMLが同じウインドウに対して2回異なる結果を返したため、代わりにCPUで分離します。</value>
+    <comment>Settings sheet note after the graphics card check. Do not translate DirectML.</comment>
+  </data>
+  <data name="Engine.Onnx.Check.Differs" xml:space="preserve">
+    <value>このグラフィックカードでのDirectMLの結果がCPUの結果と異なるため（{1}で{0:0.0} dB、{2:0} dB以上が必要）、代わりにCPUで分離します。</value>
+    <comment>Settings sheet note. {0} a quality figure in decibels; {1} a stem name (vocals, drums, bass, other), kept as is; {2} the figure needed. Do not translate DirectML.</comment>
+  </data>
+  <data name="Engine.Onnx.Check.Failed" xml:space="preserve">
+    <value>このグラフィックカードの確認用ウインドウでDirectMLが失敗したため（{0}）、代わりにCPUで分離します。</value>
+    <comment>Settings sheet note. {0} a technical message. Do not translate DirectML.</comment>
+  </data>
+  <data name="Engine.Onnx.NoGraph" xml:space="preserve">
+    <value>{0}のマニフェスト項目に{1}ファイルもモデルフォルダーもないため、ONNXエンジンで読み込めません。</value>
+    <comment>Engine availability. {0} model id; {1} a file extension (.onnx).</comment>
+  </data>
+  <data name="Engine.Onnx.TwoGraphs" xml:space="preserve">
+    <value>{0}のマニフェスト項目に{1}ファイルまたはモデルフォルダーが複数あります。ONNXエンジンが読み込むのは1つだけです。</value>
+    <comment>Engine availability. {0} model id; {1} a file extension (.onnx).</comment>
+  </data>
+  <data name="Engine.Onnx.FileNotInstalled" xml:space="preserve">
+    <value>{0}が{1}にインストールされていません。</value>
+    <comment>Engine availability. {0} a file name; {1} a folder path.</comment>
+  </data>
+  <data name="Engine.Onnx.FolderNoGraph" xml:space="preserve">
+    <value>モデルフォルダー{0}に{1}グラフがありません。</value>
+    <comment>Engine availability. {0} a folder name; {1} a file extension (.onnx).</comment>
+  </data>
+  <data name="Engine.Onnx.FolderTwoGraphs" xml:space="preserve">
+    <value>モデルフォルダー{0}に{1}グラフが複数あります。</value>
+    <comment>Engine availability. {0} a folder name; {1} a file extension (.onnx).</comment>
+  </data>
+  <data name="Engine.Onnx.NotInstalled" xml:space="preserve">
+    <value>ONNXモデル{0}が{1}にインストールされていません。</value>
+    <comment>Engine error. {0} a file name; {1} a folder path.</comment>
+  </data>
+  <data name="Engine.Onnx.NoDirectML" xml:space="preserve">
+    <value>このビルドのONNX RuntimeにはDirectMLが含まれていないため、代わりにCPUで分離します。</value>
+    <comment>Settings sheet note. Do not translate ONNX Runtime or DirectML.</comment>
+  </data>
+  <data name="Engine.Onnx.OpenFailed" xml:space="preserve">
+    <value>ONNXエンジンが{1}プロバイダーで{0}を開けませんでした：{2}。</value>
+    <comment>Engine error. {0} model id; {1} a provider name (DirectML, CPU), kept as is; {2} a technical message.</comment>
+  </data>
+  <data name="Engine.Onnx.WindowFailed" xml:space="preserve">
+    <value>ONNXエンジンがウインドウの処理に失敗しました({0})：{1}。</value>
+    <comment>Engine error while separating. {0} a provider name; {1} a technical message.</comment>
+  </data>
+  <data name="Engine.HtdemucsMissing" xml:space="preserve">
+    <value>htdemucsモデルがインストールされていません。`stem-splitter models install htdemucs`でインストールしてください。</value>
+    <comment>Error. Keep htdemucs and the command in backticks as is.</comment>
+  </data>
+  <data name="Control.AlreadyRunning" xml:space="preserve">
+    <value>別のStem Splitterがすでに実行中で、{0}で待ち受けています。それを閉じるか、代わりにそちらにコマンドを送ってください。</value>
+    <comment>Startup error. {0} a socket path or pipe name. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Control.NoAccount" xml:space="preserve">
+    <value>Windowsがアカウントを特定できなかったため、コマンドパイプを保護できません。</value>
+    <comment>Startup error on Windows.</comment>
+  </data>
+  <data name="Control.ListenFailed" xml:space="preserve">
+    <value>{0}でコマンドを待ち受けできませんでした：{1}</value>
+    <comment>Startup error. {0} a socket path; {1} the system's error message.</comment>
+  </data>
+  <data name="Control.AlreadyRunningOrRefused" xml:space="preserve">
+    <value>別のStem Splitterがすでに実行中で{0}で待ち受けているか、Windowsがパイプを拒否しました：{1}</value>
+    <comment>Startup error on Windows. {0} a pipe name; {1} the system's error message. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Control.PathTooLong" xml:space="preserve">
+    <value>コントロールソケットのパスがこのシステムには長すぎます（{0}バイト、上限は{1}バイト）：{2}</value>
+    <comment>Startup error. {0} and {1} numbers of bytes; {2} the path.</comment>
+  </data>
+  <data name="Control.ConnectionLost" xml:space="preserve">
+    <value>実行中のStem Splitterとの接続が切れました。まだ開いていますか？</value>
+    <comment>Command-line error. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Updates.SystemUnavailable" xml:space="preserve">
+    <value>このシステムではアップデートを利用できません。</value>
+    <comment>Settings, Updates group.</comment>
+  </data>
+  <data name="Export.Writing" xml:space="preserve">
+    <value>{0}を書き出しています</value>
+    <comment>Export progress. {0} a file name such as vocals.wav.</comment>
+  </data>
+  <data name="Export.Done" xml:space="preserve">
+    <value>完了</value>
+    <comment>Export progress when finished.</comment>
+  </data>
+  <data name="Split.Reading" xml:space="preserve">
+    <value>{0}を読み込んでいます</value>
+    <comment>Split progress. {0} a file name.</comment>
+  </data>
+  <data name="Split.Separating" xml:space="preserve">
+    <value>分離しています（{1}パート中{0}パート）</value>
+    <comment>Split progress. {0} parts done; {1} parts in all.</comment>
+  </data>
+  <data name="Model.Archive.Outside" xml:space="preserve">
+    <value>モデル用の{0}はインストールされませんでした：アーカイブに含まれる「{1}」がモデルフォルダーの外に書き込まれるためです。</value>
+    <comment>Model download error. {0} a file name; {1} a path inside the archive.</comment>
+  </data>
+  <data name="Model.Archive.NotZip" xml:space="preserve">
+    <value>{0}はインストールされませんでした：ダウンロードしたアーカイブは有効なzipファイルではありません（{1}）。</value>
+    <comment>Model download error. {0} a file name; {1} a technical message.</comment>
+  </data>
+  <data name="Model.Archive.Empty" xml:space="preserve">
+    <value>{0}はインストールされませんでした：アーカイブにファイルがありません。</value>
+    <comment>Model download error. {0} a file name.</comment>
+  </data>
+</root>

@@ -1,0 +1,1567 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Settings.LanguageUnknown" xml:space="preserve">
+    <value>{0} no es un idioma que Stem Splitter conozca. Usa system o uno de estos: {1}.</value>
+    <comment>settings.set error. {0} is what the user typed; {1} is a list of language codes such as en, fr, de.</comment>
+  </data>
+  <data name="Platform.ThisComputer.Mac" xml:space="preserve">
+    <value>este Mac</value>
+    <comment>A fragment some older sentences insert; prefer whole sentences. Lower case, for the middle of a sentence. Mac is a product name.</comment>
+  </data>
+  <data name="Platform.ThisComputer.Other" xml:space="preserve">
+    <value>este ordenador</value>
+    <comment>A fragment some older sentences insert; prefer whole sentences. Lower case, for the middle of a sentence (Windows and Linux).</comment>
+  </data>
+  <data name="Platform.ThisComputerCapitalized.Mac" xml:space="preserve">
+    <value>Este Mac</value>
+    <comment>A fragment some older sentences insert; prefer whole sentences. Starts a sentence. Mac is a product name.</comment>
+  </data>
+  <data name="Platform.ThisComputerCapitalized.Other" xml:space="preserve">
+    <value>Este ordenador</value>
+    <comment>A fragment some older sentences insert; prefer whole sentences. Starts a sentence (Windows and Linux).</comment>
+  </data>
+  <data name="Platform.FileManager.Mac" xml:space="preserve">
+    <value>el Finder</value>
+    <comment>The macOS file manager's name; use the name macOS shows in this language.</comment>
+  </data>
+  <data name="Platform.FileManager.Windows" xml:space="preserve">
+    <value>el Explorador de archivos</value>
+    <comment>The Windows file manager's name; use the name Windows shows in this language.</comment>
+  </data>
+  <data name="Platform.FileManager.Other" xml:space="preserve">
+    <value>el gestor de archivos</value>
+    <comment>Linux: the desktop's file manager, lower case for the middle of a sentence.</comment>
+  </data>
+  <data name="Platform.SoundSettings.Mac" xml:space="preserve">
+    <value>Ajustes del Sistema</value>
+    <comment>The macOS settings app's name; use the name macOS shows in this language.</comment>
+  </data>
+  <data name="Platform.SoundSettings.Windows" xml:space="preserve">
+    <value>Configuración de Windows (Sistema, Sonido)</value>
+    <comment>Where Windows chooses the output device; use the names Windows shows in this language.</comment>
+  </data>
+  <data name="Platform.SoundSettings.Other" xml:space="preserve">
+    <value>los ajustes de sonido del sistema</value>
+    <comment>Linux: where the output device is chosen, lower case for the middle of a sentence.</comment>
+  </data>
+  <data name="Platform.MicrophoneDenied.Windows" xml:space="preserve">
+    <value>El acceso al micrófono está desactivado para Stem Splitter. Actívalo en Configuración de Windows (Privacidad y seguridad, Micrófono: activa Acceso al micrófono y Permitir que las aplicaciones de escritorio accedan al micrófono) e inténtalo de nuevo.</value>
+    <comment>Error when Windows has the microphone switched off for the app. The setting names are Windows' own; use the names Windows shows in this language. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Platform.MicrophoneDenied.Other" xml:space="preserve">
+    <value>El acceso al micrófono está desactivado para Stem Splitter. Actívalo en los ajustes de privacidad del sistema (en un Mac: Ajustes del Sistema, Privacidad y seguridad, Micrófono) e inténtalo de nuevo.</value>
+    <comment>Error when macOS or Linux has the microphone switched off for the app. Use the macOS setting names macOS shows in this language. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Platform.SystemAudioDenied.Windows" xml:space="preserve">
+    <value>Windows no ha permitido que Stem Splitter capture el audio de otras aplicaciones. Comprueba que la aplicación sigue reproduciendo sonido e inténtalo de nuevo.</value>
+    <comment>Error when capturing another app's sound failed on Windows. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Platform.SystemAudioDenied.Other" xml:space="preserve">
+    <value>Stem Splitter no tiene permiso para capturar el audio de otras aplicaciones. Concédeselo en los ajustes de privacidad del sistema (en un Mac: Ajustes del Sistema, Privacidad y seguridad, Grabación de pantalla y audio del sistema) e inténtalo de nuevo.</value>
+    <comment>Error when the system refused capturing other apps' sound. Use the macOS setting names macOS shows in this language. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Platform.SystemAudioDeniedHint.Windows" xml:space="preserve">
+    <value>Windows no ha permitido que Stem Splitter capture audio. Comprueba que la aplicación sigue reproduciendo sonido e inténtalo de nuevo.</value>
+    <comment>Live source picker, when capturing system audio was refused on Windows. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Platform.SystemAudioDeniedHint.Other" xml:space="preserve">
+    <value>Stem Splitter no tiene permiso para capturar audio. Abre Ajustes del Sistema, Privacidad y seguridad, Grabación de pantalla y audio del sistema, y activa Stem Splitter.</value>
+    <comment>Live source picker, when system audio capture was refused (macOS). Use the setting names macOS shows in this language. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Platform.MicrophoneDeniedHint.Windows" xml:space="preserve">
+    <value>Stem Splitter no tiene permiso para usar dispositivos de entrada. Abre Configuración de Windows, Privacidad y seguridad, Micrófono, y activa Permitir que las aplicaciones de escritorio accedan al micrófono.</value>
+    <comment>Live source picker, when the microphone was refused on Windows. Use the setting names Windows shows in this language. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Platform.MicrophoneDeniedHint.Other" xml:space="preserve">
+    <value>Stem Splitter no tiene permiso para usar dispositivos de entrada. Abre Ajustes del Sistema, Privacidad y seguridad, Micrófono, y activa Stem Splitter.</value>
+    <comment>Live source picker, when the microphone was refused (macOS). Use the setting names macOS shows in this language. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Model.AuthorStatement" xml:space="preserve">
+    <value>Los pesos del modelo no están cubiertos por la licencia MIT y se ofrecen únicamente con fines científicos.</value>
+    <comment>Word-for-word quotation of the Demucs author on the weights' licence (GitHub issue #327). The app shows it in quotation marks with the author's name. Translate faithfully; keep MIT as is.</comment>
+  </data>
+  <data name="Model.AuthorAttribution" xml:space="preserve">
+    <value>Alexandre Défossez, el autor de Demucs</value>
+    <comment>Who said the quoted statement. Keep the person's name and Demucs as is.</comment>
+  </data>
+  <data name="Model.StatementCitation" xml:space="preserve">
+    <value>GitHub, facebookresearch/demucs, incidencia n.º 327, mayo de 2022</value>
+    <comment>Where the statement was made. Keep GitHub and facebookresearch/demucs as is; translate 'issue' and the month.</comment>
+  </data>
+  <data name="Model.WhatHappens" xml:space="preserve">
+    <value>Stem Splitter separa canciones con Demucs, un modelo de investigación de Meta. Al configurarlo, se descargan sus pesos entrenados ({0}) desde el servidor de Meta y el modelo se genera en este ordenador, una sola vez.</value>
+    <comment>Model setup consent step: what agreeing does. {0} is a size such as 'about 84 MB'. Do not translate Stem Splitter, Demucs or Meta.</comment>
+  </data>
+  <data name="Model.NotOurs" xml:space="preserve">
+    <value>El archivo es de Meta, no nuestro: Stem Splitter no lo crea, no lo aloja ni lo licencia, y solo lo descarga por ti. Al aceptar, aceptas el modelo en los términos de su autor.</value>
+    <comment>Model setup consent step: the weights file is not ours, and what agreeing means. Do not translate Stem Splitter, Demucs or Meta.</comment>
+  </data>
+  <data name="Model.Size.Unknown" xml:space="preserve">
+    <value>unos pocos megabytes</value>
+    <comment>A download size when it is not known, inserted in the consent sentence (lower case).</comment>
+  </data>
+  <data name="Model.Size.Gigabytes" xml:space="preserve">
+    <value>unos {0:0.0} GB</value>
+    <comment>A download size, inserted in the consent sentence. {0} is the number of gigabytes.</comment>
+  </data>
+  <data name="Model.Size.Megabytes" xml:space="preserve">
+    <value>unos {0:0} MB</value>
+    <comment>A download size, inserted in the consent sentence. {0} is the number of megabytes.</comment>
+  </data>
+  <data name="Model.ServerName.Unknown" xml:space="preserve">
+    <value>distribuidor</value>
+    <comment>Where a download comes from when the address cannot be read; inserted in sentences such as 'Connecting to {0}'.</comment>
+  </data>
+  <data name="Model.ServerName.Meta" xml:space="preserve">
+    <value>servidor de Meta</value>
+    <comment>Where the model weights are downloaded from; inserted in sentences such as 'Connecting to {0}'. Do not translate Meta.</comment>
+  </data>
+  <data name="Model.ConsentRequired" xml:space="preserve">
+    <value>Configurar {0} requiere antes tu aceptación.
+
+{1}
+
+  Origen: {2}
+
+Sobre los pesos, {3} dice:
+  «{4}»
+  ({5}: {6})
+
+{7}
+
+Para aceptar y configurarlo, ejecuta: stem-splitter models install {0} --accept</value>
+    <comment>Command-line error when setting up the model without agreeing. {0} model id (htdemucs); {1} the what-happens paragraph; {2} download address; {3} the author's name and role; {4} the author's statement; {5} where it was said; {6} its web address; {7} the not-ours paragraph. Keep the line breaks, the indentation and the command as is.</comment>
+  </data>
+  <data name="Model.ErrorTitle.ConsentRequired" xml:space="preserve">
+    <value>Primero necesitamos tu aceptación</value>
+    <comment>Title of the model setup's error card.</comment>
+  </data>
+  <data name="Model.ErrorTitle.Network" xml:space="preserve">
+    <value>La descarga se ha detenido</value>
+    <comment>Title of the model setup's error card.</comment>
+  </data>
+  <data name="Model.ErrorTitle.SourceGone" xml:space="preserve">
+    <value>El archivo de Meta ya no está</value>
+    <comment>Title of the model setup's error card. Do not translate Meta.</comment>
+  </data>
+  <data name="Model.ErrorTitle.HashMismatch" xml:space="preserve">
+    <value>La descarga no ha superado la verificación</value>
+    <comment>Title of the model setup's error card: the file's fingerprint was wrong.</comment>
+  </data>
+  <data name="Model.ErrorTitle.DiskFull" xml:space="preserve">
+    <value>El disco está lleno</value>
+    <comment>Title of the model setup's error card.</comment>
+  </data>
+  <data name="Model.ErrorTitle.TemplateMissing" xml:space="preserve">
+    <value>Esta copia de Stem Splitter está incompleta</value>
+    <comment>Title of the model setup's error card. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Model.ErrorTitle.BuildFailed" xml:space="preserve">
+    <value>No se ha podido generar el modelo</value>
+    <comment>Title of the model setup's error card.</comment>
+  </data>
+  <data name="Model.ErrorTitle.Other" xml:space="preserve">
+    <value>La configuración se ha detenido</value>
+    <comment>Title of the model setup's error card for any other failure.</comment>
+  </data>
+  <data name="Model.Error.Network.Mac" xml:space="preserve">
+    <value>Este Mac no ha podido conectar con el {0} o se ha cortado la conexión. Comprueba la conexión a internet e inténtalo de nuevo; la descarga continúa donde se quedó.</value>
+    <comment>Model setup error on a Mac. {0} is where the file comes from, such as 'Meta's server'.</comment>
+  </data>
+  <data name="Model.Error.Network.Other" xml:space="preserve">
+    <value>Este ordenador no ha podido conectar con el {0} o se ha cortado la conexión. Comprueba la conexión a internet e inténtalo de nuevo; la descarga continúa donde se quedó.</value>
+    <comment>Model setup error on Windows and Linux. {0} is where the file comes from, such as 'Meta's server'.</comment>
+  </data>
+  <data name="Model.Error.SourceGone" xml:space="preserve">
+    <value>El {0} indica que el archivo del modelo ya no existe, así que no se puede descargar desde allí, y no podemos ofrecer una copia propia. Busca una actualización de Stem Splitter.</value>
+    <comment>Model setup error. {0} is where the file comes from, such as 'Meta's server'. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Model.Error.HashMismatch" xml:space="preserve">
+    <value>La huella (SHA-256) del archivo no es la que Stem Splitter espera, así que se ha descartado y no se ha instalado nada. Inténtalo de nuevo; si vuelve a ocurrir, el archivo del servidor ha cambiado.</value>
+    <comment>Model setup error. Keep SHA-256 as is. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Model.Error.DiskFull" xml:space="preserve">
+    <value>Configurar el modelo requiere unos 300 MB libres (la descarga más el modelo generado). Libera espacio e inténtalo de nuevo; la descarga continúa donde se quedó.</value>
+    <comment>Model setup error.</comment>
+  </data>
+  <data name="Model.Error.TemplateMissing" xml:space="preserve">
+    <value>Falta la plantilla del modelo a partir de la cual se genera esta copia. Vuelve a instalar Stem Splitter (en la línea de comandos, ejecuta de nuevo native/build/install-cli.sh).</value>
+    <comment>Model setup error. Keep the script path as is. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Model.Error.BuildFailed" xml:space="preserve">
+    <value>La descarga y la plantilla del modelo a partir de la cual se genera esta copia no encajan. Inténtalo de nuevo; si vuelve a ocurrir, avísanos.</value>
+    <comment>Model setup error.</comment>
+  </data>
+  <data name="Model.Error.ConsentRequired" xml:space="preserve">
+    <value>Configurar el modelo descarga sus pesos desde su distribuidor, y para ello necesitamos antes tu aceptación.</value>
+    <comment>Model setup error when the user has not agreed yet.</comment>
+  </data>
+  <data name="Doctor.ModelReady" xml:space="preserve">
+    <value>El modelo {0} está listo y se ejecuta con el motor {1}.</value>
+    <comment>Settings sheet and doctor command: the model check. {0} model id (htdemucs); {1} engine id (coreml, onnx, python). Keep both as is.</comment>
+  </data>
+  <data name="Doctor.ModelReadyOn" xml:space="preserve">
+    <value>El modelo {0} está listo y se ejecuta con el motor {1} ({2}).</value>
+    <comment>Settings sheet and doctor command: the model check. {0} model id; {1} engine id; {2} where it computes (gpu, cpu, directml), kept as is.</comment>
+  </data>
+  <data name="Doctor.ModelReadyOnWithNote" xml:space="preserve">
+    <value>El modelo {0} está listo y se ejecuta con el motor {1} ({2}). {3}</value>
+    <comment>Settings sheet and doctor command: the model check. {0} model id; {1} engine id; {2} where it computes (gpu, cpu, directml); {3} a further sentence about it.</comment>
+  </data>
+  <data name="Doctor.ModelCannotRun" xml:space="preserve">
+    <value>El modelo {0} no se puede ejecutar aquí.</value>
+    <comment>Settings sheet and doctor command: the model check failed. {0} model id (htdemucs).</comment>
+  </data>
+  <data name="Doctor.ModelInstallFix" xml:space="preserve">
+    <value>Instala el modelo e inténtalo de nuevo.</value>
+    <comment>Settings sheet and doctor command: what to do when the model is missing.</comment>
+  </data>
+  <data name="Doctor.FixThenRunAgain" xml:space="preserve">
+    <value>Soluciona eso y vuelve a ejecutar doctor.</value>
+    <comment>Settings sheet and doctor command: what to do after a model problem. 'doctor' is a command name; keep it as is.</comment>
+  </data>
+  <data name="Doctor.FfmpegInstalled" xml:space="preserve">
+    <value>ffmpeg está instalado en {0}.</value>
+    <comment>Settings sheet and doctor command: {0} is a file path. Do not translate ffmpeg.</comment>
+  </data>
+  <data name="Doctor.FfmpegNotFound" xml:space="preserve">
+    <value>No se ha encontrado ffmpeg.</value>
+    <comment>Settings sheet and doctor command: Do not translate ffmpeg.</comment>
+  </data>
+  <data name="Doctor.FfmpegInstallFix" xml:space="preserve">
+    <value>Instala ffmpeg: lee tus archivos de música y escribe MP3.</value>
+    <comment>Settings sheet and doctor command: what to do when ffmpeg is missing. Do not translate ffmpeg or MP3.</comment>
+  </data>
+  <data name="Doctor.AudioUnavailable" xml:space="preserve">
+    <value>La salida de audio no está disponible aquí.</value>
+    <comment>Settings sheet and doctor command: the audio check failed.</comment>
+  </data>
+  <data name="Doctor.AudioOutputFix" xml:space="preserve">
+    <value>Comprueba que hay un dispositivo de salida conectado y seleccionado en {0}.</value>
+    <comment>Settings sheet and doctor command: {0} is where the system chooses its output device, such as 'System Settings'.</comment>
+  </data>
+  <data name="Doctor.NoOutputDevice" xml:space="preserve">
+    <value>No se ha encontrado ningún dispositivo de salida de audio.</value>
+    <comment>Settings sheet and doctor command: the audio check.</comment>
+  </data>
+  <data name="Doctor.NoOutputDeviceFix" xml:space="preserve">
+    <value>Conecta altavoces o auriculares.</value>
+    <comment>Settings sheet and doctor command: what to do when there is no output device.</comment>
+  </data>
+  <data name="Doctor.OutputDevicesAvailable" xml:space="preserve">
+    <value>Hay {0} dispositivos de salida de audio disponibles.</value>
+    <comment>Settings sheet and doctor command: {0} is a number of devices (two or more in practice).</comment>
+  </data>
+  <data name="Doctor.AudioPlaysThrough" xml:space="preserve">
+    <value>El audio se reproduce por {0} ({1} dispositivos de salida disponibles).</value>
+    <comment>Settings sheet and doctor command: {0} is a device name; {1} is the number of output devices.</comment>
+  </data>
+  <data name="Doctor.DevicesNotListed" xml:space="preserve">
+    <value>No se han podido enumerar los dispositivos de audio: {0}</value>
+    <comment>Settings sheet and doctor command: {0} is the system's own error message (may be English).</comment>
+  </data>
+  <data name="Doctor.DevicesNotListedFix" xml:space="preserve">
+    <value>Revisa los ajustes de audio de este ordenador.</value>
+    <comment>Settings sheet and doctor command: what to do when devices cannot be listed.</comment>
+  </data>
+  <data name="Doctor.Library.One" xml:space="preserve">
+    <value>La biblioteca en {1} contiene {0} canción.</value>
+    <comment>Settings sheet and doctor command: {0} is the number of tracks (one); {1} is a folder path.</comment>
+  </data>
+  <data name="Doctor.Library.Other" xml:space="preserve">
+    <value>La biblioteca en {1} contiene {0} canciones.</value>
+    <comment>Settings sheet and doctor command: {0} is the number of tracks; {1} is a folder path.</comment>
+  </data>
+  <data name="Doctor.LibraryUnreadable" xml:space="preserve">
+    <value>No se puede leer la carpeta de la biblioteca {0}: {1}</value>
+    <comment>Settings sheet and doctor command: {0} is a folder path; {1} the system's error message.</comment>
+  </data>
+  <data name="Doctor.LibraryUnreadableFix" xml:space="preserve">
+    <value>Revisa los permisos de la carpeta.</value>
+    <comment>Settings sheet and doctor command: what to do when the library folder cannot be read.</comment>
+  </data>
+  <data name="Doctor.SocketListening" xml:space="preserve">
+    <value>Este proceso está escuchando comandos en {0}.</value>
+    <comment>Doctor command: {0} is a socket path or pipe name.</comment>
+  </data>
+  <data name="Doctor.SocketNotListening" xml:space="preserve">
+    <value>Los comandos pueden llegar a una aplicación o a un host en ejecución a través de {0}. En este proceso no hay ninguno en ejecución.</value>
+    <comment>Doctor command: {0} is a socket path or pipe name.</comment>
+  </data>
+  <data name="Doctor.Tier.Gpu" xml:space="preserve">
+    <value>Este ordenador separa lo bastante rápido para reproducir una canción mientras aún se está separando, y puede capturar audio en directo.</value>
+    <comment>Settings sheet and doctor command: the measured speed tier, fast machine.</comment>
+  </data>
+  <data name="Doctor.Tier.Cpu" xml:space="preserve">
+    <value>Este ordenador es demasiado lento para reproducir mientras separa: primero se separa la canción y se reproduce cuando termina.</value>
+    <comment>Settings sheet and doctor command: the measured speed tier, slow machine.</comment>
+  </data>
+  <data name="Doctor.Tier.Unmeasured" xml:space="preserve">
+    <value>Este ordenador aún no se ha medido. Se mide la primera vez que se carga un modelo.</value>
+    <comment>Settings sheet and doctor command: the speed tier before the first measurement.</comment>
+  </data>
+  <data name="Command.NoHost" xml:space="preserve">
+    <value>Este comando necesita que la aplicación Stem Splitter o un host esté en ejecución. Abre la aplicación o inicia uno con `stem-splitter host` e inténtalo de nuevo.</value>
+    <comment>Command-line and MCP error. Keep the command in backticks as is. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Model.Manifest.Timeout" xml:space="preserve">
+    <value>{0} no ha respondido a tiempo</value>
+    <comment>Reason the model list could not be fetched; inserted into other model-manifest sentences (no full stop). {0} is a web address.</comment>
+  </data>
+  <data name="Model.Manifest.Unreadable" xml:space="preserve">
+    <value>{0} no se ha podido leer ({1})</value>
+    <comment>Reason the model list could not be fetched; inserted into other sentences (no full stop). {0} web address; {1} the system's error message.</comment>
+  </data>
+  <data name="Model.Manifest.Invalid" xml:space="preserve">
+    <value>el manifiesto en {0} no es válido ({1})</value>
+    <comment>Reason the model list could not be used; inserted into other sentences, lower case, no full stop. {0} web address; {1} a technical message.</comment>
+  </data>
+  <data name="Model.Manifest.UsingSaved" xml:space="preserve">
+    <value>Usando la copia guardada del manifiesto de modelos del {0:yyyy-MM-dd}, porque {1}.</value>
+    <comment>Notice when the model list was read from a saved copy. {0} the date of the copy; {1} the reason, such as 'https://… did not answer in time'.</comment>
+  </data>
+  <data name="Model.Manifest.Unavailable" xml:space="preserve">
+    <value>El manifiesto de modelos no está disponible y no hay copia guardada: {0}.</value>
+    <comment>Error. {0} the reason, such as 'https://… did not answer in time'.</comment>
+  </data>
+  <data name="Model.Status.Incomplete" xml:space="preserve">
+    <value>{0}: {1} está incompleto; instálalo de nuevo.</value>
+    <comment>Model status. {0} model id (htdemucs); {1} a file name.</comment>
+  </data>
+  <data name="Model.Status.NotBuilt" xml:space="preserve">
+    <value>{0} aún no está configurado: se genera en este ordenador a partir de la descarga de su distribuidor.</value>
+    <comment>Model status. {0} model id (htdemucs).</comment>
+  </data>
+  <data name="Model.Status.NotDownloaded" xml:space="preserve">
+    <value>{0} aún no está descargado.</value>
+    <comment>Model status. {0} model id (htdemucs).</comment>
+  </data>
+  <data name="Model.Store.ConsentRequired" xml:space="preserve">
+    <value>Configurar {0} descarga sus pesos desde su distribuidor ({1}) y genera el modelo en este ordenador; antes hace falta tu aceptación, y no consta ninguna.</value>
+    <comment>Model setup error. {0} model id (htdemucs); {1} the server's host name.</comment>
+  </data>
+  <data name="Model.Store.NotSetUp" xml:space="preserve">
+    <value>{0} no se ha configurado: {1}</value>
+    <comment>Model setup error. {0} model id (htdemucs); {1} a technical reason (English).</comment>
+  </data>
+  <data name="Model.Store.TreeHashMismatch" xml:space="preserve">
+    <value>{0} no se ha configurado: el modelo generado no coincide con su huella esperada (esperada {1}…, obtenida {2}…). No se ha instalado nada.</value>
+    <comment>Model setup error. {0} model id; {1} and {2} the first characters of two hashes, kept as is.</comment>
+  </data>
+  <data name="Model.Store.DiskFull" xml:space="preserve">
+    <value>{0} no se ha configurado: el disco está lleno. Libera espacio e inténtalo de nuevo.</value>
+    <comment>Model setup error. {0} model id (htdemucs).</comment>
+  </data>
+  <data name="Model.Store.InputDownloadFailed" xml:space="preserve">
+    <value>No se ha podido descargar «{0}» del modelo {1}: {2}</value>
+    <comment>Model setup error. {0} 'template' or 'mapping' (English word); {1} model id; {2} the system's error message.</comment>
+  </data>
+  <data name="Model.Store.DownloadDiskFull" xml:space="preserve">
+    <value>La descarga de {0} para {1} se ha detenido: el disco está lleno. Libera espacio y vuelve a ejecutar la instalación para continuar donde se quedó.</value>
+    <comment>Model download error. {0} a file name; {1} model id.</comment>
+  </data>
+  <data name="Model.Store.DownloadStopped" xml:space="preserve">
+    <value>La descarga de {0} para {1} se ha detenido: {2} Vuelve a ejecutar la instalación para continuar donde se quedó.</value>
+    <comment>Model download error. {0} a file name; {1} model id; {2} the system's error message, ending in a full stop.</comment>
+  </data>
+  <data name="Model.Store.WrongSize" xml:space="preserve">
+    <value>{0} ocupa {1} bytes, pero el manifiesto indica {2}</value>
+    <comment>Inserted into Model.Store.Discarded (no full stop). {0} a file name; {1} and {2} numbers of bytes.</comment>
+  </data>
+  <data name="Model.Store.ShaMismatch" xml:space="preserve">
+    <value>{0} no coincide con su SHA-256 (esperado {1}…, obtenido {2}…)</value>
+    <comment>Inserted into Model.Store.Discarded (no full stop). {0} a file name; {1} and {2} hash prefixes kept as is.</comment>
+  </data>
+  <data name="Model.Store.Discarded" xml:space="preserve">
+    <value>{0} no se ha instalado: {1}. Se ha descartado la descarga.</value>
+    <comment>Model download error. {0} model id; {1} what was wrong, such as 'x.th does not match its SHA-256 (…)'.</comment>
+  </data>
+  <data name="Model.Store.Gone" xml:space="preserve">
+    <value>{0} ya no está en {1} (el servidor ha respondido {2}), así que no se puede descargar desde allí.</value>
+    <comment>Model download error. {0} a file name; {1} a host name; {2} an HTTP status number.</comment>
+  </data>
+  <data name="Model.Store.ServerAnswered" xml:space="preserve">
+    <value>El servidor ha respondido {0} para {1}.</value>
+    <comment>Model download error. {0} an HTTP status number; {1} a file name.</comment>
+  </data>
+  <data name="Model.Store.NoSuchModel" xml:space="preserve">
+    <value>El manifiesto de modelos no tiene ningún modelo llamado «{0}».</value>
+    <comment>Error. {0} model id as typed.</comment>
+  </data>
+  <data name="Model.Store.InvalidId" xml:space="preserve">
+    <value>«{0}» no es un id de modelo válido.</value>
+    <comment>Error. {0} model id as typed.</comment>
+  </data>
+  <data name="Model.Verify.Missing" xml:space="preserve">
+    <value>Falta {0}.</value>
+    <comment>Model check (models verify). {0} a file name.</comment>
+  </data>
+  <data name="Model.Verify.HashFileMissing" xml:space="preserve">
+    <value>Falta {0}, así que no se puede comprobar {1}.</value>
+    <comment>Model check. {0} and {1} file names.</comment>
+  </data>
+  <data name="Model.Verify.Changed" xml:space="preserve">
+    <value>{0} ha cambiado desde que se instaló (sus archivos no coinciden con la huella guardada).</value>
+    <comment>Model check. {0} a file name.</comment>
+  </data>
+  <data name="Model.Verify.NotTheModel" xml:space="preserve">
+    <value>{0} no es el modelo que describe el manifiesto (la huella de su árbol es distinta); configúralo de nuevo.</value>
+    <comment>Model check. {0} a file name.</comment>
+  </data>
+  <data name="Model.Verify.WrongSize" xml:space="preserve">
+    <value>{0} ocupa {1} bytes, y se esperaban {2}.</value>
+    <comment>Model check. {0} a file name; {1} and {2} numbers of bytes.</comment>
+  </data>
+  <data name="Model.Verify.ShaMismatch" xml:space="preserve">
+    <value>{0} no coincide con su SHA-256.</value>
+    <comment>Model check. {0} a file name. Keep SHA-256 as is.</comment>
+  </data>
+  <data name="Command.NoSuchTrack" xml:space="preserve">
+    <value>No hay ninguna canción «{0}» en la biblioteca. Ejecuta `stem-splitter library list` para verlas.</value>
+    <comment>Error. {0} a track id. Keep the command in backticks as is.</comment>
+  </data>
+  <data name="Command.NoFile" xml:space="preserve">
+    <value>No hay ningún archivo en {0}.</value>
+    <comment>Error. {0} a file path.</comment>
+  </data>
+  <data name="Command.NoSuchStem" xml:space="preserve">
+    <value>Esta canción no tiene ningún stem llamado «{0}». Sus stems son {1}.</value>
+    <comment>Error. {0} the stem name asked for; {1} a list of stem names (vocals, drums, bass, other), kept as is.</comment>
+  </data>
+  <data name="Command.Unknown" xml:space="preserve">
+    <value>No existe ningún comando llamado «{0}». Ejecuta `stem-splitter --help` para ver los comandos.</value>
+    <comment>Command-line error. {0} the command typed. Keep the command in backticks as is.</comment>
+  </data>
+  <data name="Command.FailedUnexpectedly" xml:space="preserve">
+    <value>{0} ha fallado de forma inesperada: {1}</value>
+    <comment>Error. {0} a command name (such as load), kept as is; {1} a technical message (English).</comment>
+  </data>
+  <data name="Command.InvalidArguments" xml:space="preserve">
+    <value>Los argumentos de {0} no son válidos: {1}</value>
+    <comment>Error. {0} a command name, kept as is; {1} a technical message (English).</comment>
+  </data>
+  <data name="Bench.ClipTooShort" xml:space="preserve">
+    <value>El clip debe durar al menos 10 segundos.</value>
+    <comment>Benchmark command error.</comment>
+  </data>
+  <data name="Bench.NeedOneRun" xml:space="preserve">
+    <value>Hay que medir al menos un fragmento en caliente.</value>
+    <comment>Benchmark command error: the number of timed runs must be one or more.</comment>
+  </data>
+  <data name="Bench.Loading" xml:space="preserve">
+    <value>Cargando {0} y midiendo este ordenador</value>
+    <comment>Benchmark progress. {0} model id (htdemucs).</comment>
+  </data>
+  <data name="Bench.Measuring" xml:space="preserve">
+    <value>Midiendo este ordenador</value>
+    <comment>Benchmark progress.</comment>
+  </data>
+  <data name="Model.ServerName.Generic" xml:space="preserve">
+    <value>servidor</value>
+    <comment>Where a download comes from when it has no named publisher; inserted in sentences such as 'Downloading from {0}'.</comment>
+  </data>
+  <data name="Model.Install.Installed" xml:space="preserve">
+    <value>{0} está instalado.</value>
+    <comment>Model setup result. {0} model id (htdemucs).</comment>
+  </data>
+  <data name="Model.Install.Built" xml:space="preserve">
+    <value>{0} está configurado: se ha generado en este ordenador a partir de los pesos descargados del {1}.</value>
+    <comment>Model setup result. {0} model id; {1} where the weights came from, such as 'Meta's server'.</comment>
+  </data>
+  <data name="Model.Install.Restart" xml:space="preserve">
+    <value>{0} está configurado. Reinicia Stem Splitter para usarlo: esta sesión mantiene el motor {1} con el que se inició.</value>
+    <comment>Model setup result. {0} model id; {1} engine id (coreml, onnx, python), kept as is. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Model.Install.EngineFailed" xml:space="preserve">
+    <value>{0} está instalado, pero no se ha podido iniciar el motor: {1}</value>
+    <comment>Model setup result. {0} model id; {1} the engine's own error message.</comment>
+  </data>
+  <data name="Model.Progress.Compiling" xml:space="preserve">
+    <value>Compilando el modelo para este ordenador y midiendo su velocidad</value>
+    <comment>Model setup progress, the last step on a Mac.</comment>
+  </data>
+  <data name="Model.Progress.Preparing" xml:space="preserve">
+    <value>Preparando el modelo para este ordenador y midiendo su velocidad</value>
+    <comment>Model setup progress, the last step on Windows and Linux.</comment>
+  </data>
+  <data name="Model.Progress.CheckingFile" xml:space="preserve">
+    <value>Comprobando {0}</value>
+    <comment>Model download progress. {0} a file name.</comment>
+  </data>
+  <data name="Model.Progress.DownloadingFile" xml:space="preserve">
+    <value>Descargando {0} ({1} de {2})</value>
+    <comment>Model download progress. {0} a file name; {1} its number; {2} the number of files.</comment>
+  </data>
+  <data name="Model.Progress.DownloadingOf" xml:space="preserve">
+    <value>Descargando desde el {0}: {1:0.0} de {2:0.0} MB</value>
+    <comment>Model setup progress. {0} where from, such as 'Meta's server'; {1} megabytes so far; {2} megabytes in all.</comment>
+  </data>
+  <data name="Model.Progress.Downloading" xml:space="preserve">
+    <value>Descargando desde el {0}: {1:0.0} MB</value>
+    <comment>Model setup progress. {0} where from, such as 'Meta's server'; {1} megabytes so far.</comment>
+  </data>
+  <data name="Model.Progress.CheckingFingerprint" xml:space="preserve">
+    <value>Comprobando la huella de la descarga (SHA-256)</value>
+    <comment>Model setup progress. Keep SHA-256 as is.</comment>
+  </data>
+  <data name="Model.Progress.CheckingTemplate" xml:space="preserve">
+    <value>Comprobando la plantilla del modelo</value>
+    <comment>Model setup progress.</comment>
+  </data>
+  <data name="Model.Progress.Building" xml:space="preserve">
+    <value>Generando el modelo en este ordenador: {0:0.0} MB escritos</value>
+    <comment>Model setup progress. {0} megabytes written so far.</comment>
+  </data>
+  <data name="Model.Progress.CheckingBuilt" xml:space="preserve">
+    <value>Comprobando el modelo generado</value>
+    <comment>Model setup progress.</comment>
+  </data>
+  <data name="Capture.StartingSimulated" xml:space="preserve">
+    <value>Iniciando la captura simulada</value>
+    <comment>Live capture progress (testing mode: a file plays as if captured).</comment>
+  </data>
+  <data name="Capture.Starting" xml:space="preserve">
+    <value>Iniciando la captura</value>
+    <comment>Live capture progress.</comment>
+  </data>
+  <data name="Capture.SayWhat" xml:space="preserve">
+    <value>Indica qué capturar: --app &lt;nombre&gt;, --system, --input &lt;dispositivo&gt; o --simulate &lt;archivo&gt;.</value>
+    <comment>Command-line error. Keep the options (--app, --system, --input, --simulate) as is; translate &lt;name&gt;, &lt;device&gt;, &lt;file&gt;.</comment>
+  </data>
+  <data name="Capture.OneAtATime" xml:space="preserve">
+    <value>Captura una sola cosa a la vez: indica solo una de las opciones --app, --system, --input y --simulate.</value>
+    <comment>Command-line error. Keep the options as is.</comment>
+  </data>
+  <data name="Capture.Stopping" xml:space="preserve">
+    <value>Deteniendo la captura</value>
+    <comment>Live capture progress.</comment>
+  </data>
+  <data name="Capture.UnknownKind" xml:space="preserve">
+    <value>«{0}» no es un tipo de fuente. Usa app, system o input.</value>
+    <comment>Command-line error. {0} what was typed. Keep app, system and input as is (they are values to type).</comment>
+  </data>
+  <data name="Split.ModelNotUsable" xml:space="preserve">
+    <value>El modelo «{0}» no se puede usar aquí: esta versión separa con {1}. Ejecuta `stem-splitter models list` para ver qué hay instalado.</value>
+    <comment>Split command error. {0} model asked for; {1} model id (htdemucs). Keep the command in backticks as is.</comment>
+  </data>
+  <data name="Split.LiveBusy" xml:space="preserve">
+    <value>Una captura en directo está usando el modelo, así que ahora no se puede separar un archivo. Detenla con `stem-splitter capture stop` y luego separa el archivo.</value>
+    <comment>Split command error. Keep the command in backticks as is.</comment>
+  </data>
+  <data name="Split.Removed" xml:space="preserve">
+    <value>La canción se ha eliminado de la biblioteca mientras se separaba.</value>
+    <comment>Split command error.</comment>
+  </data>
+  <data name="Split.Failed" xml:space="preserve">
+    <value>No se ha podido separar la canción.</value>
+    <comment>Split command error.</comment>
+  </data>
+  <data name="Split.Stopped" xml:space="preserve">
+    <value>La canción ha dejado de separarse antes de terminar.</value>
+    <comment>Split command error.</comment>
+  </data>
+  <data name="Export.NotFinished" xml:space="preserve">
+    <value>«{0}» solo tiene {1} de {2} partes separadas. Deja que termine en la aplicación o ejecuta `stem-splitter split` con el archivo.</value>
+    <comment>Export error. {0} a track title; {1} parts done; {2} parts in all. Keep the command in backticks as is.</comment>
+  </data>
+  <data name="Export.FolderFailed" xml:space="preserve">
+    <value>No se ha podido crear la carpeta {0}: {1}</value>
+    <comment>Export error. {0} a folder path; {1} the system's error message.</comment>
+  </data>
+  <data name="Load.NeedFileOrId" xml:space="preserve">
+    <value>Indica un archivo que abrir o el id de una canción de la biblioteca.</value>
+    <comment>Load command error.</comment>
+  </data>
+  <data name="Load.Superseded" xml:space="preserve">
+    <value>Se abrió antes otra canción, así que esta no se ha abierto.</value>
+    <comment>Error when two tracks were opened at once.</comment>
+  </data>
+  <data name="Load.NotAudio" xml:space="preserve">
+    <value>El archivo {0} no es un archivo de audio legible ({1}).</value>
+    <comment>Error when a dropped or chosen file is not audio. {0} the file name; {1} ffmpeg's own message (English).</comment>
+  </data>
+  <data name="Player.OpenTrackFirst" xml:space="preserve">
+    <value>Abre primero una canción.</value>
+    <comment>Error when a player command needs an open track.</comment>
+  </data>
+  <data name="Devices.UnknownKind" xml:space="preserve">
+    <value>«{0}» no es un tipo de dispositivo. Usa output o input.</value>
+    <comment>Command-line error. {0} what was typed. Keep output and input as is.</comment>
+  </data>
+  <data name="Devices.Unavailable" xml:space="preserve">
+    <value>Los dispositivos de audio no están disponibles aquí.</value>
+    <comment>Error when the audio system is missing.</comment>
+  </data>
+  <data name="Shell.Unavailable" xml:space="preserve">
+    <value>El gestor de archivos no está disponible aquí.</value>
+    <comment>Error when showing a file in the file manager is not possible.</comment>
+  </data>
+  <data name="Shell.NothingAt" xml:space="preserve">
+    <value>No hay nada que mostrar en {0}.</value>
+    <comment>Error. {0} a file path.</comment>
+  </data>
+  <data name="Permissions.UnknownKind" xml:space="preserve">
+    <value>«{0}» no es un permiso que pida esta aplicación. Usa systemAudio o microphone.</value>
+    <comment>Command-line error. {0} what was typed. Keep systemAudio and microphone as is.</comment>
+  </data>
+  <data name="Permissions.CannotRequest" xml:space="preserve">
+    <value>Este permiso no se puede solicitar aquí.</value>
+    <comment>Error when the OS has no prompt for this permission.</comment>
+  </data>
+  <data name="Recording.Mp3.NotMade" xml:space="preserve">
+    <value>No se ha creado la copia en MP3: {0}</value>
+    <comment>Recording notice. {0} why, a sentence such as 'ffmpeg was not found.'. Do not translate MP3.</comment>
+  </data>
+  <data name="Recording.Mp3.FfmpegNotRun" xml:space="preserve">
+    <value>No se ha creado la copia en MP3: no se ha podido ejecutar ffmpeg ({0}). El archivo WAV se ha guardado.</value>
+    <comment>Recording notice. {0} the system's error message. Do not translate MP3, WAV, ffmpeg.</comment>
+  </data>
+  <data name="Recording.Mp3.NoEncoder" xml:space="preserve">
+    <value>No se ha creado la copia en MP3: esta versión de ffmpeg no incluye codificador de MP3 (libmp3lame). El archivo WAV se ha guardado.</value>
+    <comment>Recording notice. Do not translate MP3, WAV, ffmpeg, libmp3lame.</comment>
+  </data>
+  <data name="Recording.Mp3.FfmpegFailed" xml:space="preserve">
+    <value>No se ha creado la copia en MP3: ffmpeg ha terminado con un error. El archivo WAV se ha guardado.</value>
+    <comment>Recording notice. Do not translate MP3, WAV, ffmpeg.</comment>
+  </data>
+  <data name="Recording.Mp3.Failed" xml:space="preserve">
+    <value>No se ha creado la copia en MP3: {0}. El archivo WAV se ha guardado.</value>
+    <comment>Recording notice. {0} ffmpeg's last line of output (English). Do not translate MP3, WAV.</comment>
+  </data>
+  <data name="Recording.LatencyRange" xml:space="preserve">
+    <value>La latencia debe estar entre 0 y 2000 milisegundos.</value>
+    <comment>Recording error (command line).</comment>
+  </data>
+  <data name="Recording.Already" xml:space="preserve">
+    <value>Ya se está grabando en {0}.</value>
+    <comment>Recording error. {0} a file path.</comment>
+  </data>
+  <data name="Recording.NotRecording" xml:space="preserve">
+    <value>No se está grabando nada. Empieza con `record start`.</value>
+    <comment>Recording error (command line). Keep the command in backticks as is.</comment>
+  </data>
+  <data name="Recording.RevealFailed" xml:space="preserve">
+    <value>No se ha podido mostrar el archivo en el gestor de archivos: {0}</value>
+    <comment>Recording warning. {0} the system's error message.</comment>
+  </data>
+  <data name="Recording.DeviceLost" xml:space="preserve">
+    <value>Se ha desconectado el dispositivo de audio, así que la grabación se ha detenido. Lo grabado hasta ese momento está guardado.</value>
+    <comment>Recording notice.</comment>
+  </data>
+  <data name="Recording.FolderFailed" xml:space="preserve">
+    <value>No se ha podido crear la carpeta de grabaciones {0}: {1}</value>
+    <comment>Recording error. {0} folder path; {1} the system's error message.</comment>
+  </data>
+  <data name="Recording.FileFailed" xml:space="preserve">
+    <value>No se ha podido crear el archivo de grabación {0}: {1}</value>
+    <comment>Recording error. {0} file path; {1} the system's error message.</comment>
+  </data>
+  <data name="Recording.NothingToStop" xml:space="preserve">
+    <value>No hay ninguna grabación que detener.</value>
+    <comment>Recording error.</comment>
+  </data>
+  <data name="Recording.UnexpectedError" xml:space="preserve">
+    <value>La grabación se ha detenido por un error inesperado: {0}</value>
+    <comment>Recording notice. {0} a technical message (English).</comment>
+  </data>
+  <data name="Recording.SizeLimit" xml:space="preserve">
+    <value>La grabación ha alcanzado el límite de tamaño de un archivo WAV (unas cuatro horas) y se ha detenido. Lo grabado está guardado.</value>
+    <comment>Recording notice. Do not translate WAV.</comment>
+  </data>
+  <data name="Recording.LowDisk" xml:space="preserve">
+    <value>No hay suficiente espacio libre en el disco para grabar (quedan {0} MB). Libera espacio e inténtalo de nuevo.</value>
+    <comment>Recording error. {0} megabytes free.</comment>
+  </data>
+  <data name="Recording.DiskFull" xml:space="preserve">
+    <value>El disco está lleno, así que la grabación se ha detenido. Lo grabado hasta ese momento está guardado.</value>
+    <comment>Recording notice.</comment>
+  </data>
+  <data name="Recording.WriteFailed" xml:space="preserve">
+    <value>No se ha podido escribir la grabación ({0}), así que se ha detenido. Lo grabado hasta ese momento está guardado.</value>
+    <comment>Recording notice. {0} the system's error message.</comment>
+  </data>
+  <data name="Recording.Latency.Clamped" xml:space="preserve">
+    <value>La latencia notificada superaba los dos segundos, así que los stems solo se han desplazado dos segundos.</value>
+    <comment>Recording note about lining up the recorded stems with what was played.</comment>
+  </data>
+  <data name="Recording.Latency.NoInput" xml:space="preserve">
+    <value>El sistema de audio no ha notificado latencia de entrada, así que los stems solo se han desplazado según la latencia de salida. Si lo que tocas queda adelantado o retrasado respecto a los stems, indica tú el retraso (record start --latency-ms).</value>
+    <comment>Recording note. Keep the command in parentheses as is.</comment>
+  </data>
+  <data name="Recording.Latency.OtherDevice" xml:space="preserve">
+    <value>Tu entrada está en un dispositivo distinto al de salida, así que los stems grabados pueden contener una copia tenue de lo que tocas, y el desplazamiento solo cuenta el búfer de entrada, no la latencia propia del dispositivo.</value>
+    <comment>Recording note.</comment>
+  </data>
+  <data name="Updates.NoFeed" xml:space="preserve">
+    <value>Esta versión no tiene canal de actualizaciones.</value>
+    <comment>Settings, Updates group: why automatic updates are not available.</comment>
+  </data>
+  <data name="Updates.NotStarted" xml:space="preserve">
+    <value>El actualizador aún no se ha iniciado.</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Updates.Distrusted" xml:space="preserve">
+    <value>{0} Se ha eliminado la descarga.</value>
+    <comment>Update error. {0} a sentence saying why the download is not trusted.</comment>
+  </data>
+  <data name="Updates.NeedsNewerOs" xml:space="preserve">
+    <value>La versión {0} necesita un sistema operativo más reciente ({1} o posterior); este ordenador tiene {2}.</value>
+    <comment>Update status. {0} a version number; {1} and {2} operating system versions.</comment>
+  </data>
+  <data name="Updates.FeedAnswered" xml:space="preserve">
+    <value>El canal de actualizaciones ha respondido {0} {1}.</value>
+    <comment>Update error. {0} an HTTP status number; {1} its English reason phrase (such as Not Found), kept as is.</comment>
+  </data>
+  <data name="Updates.FeedUnreachable" xml:space="preserve">
+    <value>No se ha podido conectar con el canal de actualizaciones ({0}).</value>
+    <comment>Update error. {0} the system's error message.</comment>
+  </data>
+  <data name="Updates.FeedTimeout" xml:space="preserve">
+    <value>El canal de actualizaciones no ha respondido a tiempo.</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Updates.DownloadGone" xml:space="preserve">
+    <value>La descarga de la actualización ya no está en el servidor ({0}).</value>
+    <comment>Update error. {0} an HTTP status number.</comment>
+  </data>
+  <data name="Updates.DownloadAnswered" xml:space="preserve">
+    <value>La descarga de la actualización ha respondido {0} {1}.</value>
+    <comment>Update error. {0} an HTTP status number; {1} its English reason phrase, kept as is.</comment>
+  </data>
+  <data name="Updates.DownloadTooLarge" xml:space="preserve">
+    <value>La descarga de la actualización es mayor que los {0} bytes que indica el canal.</value>
+    <comment>Update error. {0} a number of bytes.</comment>
+  </data>
+  <data name="Updates.DownloadShort" xml:space="preserve">
+    <value>La descarga de la actualización ha terminado tras {0} de {1} bytes.</value>
+    <comment>Update error. {0} and {1} numbers of bytes.</comment>
+  </data>
+  <data name="Updates.DownloadHash" xml:space="preserve">
+    <value>La descarga de la actualización no coincide con el SHA-256 del canal.</value>
+    <comment>Update error. Keep SHA-256 as is.</comment>
+  </data>
+  <data name="Updates.DownloadFailed" xml:space="preserve">
+    <value>No se ha podido descargar la actualización ({0}).</value>
+    <comment>Update error. {0} the system's error message.</comment>
+  </data>
+  <data name="Live.SeparationStopped" xml:space="preserve">
+    <value>La separación en directo se ha detenido: {0}</value>
+    <comment>Live session error. {0} a technical message (English).</comment>
+  </data>
+  <data name="Live.Unavailable" xml:space="preserve">
+    <value>La captura en directo no está disponible en este ordenador.</value>
+    <comment>Live mode refusal.</comment>
+  </data>
+  <data name="Capture.AlreadyRunning" xml:space="preserve">
+    <value>Ya hay una captura de {0} en marcha. Detenla primero.</value>
+    <comment>Live capture error. {0} the source's name (an app or device name).</comment>
+  </data>
+  <data name="Capture.SayWhatPlain" xml:space="preserve">
+    <value>Indica qué capturar: una aplicación, el sistema, un dispositivo de entrada o un archivo que simular.</value>
+    <comment>Live capture error.</comment>
+  </data>
+  <data name="Capture.KindUnsupported" xml:space="preserve">
+    <value>Este tipo de fuente no se puede capturar en este ordenador.</value>
+    <comment>Live capture error.</comment>
+  </data>
+  <data name="Capture.SystemUnsupported" xml:space="preserve">
+    <value>El audio del sistema no se puede capturar en este ordenador.</value>
+    <comment>Live capture error.</comment>
+  </data>
+  <data name="Capture.Ambiguous.App" xml:space="preserve">
+    <value>Hay más de una aplicación que coincide con «{0}»: {1}. Usa un nombre más largo.</value>
+    <comment>Live capture error. {0} the name typed; {1} a list of app names.</comment>
+  </data>
+  <data name="Capture.Ambiguous.Input" xml:space="preserve">
+    <value>Hay más de un dispositivo de entrada que coincide con «{0}»: {1}. Usa un nombre más largo.</value>
+    <comment>Live capture error. {0} the name typed; {1} a list of device names.</comment>
+  </data>
+  <data name="Capture.NoApps" xml:space="preserve">
+    <value>Ninguna aplicación está reproduciendo audio ahora mismo.</value>
+    <comment>Live capture: second sentence of Capture.NoSuch.App.</comment>
+  </data>
+  <data name="Capture.NoInputs" xml:space="preserve">
+    <value>No se ha encontrado ningún dispositivo de entrada.</value>
+    <comment>Live capture: second sentence of Capture.NoSuch.Input.</comment>
+  </data>
+  <data name="Capture.Available" xml:space="preserve">
+    <value>Disponibles: {0}.</value>
+    <comment>Live capture: second sentence of Capture.NoSuch.*. {0} a list of app or device names.</comment>
+  </data>
+  <data name="Capture.NoSuch.App" xml:space="preserve">
+    <value>No hay ninguna aplicación llamada «{0}» que capturar. {1}</value>
+    <comment>Live capture error. {0} the name typed; {1} a further sentence (Capture.NoApps or Capture.Available).</comment>
+  </data>
+  <data name="Capture.NoSuch.Input" xml:space="preserve">
+    <value>No hay ningún dispositivo de entrada llamado «{0}» que capturar. {1}</value>
+    <comment>Live capture error. {0} the name typed; {1} a further sentence (Capture.NoInputs or Capture.Available).</comment>
+  </data>
+  <data name="Capture.NoneRunning" xml:space="preserve">
+    <value>No hay ninguna captura en marcha.</value>
+    <comment>Live capture error.</comment>
+  </data>
+  <data name="Capture.SimulatedEnded" xml:space="preserve">
+    <value>La fuente simulada ha llegado al final de su archivo.</value>
+    <comment>Live notice in testing mode (a file plays as if captured).</comment>
+  </data>
+  <data name="Monitor.Unavailable" xml:space="preserve">
+    <value>La monitorización de la entrada no está disponible en este ordenador.</value>
+    <comment>Input strip error.</comment>
+  </data>
+  <data name="Monitor.NoSuchInput" xml:space="preserve">
+    <value>No hay ningún dispositivo de entrada llamado «{0}». Consúltalos con `stem-splitter devices list --kind input`.</value>
+    <comment>Error. {0} the device name given. Keep the command in backticks as is.</comment>
+  </data>
+  <data name="Monitor.StopRecordingFirst" xml:space="preserve">
+    <value>Detén la grabación antes de cambiar el dispositivo de entrada o activar la monitorización, porque hay que volver a abrir el audio. Activa primero la monitorización y luego graba.</value>
+    <comment>Input strip error.</comment>
+  </data>
+  <data name="Monitor.InputNotOpened" xml:space="preserve">
+    <value>No se ha podido abrir el dispositivo de entrada.</value>
+    <comment>Input strip error.</comment>
+  </data>
+  <data name="Monitor.InputOpenFailed" xml:space="preserve">
+    <value>No se ha podido abrir el dispositivo de entrada: {0}</value>
+    <comment>Input strip error. {0} the system's error message.</comment>
+  </data>
+  <data name="Monitor.InputsNotListed" xml:space="preserve">
+    <value>No se han podido enumerar los dispositivos de entrada: {0}</value>
+    <comment>Input strip error. {0} the system's error message.</comment>
+  </data>
+  <data name="Monitor.NoInput" xml:space="preserve">
+    <value>No se ha encontrado ningún dispositivo de entrada. Conecta un micrófono o una interfaz de instrumentos.</value>
+    <comment>Input strip error.</comment>
+  </data>
+  <data name="Monitor.InputNotConnected" xml:space="preserve">
+    <value>El dispositivo de entrada «{0}» no está conectado. Elige otro dispositivo de entrada.</value>
+    <comment>Input strip error. {0} a device name.</comment>
+  </data>
+  <data name="Player.PlaybackUnavailable" xml:space="preserve">
+    <value>La reproducción de audio no está disponible en este ordenador.</value>
+    <comment>Player error.</comment>
+  </data>
+  <data name="Player.NoSuchStem" xml:space="preserve">
+    <value>Esta canción no tiene ningún stem llamado «{0}». Sus stems son {1}.</value>
+    <comment>Player error. {0} the stem asked for; {1} a list of stem names (vocals, drums, bass, other), kept as is.</comment>
+  </data>
+  <data name="Player.ReadFailed" xml:space="preserve">
+    <value>No se ha podido leer la canción de la biblioteca: {0}</value>
+    <comment>Player error. {0} the system's error message.</comment>
+  </data>
+  <data name="Player.StillOpening" xml:space="preserve">
+    <value>La canción aún se está abriendo.</value>
+    <comment>Player refusal.</comment>
+  </data>
+  <data name="Player.StillSeparating" xml:space="preserve">
+    <value>Esta canción aún se está separando. Se reproducirá cuando termine.</value>
+    <comment>Player refusal on a slow computer.</comment>
+  </data>
+  <data name="Player.StopLiveFirst" xml:space="preserve">
+    <value>Detén la captura en directo antes de abrir una canción.</value>
+    <comment>Player refusal.</comment>
+  </data>
+  <data name="Player.SeparationStopped" xml:space="preserve">
+    <value>La separación se ha detenido de forma inesperada.</value>
+    <comment>Player error.</comment>
+  </data>
+  <data name="Player.TrackGone" xml:space="preserve">
+    <value>La canción ya no está en la biblioteca.</value>
+    <comment>Player error.</comment>
+  </data>
+  <data name="Live.RewindNeedsKeptStems" xml:space="preserve">
+    <value>Activa «Conservar los stems del directo» en Ajustes para retroceder en una sesión en directo.</value>
+    <comment>Live mode refusal. "keep live stems" is the name of a switch in Settings: use the same words as that switch's label.</comment>
+  </data>
+  <data name="Live.CaptureStopped" xml:space="preserve">
+    <value>La captura en directo ha dejado de funcionar.</value>
+    <comment>Live error.</comment>
+  </data>
+  <data name="Live.Notice.FormatChanged" xml:space="preserve">
+    <value>El formato de audio de la fuente ha cambiado; la captura continúa.</value>
+    <comment>Live notice under the status line.</comment>
+  </data>
+  <data name="Live.Notice.DeviceChanged" xml:space="preserve">
+    <value>El dispositivo de audio ha cambiado; la captura continúa.</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Live.Notice.SourceQuit" xml:space="preserve">
+    <value>La aplicación capturada se ha cerrado. No se captura nada hasta que vuelva a reproducir sonido; detén la captura para salir del modo en directo.</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Live.Notice.Silence" xml:space="preserve">
+    <value>De la fuente solo llega silencio. Puede estar en pausa, o puede que el sistema esté rechazando la captura.</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Live.Notice.Other" xml:space="preserve">
+    <value>La captura ha informado de un cambio.</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Live.NotRunning" xml:space="preserve">
+    <value>No hay ninguna captura en directo en marcha.</value>
+    <comment>Live error.</comment>
+  </data>
+  <data name="Live.SeparationDidNotStop" xml:space="preserve">
+    <value>La separación no se detuvo a tiempo para iniciar la captura en directo.</value>
+    <comment>Live error.</comment>
+  </data>
+  <data name="Bench.Summary.Machine" xml:space="preserve">
+    <value>Stem Splitter {0} en {1} con {2} GB, {3}.</value>
+    <comment>Benchmark result, first line. {0} app version; {1} processor name; {2} memory in gigabytes; {3} operating system and version. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Bench.Summary.Speed" xml:space="preserve">
+    <value>Velocidad: separa la música {0:0.0} veces más rápido de lo que se reproduce (un fragmento de 10 segundos tarda {1:0.00} s).</value>
+    <comment>Benchmark result. {0} speed factor; {1} seconds.</comment>
+  </data>
+  <data name="Bench.Summary.LiveKeepsUp" xml:space="preserve">
+    <value>El modo en directo aguantará el ritmo, con {0:0.0} segundos de retraso.</value>
+    <comment>Benchmark result. {0} seconds.</comment>
+  </data>
+  <data name="Bench.Summary.LiveTooSlow.Mac" xml:space="preserve">
+    <value>El modo en directo no aguantará el ritmo en este Mac: las canciones se separan primero y luego se reproducen.</value>
+    <comment>Benchmark result on a Mac.</comment>
+  </data>
+  <data name="Bench.Summary.LiveTooSlow.Other" xml:space="preserve">
+    <value>El modo en directo no aguantará el ritmo en este ordenador: las canciones se separan primero y luego se reproducen.</value>
+    <comment>Benchmark result on Windows and Linux.</comment>
+  </data>
+  <data name="Tier.Unmeasured" xml:space="preserve">
+    <value>Este ordenador aún no se ha medido.</value>
+    <comment>Why play-while-splitting and live mode are not offered yet.</comment>
+  </data>
+  <data name="Tier.Forced.Split" xml:space="preserve">
+    <value>El nivel de velocidad se ha forzado a cpu (definido con STEM_TIER), así que primero se separa la canción y se reproduce cuando termina.</value>
+    <comment>Slow-tier reason when a developer forced it. Keep cpu and STEM_TIER as is.</comment>
+  </data>
+  <data name="Tier.Forced.Live" xml:space="preserve">
+    <value>El nivel de velocidad se ha forzado a cpu (definido con STEM_TIER); la captura en directo necesita al menos {0:0}x el tiempo real y un fragmento de 10 segundos en {1:0} segundos o menos.</value>
+    <comment>Live refusal when a developer forced the slow tier. Keep cpu and STEM_TIER as is. {0} speed factor; {1} seconds.</comment>
+  </data>
+  <data name="Tier.Measured.Split" xml:space="preserve">
+    <value>Este ordenador separa a {0:0.0}x el tiempo real con {1} en {2}, así que primero se separa la canción y se reproduce cuando termina.</value>
+    <comment>Slow-tier reason. {0} speed factor; {1} model id (htdemucs); {2} engine id (coreml, onnx, python), kept as is.</comment>
+  </data>
+  <data name="Tier.Measured.Live" xml:space="preserve">
+    <value>Este ordenador separa a {0:0.0}x el tiempo real con {1} en {2}; la captura en directo necesita al menos {3:0}x el tiempo real y un fragmento de 10 segundos en {4:0} segundos o menos.</value>
+    <comment>Live refusal on a slow machine. {0} speed factor; {1} model id; {2} engine id; {3} the speed factor needed; {4} seconds.</comment>
+  </data>
+  <data name="Settings.SaveFailed" xml:space="preserve">
+    <value>No se han podido guardar los ajustes en {0}: {1}</value>
+    <comment>Error. {0} a file path; {1} the system's error message.</comment>
+  </data>
+  <data name="Settings.NotObject" xml:space="preserve">
+    <value>El archivo de ajustes {0} no contiene un objeto JSON, así que no se ha tocado.</value>
+    <comment>Error. {0} a file path. Keep JSON as is.</comment>
+  </data>
+  <data name="Settings.NotJson" xml:space="preserve">
+    <value>El archivo de ajustes {0} no es un JSON válido, así que no se ha tocado: {1}</value>
+    <comment>Error. {0} a file path; {1} a technical message. Keep JSON as is.</comment>
+  </data>
+  <data name="Settings.ReadFailed" xml:space="preserve">
+    <value>No se ha podido leer el archivo de ajustes {0}: {1}</value>
+    <comment>Error. {0} a file path; {1} the system's error message.</comment>
+  </data>
+  <data name="Engine.NotInManifest" xml:space="preserve">
+    <value>El modelo «{0}» no está en el manifiesto de modelos.</value>
+    <comment>Error. {0} model id.</comment>
+  </data>
+  <data name="Engine.CannotRun" xml:space="preserve">
+    <value>{0} no se puede ejecutar aquí.</value>
+    <comment>Error. {0} model id (htdemucs).</comment>
+  </data>
+  <data name="Engine.NotInBuild" xml:space="preserve">
+    <value>Esta versión no tiene el motor «{0}», así que {1} no se puede ejecutar aquí.</value>
+    <comment>Error. {0} engine id (coreml, onnx, python), kept as is; {1} model id.</comment>
+  </data>
+  <data name="Engine.NotInstalled" xml:space="preserve">
+    <value>{0} no está instalado.</value>
+    <comment>Error. {0} model id (htdemucs).</comment>
+  </data>
+  <data name="Tools.FfprobeNotFound" xml:space="preserve">
+    <value>No se ha encontrado ffprobe.</value>
+    <comment>Error. Do not translate ffprobe.</comment>
+  </data>
+  <data name="License.OwnerBuild" xml:space="preserve">
+    <value>Versión del propietario. Sin comprobación de licencia.</value>
+    <comment>Licence status in developer builds.</comment>
+  </data>
+  <data name="Audio.DeviceLost" xml:space="preserve">
+    <value>Se ha desconectado el dispositivo de audio. Elige otro dispositivo de salida.</value>
+    <comment>Player error when the output device goes away.</comment>
+  </data>
+  <data name="Updates.AppOnly" xml:space="preserve">
+    <value>Las actualizaciones llegan a través de la aplicación.</value>
+    <comment>Settings, Updates group, where updates are not handled by this build itself.</comment>
+  </data>
+  <data name="Engine.FallbackFailed" xml:space="preserve">
+    <value>{0} El motor {1} tampoco puede ejecutarlo: {2}</value>
+    <comment>Why the model cannot run. {0} why the main engine cannot run it (a sentence); {1} the fallback engine id (python), kept as is; {2} why that one cannot either.</comment>
+  </data>
+  <data name="Tools.FfmpegMissing.Mac" xml:space="preserve">
+    <value>No se ha encontrado ffmpeg. Instálalo con «brew install ffmpeg» o define {0} con su ruta.</value>
+    <comment>Settings sheet / doctor, macOS. {0} an environment variable name (STEM_FFMPEG). Keep the command in quotes and ffmpeg as is.</comment>
+  </data>
+  <data name="Tools.FfmpegMissing.Windows" xml:space="preserve">
+    <value>No se ha encontrado ffmpeg. Instálalo con «winget install --id Gyan.FFmpeg -e», añade su carpeta a PATH o define {0} con su ruta.</value>
+    <comment>Settings sheet / doctor, Windows. {0} an environment variable name. Keep the command in quotes, PATH and ffmpeg as is.</comment>
+  </data>
+  <data name="Tools.FfmpegMissing.Linux" xml:space="preserve">
+    <value>No se ha encontrado ffmpeg. Instala ffmpeg con tu gestor de paquetes («sudo apt install ffmpeg» en Ubuntu o Debian, «sudo dnf install ffmpeg» en Fedora) o define {0} con su ruta.</value>
+    <comment>Settings sheet / doctor, Linux. {0} an environment variable name. Keep the commands in quotes and the distribution names as is.</comment>
+  </data>
+  <data name="Tools.CompanionMissing.Mac" xml:space="preserve">
+    <value>No se ha encontrado {0} (viene con ffmpeg). Instálalo con «brew install ffmpeg» o define {1} con su ruta.</value>
+    <comment>Doctor, macOS. {0} a tool name (ffprobe); {1} an environment variable name. Keep the command in quotes as is.</comment>
+  </data>
+  <data name="Tools.CompanionMissing.Windows" xml:space="preserve">
+    <value>No se ha encontrado {0} (viene con ffmpeg). Instálalo con «winget install --id Gyan.FFmpeg -e», añade su carpeta a PATH o define {1} con su ruta.</value>
+    <comment>Doctor, Windows. {0} a tool name (ffprobe); {1} an environment variable name. Keep the command in quotes as is.</comment>
+  </data>
+  <data name="Tools.CompanionMissing.Linux" xml:space="preserve">
+    <value>No se ha encontrado {0} (viene con ffmpeg). Instala ffmpeg con tu gestor de paquetes («sudo apt install ffmpeg» en Ubuntu o Debian, «sudo dnf install ffmpeg» en Fedora) o define {1} con su ruta.</value>
+    <comment>Doctor, Linux. {0} a tool name (ffprobe); {1} an environment variable name. Keep the commands in quotes as is.</comment>
+  </data>
+  <data name="Tools.OverrideMissing" xml:space="preserve">
+    <value>{0} apunta a {1}, pero allí no hay ningún archivo.</value>
+    <comment>Doctor. {0} an environment variable name; {1} a path.</comment>
+  </data>
+  <data name="Capture.InputsUnavailable" xml:space="preserve">
+    <value>Los dispositivos de entrada no están disponibles en este ordenador.</value>
+    <comment>Live capture error.</comment>
+  </data>
+  <data name="Capture.InputSilence.Linux" xml:space="preserve">
+    <value>Solo llega silencio desde {0}. Revisa su cable y que no esté silenciado ni con el volumen bajo en {1}.</value>
+    <comment>Live notice on Linux. {0} an input device name; {1} where the sound settings are (Platform.SoundSettings.Other).</comment>
+  </data>
+  <data name="Capture.InputSilence" xml:space="preserve">
+    <value>Solo llega silencio desde {0}. Revisa su cable y su nivel, y que Stem Splitter pueda usar el micrófono ({1}).</value>
+    <comment>Live notice. {0} an input device name; {1} where the microphone permission is, such as 'System Settings, Privacy &amp; Security, Microphone'. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Capture.ArrivingAgain" xml:space="preserve">
+    <value>Vuelve a llegar audio.</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Capture.MicrophoneSettings.Windows" xml:space="preserve">
+    <value>Configuración de Windows, Privacidad y seguridad, Micrófono</value>
+    <comment>Where Windows keeps the microphone permission; inserted in Capture.InputSilence. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Capture.MicrophoneSettings.Mac" xml:space="preserve">
+    <value>Ajustes del Sistema, Privacidad y seguridad, Micrófono</value>
+    <comment>Where macOS keeps the microphone permission; inserted in Capture.InputSilence. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Shell.Mac.NoOpen" xml:space="preserve">
+    <value>No se ha encontrado el comando open de macOS.</value>
+    <comment>Error. 'open' is a command name; keep it as is.</comment>
+  </data>
+  <data name="Capture.Mac.NeedsMac" xml:space="preserve">
+    <value>Capturar el audio de una aplicación o del sistema requiere macOS.</value>
+    <comment>Live source picker, why capture is unavailable.</comment>
+  </data>
+  <data name="Capture.Mac.NeedsVersion" xml:space="preserve">
+    <value>Capturar el audio de una aplicación o del sistema requiere macOS 14.2 o posterior.</value>
+    <comment>Live source picker, why capture is unavailable.</comment>
+  </data>
+  <data name="Capture.NotCreated" xml:space="preserve">
+    <value>No se ha podido crear la captura.</value>
+    <comment>Live capture error.</comment>
+  </data>
+  <data name="Capture.NotStarted" xml:space="preserve">
+    <value>No se ha podido iniciar la captura.</value>
+    <comment>Live capture error.</comment>
+  </data>
+  <data name="Capture.Mac.ProcessesFailed" xml:space="preserve">
+    <value>La captura no ha podido seguir los procesos de la aplicación (código {0}).</value>
+    <comment>Live capture error. {0} an error code number.</comment>
+  </data>
+  <data name="Capture.Mac.ProcessesNotListed" xml:space="preserve">
+    <value>No se han podido enumerar los procesos de audio del sistema.</value>
+    <comment>Live source picker error.</comment>
+  </data>
+  <data name="Capture.AppNotPlaying" xml:space="preserve">
+    <value>{0} no está reproduciendo audio ahora mismo.</value>
+    <comment>Live capture error. {0} an app name.</comment>
+  </data>
+  <data name="Capture.AppQuit" xml:space="preserve">
+    <value>{0} se ha cerrado. La captura continúa cuando vuelva a reproducir sonido; detén la captura para salir del modo en directo.</value>
+    <comment>Live notice. {0} an app name.</comment>
+  </data>
+  <data name="Capture.AppPlayingAgain" xml:space="preserve">
+    <value>{0} vuelve a reproducir sonido; la captura continúa.</value>
+    <comment>Live notice. {0} an app name.</comment>
+  </data>
+  <data name="Capture.CouldNotFollow" xml:space="preserve">
+    <value>La captura no ha podido seguir el cambio ({0}). Reintentando.</value>
+    <comment>Live notice. {0} a technical message.</comment>
+  </data>
+  <data name="Capture.OutputChangedTo" xml:space="preserve">
+    <value>El dispositivo de salida ha cambiado a {0}; la captura continúa.</value>
+    <comment>Live notice. {0} a device name.</comment>
+  </data>
+  <data name="Capture.OutputChanged" xml:space="preserve">
+    <value>El dispositivo de salida ha cambiado; la captura continúa.</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Capture.FormatChanged" xml:space="preserve">
+    <value>El formato de audio ha cambiado; la captura continúa.</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Capture.CouldNotStart" xml:space="preserve">
+    <value>La captura no se ha podido iniciar.</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Capture.Mac.WaitingForPermission" xml:space="preserve">
+    <value>Esperando el permiso. Permite que Stem Splitter capture audio en el cuadro de diálogo que muestra macOS; la captura empieza cuando lo hagas.</value>
+    <comment>Live notice on a Mac. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Capture.Mac.NoAudio" xml:space="preserve">
+    <value>No llega audio. Puede que macOS esté esperando, o rechazando, el permiso para capturar audio (Ajustes del Sistema, Privacidad y seguridad, Grabación de pantalla y audio del sistema).</value>
+    <comment>Live notice on a Mac. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Capture.Running" xml:space="preserve">
+    <value>Llega audio; la captura está en marcha.</value>
+    <comment>Live notice.</comment>
+  </data>
+  <data name="Capture.Mac.AppSilence" xml:space="preserve">
+    <value>Solo llega silencio desde {0}. Puede estar en pausa, o puede que macOS esté rechazando la captura (Ajustes del Sistema, Privacidad y seguridad, Grabación de pantalla y audio del sistema).</value>
+    <comment>Live notice on a Mac. {0} an app name. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Capture.Mac.SystemSilence" xml:space="preserve">
+    <value>Hace un rato que no suena nada. Puede que el sistema esté en silencio o que macOS esté rechazando la captura (Ajustes del Sistema, Privacidad y seguridad, Grabación de pantalla y audio del sistema).</value>
+    <comment>Live notice on a Mac. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Updates.InsecureFeed" xml:space="preserve">
+    <value>El canal de actualizaciones de esta versión no usa https, así que no se utiliza.</value>
+    <comment>Settings, Updates group: why updates are unavailable. Keep https as is.</comment>
+  </data>
+  <data name="Updates.NoKey" xml:space="preserve">
+    <value>Esta versión no tiene ninguna clave con la que comprobar las actualizaciones.</value>
+    <comment>Settings, Updates group: why updates are unavailable.</comment>
+  </data>
+  <data name="Updates.CheckFailed" xml:space="preserve">
+    <value>No se han podido buscar actualizaciones.</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Updates.NoSignature" xml:space="preserve">
+    <value>El canal de actualizaciones no da ninguna firma para la descarga, así que no se puede confiar en ella.</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Updates.BadSignature" xml:space="preserve">
+    <value>La firma de la actualización no coincide con la clave del distribuidor.</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Updates.BadKey" xml:space="preserve">
+    <value>La clave de actualización de esta versión no es una clave pública Ed25519 en base64, así que no se puede confiar en ninguna actualización.</value>
+    <comment>Update error. Keep base64 and Ed25519 as is.</comment>
+  </data>
+  <data name="Updates.SignatureFormat" xml:space="preserve">
+    <value>La firma del canal de actualizaciones no es una firma Ed25519 en base64.</value>
+    <comment>Update error. Keep base64 and Ed25519 as is.</comment>
+  </data>
+  <data name="Updates.SignatureUnreadable" xml:space="preserve">
+    <value>No se ha podido leer la actualización descargada para comprobar su firma ({0}).</value>
+    <comment>Update error. {0} the system's error message.</comment>
+  </data>
+  <data name="Updates.SparkleNeedsMac" xml:space="preserve">
+    <value>Las actualizaciones con Sparkle requieren macOS.</value>
+    <comment>Settings, Updates group. Do not translate Sparkle.</comment>
+  </data>
+  <data name="Audio.NoBuffers" xml:space="preserve">
+    <value>El motor de audio no ha podido asignar sus búferes.</value>
+    <comment>Audio error.</comment>
+  </data>
+  <data name="Audio.DeviceFailed" xml:space="preserve">
+    <value>El dispositivo de audio ha fallado.</value>
+    <comment>Audio error.</comment>
+  </data>
+  <data name="Updates.LinuxUnavailable" xml:space="preserve">
+    <value>Las actualizaciones no están disponibles en Linux en esta versión.</value>
+    <comment>Settings, Updates group.</comment>
+  </data>
+  <data name="Updates.NotAppImage" xml:space="preserve">
+    <value>Las actualizaciones se instalan en el AppImage, y esta copia no se ha iniciado desde uno.</value>
+    <comment>Settings, Updates group on Linux. Keep AppImage as is.</comment>
+  </data>
+  <data name="Updates.AppImageNeedsLinux" xml:space="preserve">
+    <value>Reemplazar un AppImage requiere Linux.</value>
+    <comment>Update error. Keep AppImage as is.</comment>
+  </data>
+  <data name="Updates.CopyIncomplete" xml:space="preserve">
+    <value>La copia de la actualización está incompleta.</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Updates.AppImageReplaceFailed" xml:space="preserve">
+    <value>No se ha podido reemplazar el AppImage con la actualización ({0}).</value>
+    <comment>Update error. {0} the system's error message. Keep AppImage as is.</comment>
+  </data>
+  <data name="Updates.AppImageReadOnly" xml:space="preserve">
+    <value>El AppImage está en una carpeta que no puedes modificar ({0}), así que no puede actualizarse solo: muévelo a una carpeta tuya, como ~/Applications, o descarga la nueva versión desde la página de descarga.</value>
+    <comment>Settings, Updates group on Linux. {0} a folder path. Keep AppImage and ~/Applications as is.</comment>
+  </data>
+  <data name="Capture.Linux.NoApps" xml:space="preserve">
+    <value>No se puede capturar una sola aplicación en Linux. Captura en su lugar el sonido del sistema, o reproduce la aplicación en un dispositivo de salida propio y captura el monitor de ese dispositivo («Monitor of …») como dispositivo de entrada.</value>
+    <comment>Live source picker on Linux. "Monitor of …" is how PulseAudio names monitor sources; keep it in English.</comment>
+  </data>
+  <data name="Capture.Linux.NoMonitor" xml:space="preserve">
+    <value>El sonido del sistema no se puede capturar aquí: hace falta PulseAudio o PipeWire, cuyas fuentes monitor llevan lo que reproduce cada dispositivo de salida.</value>
+    <comment>Live source picker on Linux. Keep PulseAudio and PipeWire as is.</comment>
+  </data>
+  <data name="Capture.Linux.Feedback" xml:space="preserve">
+    <value>Stem Splitter reproduce por {0}, el dispositivo cuyo sonido capturaría, así que volvería a capturar su propio sonido separado. Elige otro dispositivo de salida para Stem Splitter en Ajustes y vuelve a capturar el sistema.</value>
+    <comment>Live capture error on Linux. {0} a device name. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Capture.Linux.SystemName" xml:space="preserve">
+    <value>el sonido del sistema</value>
+    <comment>The name of the system sound as a live source on Linux, inserted in sentences such as 'Only silence is arriving from {0}'.</comment>
+  </data>
+  <data name="Capture.Linux.OutputDevice" xml:space="preserve">
+    <value>el dispositivo de salida</value>
+    <comment>Inserted in Capture.Linux.MonitorSilence when the device has no name.</comment>
+  </data>
+  <data name="Capture.Linux.MonitorSilence" xml:space="preserve">
+    <value>Solo llega silencio desde {0}: ahora mismo no suena nada ahí.</value>
+    <comment>Live notice on Linux. {0} a device name or 'the output device'.</comment>
+  </data>
+  <data name="Shell.Linux.NoOpener" xml:space="preserve">
+    <value>Abrir carpetas y enlaces requiere xdg-open (el paquete xdg-utils) o gio, y no se ha encontrado ninguno en este ordenador.</value>
+    <comment>Error on Linux. Keep xdg-open, xdg-utils and gio as is.</comment>
+  </data>
+  <data name="Shell.Linux.OpenFailed" xml:space="preserve">
+    <value>{0} no ha podido abrir {1} (código de salida {2}).</value>
+    <comment>Error on Linux. {0} a program name (xdg-open); {1} a path or link; {2} a number.</comment>
+  </data>
+  <data name="Permissions.Windows.DeviceOff" xml:space="preserve">
+    <value>El acceso al micrófono está desactivado para este dispositivo en Configuración de Windows (Privacidad y seguridad, Micrófono); un administrador de este ordenador tiene que activarlo.</value>
+    <comment>Permission error on Windows. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Permissions.Windows.UserOff" xml:space="preserve">
+    <value>El acceso al micrófono está desactivado en Configuración de Windows (Privacidad y seguridad, Micrófono). Activa Acceso al micrófono e inténtalo de nuevo.</value>
+    <comment>Permission error on Windows. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Permissions.Windows.DesktopAppsOff" xml:space="preserve">
+    <value>Windows no permite que las aplicaciones de escritorio usen el micrófono. Activa Permitir que las aplicaciones de escritorio accedan al micrófono en Configuración de Windows (Privacidad y seguridad, Micrófono) e inténtalo de nuevo.</value>
+    <comment>Permission error on Windows. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Updates.MsiNeedsWindows" xml:space="preserve">
+    <value>Instalar una actualización MSI requiere Windows.</value>
+    <comment>Update error. Keep MSI as is.</comment>
+  </data>
+  <data name="Updates.InstallerNotStarted" xml:space="preserve">
+    <value>No se ha podido iniciar el instalador de la actualización.</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Shell.Windows.OnlyWindows" xml:space="preserve">
+    <value>El Explorador de archivos solo está disponible en Windows.</value>
+    <comment>Error. Use the name Windows gives File Explorer in this language.</comment>
+  </data>
+  <data name="Shell.Windows.NotFound" xml:space="preserve">
+    <value>El Explorador de archivos no ha encontrado {0} (0x{1}).</value>
+    <comment>Error on Windows. {0} a path; {1} an error code, kept as is.</comment>
+  </data>
+  <data name="Shell.Windows.NotShown" xml:space="preserve">
+    <value>El Explorador de archivos no ha podido mostrar {0} (0x{1}).</value>
+    <comment>Error on Windows. {0} a path; {1} an error code, kept as is.</comment>
+  </data>
+  <data name="Updates.SignatureNeedsWindows" xml:space="preserve">
+    <value>Comprobar la firma de un instalador requiere Windows.</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Updates.NoSigner" xml:space="preserve">
+    <value>La firma de la actualización no indica ningún firmante.</value>
+    <comment>Update error.</comment>
+  </data>
+  <data name="Updates.WrongSigner" xml:space="preserve">
+    <value>La actualización está firmada por «{0}», no por «{1}».</value>
+    <comment>Update error. {0} and {1} company names.</comment>
+  </data>
+  <data name="Updates.Trust.NotSigned" xml:space="preserve">
+    <value>La actualización no está firmada.</value>
+    <comment>Update error on Windows.</comment>
+  </data>
+  <data name="Updates.Trust.BadDigest" xml:space="preserve">
+    <value>La firma de la actualización no coincide con su contenido.</value>
+    <comment>Update error on Windows.</comment>
+  </data>
+  <data name="Updates.Trust.UntrustedRoot" xml:space="preserve">
+    <value>La actualización está firmada con un certificado en el que Windows no confía.</value>
+    <comment>Update error on Windows.</comment>
+  </data>
+  <data name="Updates.Trust.Revoked" xml:space="preserve">
+    <value>El certificado de firma de la actualización ha sido revocado.</value>
+    <comment>Update error on Windows.</comment>
+  </data>
+  <data name="Updates.Trust.RevocationOffline" xml:space="preserve">
+    <value>No se ha podido comprobar la revocación del certificado de firma de la actualización; inténtalo de nuevo cuando tengas conexión.</value>
+    <comment>Update error on Windows.</comment>
+  </data>
+  <data name="Updates.Trust.Expired" xml:space="preserve">
+    <value>El certificado de firma de la actualización ha caducado y la firma no tiene marca de tiempo.</value>
+    <comment>Update error on Windows.</comment>
+  </data>
+  <data name="Updates.Trust.Invalid" xml:space="preserve">
+    <value>La firma de la actualización no es válida (WinVerifyTrust 0x{0}).</value>
+    <comment>Update error on Windows. {0} an error code; keep WinVerifyTrust as is.</comment>
+  </data>
+  <data name="Capture.Windows.SystemNotMuted" xml:space="preserve">
+    <value>Windows sigue reproduciendo el sonido original mientras se captura todo el sistema. Captura una sola aplicación para que Stem Splitter lo baje.</value>
+    <comment>Live notice on Windows. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Capture.Windows.NoAudio" xml:space="preserve">
+    <value>No llega audio desde Windows. Comprueba que hay un dispositivo de salida conectado y funcionando (Configuración de Windows, Sistema, Sonido).</value>
+    <comment>Live notice on Windows. Use the setting names the OS shows in this language.</comment>
+  </data>
+  <data name="Capture.Windows.AppSilence" xml:space="preserve">
+    <value>Solo llega silencio desde {0}. Puede que esté en pausa o silenciado en el mezclador de volumen de Windows.</value>
+    <comment>Live notice on Windows. {0} an app name.</comment>
+  </data>
+  <data name="Capture.Windows.SystemSilence" xml:space="preserve">
+    <value>Hace un rato que no suena nada. Puede que el ordenador esté en silencio o que el sonido esté silenciado en el mezclador de volumen de Windows.</value>
+    <comment>Live notice on Windows.</comment>
+  </data>
+  <data name="Capture.Windows.OnlyWindows" xml:space="preserve">
+    <value>Capturar el audio de aplicaciones y del sistema de esta forma solo funciona en Windows.</value>
+    <comment>Live source picker.</comment>
+  </data>
+  <data name="Capture.Windows.NeedsVersion" xml:space="preserve">
+    <value>Capturar el audio de una aplicación o del sistema requiere Windows 10 versión 2004 o posterior; este ordenador tiene una versión anterior de Windows.</value>
+    <comment>Live source picker on Windows.</comment>
+  </data>
+  <data name="Capture.Windows.LibraryVersion" xml:space="preserve">
+    <value>La biblioteca de captura es la versión {0}, pero esta versión de Stem Splitter necesita la versión {1}. Vuelve a instalar Stem Splitter.</value>
+    <comment>Live source picker on Windows. {0} and {1} version numbers. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Capture.Windows.LibraryMismatch" xml:space="preserve">
+    <value>La biblioteca de captura no corresponde a esta versión de Stem Splitter. Vuelve a instalar Stem Splitter.</value>
+    <comment>Live source picker on Windows. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Capture.Windows.LibraryMissing" xml:space="preserve">
+    <value>Falta la biblioteca de captura (stemcapturewin.dll) en esta copia de Stem Splitter. Vuelve a instalar Stem Splitter.</value>
+    <comment>Live source picker on Windows. Keep the file name as is. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Capture.Windows.SessionsNotListed" xml:space="preserve">
+    <value>Windows no ha enumerado las sesiones de audio (error {0}).</value>
+    <comment>Live source picker error on Windows. {0} an error number.</comment>
+  </data>
+  <data name="Capture.Windows.VolumeFailed" xml:space="preserve">
+    <value>Windows no ha cambiado el volumen de la aplicación (error {0}).</value>
+    <comment>Live capture error on Windows. {0} an error number.</comment>
+  </data>
+  <data name="Capture.Windows.Refused" xml:space="preserve">
+    <value>Windows ha rechazado la captura.</value>
+    <comment>Live capture error on Windows.</comment>
+  </data>
+  <data name="Capture.Windows.NotStarted" xml:space="preserve">
+    <value>Windows no ha querido iniciar la captura.</value>
+    <comment>Live capture error on Windows.</comment>
+  </data>
+  <data name="Engine.CoreML.CompileFailed" xml:space="preserve">
+    <value>Core ML no ha podido compilar el modelo.</value>
+    <comment>Engine error on a Mac. Do not translate Core ML.</comment>
+  </data>
+  <data name="Engine.CoreML.LoadFailed" xml:space="preserve">
+    <value>Core ML no ha podido cargar el modelo.</value>
+    <comment>Engine error on a Mac. Do not translate Core ML.</comment>
+  </data>
+  <data name="Engine.CoreML.PredictFailed" xml:space="preserve">
+    <value>Ha fallado la predicción de Core ML (código {0}).</value>
+    <comment>Engine error on a Mac. {0} an error code. Do not translate Core ML.</comment>
+  </data>
+  <data name="Engine.CoreML.OnlyMac" xml:space="preserve">
+    <value>El motor Core ML solo funciona en macOS.</value>
+    <comment>Engine availability. Do not translate Core ML.</comment>
+  </data>
+  <data name="Engine.CoreML.Architecture" xml:space="preserve">
+    <value>El motor Core ML funciona en Mac con Apple Silicon e Intel; este proceso es {0}.</value>
+    <comment>Engine availability. {0} a processor architecture name (Arm64, X64), kept as is.</comment>
+  </data>
+  <data name="Engine.CoreML.NeedsVersion" xml:space="preserve">
+    <value>El motor Core ML necesita macOS {0} o posterior.</value>
+    <comment>Engine availability. {0} a macOS version number.</comment>
+  </data>
+  <data name="Engine.FileNotInstalled" xml:space="preserve">
+    <value>{0}: {1} no está instalado en {2}.</value>
+    <comment>Engine availability. {0} model id; {1} file name; {2} folder path.</comment>
+  </data>
+  <data name="Engine.CoreML.NotInstalled" xml:space="preserve">
+    <value>El modelo de Core ML {0} no está instalado en {1}.</value>
+    <comment>Engine error. {0} a model package name; {1} a folder path.</comment>
+  </data>
+  <data name="Engine.CoreML.StartFailed" xml:space="preserve">
+    <value>El motor Core ML no ha podido iniciar {0}: {1}</value>
+    <comment>Engine error. {0} model id; {1} Core ML's own message (English).</comment>
+  </data>
+  <data name="Engine.CoreML.CacheFailed" xml:space="preserve">
+    <value>No se ha podido escribir la caché del modelo de Core ML en {0}: {1}</value>
+    <comment>Engine error. {0} a folder path; {1} the system's error message.</comment>
+  </data>
+  <data name="Engine.CoreML.WindowFailed" xml:space="preserve">
+    <value>El motor Core ML ha fallado en una ventana: {0}</value>
+    <comment>Engine error while separating. {0} Core ML's own message.</comment>
+  </data>
+  <data name="Engine.Load.WarmingUp" xml:space="preserve">
+    <value>Calentando el motor de separación.</value>
+    <comment>Status window and first-run sheet while the app starts.</comment>
+  </data>
+  <data name="Engine.Load.Ready" xml:space="preserve">
+    <value>El motor de separación está listo.</value>
+    <comment>Status window while the app starts.</comment>
+  </data>
+  <data name="Engine.Load.CompilingMac" xml:space="preserve">
+    <value>Preparando el modelo de separación para este Mac (solo la primera vez).</value>
+    <comment>Status window and first-run sheet on a Mac.</comment>
+  </data>
+  <data name="Engine.Load.Loading" xml:space="preserve">
+    <value>Cargando el modelo de separación.</value>
+    <comment>Status window and first-run sheet while the app starts.</comment>
+  </data>
+  <data name="Engine.Load.CheckingGpu" xml:space="preserve">
+    <value>Comprobando la tarjeta gráfica frente a la CPU (solo la primera vez).</value>
+    <comment>Status window and first-run sheet on Windows and Linux.</comment>
+  </data>
+  <data name="Engine.Load.WarmingUpGpu" xml:space="preserve">
+    <value>Comprobando el motor de separación en la tarjeta gráfica.</value>
+    <comment>Status window and first-run sheet on Windows and Linux.</comment>
+  </data>
+  <data name="Engine.Onnx.LibraryMissing" xml:space="preserve">
+    <value>Falta la biblioteca de ONNX Runtime ({0}) en esta instalación; reinstala la aplicación.</value>
+    <comment>Engine availability. {0} a library file name. Do not translate ONNX Runtime.</comment>
+  </data>
+  <data name="Engine.Onnx.NotInBuild" xml:space="preserve">
+    <value>Esta versión de la aplicación no incluye ONNX Runtime; el motor ONNX forma parte de las versiones para Windows y Linux.</value>
+    <comment>Engine availability. Do not translate ONNX Runtime or ONNX.</comment>
+  </data>
+  <data name="Engine.Onnx.StartFailed" xml:space="preserve">
+    <value>ONNX Runtime no ha podido iniciarse en este ordenador: {0}</value>
+    <comment>Engine availability. {0} a technical message.</comment>
+  </data>
+  <data name="Engine.Onnx.NoGraphicsCard" xml:space="preserve">
+    <value>Este ordenador no tiene ninguna tarjeta gráfica que DirectML pueda usar, así que la separación se hace en la CPU (mismo resultado, más lento).</value>
+    <comment>Settings sheet note about where separation runs. Do not translate DirectML.</comment>
+  </data>
+  <data name="Engine.Onnx.DirectMLStartFailed" xml:space="preserve">
+    <value>DirectML no ha podido iniciarse en este ordenador ({0}), así que la separación se hace en la CPU.</value>
+    <comment>Settings sheet note. {0} a technical message. Do not translate DirectML.</comment>
+  </data>
+  <data name="Engine.Onnx.Check.Invalid" xml:space="preserve">
+    <value>DirectML ha dado números no válidos en la ventana de comprobación de esta tarjeta gráfica, así que la separación se hace en la CPU.</value>
+    <comment>Settings sheet note after the graphics card check. Do not translate DirectML.</comment>
+  </data>
+  <data name="Engine.Onnx.Check.Unstable" xml:space="preserve">
+    <value>DirectML ha dado resultados distintos dos veces para la misma ventana en esta tarjeta gráfica, así que la separación se hace en la CPU.</value>
+    <comment>Settings sheet note after the graphics card check. Do not translate DirectML.</comment>
+  </data>
+  <data name="Engine.Onnx.Check.Differs" xml:space="preserve">
+    <value>Los resultados de DirectML en esta tarjeta gráfica difieren de los de la CPU ({0:0.0} dB en {1}, se necesitan al menos {2:0} dB), así que la separación se hace en la CPU.</value>
+    <comment>Settings sheet note. {0} a quality figure in decibels; {1} a stem name (vocals, drums, bass, other), kept as is; {2} the figure needed. Do not translate DirectML.</comment>
+  </data>
+  <data name="Engine.Onnx.Check.Failed" xml:space="preserve">
+    <value>DirectML ha fallado en la ventana de comprobación de esta tarjeta gráfica ({0}), así que la separación se hace en la CPU.</value>
+    <comment>Settings sheet note. {0} a technical message. Do not translate DirectML.</comment>
+  </data>
+  <data name="Engine.Onnx.NoGraph" xml:space="preserve">
+    <value>La entrada del manifiesto de {0} no tiene ningún archivo ni carpeta de modelo {1}, así que el motor ONNX no puede cargarlo.</value>
+    <comment>Engine availability. {0} model id; {1} a file extension (.onnx).</comment>
+  </data>
+  <data name="Engine.Onnx.TwoGraphs" xml:space="preserve">
+    <value>La entrada del manifiesto de {0} indica más de un archivo o carpeta de modelo {1}; el motor ONNX carga exactamente uno.</value>
+    <comment>Engine availability. {0} model id; {1} a file extension (.onnx).</comment>
+  </data>
+  <data name="Engine.Onnx.FileNotInstalled" xml:space="preserve">
+    <value>{0} no está instalado en {1}.</value>
+    <comment>Engine availability. {0} a file name; {1} a folder path.</comment>
+  </data>
+  <data name="Engine.Onnx.FolderNoGraph" xml:space="preserve">
+    <value>La carpeta del modelo {0} no contiene ningún grafo {1}.</value>
+    <comment>Engine availability. {0} a folder name; {1} a file extension (.onnx).</comment>
+  </data>
+  <data name="Engine.Onnx.FolderTwoGraphs" xml:space="preserve">
+    <value>La carpeta del modelo {0} contiene más de un grafo {1}.</value>
+    <comment>Engine availability. {0} a folder name; {1} a file extension (.onnx).</comment>
+  </data>
+  <data name="Engine.Onnx.NotInstalled" xml:space="preserve">
+    <value>El modelo ONNX {0} no está instalado en {1}.</value>
+    <comment>Engine error. {0} a file name; {1} a folder path.</comment>
+  </data>
+  <data name="Engine.Onnx.NoDirectML" xml:space="preserve">
+    <value>Esta versión de ONNX Runtime no incluye DirectML, así que la separación se hace en la CPU.</value>
+    <comment>Settings sheet note. Do not translate ONNX Runtime or DirectML.</comment>
+  </data>
+  <data name="Engine.Onnx.OpenFailed" xml:space="preserve">
+    <value>El motor ONNX no ha podido abrir {0} con el proveedor {1}: {2}.</value>
+    <comment>Engine error. {0} model id; {1} a provider name (DirectML, CPU), kept as is; {2} a technical message.</comment>
+  </data>
+  <data name="Engine.Onnx.WindowFailed" xml:space="preserve">
+    <value>El motor ONNX ha fallado en una ventana ({0}): {1}.</value>
+    <comment>Engine error while separating. {0} a provider name; {1} a technical message.</comment>
+  </data>
+  <data name="Engine.HtdemucsMissing" xml:space="preserve">
+    <value>El modelo htdemucs no está instalado. Instálalo con `stem-splitter models install htdemucs`.</value>
+    <comment>Error. Keep htdemucs and the command in backticks as is.</comment>
+  </data>
+  <data name="Control.AlreadyRunning" xml:space="preserve">
+    <value>Ya hay otro Stem Splitter en ejecución y escuchando en {0}. Ciérralo o envíale los comandos a él.</value>
+    <comment>Startup error. {0} a socket path or pipe name. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Control.NoAccount" xml:space="preserve">
+    <value>Windows no ha indicado de qué cuenta se trata, así que no se puede proteger la canalización de comandos.</value>
+    <comment>Startup error on Windows.</comment>
+  </data>
+  <data name="Control.ListenFailed" xml:space="preserve">
+    <value>No se han podido escuchar comandos en {0}: {1}</value>
+    <comment>Startup error. {0} a socket path; {1} the system's error message.</comment>
+  </data>
+  <data name="Control.AlreadyRunningOrRefused" xml:space="preserve">
+    <value>Ya hay otro Stem Splitter en ejecución y escuchando en {0}, o Windows ha rechazado la canalización: {1}</value>
+    <comment>Startup error on Windows. {0} a pipe name; {1} the system's error message. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Control.PathTooLong" xml:space="preserve">
+    <value>La ruta del socket de control es demasiado larga para este sistema ({0} bytes, el límite es {1}): {2}</value>
+    <comment>Startup error. {0} and {1} numbers of bytes; {2} the path.</comment>
+  </data>
+  <data name="Control.ConnectionLost" xml:space="preserve">
+    <value>Se ha perdido la conexión con el Stem Splitter en ejecución. ¿Sigue abierto?</value>
+    <comment>Command-line error. Do not translate Stem Splitter.</comment>
+  </data>
+  <data name="Updates.SystemUnavailable" xml:space="preserve">
+    <value>Las actualizaciones no están disponibles en este sistema.</value>
+    <comment>Settings, Updates group.</comment>
+  </data>
+  <data name="Export.Writing" xml:space="preserve">
+    <value>Escribiendo {0}</value>
+    <comment>Export progress. {0} a file name such as vocals.wav.</comment>
+  </data>
+  <data name="Export.Done" xml:space="preserve">
+    <value>Listo</value>
+    <comment>Export progress when finished.</comment>
+  </data>
+  <data name="Split.Reading" xml:space="preserve">
+    <value>Leyendo {0}</value>
+    <comment>Split progress. {0} a file name.</comment>
+  </data>
+  <data name="Split.Separating" xml:space="preserve">
+    <value>Separando ({0} de {1} partes)</value>
+    <comment>Split progress. {0} parts done; {1} parts in all.</comment>
+  </data>
+  <data name="Model.Archive.Outside" xml:space="preserve">
+    <value>{0} del modelo no se ha instalado: el archivo comprimido contiene «{1}», que se escribiría fuera de la carpeta del modelo.</value>
+    <comment>Model download error. {0} a file name; {1} a path inside the archive.</comment>
+  </data>
+  <data name="Model.Archive.NotZip" xml:space="preserve">
+    <value>{0} no se ha instalado: el archivo descargado no es un zip válido ({1}).</value>
+    <comment>Model download error. {0} a file name; {1} a technical message.</comment>
+  </data>
+  <data name="Model.Archive.Empty" xml:space="preserve">
+    <value>{0} no se ha instalado: el archivo comprimido no contiene ningún archivo.</value>
+    <comment>Model download error. {0} a file name.</comment>
+  </data>
+</root>

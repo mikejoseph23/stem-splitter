@@ -189,9 +189,16 @@ def test_the_english_catalog_has_exactly_the_keys_the_page_uses_and_notes_only_r
     assert english["hero.pitch"].startswith("Practice along")  # the owner's US spelling
 
 
-def test_the_english_page_is_the_old_page_word_for_word(staged):
+def test_the_english_page_is_the_old_page_word_for_word(staged, tmp_path):
     html = (staged / "index.html").read_text(encoding="utf-8")
-    assert '<html lang="en">' in html and "hreflang" not in html and 'class="langs"' not in html  # one language: no switcher
+    _, languages = rs.load_languages(rs.I18N_DIR)
+    assert '<html lang="en">' in html and 'class="langs"' in html
+    for other in languages[1:]:  # the real list: every further language is linked and has its own folder
+        assert f'hreflang="{other.code}" href="{BASE}{other.path}/"' in html
+        assert f'<html lang="{other.code}">' in (staged / other.path / "index.html").read_text(encoding="utf-8")
+    alone = rs.render_site(TEMPLATE, write_i18n(tmp_path / "i18n", [{"code": "en", "name": "English"}], {"en": english_tree()}),
+                           BASE)["index.html"]
+    assert '<html lang="en">' in alone and "hreflang" not in alone and 'class="langs"' not in alone  # one language: no switcher
     assert "Practice along with any song by splitting it into drums, bass, vocals and other." in html
     assert 'Split so far,<tspan x="204" dy="14">staying ahead</tspan>' in html
     assert '>Download (' in html and "{{" not in html and "i18n:" not in html
@@ -209,6 +216,13 @@ def english_tree() -> dict:
     return json.loads((rs.I18N_DIR / "en.json").read_text(encoding="utf-8"))
 
 
+def restamp(staged: Path, i18n: Path) -> None:
+    """Stamps the staged folder again for another language list, without the real list's language folders."""
+    for sub in [d for d in staged.iterdir() if d.is_dir()]:
+        shutil.rmtree(sub)
+    stamp_into(staged, i18n)
+
+
 def two_languages(tmp_path: Path, second: dict | None = None) -> Path:
     other = second if second is not None else english_tree()
     return write_i18n(tmp_path / "i18n", [{"code": "en", "name": "English"}, {"code": "zh-Hans", "name": "中文"}],
@@ -217,7 +231,7 @@ def two_languages(tmp_path: Path, second: dict | None = None) -> Path:
 
 def test_a_second_language_gets_its_own_folder_with_lang_hreflang_a_switcher_and_working_links(staged, tmp_path):
     i18n = two_languages(tmp_path)
-    stamp_into(staged, i18n)
+    restamp(staged, i18n)
     root = (staged / "index.html").read_text(encoding="utf-8")
     zh = (staged / "zh-hans" / "index.html").read_text(encoding="utf-8")
     assert '<html lang="zh-Hans">' in zh and '<html lang="en">' in root
@@ -229,13 +243,15 @@ def test_a_second_language_gets_its_own_folder_with_lang_hreflang_a_switcher_and
     assert '<a href="../" hreflang="en" lang="en">English</a>' in zh and 'aria-current="page">中文</strong>' in zh
     assert 'src="../screenshot.png"' in zh and 'href="../icon.png"' in zh and f'href="../{MSI_NAME}"' in zh
     assert rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS, i18n=i18n) == []
-    # With the real list (English only) a language folder is not part of the release.
-    assert any("subfolder zh-hans" in p for p in rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS))
+    # With an English-only list a language folder is not part of the release.
+    english_only = write_i18n(tmp_path / "en-only", [{"code": "en", "name": "English"}], {"en": english_tree()})
+    assert any("subfolder zh-hans" in p
+               for p in rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS, i18n=english_only))
 
 
 def test_a_language_page_that_links_downloads_from_its_own_folder_is_refused(staged, tmp_path):
     i18n = two_languages(tmp_path)
-    stamp_into(staged, i18n)
+    restamp(staged, i18n)
     zh = staged / "zh-hans" / "index.html"
     zh.write_text(zh.read_text(encoding="utf-8").replace(f'href="../{MSI_NAME}"', f'href="{MSI_NAME}"'), encoding="utf-8")
     problems = rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS, i18n=i18n)

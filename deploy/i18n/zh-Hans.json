@@ -1,0 +1,141 @@
+{
+  "page": {
+    "title": "Stem Splitter {version}（Mac 和 Windows 版）"
+  },
+  "hero": {
+    "pitch": "把任何歌曲分离成鼓、贝斯、人声和其他声部，跟着一起练习。",
+    "version": "版本 {version}（构建 {build}），适用于 Mac 和 Windows。需要 macOS {min_macos} 或更高版本，或 64 位 Windows 10 或 11。",
+    "skipToDownloads": "直接前往下载"
+  },
+  "screenshot": {
+    "alt": "Stem Splitter 窗口：已载入一首歌曲，鼓、贝斯、其他和人声各有一个推子以及静音和独奏按钮，另有一条输入通道条和一个主控推子。",
+    "caption": "每个分轨都有自己的推子、静音和独奏，另有主控。调低你要演奏的声部，换你自己来。"
+  },
+  "modes": {
+    "heading": "两种导入音乐的方式",
+    "lede": "打开一个歌曲文件，或者聆听电脑上正在播放的任何声音。无论哪种方式，你都会得到同样的四个分轨，每个都有自己的推子，可以把你要演奏的声部调低。",
+    "file": {
+      "heading": "打开歌曲文件",
+      "figure": {
+        "title": "歌曲文件如何播放",
+        "description": "歌曲文件被分离成鼓、贝斯、其他和人声。分离始终领先于正在播放的位置。每个分轨都有自己的推子；图中贝斯被调低了。",
+        "source": "你的歌曲文件",
+        "split": "分离为四个分轨",
+        "playhead": "你在这里",
+        "ahead": "已分离部分，\n始终领先"
+      },
+      "body": "把音频文件拖到窗口上，或选择<strong>打开歌曲</strong>。在速度足够快的电脑上，几乎马上就能开始播放，分离进度始终领先于你正在听的位置。",
+      "slower": "在较慢的电脑上，会先分离整首歌曲，再开始播放。",
+      "formats": "可读取 MP3、WAV、FLAC、M4A 以及 ffmpeg 能读取的任何格式（见下方“系统要求”）。",
+      "library": "你分离过的每首歌曲都保存在电脑上的资料库中，再次打开立即可用。不会上传任何内容。"
+    },
+    "live": {
+      "heading": "实时聆听",
+      "figure": {
+        "title": "实时聆听的工作原理",
+        "description": "来自某个应用、整个系统或某个输入的声音在到达时即被捕获，并分离成鼓、贝斯、其他和人声。你听到的声音比来源正在播放的内容晚几秒。每个分轨都有自己的推子；图中鼓被调低了。",
+        "source": "应用、系统声音或输入",
+        "split": "边接收边分离",
+        "behind": "你听到的是这里，\n落后几秒",
+        "now": "正在\n播放"
+      },
+      "body": "选择一个应用（你平时用来听流媒体的音乐应用或浏览器）、电脑播放的所有声音，或一个输入设备。Stem Splitter 会在声音到达时进行分离，并延迟几秒播放出来，所以完全不需要歌曲文件也能跟着练习。",
+      "delay": "延迟取决于你的电脑。整个会话期间延迟保持不变，应用会显示具体数值。",
+      "tooSlow": "如果电脑太慢跟不上，就无法实时聆听，应用会告诉你。"
+    }
+  },
+  "figures": {
+    "yourMix": "你的混音"
+  },
+  "stems": {
+    "drums": "鼓",
+    "bass": "贝斯",
+    "other": "其他",
+    "vocals": "人声"
+  },
+  "liveNotes": {
+    "mac": {
+      "title": "在 Mac 上实时聆听",
+      "body": "Stem Splitter 播放时，原声会变为静音。macOS 会询问一次“系统录音”权限；如果你选择输入设备，还会询问“麦克风”权限。"
+    },
+    "windows": {
+      "title": "在 Windows 上实时聆听",
+      "body": "你聆听时，被捕获的应用音量会调低 60 dB，停止后恢复原样。捕获整个系统时，原声会同时继续播放。"
+    },
+    "rights": {
+      "title": "你聆听的内容",
+      "body": "实时聆听用于跟着你已有权访问的音乐练习。你有责任遵守你通过它播放的任何内容的使用条款。"
+    }
+  },
+  "download": {
+    "heading": "下载",
+    "yourComputer": "你的电脑",
+    "button": "下载 ({size})",
+    "arm64": {
+      "body": "搭载 M1、M2、M3、M4 或更新芯片的 Mac。"
+    },
+    "x64": {
+      "body": "搭载 Intel 处理器的较早 Mac 机型。"
+    },
+    "windows": {
+      "heading": "Windows 10 或 11",
+      "body": "64 位电脑。仅为你自己的用户账户安装。"
+    }
+  },
+  "whichMac": {
+    "heading": "我的 Mac 是哪种？",
+    "body": "在 Mac 上打开苹果菜单，选择<strong>关于本机</strong>。如果显示<strong>芯片：Apple M…</strong>，就下载 Apple Silicon 版本。如果显示<strong>处理器：…Intel…</strong>，就下载 Intel 版本。"
+  },
+  "features": {
+    "heading": "其他功能",
+    "mixer": {
+      "title": "覆盖每个分轨的调音台",
+      "body": "鼓、贝斯、人声和其他声部各有推子、静音和独奏，另有主控。全部都有键盘快捷键。"
+    },
+    "record": {
+      "title": "跟着演奏并录音",
+      "body": "接入乐器或麦克风，零延迟地听到自己和分轨一起的声音。把你听到的一切录成 WAV 文件。"
+    },
+    "gpu": {
+      "title": "在 GPU 上飞速运行",
+      "body": "分离在图形芯片上运行，无需 Python：Mac 上用 Core ML，Windows 上用 DirectML。搭载 M 系列芯片的 Mac 或游戏电脑，分离速度可达实时的许多倍。"
+    },
+    "benchmark": {
+      "title": "内置基准测试",
+      "body": "“帮助”>“运行基准测试”会测量你的电脑性能，并生成一份可以用邮件发送的简短报告。"
+    }
+  },
+  "requirements": {
+    "heading": "系统要求",
+    "mac": "<strong>Mac：</strong>macOS {min_macos} 或更高版本，Apple Silicon 或 Intel Mac 均可。",
+    "windows": "<strong>Windows：</strong>Windows 10（2004 版或更高）或 Windows 11，64 位。有显卡会快得多；没有显卡时由处理器承担运算，速度较慢。",
+    "ffmpeg": "<strong>ffmpeg</strong>，一个读取歌曲文件的免费工具。在 Mac 上通过 <a href=\"https://brew.sh\">Homebrew</a> 安装：<code>brew install ffmpeg</code>。在 Windows 上，在终端中运行：<code>winget install --id Gyan.FFmpeg -e</code>。"
+  },
+  "installMac": {
+    "heading": "在 Mac 上安装",
+    "drag": "打开下载的文件，把 <strong>Stem Splitter</strong> 拖到“应用程序”文件夹。",
+    "firstOpen": "从“应用程序”中启动它。首次打开时，macOS 会询问是否打开从互联网下载的应用；选择“打开”。"
+  },
+  "install": {
+    "ffmpeg": "如果还没有安装 ffmpeg，请按上文说明安装。"
+  },
+  "installWindows": {
+    "heading": "在 Windows 上安装",
+    "open": "打开下载的 <strong>.msi</strong> 文件。它只为你的用户账户安装，因此 Windows 不会要求管理员权限。",
+    "smartScreen": "Windows 可能会显示 <strong>Windows 已保护你的电脑</strong>，因为这个应用刚发布，下载的人还不多。选择<strong>更多信息</strong>，确认发布者是 Interapp Development, Inc.，然后选择<strong>仍要运行</strong>。",
+    "start": "从“开始”菜单启动 <strong>Stem Splitter</strong>。"
+  },
+  "model": {
+    "note": "<strong>关于模型。</strong>首次运行时，应用会请求下载 Meta 的 Demucs 研究模型，并在你的电脑上构建它。该模型不属于我们，也不在本应用的许可证涵盖范围内。"
+  },
+  "source": {
+    "heading": "源代码",
+    "body": "Stem Splitter 以 MIT 许可证开源：<a href=\"https://github.com/mikejoseph23/stem-splitter\">github.com/mikejoseph23/stem-splitter</a>。欢迎在那里反馈问题或提出想法。"
+  },
+  "footer": {
+    "sourceLink": "GitHub 上的源代码"
+  },
+  "languages": {
+    "label": "语言"
+  }
+}

@@ -1,0 +1,141 @@
+{
+  "page": {
+    "title": "Stem Splitter {version} pour Mac et Windows"
+  },
+  "hero": {
+    "pitch": "Entraînez-vous sur n'importe quel morceau en le séparant en batterie, basse, voix et autres.",
+    "version": "Version {version} (build {build}) pour Mac et Windows. Nécessite macOS {min_macos} ou ultérieur, ou Windows 10 ou 11 en 64 bits.",
+    "skipToDownloads": "Aller aux téléchargements"
+  },
+  "screenshot": {
+    "alt": "La fenêtre de Stem Splitter : un morceau chargé, avec un fader, un bouton Muet et un bouton Solo pour la batterie, la basse, les autres et la voix, plus une tranche d'entrée et un fader master.",
+    "caption": "Un fader, un bouton Muet et un bouton Solo par stem, plus un master. Baissez la partie que vous jouez, et jouez-la vous-même."
+  },
+  "modes": {
+    "heading": "Deux façons d'y faire entrer la musique",
+    "lede": "Ouvrez un fichier audio, ou écoutez ce qui joue déjà sur votre ordinateur. Dans les deux cas, vous obtenez les mêmes quatre stems, chacun sur son propre fader, pour baisser la partie que vous jouez.",
+    "file": {
+      "heading": "Ouvrir un morceau",
+      "figure": {
+        "title": "Comment un morceau est lu",
+        "description": "Un morceau est séparé en batterie, basse, autres et voix. La séparation garde de l'avance sur le point de lecture. Chaque stem a son propre fader ; sur cette image, la basse est baissée.",
+        "source": "Votre morceau",
+        "split": "séparé en quatre stems",
+        "playhead": "Vous êtes ici",
+        "ahead": "Déjà séparé,\ntoujours en avance"
+      },
+      "body": "Glissez un fichier audio sur la fenêtre, ou choisissez <strong>Ouvrir un morceau</strong>. Sur un ordinateur assez rapide, la lecture commence presque aussitôt, et la séparation garde de l'avance sur ce que vous écoutez.",
+      "slower": "Sur un ordinateur plus lent, le morceau est d'abord séparé en entier, puis lu.",
+      "formats": "Lit les fichiers MP3, WAV, FLAC, M4A et tout ce que ffmpeg sait lire (voir « Configuration requise » plus bas).",
+      "library": "Chaque morceau séparé est conservé dans une bibliothèque sur votre ordinateur, et se rouvre aussitôt. Rien n'est envoyé nulle part."
+    },
+    "live": {
+      "heading": "Écouter en direct",
+      "figure": {
+        "title": "Comment fonctionne l'écoute en direct",
+        "description": "Le son d'une application, de tout le système ou d'une entrée est capturé et séparé en batterie, basse, autres et voix à mesure qu'il arrive. Ce que vous entendez a quelques secondes de retard sur ce que la source joue. Chaque stem a son propre fader ; sur cette image, la batterie est baissée.",
+        "source": "Application, son système ou entrée",
+        "split": "séparé à mesure qu'il arrive",
+        "behind": "Vous entendez ceci,\navec un léger retard",
+        "now": "Lecture\nen cours"
+      },
+      "body": "Choisissez une application (l'app de musique ou le navigateur dans lequel vous écoutez déjà en streaming), tout ce que joue l'ordinateur, ou un périphérique d'entrée. Stem Splitter sépare le son à mesure qu'il arrive et le restitue avec quelques secondes de retard : vous pouvez vous entraîner sans le moindre fichier audio.",
+      "delay": "Le retard dépend de votre ordinateur. Il reste le même pendant toute la session, et l'application l'affiche.",
+      "tooSlow": "Un ordinateur trop lent pour suivre ne peut pas écouter en direct, et l'application le signale."
+    }
+  },
+  "figures": {
+    "yourMix": "Votre mix"
+  },
+  "stems": {
+    "drums": "Batterie",
+    "bass": "Basse",
+    "other": "Autres",
+    "vocals": "Voix"
+  },
+  "liveNotes": {
+    "mac": {
+      "title": "Écouter en direct sur Mac",
+      "body": "L'original se tait pendant que Stem Splitter le lit. macOS demande une seule fois l'autorisation « Enregistrement de l'audio système », et l'autorisation « Microphone » si vous choisissez un périphérique d'entrée."
+    },
+    "windows": {
+      "title": "Écouter en direct sous Windows",
+      "body": "Une application capturée est baissée de 60 dB pendant l'écoute, puis rétablie quand vous arrêtez. Si vous capturez tout le système, l'original continue aussi de jouer."
+    },
+    "rights": {
+      "title": "Ce que vous écoutez",
+      "body": "Le mode « Écouter en direct » sert à vous entraîner sur de la musique à laquelle vous avez déjà accès. Vous êtes responsable du respect des conditions de tout ce que vous y faites passer."
+    }
+  },
+  "download": {
+    "heading": "Télécharger",
+    "yourComputer": "votre ordinateur",
+    "button": "Télécharger ({size})",
+    "arm64": {
+      "body": "Mac avec puce M1, M2, M3, M4 ou ultérieure."
+    },
+    "x64": {
+      "body": "Mac plus anciens avec processeur Intel."
+    },
+    "windows": {
+      "heading": "Windows 10 ou 11",
+      "body": "PC 64 bits. S'installe uniquement pour votre compte utilisateur."
+    }
+  },
+  "whichMac": {
+    "heading": "Quel Mac ai-je ?",
+    "body": "Ouvrez le menu Pomme et choisissez <strong>À propos de ce Mac</strong>. S'il affiche <strong>Puce : Apple M…</strong>, prenez la version Apple Silicon. S'il affiche <strong>Processeur : …Intel…</strong>, prenez la version Intel."
+  },
+  "features": {
+    "heading": "Ce qu'il sait faire d'autre",
+    "mixer": {
+      "title": "Un mixeur pour chaque stem",
+      "body": "Un fader, un bouton Muet et un bouton Solo pour la batterie, la basse, la voix et les autres, plus un master. Et des raccourcis clavier pour tout."
+    },
+    "record": {
+      "title": "Jouez par-dessus et enregistrez",
+      "body": "Branchez un instrument ou un micro et entendez-vous avec les stems, sans aucun retard. Enregistrez ce que vous entendez dans un fichier WAV."
+    },
+    "gpu": {
+      "title": "Rapide sur le GPU",
+      "body": "La séparation tourne sur la puce graphique, sans Python : Core ML sur Mac, DirectML sous Windows. Un Mac à puce M ou un PC de jeu sépare plusieurs fois plus vite que le temps réel."
+    },
+    "benchmark": {
+      "title": "Test de performance intégré",
+      "body": "« Aide, Lancer le test de performance » mesure votre ordinateur et rédige un court rapport à envoyer par e-mail."
+    }
+  },
+  "requirements": {
+    "heading": "Configuration requise",
+    "mac": "<strong>Mac :</strong> macOS {min_macos} ou ultérieur, sur un Mac Apple Silicon ou Intel.",
+    "windows": "<strong>Windows :</strong> Windows 10 (version 2004 ou ultérieure) ou Windows 11, 64 bits. Une carte graphique accélère nettement le travail ; sans elle, c'est le processeur qui s'en charge, plus lentement.",
+    "ffmpeg": "<strong>ffmpeg</strong>, un outil gratuit qui lit vos morceaux. Sur Mac, avec <a href=\"https://brew.sh\">Homebrew</a> : <code>brew install ffmpeg</code>. Sous Windows, dans un terminal : <code>winget install --id Gyan.FFmpeg -e</code>."
+  },
+  "installMac": {
+    "heading": "Installer sur Mac",
+    "drag": "Ouvrez le fichier téléchargé et faites glisser <strong>Stem Splitter</strong> sur le dossier Applications.",
+    "firstOpen": "Lancez-le depuis Applications. La première fois, macOS demande s'il faut ouvrir une application téléchargée sur Internet ; choisissez « Ouvrir »."
+  },
+  "install": {
+    "ffmpeg": "Installez ffmpeg comme indiqué plus haut, si ce n'est pas déjà fait."
+  },
+  "installWindows": {
+    "heading": "Installer sous Windows",
+    "open": "Ouvrez le fichier <strong>.msi</strong> téléchargé. Il s'installe uniquement pour votre compte, Windows ne demande donc pas d'administrateur.",
+    "smartScreen": "Windows peut afficher <strong>Windows a protégé votre ordinateur</strong>, car l'application est récente et encore peu téléchargée. Choisissez <strong>Informations complémentaires</strong>, vérifiez que l'éditeur est Interapp Development, Inc., puis choisissez <strong>Exécuter quand même</strong>.",
+    "start": "Lancez <strong>Stem Splitter</strong> depuis le menu Démarrer."
+  },
+  "model": {
+    "note": "<strong>À propos du modèle.</strong> Au premier lancement, l'application demande à télécharger le modèle de recherche Demucs de Meta, puis le construit sur votre ordinateur. Ce modèle ne nous appartient pas et n'est pas couvert par la licence de cette application."
+  },
+  "source": {
+    "heading": "Code source",
+    "body": "Stem Splitter est open source, sous licence MIT : <a href=\"https://github.com/mikejoseph23/stem-splitter\">github.com/mikejoseph23/stem-splitter</a>. Signalez-y vos problèmes ou vos idées."
+  },
+  "footer": {
+    "sourceLink": "Code source sur GitHub"
+  },
+  "languages": {
+    "label": "Langue"
+  }
+}

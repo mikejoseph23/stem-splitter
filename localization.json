@@ -3,24 +3,28 @@
     "Localization manifest read by /iadev:localize. Edit by hand; the skill only adds a language (add) and never marks anything shipped.",
     "surfaces: one source file each. adapter: resx | json | vscode | xcstrings. target: path template for a locale's file ({dir} {parent} {file} {stem} {ext} {locale} {source}); default per adapter. Optional: placeholders (printf | dotnet | brace | vscode | none), locale_map {\"zh-Hans\": \"zh-CN\"}, group (a name several surfaces share for state and gates), pseudo (false to skip), markup (false when <words> in the strings are never tags).",
     "languages.<locale>.state: per surface or group: shipped, in progress, parked or none.",
-    "gates: a surface or group may be shipped only when every name listed for it is shipped."
+    "gates: a surface or group may be shipped only when every name listed for it is shipped.",
+    "The three app surfaces have pseudo: false because the app generates its own qps-ploc text from the English catalog at run time (Core/Localization/PseudoLocale.cs) and its tests expect that form; only the page gets a pseudo catalog file."
   ],
   "source": "en",
   "surfaces": {
     "app-core": {
       "adapter": "resx",
       "source": "native/src/StemSplitter.Core/Localization/CoreStrings.resx",
-      "notes": "Sentences the core writes that a user reads in the app: errors, model setup and consent, permissions, live notices. The CLI, MCP and logs stay English; the app translates a core sentence by matching its English template (SentenceTranslator), so fragments inserted into other sentences must work in every sentence that takes them."
+      "notes": "Sentences the core writes that a user reads in the app: errors, model setup and consent, permissions, live notices. The CLI, MCP and logs stay English; the app translates a core sentence by matching its English template (SentenceTranslator), so fragments inserted into other sentences must work in every sentence that takes them.",
+      "pseudo": false
     },
     "app-ui": {
       "adapter": "resx",
       "source": "native/src/StemSplitter.ViewModels/Localization/UiStrings.resx",
-      "notes": "Text the view models build: status lines, formats, plurals (Key.One / Key.Other), date patterns (Format.MonthDay, Format.Day, Format.Clock are .NET patterns), stem names."
+      "notes": "Text the view models build: status lines, formats, plurals (Key.One / Key.Other), date patterns (Format.MonthDay, Format.Day, Format.Clock are .NET patterns), stem names.",
+      "pseudo": false
     },
     "app-views": {
       "adapter": "resx",
       "source": "native/src/StemSplitter.App/Localization/ViewStrings.resx",
-      "notes": "Labels, tooltips and accessibility names in the app's windows (Avalonia views, {l:Tr Key}). Many are short and space-limited: the comments give the room."
+      "notes": "Labels, tooltips and accessibility names in the app's windows (Avalonia views, {l:Tr Key}). Many are short and space-limited: the comments give the room.",
+      "pseudo": false
     },
     "page": {
       "adapter": "json",
@@ -38,46 +42,46 @@
     "fr": {
       "name": "French",
       "state": {
-        "app-core": "none",
-        "app-ui": "none",
-        "app-views": "none",
-        "page": "none"
+        "app-core": "in progress",
+        "app-ui": "in progress",
+        "app-views": "in progress",
+        "page": "in progress"
       }
     },
     "de": {
       "name": "German",
       "state": {
-        "app-core": "none",
-        "app-ui": "none",
-        "app-views": "none",
-        "page": "none"
+        "app-core": "in progress",
+        "app-ui": "in progress",
+        "app-views": "in progress",
+        "page": "in progress"
       }
     },
     "es": {
       "name": "Spanish",
       "state": {
-        "app-core": "none",
-        "app-ui": "none",
-        "app-views": "none",
-        "page": "none"
+        "app-core": "in progress",
+        "app-ui": "in progress",
+        "app-views": "in progress",
+        "page": "in progress"
       }
     },
     "ja": {
       "name": "Japanese",
       "state": {
-        "app-core": "none",
-        "app-ui": "none",
-        "app-views": "none",
-        "page": "none"
+        "app-core": "in progress",
+        "app-ui": "in progress",
+        "app-views": "in progress",
+        "page": "in progress"
       }
     },
     "zh-Hans": {
       "name": "Chinese (Simplified)",
       "state": {
-        "app-core": "none",
-        "app-ui": "none",
-        "app-views": "none",
-        "page": "none"
+        "app-core": "in progress",
+        "app-ui": "in progress",
+        "app-views": "in progress",
+        "page": "in progress"
       }
     }
   },
