@@ -1,5 +1,6 @@
 using StemSplitter.Core.Commands;
 using StemSplitter.Core.Models;
+using StemSplitter.Core.Platform;
 using StemSplitter.ViewModels.Commands;
 using StemSplitter.ViewModels.Mock;
 
@@ -82,7 +83,7 @@ public class ModelSetupViewModelTests
         Assert.Equal(1, setup.Progress);
         Assert.True(vm.Settings.Model!.Ok); // the sheet checked the computer again
         Assert.Equal("The htdemucs model is ready and runs on Core ML.", setup.ReadySummary);
-        Assert.StartsWith("Built on this Mac on ", setup.BuiltText);
+        Assert.StartsWith($"Built on {PlatformWording.ThisComputer()} on ", setup.BuiltText);
         Assert.EndsWith(" 2026 from the weights downloaded from Meta's server.", setup.BuiltText);
         Assert.Contains("You agreed to the download from Meta's server on", setup.ConsentText);
         Assert.True(setup.CanRebuild);
@@ -186,7 +187,7 @@ public class ModelSetupViewModelTests
 
         Assert.Equal(ModelSetupState.Installed, setup.State);
         Assert.Equal("https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/955717e8-8726e21a.th", setup.SourceUrl);
-        Assert.StartsWith("Built on this Mac on ", setup.BuiltText);
+        Assert.StartsWith($"Built on {PlatformWording.ThisComputer()} on ", setup.BuiltText);
         Assert.NotEmpty(setup.ConsentText);
 
         mock.Scenario.ModelSetupHoldAt = 0.5;

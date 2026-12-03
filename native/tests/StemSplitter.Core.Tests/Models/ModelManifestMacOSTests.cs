@@ -82,8 +82,8 @@ public class ModelManifestMacOSTests : IDisposable
     public async Task The_store_lists_and_finds_only_this_macs_entry()
     {
         ModelTestData.WriteManifest(_paths, Both);
-        using var sonoma = new ModelStore(_paths, new ModelStoreOptions { MacOSVersion = new Version(14, 2) });
-        using var sequoia = new ModelStore(_paths, new ModelStoreOptions { MacOSVersion = new Version(15, 7, 4) });
+        using var sonoma = new ModelStore(_paths, new ModelStoreOptions { Platform = PlatformKind.MacOS, MacOSVersion = new Version(14, 2) });
+        using var sequoia = new ModelStore(_paths, new ModelStoreOptions { Platform = PlatformKind.MacOS, MacOSVersion = new Version(15, 7, 4) });
 
         var onSonoma = Assert.Single(await sonoma.ListAsync());
         var onSequoia = Assert.Single(await sequoia.ListAsync());

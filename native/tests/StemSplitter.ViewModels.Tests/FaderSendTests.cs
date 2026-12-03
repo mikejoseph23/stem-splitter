@@ -100,7 +100,10 @@ public class FaderSendTests
         sender.Post(3);
         await sender.Idle;
         Assert.Equal(2, times.Count);
-        Assert.True(times[1] - times[0] >= TimeSpan.FromMilliseconds(35), $"only {(times[1] - times[0]).TotalMilliseconds} ms apart");
+        // Windows timers fire on the 15.6 ms clock tick, so a 40 ms delay can end a tick early (33 ms was seen on a VM): the
+        // interval is a rate limit for the wire, not a promise to the millisecond.
+        double slack = OperatingSystem.IsWindows() ? 16 : 5;
+        Assert.True(times[1] - times[0] >= TimeSpan.FromMilliseconds(40 - slack), $"only {(times[1] - times[0]).TotalMilliseconds} ms apart");
     }
 
     [Fact]

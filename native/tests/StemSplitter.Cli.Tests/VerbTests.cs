@@ -75,8 +75,9 @@ public class VerbTests : IDisposable
     [Fact]
     public void Defaults_are_sent_as_absolute_paths_and_flags_left_out_are_left_out()
     {
-        var (_, args) = _rig.Bind("split", "/music/song.mp3");
-        Assert.Equal("/music/song.mp3", args.GetProperty("input").GetString());
+        string song = Path.Combine(Path.GetPathRoot(_rig.Temp)!, "music", "song.mp3"); // absolute on every OS ("/music/..." has no drive on Windows)
+        var (_, args) = _rig.Bind("split", song);
+        Assert.Equal(song, args.GetProperty("input").GetString());
         Assert.Equal(Path.Combine(_rig.Temp, "output"), args.GetProperty("outputDir").GetString()); // a host elsewhere must not guess
         Assert.False(args.TryGetProperty("mp3", out _));
         Assert.False(args.TryGetProperty("model", out _));

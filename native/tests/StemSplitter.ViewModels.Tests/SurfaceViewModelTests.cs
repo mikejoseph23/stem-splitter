@@ -120,7 +120,8 @@ public class SurfaceViewModelTests
         var (_, vm) = Make(new MockScenario { SystemAudioPermission = "denied" });
         await vm.Live.OpenPicker();
         Assert.True(vm.Live.SystemAudioDenied);
-        Assert.Contains("System Settings", vm.Live.SystemAudioDeniedText);
+        // The Mac sentence names the settings pane; Windows has no such switch for app audio (PlatformWording).
+        Assert.Contains(OperatingSystem.IsWindows() ? "Windows did not let Stem Splitter capture audio" : "System Settings", vm.Live.SystemAudioDeniedText);
         Assert.False(vm.Live.AppsReady);
     }
 

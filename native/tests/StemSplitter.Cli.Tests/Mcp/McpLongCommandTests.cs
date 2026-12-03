@@ -53,6 +53,16 @@ public class McpLongCommandTests
 
         var call = mcp.CallAsync("models_install", new() { ["id"] = "htdemucs" }, progress);
         await bus.Started.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        // The SDK client handles every incoming message on a task of its own and stops listening for a call's progress when
+        // its reply is handled, so a notification still in flight when the reply arrives is lost (a slow machine loses all
+        // four). Let the command finish only after the client has seen what the command reported while it ran: that is
+        // also what the test is named for.
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (DateTime.UtcNow < deadline)
+        {
+            lock (progress.Seen) if (progress.Seen.Count >= 4) break;
+            await Task.Delay(10);
+        }
         bus.Finish.SetResult();
         var (isError, _) = await call.WaitAsync(TimeSpan.FromSeconds(10));
         Assert.False(isError);

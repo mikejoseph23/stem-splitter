@@ -17,36 +17,41 @@ public class McpStdioTests : IDisposable
 
     public void Dispose() => _rig.Dispose();
 
-    private static string CliDll()
+    /// <summary>
+    /// How to start the CLI: the dotnet host running the dll built beside this assembly (the Mac and a dev checkout), or,
+    /// where there is no dotnet (the Windows lane publishes the tests self-contained and the CLI beside them), the
+    /// <c>stem-splitter</c> program in this assembly's own folder.
+    /// </summary>
+    private static ProcessStartInfo Launch()
     {
-        // Built next to the test assembly's own output: artifacts/bin/<project>/<configuration>/.
         var testBin = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar));
-        string dll = Path.Combine(testBin.Parent!.Parent!.FullName, "StemSplitter.Cli", testBin.Name, "stem-splitter.dll");
-        Assert.True(File.Exists(dll), $"The CLI was not built at {dll}.");
-        return dll;
-    }
-
-    private static string DotnetHost()
-    {
+        string dll = Path.Combine(testBin.Parent!.Parent!.FullName, "StemSplitter.Cli", testBin.Name, "stem-splitter.dll"); // artifacts/bin/<project>/<configuration>/
         string? fromEnv = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH");
-        if (!string.IsNullOrEmpty(fromEnv) && File.Exists(fromEnv)) return fromEnv;
         // .../dotnet/shared/Microsoft.NETCore.App/<version>/ is three folders below the dotnet executable.
         string root = Path.GetFullPath(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), "..", "..", ".."));
-        string host = Path.Combine(root, OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet");
-        Assert.True(File.Exists(host), $"No dotnet host at {host}.");
-        return host;
+        string host = !string.IsNullOrEmpty(fromEnv) && File.Exists(fromEnv) ? fromEnv : Path.Combine(root, OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet");
+        ProcessStartInfo info;
+        if (File.Exists(host) && File.Exists(dll))
+        {
+            info = new ProcessStartInfo(host);
+            info.ArgumentList.Add(dll);
+        }
+        else
+        {
+            string program = Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "stem-splitter.exe" : "stem-splitter");
+            Assert.True(File.Exists(program), $"The CLI was not built at {dll} and there is no {program}.");
+            info = new ProcessStartInfo(program);
+        }
+        info.RedirectStandardInput = true;
+        info.RedirectStandardOutput = true;
+        info.RedirectStandardError = true;
+        return info;
     }
 
     [Fact]
     public async Task Stdout_carries_only_protocol_messages_and_the_tools_work_over_it()
     {
-        var info = new ProcessStartInfo(DotnetHost())
-        {
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-        };
-        info.ArgumentList.Add(CliDll());
+        var info = Launch();
         info.ArgumentList.Add("mcp");
         info.Environment["STEM_CACHE_DIR"] = Path.Combine(_rig.Temp, "library");
         info.Environment["STEM_DATA_DIR"] = Path.Combine(_rig.Temp, "data");

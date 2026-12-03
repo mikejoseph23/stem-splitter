@@ -1,5 +1,6 @@
 #pragma warning disable xUnit1051 // short tests: responsiveness to a cancelled test run is not worth a token on every call
 using StemSplitter.Core.Models;
+using StemSplitter.Core.Platform;
 using static StemSplitter.Core.Tests.Models.ModelTestData;
 
 namespace StemSplitter.Core.Tests.Models;
@@ -23,7 +24,7 @@ public class ModelStoreFileTests : IDisposable
     [Fact]
     public async Task First_run_writes_the_default_manifest_with_the_built_coreml_entry_for_this_mac()
     {
-        using var store = new ModelStore(_paths, new ModelStoreOptions { MacOSVersion = new Version(15, 2) });
+        using var store = new ModelStore(_paths, new ModelStoreOptions { Platform = PlatformKind.MacOS, MacOSVersion = new Version(15, 2) });
         var result = await store.LoadManifestAsync();
 
         Assert.True(File.Exists(Path.Combine(_paths.ModelsRoot, "manifest.json")));
@@ -44,7 +45,7 @@ public class ModelStoreFileTests : IDisposable
             {"format":1,"models":[{"id":"htdemucs","engine":"python","sources":["drums","bass","other","vocals"],"samplerate":44100,"channels":2,
               "segment_samples":343980,"files":[],"license_note":"Demucs weights: research use, no clear license grant. Not redistributed by this project."}]}
             """);
-        using var store = new ModelStore(_paths, new ModelStoreOptions { MacOSVersion = new Version(14, 6) });
+        using var store = new ModelStore(_paths, new ModelStoreOptions { Platform = PlatformKind.MacOS, MacOSVersion = new Version(14, 6) });
 
         var entry = Assert.Single((await store.LoadManifestAsync()).Manifest.Models);
 

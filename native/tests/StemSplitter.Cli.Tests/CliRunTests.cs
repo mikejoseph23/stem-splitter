@@ -191,8 +191,9 @@ public class CliHostTests : IDisposable
         using var stop = new CancellationTokenSource();
         var host = new CliApp(_rig.Options(TextWriter.Synchronized(hostOut), TextWriter.Synchronized(hostErr))).RunAsync(new[] { "host" }, stop.Token);
         await WaitFor(() => hostOut.ToString().Contains("is running"));
+        // A Unix socket is a file; the Windows control channel is a named pipe, which has no path to look for.
         string socket = Path.Combine(_rig.Temp, "data", "ctl.sock");
-        Assert.True(File.Exists(socket));
+        if (!OperatingSystem.IsWindows()) Assert.True(File.Exists(socket));
 
         var (exit, output, error) = await _rig.Run("status", "--json");
         Assert.True(exit == 0, error);

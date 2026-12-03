@@ -29,8 +29,12 @@ internal sealed class CliTestRig : IDisposable
     {
         var output = new StringWriter();
         var error = new StringWriter();
-        int exit = await new CliApp(Options(output, error)).RunAsync(args);
-        return (exit, output.ToString(), error.ToString());
+        // A command that never returns fails the test with its name instead of hanging the run (a second `host` that did
+        // not refuse would serve for ever).
+        var run = new CliApp(Options(output, error)).RunAsync(args);
+        try { await run.WaitAsync(TimeSpan.FromSeconds(120)); }
+        catch (TimeoutException) { throw new TimeoutException($"`stem-splitter {string.Join(' ', args)}` did not return in 120 s. Out: {output} Err: {error}"); }
+        return (run.Result, output.ToString(), error.ToString());
     }
 
     public static JsonDocument Parse(string json) => JsonDocument.Parse(json);

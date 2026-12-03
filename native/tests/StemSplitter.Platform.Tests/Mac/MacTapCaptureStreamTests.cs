@@ -23,10 +23,15 @@ public class MacTapCaptureStreamTests
     {
         RunMonitor = monitor,
         OwnPid = Own,
-        StartWait = TimeSpan.FromMilliseconds(100),
+        // Start returns after this long whether or not the OS call has come back. The fake call returns at once, so a long
+        // wait costs nothing; a short real-time one made a slow machine (a 4 vCPU VM) return before the worker thread had
+        // started, and the capture then said it was waiting for the permission prompt. The tests that block the start use Blocked().
+        StartWait = TimeSpan.FromSeconds(30),
         RebuildSettle = TimeSpan.FromMilliseconds(300),
         RetryAfter = TimeSpan.FromSeconds(2),
     };
+
+    private MacStreamOptions Blocked() => Options() with { StartWait = TimeSpan.FromMilliseconds(100) };
 
     private MacTapCaptureStream Open(CaptureTarget target, bool mute = true, MacStreamOptions? options = null)
     {
@@ -321,7 +326,7 @@ public class MacTapCaptureStreamTests
     public void A_start_still_waiting_on_the_permission_prompt_returns_and_says_so_once()
     {
         Playing(7);
-        using var stream = Open(Music);
+        using var stream = Open(Music, options: Blocked());
         var gate = new ManualResetEventSlim(false);
         _native.Last!.StartGate = gate;
 
@@ -343,7 +348,7 @@ public class MacTapCaptureStreamTests
     public void Stopping_while_the_permission_prompt_is_up_destroys_the_tap_and_lets_the_start_finish()
     {
         Playing(7);
-        var stream = Open(Music);
+        var stream = Open(Music, options: Blocked());
         var gate = new ManualResetEventSlim(false);
         _native.Last!.StartGate = gate;
         stream.Start();

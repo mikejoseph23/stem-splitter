@@ -267,7 +267,7 @@ public class MonitorTests
         var refused = await Assert.ThrowsAsync<PlayerRefusedException>(() => monitor.SetAsync(new MonitorChange(On: true)));
 
         Assert.Equal(InputMonitor.DeniedSentence, refused.Message);
-        Assert.Contains("Privacy & Security, Microphone", refused.Message);
+        Assert.Contains(PlatformWording.Current == PlatformKind.Windows ? "Privacy & security, Microphone" : "Privacy & Security, Microphone", refused.Message);
         Assert.Null(rig.Audio.OpenConfig);                    // nothing was opened
         Assert.False(rig.Now.Monitor.On);
         Assert.Equal(0, permissions.Requests);                // denied is not asked again

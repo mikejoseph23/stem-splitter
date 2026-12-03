@@ -42,7 +42,8 @@ public class UpdatesRegistrationTests : IDisposable
         var updates = Assert.IsType<MacSparkleUpdates>(host.Get<IUpdateService>());
         Assert.Same(updates, Assert.Single(host.Services.GetServices<IStartsWithUi>()));
         // The test host is not inside an app bundle, so there is no feed, as in a dev build; nothing is loaded or started.
-        Assert.Equal(MacSparkleUpdates.NoFeedReason, updates.Availability.Reason);
+        // Sparkle exists on a Mac only: another OS building this registration (the Windows lane) is told so first.
+        Assert.Equal(OperatingSystem.IsMacOS() ? MacSparkleUpdates.NoFeedReason : "Updates through Sparkle need macOS.", updates.Availability.Reason);
     }
 
     [Fact]
