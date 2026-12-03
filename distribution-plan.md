@@ -67,8 +67,8 @@
 | L2 AppImage and updates | Opus | ✅ Complete | 40 | `0efb54f`; reproducible AppImage, signed feed (key reuse: owner to decide) |
 | L3 Linux testing | Sonnet | ✅ Complete | 48 | `f7e4790`, `9939358`, `b48f8ed`, `43b0687`; `gate.sh linux` green; shippable AppImage |
 | L4 Linux release | Opus (owner go) | ⬜ Not Started | — | |
-| I1 Internationalization plumbing | Opus | 🔄 In Progress | — | resx, culture setting, page template |
-| I2 Translations | Opus | ⬜ Not Started | — | fr, de, es, ja, zh-Hans via `/iadev:localize` |
+| I1 Internationalization plumbing | Opus | ✅ Complete | 32 | `e6f784e`, `7a00884`; 695 resx keys in 3 catalogs, page JSON |
+| I2 Translations | Opus | 🔄 In Progress | — | fr, de, es, ja, zh-Hans via `/iadev:localize` |
 | I3 Localized release | Opus (owner go) | ⬜ Not Started | — | |
 
 **Estimates (agent days):** updater (D3 to D6 plus its share of D2) 4 to 5; model delivery (D7 to D9) 3 to 4.
@@ -503,10 +503,10 @@ Decided 2026-12-03: the app and the download page in French, German, Spanish, Ja
 
 **Model:** Opus. **Files:** App views, ViewModels, Core user-facing sentences, a resource catalog, Settings, `deploy/index.html` and a strings file, release staging.
 
-- [ ] Every string the app shows (views, view models, Core sentences a user reads: capabilities, errors, setup, permissions, notices) comes from `.resx` catalogs with comments for translators; CLI, MCP and logs stay English.
-- [ ] Culture follows the system language, with a Settings override (System, English, and the five targets); a pseudo-locale for testing.
-- [ ] Layouts tolerate longer text (German) and CJK fonts render.
-- [ ] The download page becomes a template plus `deploy/i18n/en.json`; staging can render a page per language at `/stem-splitter/<lang>/` with hreflang links and a language switcher (English only until I3).
+- [x] Every string the app shows (views, view models, Core sentences a user reads: capabilities, errors, setup, permissions, notices) comes from `.resx` catalogs with comments for translators; CLI, MCP and logs stay English.
+- [x] Culture follows the system language, with a Settings override (System, English, and the five targets); a pseudo-locale for testing.
+- [x] Layouts tolerate longer text (German) and CJK fonts render.
+- [x] The download page becomes a template plus `deploy/i18n/en.json`; staging can render a page per language at `/stem-splitter/<lang>/` with hreflang links and a language switcher (English only until I3).
 
 ### I2 Translations
 
@@ -573,6 +573,8 @@ Questions not settled yet. The plan is written on the defaults.
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
 
 **2026-12-03 03:00** - D12 complete (`onnx-engine-spike.md`, harness in `native/spikes/onnx/`). **Windows: go** on DirectML with the CPU provider as fallback. On BEAST's RTX 4070 Ti Super, DirectML passes the M1 gate: 52.4x whole file, warm chunk 0.33 s, load plus first chunk 1.5 s, worst stem 106.9 dB, 0 of 300 repeated windows differ under GPU contention. It needs `ep.dml.disable_graph_fusion=1`: with defaults DirectML gives wrong (but repeatable) output at −98.7 dB. CPU provider: 6.1x to 6.4x on BEAST, about 3.1x on DevBox1 (4 vCPU), worst stem 69.3 dB, repeatable; peak memory 6 to 8 GB unless the CPU arena is off (3.8 GB). **Linux: not now**: CPU only, 6.2x under WSL on BEAST, no GPU provider tried. **Option 3 carries over**: 533 of 533 tensors in 537 regions, filled weights byte-identical, template 0.4 MB zipped; `TemplateMapping` needs one rule for strided gathers without multipliers. Only one GPU tested. **Owner decisions:** accept `DirectML.dll`'s Microsoft license (redistributable, not permissive) or ship CPU only; DirectML is in sustained engineering (last package 1.24.4); Linux skip or CPU only. Remote work folders deleted.
+
+**2026-12-03 18:30** - I1 complete (`e6f784e` page, `7a00884` app). Catalogs: `Core/Localization/CoreStrings.resx` (385 keys), `ViewModels/Localization/UiStrings.resx` (160), `App/Localization/ViewStrings.resx` (150, `{l:Tr Key}` markup); page `deploy/i18n/en.json` plus `languages.json`, rendered per language by `release_staging.py` (`check-i18n` validates). CLI, MCP, socket and logs stay English (`CoreText` reads neutral resources, invariant culture); the GUI translates core sentences by matching their English templates (`SentenceTranslator`), so no command shape gained a message key. Plurals are `.One`/`.Other` pairs. Pseudo-locale `qps-ploc` found no hard-coded text. Gates: fast 29 s, release pytest 72, Windows lane 60 s. **Contract change (additive, owner to confirm):** `settings.get/set` gain `language` (`ui.language`: en, fr, de, es, ja, zh-Hans, system, qps-ploc). Test-only env vars `STEM_LANGUAGE`, `STEM_DEVELOPER`, `STEM_SHOW`. The `/iadev:localize` skill passed a Fable review (`6f260ea`, `a0e0741` in claude-shared-settings: parallel-writer lock, VS Code adapter, tighter placeholder checks); I2 runs as an owner-started Fable fan-out.
 
 **2026-12-03 17:45** - L3 complete (`f7e4790`, `9939358`, `b48f8ed`, `43b0687`). `native/gate.sh linux` (WSL on BEAST) green on fast, hardware and slow; `native/build/lane-lock.sh` gives each remote lane a per-machine lock (proved by running the Windows and Linux lanes 20 s apart). The AppImage now rebuilds and bundles `libstemaudio.so` and `libonnxruntime.so` and is shippable apart from the real signing key: `StemSplitter-1.1.0-x86_64.AppImage`, 50 MB, `755a96a1…`, reproducible; L4 rebuilds from the release commit. **Self-exit explained:** WSL ends every process 10 to 30 s after the last `wsl.exe` session detaches (not an app bug); walks hold a session open. Walk under WSLg: desktop entry and icon (and `STEM_NO_DESKTOP_ENTRY`), consent, model build, readable no-ffmpeg message, split on CPU (2.9x, so live capture is refused by the speed gate with a sentence), system-capture refusal on WSLg's single sink, update 1.1.0 to 1.1.1 through a local signed feed, 404 message while the public Linux feed is missing. Not verified: the welcome sheet's Start button (WSLg's 1024x768 screen clamps clicks; Esc works). The Linux UI has no "Check for Updates" trigger (the native menu does not show on plain X11). **Rule slip:** the worker ran `pkill -x sleep` in WSL during cleanup; its own markers were already gone, so most likely nothing was hit.
 
