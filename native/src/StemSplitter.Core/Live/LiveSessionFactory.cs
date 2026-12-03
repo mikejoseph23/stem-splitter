@@ -28,6 +28,7 @@ public sealed class LiveSessionFactory
     private readonly IClock _clock;
     private readonly LiveSessionOptions _options;
     private readonly ILoggerFactory _loggers;
+    private readonly LiveSessionRecovery? _recovery;
 
     /// <summary>Builds the factory. <paramref name="model"/> is called when a session starts, so building the factory loads nothing.</summary>
     public LiveSessionFactory(
@@ -39,8 +40,10 @@ public sealed class LiveSessionFactory
         IAudioDecoder decoder,
         IClock clock,
         LiveSessionOptions? options = null,
-        ILoggerFactory? loggers = null)
+        ILoggerFactory? loggers = null,
+        LiveSessionRecovery? recovery = null)
     {
+        _recovery = recovery;
         _model = model;
         _tier = tier;
         _calibration = calibration;
@@ -105,6 +108,7 @@ public sealed class LiveSessionFactory
             string id = StemLibrary.NewCaptureTrackId(d.Id);
             string title = $"{sourceName} {_clock.UtcNow.ToLocalTime().ToString("yyyy-MM-dd HH.mm", CultureInfo.InvariantCulture)}";
             var meta = new LiveSessionMeta(title, d.Id, d.Sources.ToArray(), d.SampleRate);
+            _recovery?.Claim(LiveSessionFolder.Prefix + id); // before the folder exists: the startup pass must not take it for a crash's
             keep = new LiveKeep(new LiveSessionFolder(_library.Root, id, d.Sources.Count, d.SampleRate, meta), _library, title);
         }
 

@@ -31,7 +31,8 @@ public sealed partial class StemSplitterHost
             sp.GetRequiredService<IAudioDecoder>(),
             sp.GetRequiredService<IClock>(),
             sp.GetRequiredService<LiveSessionOptions>(),
-            sp.GetRequiredService<ILoggerFactory>()));
+            sp.GetRequiredService<ILoggerFactory>(),
+            sp.GetRequiredService<LiveSessionRecovery>()));
 
         // M17: capture sessions. One controller turns the player into a live player on the same audio engine and mixer
         // as file playback, keeps the job worker off the model while the session runs, and puts the file track back

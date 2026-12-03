@@ -473,4 +473,23 @@ public class LiveSessionTests(ITestOutputHelper output)
         on.Dispose(); // disposing without Stop keeps nothing
         Assert.Empty(Directory.GetDirectories(rig.Jobs.Root, LiveSessionFolder.Prefix + "*"));
     }
+
+    [Fact]
+    public void The_startup_pass_leaves_the_folder_of_a_session_this_process_started_alone()
+    {
+        // The pass runs in the background after the host starts; on a slow machine a capture can start first, and the
+        // pass once took the new session's folder for a crash's and removed it (the session then had nothing to keep).
+        using var rig = new LiveRig(Music(1));
+        rig.Settings.KeepLiveStems = true;
+        var recovery = new LiveSessionRecovery(rig.Jobs.Library);
+        var factory = new LiveSessionFactory(() => rig.Model, rig.Tier, null, rig.Jobs.Library, rig.Settings, new FakeDecoder(), rig.Clock,
+            new LiveSessionOptions { RunThreads = false }, recovery: recovery);
+        using var session = factory.Start(new SyntheticCaptureSource(Music(1), new Platform.AudioFormat(Rate, 2), rig.Clock), "Busy");
+
+        var result = recovery.Run();
+
+        Assert.Empty(result.Deleted);
+        Assert.Empty(result.Recovered);
+        Assert.Single(Directory.GetDirectories(rig.Jobs.Root, LiveSessionFolder.Prefix + "*"));
+    }
 }

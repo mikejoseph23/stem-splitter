@@ -21,7 +21,11 @@ public sealed record LiveRecoveryResult(IReadOnlyList<string> Recovered, IReadOn
 /// is deleted otherwise (a session with no recovery notes, or too short to be worth keeping, is removed). Both libraries
 /// already ignore these folders; this only gives the disk space back.
 /// </summary>
-/// <remarks>Run it once at startup, by the one process that owns the library root (the app or the headless host).</remarks>
+/// <remarks>
+/// Run it once at startup, by the one process that owns the library root (the app or the headless host). It runs in the
+/// background, so a capture can start before it has looked: every folder this process creates is <see cref="Claim"/>ed
+/// first, and the pass leaves claimed folders alone (on a slow machine it once removed a running session's folder).
+/// </remarks>
 public sealed class LiveSessionRecovery
 {
     /// <summary>The least audio a crashed session needs to be kept: one chunk.</summary>
@@ -29,6 +33,7 @@ public sealed class LiveSessionRecovery
 
     private readonly StemLibrary _library;
     private readonly ILogger _log;
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> _claimed = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Builds the recovery over <paramref name="library"/>.</summary>
     public LiveSessionRecovery(StemLibrary library, ILogger<LiveSessionRecovery>? logger = null)
@@ -40,7 +45,13 @@ public sealed class LiveSessionRecovery
     /// <summary>The audio a folder needs to be kept, in seconds.</summary>
     public double MinimumSeconds { get; init; } = DefaultMinimumSeconds;
 
-    /// <summary>Recovers or deletes every <c>.live-*</c> folder in the library root.</summary>
+    /// <summary>
+    /// Marks the folder <paramref name="folderName"/> (a name, not a path) as belonging to a session of this process, so
+    /// <see cref="Run"/> never touches it. Call it before the folder is created.
+    /// </summary>
+    public void Claim(string folderName) => _claimed[folderName] = true;
+
+    /// <summary>Recovers or deletes every <c>.live-*</c> folder in the library root that no session of this process owns.</summary>
     public LiveRecoveryResult Run()
     {
         string[] folders;
@@ -63,6 +74,7 @@ public sealed class LiveSessionRecovery
         foreach (string folder in folders)
         {
             string name = Path.GetFileName(folder);
+            if (_claimed.ContainsKey(name)) continue;
             try
             {
                 switch (RecoverOne(folder, out string? trackId))
