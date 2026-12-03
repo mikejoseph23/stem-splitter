@@ -63,6 +63,15 @@ public class UpdateFeedTests
         Assert.Equal(61234567, item.Size);
         Assert.Equal(new Version(10, 0, 19041), item.MinimumOsVersion);
         Assert.NotNull(item.Notes);
+        Assert.Null(item.Signature); // the Windows feed has none: the MSI carries Authenticode inside
+    }
+
+    [Fact]
+    public void A_linux_feed_item_carries_the_appimages_ed25519_signature()
+    {
+        var item = UpdateFeedItem.Parse($$"""{"format":1,"version":"1.1.1","build":4,"url":"https://www.iadev.net/stem-splitter/StemSplitter-1.1.1-x86_64.AppImage","sha256":"{{Sha}}","size":99,"edSignature":" c2ln== "}""");
+        Assert.Equal("c2ln==", item.Signature);
+        Assert.Null(item.MinimumOsVersion);
     }
 
     [Theory]

@@ -25,14 +25,14 @@ public sealed record FeedUpdatesOptions
 }
 
 /// <summary>
-/// Updates from a signed <c>latest-&lt;rid&gt;.json</c> feed (<c>distribution-plan.md</c>, W5): the Windows app's
-/// updater, and the shape a Linux one would reuse with its own <see cref="IInstallerTrust"/> and
-/// <see cref="IInstallerLauncher"/>. Registered for the app only.
+/// Updates from a signed <c>latest-&lt;rid&gt;.json</c> feed (<c>distribution-plan.md</c>, W5 and L2): the Windows app's
+/// updater (Authenticode, MSI) and the Linux AppImage's (Ed25519 from the feed, the file replaced in place), each with
+/// its own <see cref="IInstallerTrust"/> and <see cref="IInstallerLauncher"/>. Registered for the app only.
 /// </summary>
 /// <remarks>
 /// <para><b>Flow.</b> A check reads the feed; a release whose build number is higher than this build's (and whose
 /// minimum OS this machine meets) is downloaded into <c>&lt;data&gt;/updates/</c>, its size and SHA-256 checked against the
-/// feed and its signature checked by <see cref="IInstallerTrust"/> (Authenticode, signer pinned by
+/// feed and its signature checked by <see cref="IInstallerTrust"/> (Authenticode on Windows, Ed25519 on Linux, pinned by
 /// <see cref="UpdateChannel.Publisher"/>). A file that fails any check is deleted. A verified installer runs when the app
 /// quits (<see cref="Dispose"/>, which the app's host calls on the way out), so a session is never interrupted: the
 /// counterpart of Sparkle's install-on-quit.</para>
@@ -267,7 +267,7 @@ public sealed class FeedUpdates : IUpdateService, IStartsWithUi, IDisposable
             }
             Raise(new UpdateStatus(UpdateStatusKind.Found, Version: item.Version));
             string path = await DownloadAsync(item, ct).ConfigureAwait(false);
-            if (_channel!.RequireSignature && _trust.Check(path, _channel.Publisher!) is { } distrust)
+            if (_channel!.RequireSignature && _trust.Check(path, _channel.Publisher!, item) is { } distrust)
             {
                 TryDelete(path);
                 throw new InvalidOperationException($"{distrust} The download was deleted.");

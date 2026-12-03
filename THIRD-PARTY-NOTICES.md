@@ -118,6 +118,19 @@ The Windows build carries one weightless ONNX template of the same network inste
 | [WiX Toolset](https://wixtoolset.org) (`WixToolset.Sdk`) | 5.0.2 | MS-RL | Builds the Windows MSI on the build machine (`native/build/windows/installer/`). No WiX extension or custom action is used, so the MSI carries none of WiX's binaries. Pinned in the `.wixproj`, restored from NuGet; WiX 6 and later need the Open Source Maintenance Fee, so stay on 5 unless that is settled |
 | Azure Artifact Signing client (`Microsoft.ArtifactSigning.Client`) and `signtool` (Windows SDK) | 1.0.128, 10.0.26100 | Microsoft terms | Sign the app's executable and the MSI on the build machine; nothing from them is redistributed |
 
+## Linux AppImage (packaging, L2)
+
+The Linux download is one AppImage built by `native/build/linux/build-appimage.sh`. Every file below is pinned by version and SHA-256 in `native/build/linux/fetch-appimage-tools.sh` and fetched into a gitignored folder; none is committed. The AppImage also carries the ONNX template described above (`usr/bin/templates/`) and this project's `LICENSE` and this file (`usr/share/doc/stem-splitter/`).
+
+| Component | Version | License | Shipped? |
+|---|---|---|---|
+| [AppImage type 2 runtime](https://github.com/AppImage/type2-runtime) (`runtime-x86_64`) | release 20251108 | MIT | Yes: it is the first part of every AppImage file (the program that mounts or extracts the image). Statically linked; needs no libfuse2 |
+| [appimagetool](https://github.com/AppImage/appimagetool) (with the `mksquashfs` it bundles) | 1.9.1 | MIT (squashfs-tools: GPL-2.0, run as a separate build tool) | No: builds the image on the build machine; nothing from it is in the AppImage but the image format |
+| `libICE.so.6` (Ubuntu 20.04 `libice6` 1.0.10-0ubuntu1) | 1.0.10 | X11 (MIT style); copyright file in `usr/share/doc/libice6/` | Yes, beside the program: Avalonia's X11 backend loads it at start and WSLg and minimal desktops lack it |
+| `libSM.so.6` (Ubuntu 20.04 `libsm6` 1.2.3-1) | 1.2.3 | X11 (MIT style); copyright file in `usr/share/doc/libsm6/` | Yes, as above |
+
+The update signature uses no new component: the release signs the AppImage with Sparkle's `sign_update` (MIT, listed above) on the Mac, and the app checks it with this project's own Ed25519 code (`Platform/Linux/Updates/Ed25519.cs`, ported from RFC 8032's reference code).
+
 ## Obtained by the user, not distributed
 
 - **The Demucs model weights** are never bundled, committed or hosted by this project. The app downloads Meta's official checkpoint (`htdemucs`, `955717e8-8726e21a.th`, from `dl.fbaipublicfiles.com`, pinned by SHA-256 and size) on the user's own computer, only after the user agrees in a step that names that source and quotes the author's statement, and builds the model there by filling a bundled template; the checkpoint is deleted afterwards. The developer route, `scripts/export_native_model.py`, converts the weights Demucs downloaded into the user's torch cache. Either way the model lives under the user's data folder behind a manifest with mandatory SHA-256 hashes. The Demucs author states that the weights are not covered by the MIT license, that they are provided for scientific purposes only, and that their license is unclear; training used MUSDB18, which is academic-use only. A built or converted model carries the same terms as the weights it came from. Anyone other than the owner running this app needs their own answer on those terms first. Community exports of converted weights, whatever license tag they carry, are not used and never committed.

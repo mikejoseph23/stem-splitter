@@ -1,0 +1,12 @@
+{
+  "_comment": "The Linux update feed (L2), published as latest-linux-x64.json next to the AppImage; written by native/build/linux/make-feed.sh (appimage_support.py feed), read by FeedUpdates (Core/Updates). The app installs the AppImage only when build is higher than its own, the download's size and sha256 match, and edSignature (Ed25519 over the file's bytes, Sparkle's sign_update -p with the stem-splitter key) verifies under the public key pinned in the AppImage's update.json. url is https and versioned, never reused. This file is a template: L4's stage-release writes the real feed.",
+  "format": 1,
+  "version": "1.1.0",
+  "build": 3,
+  "url": "https://www.iadev.net/stem-splitter/StemSplitter-1.1.0-x86_64.AppImage",
+  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "size": 0,
+  "edSignature": "<base64 Ed25519 signature, 88 characters>",
+  "notes": "https://www.iadev.net/stem-splitter/release-notes-1.1.0.html",
+  "published": "2026-12-03T00:00:00Z"
+}

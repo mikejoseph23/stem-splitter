@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Stem Splitter
+Comment=Split music into stems and play them while they separate
+Exec=AppRun
+Icon=net.iadev.stem-splitter
+Terminal=false
+Categories=AudioVideo;Audio;
+StartupNotify=true
+X-AppImage-Integrate=false

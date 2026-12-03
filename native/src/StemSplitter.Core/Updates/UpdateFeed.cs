@@ -8,15 +8,17 @@ public sealed class UpdateFeedException(string message) : Exception(message);
 
 /// <summary>
 /// Where this build looks for updates and what it is: <c>update.json</c> beside the program, written by the Windows
-/// release build (<c>native/build/windows/build-msi.sh</c>), the counterpart of <c>SUFeedURL</c> and
+/// release build (<c>native/build/windows/build-msi.sh</c>) and the Linux one (<c>native/build/linux/build-appimage.sh</c>), the counterpart of <c>SUFeedURL</c> and
 /// <c>CFBundleVersion</c> in a Mac bundle's Info.plist. A dev build has no such file and so no feed.
 /// </summary>
 /// <param name="Feed">The <c>latest-&lt;rid&gt;.json</c> feed: https, or http to a loopback address for tests.</param>
 /// <param name="Version">This build's version as users see it, such as <c>1.1.0</c>.</param>
 /// <param name="Build">This build's number, which every newer release raises (<c>StemBuildNumber</c>).</param>
 /// <param name="Publisher">
-/// The name the installer's Authenticode certificate must carry (its subject's common name), or null when
-/// <paramref name="RequireSignature"/> is false.
+/// What the installer's signature must prove, as the platform's <see cref="IInstallerTrust"/> reads it, or null when
+/// <paramref name="RequireSignature"/> is false. Windows: the name the MSI's Authenticode certificate carries (its
+/// subject's common name). Linux: the base64 Ed25519 public key the feed's <c>edSignature</c> for the AppImage must
+/// verify under (the Sparkle key in <c>native/build/sparkle-public-ed-key.txt</c>).
 /// </param>
 /// <param name="RequireSignature">
 /// True for every build that can be shipped. False only in a NOT-SHIPPABLE test build, which then accepts an unsigned
@@ -76,7 +78,14 @@ public sealed record UpdateChannel(Uri Feed, string Version, long Build, string?
 /// <param name="MinimumOsVersion">The lowest OS version the release runs on (Windows: <c>10.0.19041</c>), or null.</param>
 public sealed record UpdateFeedItem(string Version, long Build, Uri Url, string Sha256, long Size, Uri? Notes, Version? MinimumOsVersion)
 {
-    /// <summary>Reads <c>{"format":1,"version":…,"build":…,"url":…,"sha256":…,"size":…,"notes":…,"minimumOsVersion":…}</c>.</summary>
+    /// <summary>
+    /// The installer's detached signature from the feed's optional <c>edSignature</c> field (base64), or null. The Linux
+    /// feed carries an Ed25519 signature over the AppImage's bytes, made exactly as Sparkle's <c>sign_update</c> signs a
+    /// DMG; the Windows feed has none (the MSI carries its Authenticode signature inside).
+    /// </summary>
+    public string? Signature { get; init; }
+
+    /// <summary>Reads <c>{"format":1,"version":…,"build":…,"url":…,"sha256":…,"size":…,"notes":…,"minimumOsVersion":…,"edSignature":…}</c>.</summary>
     /// <exception cref="UpdateFeedException">A field is missing or wrong.</exception>
     public static UpdateFeedItem Parse(string json)
     {
@@ -98,7 +107,9 @@ public sealed record UpdateFeedItem(string Version, long Build, Uri Url, string 
             if (!System.Version.TryParse(m.GetString(), out minimum))
                 throw new UpdateFeedException($"The update feed's minimumOsVersion \"{m.GetString()}\" is not a version.");
         }
-        return new UpdateFeedItem(version, build, url, sha, size, notes, minimum);
+        string? signature = root.TryGetProperty("edSignature", out var e) && e.ValueKind == JsonValueKind.String
+            && !string.IsNullOrWhiteSpace(e.GetString()) ? e.GetString()!.Trim() : null;
+        return new UpdateFeedItem(version, build, url, sha, size, notes, minimum) { Signature = signature };
     }
 
     /// <summary>An https URL, or http to this computer (test feeds).</summary>

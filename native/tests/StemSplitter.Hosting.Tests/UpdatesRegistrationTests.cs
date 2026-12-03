@@ -2,7 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using StemSplitter.Core.Platform;
 using StemSplitter.Core.Updates;
 using StemSplitter.Hosting;
-using StemSplitter.Platform.Linux;
+using StemSplitter.Platform.Linux.Updates;
 using StemSplitter.Platform.Mac.Updates;
 
 namespace StemSplitter.Hosting.Tests;
@@ -58,11 +58,18 @@ public class UpdatesRegistrationTests : IDisposable
     }
 
     [Fact]
-    public async Task The_linux_app_says_why_it_does_not_update()
+    public async Task The_linux_app_gets_the_feed_updater_with_the_appimage_installer_and_the_desktop_entry()
     {
         await using var host = StemSplitterHost.Create(Real(PlatformKind.Linux, app: true));
-        var updates = host.Get<IUpdateService>();
-        Assert.Equal(LinuxUpdates.Reason, updates.Availability.Reason);
+        var updates = Assert.IsType<FeedUpdates>(host.Get<IUpdateService>());
+        Assert.IsType<Ed25519Trust>(host.Get<IInstallerTrust>());
+        Assert.IsType<AppImageInstaller>(host.Get<IInstallerLauncher>());
+        var starts = host.Services.GetServices<IStartsWithUi>().ToList();
+        Assert.Equal(2, starts.Count);
+        Assert.Same(updates, starts[0]);
+        Assert.IsType<AppImageDesktopEntry>(starts[1]);
+        // The test host has no update.json beside it, as in a dev build: nothing is fetched or scheduled.
+        Assert.Equal(FeedUpdates.NoFeedReason, updates.Availability.Reason);
         Assert.False(updates.CanCheckInteractively);
     }
 
