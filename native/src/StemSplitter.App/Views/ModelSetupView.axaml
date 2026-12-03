@@ -1,0 +1,246 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:StemSplitter.ViewModels"
+             xmlns:c="using:StemSplitter.App.Controls"
+             x:Class="StemSplitter.App.Views.ModelSetupView"
+             x:DataType="vm:ModelSetupViewModel">
+  <!-- The model setup in the first-run and Settings sheet (D8): the consent step, progress through the four steps,
+       a paused or failed state in plain words, and once installed, the model, its source and a rebuild. -->
+  <UserControl.Resources>
+    <!-- The four steps in a row: a mark (waiting, under way, done, failed), the name, and a few words. -->
+    <DataTemplate x:Key="ModelSteps" x:DataType="vm:ModelSetupViewModel">
+      <ItemsControl ItemsSource="{Binding Steps}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <UniformGrid Columns="4" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:ModelSetupStepViewModel">
+            <StackPanel Spacing="8">
+              <Grid Height="24">
+                <Rectangle Height="2" Margin="32,0,8,0" VerticalAlignment="Center" Fill="{StaticResource LineBrush}" IsVisible="{Binding !IsLast}" />
+                <Rectangle Height="2" Margin="32,0,8,0" VerticalAlignment="Center" Fill="{StaticResource OkBrush}" Opacity="0.55">
+                  <Rectangle.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                      <Binding Path="IsDone" />
+                      <Binding Path="!IsLast" />
+                    </MultiBinding>
+                  </Rectangle.IsVisible>
+                </Rectangle>
+                <Panel Width="24" Height="24" HorizontalAlignment="Left">
+                  <Ellipse Stroke="{StaticResource Ink4Brush}" StrokeThickness="2" IsVisible="{Binding IsPending}" />
+                  <Ellipse Fill="{StaticResource OkBrush}" IsVisible="{Binding IsDone}" />
+                  <c:StrokeIcon Data="{StaticResource IconCheck}" Width="14" Height="14" StrokeThickness="2.6" Foreground="#1E2125" IsVisible="{Binding IsDone}" />
+                  <Ellipse Stroke="{StaticResource OkBrush}" StrokeThickness="2" IsVisible="{Binding IsActive}" />
+                  <Ellipse Classes="lamp green quick" Width="10" Height="10" StrokeThickness="0" IsVisible="{Binding IsActive}" />
+                  <Ellipse Fill="{StaticResource WarnBrush}" IsVisible="{Binding IsFailed}" />
+                  <c:StrokeIcon Data="{StaticResource IconClose}" Width="12" Height="12" StrokeThickness="2.6" Foreground="#1E2125" IsVisible="{Binding IsFailed}" />
+                </Panel>
+              </Grid>
+              <StackPanel Spacing="2" Margin="0,0,8,0">
+                <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"
+                           Foreground="{StaticResource InkBrush}" Classes.muted="{Binding IsPending}" />
+                <TextBlock Text="{Binding Detail}" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Ink3Brush}" />
+              </StackPanel>
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <UserControl.Styles>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{StaticResource PanelBackground}" />
+      <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="22,20" />
+      <Setter Property="BoxShadow" Value="inset 0 1 0 0 #0DFFFFFF, 0 8 24 0 #33000000" />
+    </Style>
+    <Style Selector="TextBlock.label">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LetterSpacing" Value="1.2" />
+      <Setter Property="Foreground" Value="{StaticResource Ink4Brush}" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="Margin" Value="0,2,0,0" />
+    </Style>
+    <Style Selector="TextBlock.title">
+      <Setter Property="FontSize" Value="17" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.body">
+      <Setter Property="FontSize" Value="14.5" />
+      <Setter Property="LineHeight" Value="22" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Foreground" Value="{StaticResource Ink2Brush}" />
+    </Style>
+    <Style Selector="SelectableTextBlock.mono">
+      <Setter Property="FontFamily" Value="Menlo, Consolas, monospace" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Foreground" Value="{StaticResource Ink2Brush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel Spacing="0" IsVisible="{Binding IsKnown}">
+
+    <!-- Installed: the model, where it came from, when the yes was given, and a rebuild. Reads like the checks below it. -->
+    <Grid Name="ModelReady" ColumnDefinitions="Auto,*" ColumnSpacing="12" IsVisible="{Binding IsInstalled}">
+      <Panel Width="26" Height="26" VerticalAlignment="Top">
+        <Ellipse Fill="#1E3A2A" />
+        <c:StrokeIcon Data="{StaticResource IconCheck}" Width="16" Height="16" StrokeThickness="2.4" Foreground="{StaticResource OkBrush}" />
+      </Panel>
+      <StackPanel Grid.Column="1" Spacing="6">
+        <TextBlock Text="{Binding ReadySummary}" FontSize="15" TextWrapping="Wrap" Margin="0,3,0,0" />
+        <TextBlock FontSize="14" TextWrapping="Wrap" Foreground="{StaticResource Ink2Brush}">
+          <Run Text="{Binding BuiltText}" />
+          <Run Text="{Binding ConsentText}" Foreground="{StaticResource Ink3Brush}" />
+        </TextBlock>
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+          <TextBlock Classes="label" Text="SOURCE" Margin="0,1,0,0" />
+          <SelectableTextBlock Name="ModelSource" Grid.Column="1" Classes="mono" FontSize="11.5" Text="{Binding SourceUrl}" Foreground="{StaticResource Ink3Brush}" />
+        </Grid>
+        <Border IsVisible="{Binding RestartNeeded}" Background="#2A2416" BorderBrush="#5A4A22" BorderThickness="1" CornerRadius="8" Padding="12,8">
+          <TextBlock Text="{Binding RestartText}" FontSize="13.5" TextWrapping="Wrap" Foreground="{StaticResource WarnBrush}" />
+        </Border>
+        <Button Name="RebuildModel" Classes="link" HorizontalAlignment="Left" Content="Rebuild the model"
+                Command="{Binding RebuildCommand}" IsVisible="{Binding CanRebuild}"
+                ToolTip.Tip="Downloads the weights again and builds the model from scratch. The current model keeps working until the new one is ready." />
+      </StackPanel>
+    </Grid>
+
+    <!-- The consent step: what is downloaded and from where, the author's own words on the weights, that the file is
+         not ours, and an explicit yes. Nothing is fetched before "Agree and download". -->
+    <Border Name="ModelConsent" Classes="card" IsVisible="{Binding IsAskingConsent}">
+      <StackPanel Spacing="14">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+          <Ellipse Classes="lamp amber slow" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Classes="title" Text="{Binding Heading}" FontSize="18" />
+        </Grid>
+
+        <TextBlock Text="{Binding WhatHappens}" FontSize="15" LineHeight="23" TextWrapping="Wrap" />
+
+        <Border Classes="well" CornerRadius="10" Padding="14,12">
+          <Grid ColumnDefinitions="56,*" RowDefinitions="Auto,Auto" RowSpacing="8">
+            <TextBlock Classes="label" Text="FROM" />
+            <SelectableTextBlock Grid.Column="1" Classes="mono" Text="{Binding SourceUrl}" />
+            <TextBlock Grid.Row="1" Classes="label" Text="SIZE" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SizeDetail}" FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource Ink2Brush}" />
+          </Grid>
+        </Border>
+
+        <Grid ColumnDefinitions="3,*" ColumnSpacing="16" Margin="2,2,0,0">
+          <Border Background="{StaticResource WarnBrush}" Opacity="0.7" CornerRadius="2" />
+          <StackPanel Grid.Column="1" Spacing="8">
+            <TextBlock Text="On the weights, their author says:" FontSize="13" Foreground="{StaticResource Ink3Brush}" />
+            <TextBlock Name="AuthorStatement" Text="{Binding AuthorStatement}" FontSize="17" LineHeight="25" FontStyle="Italic" TextWrapping="Wrap" />
+            <WrapPanel ItemSpacing="0" LineSpacing="2">
+              <TextBlock Text="{Binding AuthorAttribution}" FontSize="13" Foreground="{StaticResource Ink2Brush}" VerticalAlignment="Center" />
+              <TextBlock Text="  ·  " FontSize="13" Foreground="{StaticResource Ink4Brush}" VerticalAlignment="Center" />
+              <Button Name="StatementLink" Classes="link" Content="{Binding StatementLinkText}" Command="{Binding OpenStatementCommand}" VerticalAlignment="Center"
+                      ToolTip.Tip="https://github.com/facebookresearch/demucs/issues/327" />
+            </WrapPanel>
+          </StackPanel>
+        </Grid>
+
+        <TextBlock Classes="body" Text="{Binding NotOurs}" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,4,0,0">
+          <Button Name="DeclineModel" Theme="{StaticResource GearButton}" Classes="quiet" Content="Not now" Command="{Binding DeclineCommand}" />
+          <Button Name="AcceptModel" Theme="{StaticResource GearButton}" Classes="primary" Content="Agree and download" Command="{Binding AcceptCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- Working, or failed: the four steps, the bar and what is happening now; after a failure, the reason in plain words. -->
+    <Border Name="ModelProgress" Classes="card" IsVisible="{Binding IsWorking}">
+      <StackPanel Spacing="18">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <TextBlock Classes="title" Text="{Binding WorkingHeading}" VerticalAlignment="Center" />
+          <Button Name="CancelModel" Grid.Column="1" Theme="{StaticResource GearButton}" Classes="quiet" Content="Cancel" Command="{Binding CancelCommand}"
+                  ToolTip.Tip="Stops here. What is downloaded stays, and the setup picks up from there next time." />
+        </Grid>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ModelSteps}" />
+        <StackPanel Spacing="8">
+          <ProgressBar Name="ModelBar" Minimum="0" Maximum="1" Value="{Binding Progress}" Height="6" MinHeight="6" CornerRadius="3"
+                       Foreground="{StaticResource OkBrush}" Background="#24282D" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBlock Name="ModelProgressText" Text="{Binding ProgressText}" FontSize="13.5" TextWrapping="Wrap" Foreground="{StaticResource Ink2Brush}" />
+            <TextBlock Grid.Column="1" Classes="gear" Text="{Binding PercentText}" FontSize="14" Foreground="{StaticResource Ink3Brush}" />
+          </Grid>
+        </StackPanel>
+        <TextBlock Text="You can close this sheet; the setup carries on. Songs separate once it is done." FontSize="12.5" TextWrapping="Wrap"
+                   Foreground="{StaticResource Ink4Brush}" />
+      </StackPanel>
+    </Border>
+
+    <Border Name="ModelFailed" Classes="card" IsVisible="{Binding IsFailed}">
+      <StackPanel Spacing="16">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+          <Panel Width="26" Height="26">
+            <Ellipse Fill="#3A3019" />
+            <c:StrokeIcon Data="{StaticResource IconWarning}" Width="16" Height="16" StrokeThickness="2" Foreground="{StaticResource WarnBrush}" />
+          </Panel>
+          <TextBlock Name="ModelErrorTitle" Grid.Column="1" Classes="title" Text="{Binding ErrorTitle}" VerticalAlignment="Center" />
+        </Grid>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ModelSteps}" IsVisible="{Binding ShowsSteps}" />
+        <TextBlock Name="ModelErrorMessage" Classes="body" Text="{Binding ErrorMessage}" Foreground="{StaticResource InkBrush}" />
+        <Border Classes="well" CornerRadius="8" Padding="12,8" IsVisible="{Binding HasErrorDetail}">
+          <SelectableTextBlock Classes="mono" Text="{Binding ErrorDetail}" FontSize="11.5" Foreground="{StaticResource Ink3Brush}" />
+        </Border>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+          <Button Theme="{StaticResource GearButton}" Classes="quiet" Content="Not now" Command="{Binding DeclineCommand}" />
+          <Button Name="RetryModel" Theme="{StaticResource GearButton}" Classes="primary" Content="Try again" Command="{Binding RetryCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- Paused: part of the download is here, and the next setup resumes it. -->
+    <Border Name="ModelPaused" Classes="card" IsVisible="{Binding IsPaused}">
+      <StackPanel Spacing="14">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+          <Ellipse Classes="lamp amber" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Classes="title" Text="Setup paused" />
+        </Grid>
+        <TextBlock Classes="body" Text="{Binding PartialText}" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+          <Button Theme="{StaticResource GearButton}" Classes="quiet" Content="Not now" Command="{Binding DeclineCommand}" />
+          <Button Name="ResumeModel" Theme="{StaticResource GearButton}" Classes="primary" Content="{Binding SetUpText}" Command="{Binding SetUpCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- Not set up, the yes already recorded (or none needed): one button. -->
+    <Border Name="ModelNotInstalled" Classes="card" IsVisible="{Binding IsNotInstalled}">
+      <StackPanel Spacing="14">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+          <Ellipse Classes="lamp amber slow" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Classes="title" Text="The separation model is not set up yet" />
+        </Grid>
+        <TextBlock Classes="body" Text="{Binding ConsentText}" IsVisible="{Binding ConsentUtc, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <Button Theme="{StaticResource GearButton}" Classes="primary" HorizontalAlignment="Right" Content="{Binding SetUpText}" Command="{Binding SetUpCommand}" />
+      </StackPanel>
+    </Border>
+
+    <!-- Declined: the app carries on without a model, and says what that means. -->
+    <Grid Name="ModelDeclined" ColumnDefinitions="Auto,*" ColumnSpacing="12" IsVisible="{Binding IsDeclined}">
+      <Panel Width="26" Height="26" VerticalAlignment="Top">
+        <Ellipse Fill="#3A3019" />
+        <c:StrokeIcon Data="{StaticResource IconWarning}" Width="16" Height="16" StrokeThickness="2" Foreground="{StaticResource WarnBrush}" />
+      </Panel>
+      <StackPanel Grid.Column="1" Spacing="6">
+        <TextBlock Text="No separation model yet." FontSize="15" Margin="0,3,0,0" />
+        <TextBlock FontSize="14" TextWrapping="Wrap" Foreground="{StaticResource Ink2Brush}"
+                   Text="Songs you have already separated still open and play. To separate a new song, set up the model here whenever you are ready." />
+        <Button Classes="link" Content="Set up the model" Command="{Binding ReconsiderCommand}" HorizontalAlignment="Left" FontSize="14" />
+      </StackPanel>
+    </Grid>
+
+    <TextBlock Text="{Binding FallbackNote}" IsVisible="{Binding HasFallbackNote}" FontSize="13" TextWrapping="Wrap" Margin="2,10,0,0"
+               Foreground="{StaticResource Ink3Brush}" />
+  </StackPanel>
+</UserControl>

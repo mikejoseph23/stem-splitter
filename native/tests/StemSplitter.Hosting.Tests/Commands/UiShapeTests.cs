@@ -74,6 +74,25 @@ public class UiShapeTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_model_setup_reads_models_list_and_the_install_errors_code_as_the_UI_does()
+    {
+        // D8: the first-run manifest builds htdemucs from Meta's checkpoint, so the setup shows the consent step.
+        var list = await Read<Ui.ModelsListInfo>("models.list");
+        var model = Assert.Single(list.Models);
+        Assert.Equal(("htdemucs", "coreml", false, true), (model.Id, model.Engine, model.Installed, model.IsDefault));
+        Assert.True(model.BuildsFromCheckpoint);
+        Assert.Equal(StemSplitter.Core.Models.DefaultManifest.HtdemucsCheckpoint.Url, model.Source);
+        Assert.Equal(84_141_911, model.DownloadBytes);
+        Assert.Null(model.ConsentUtc);
+        Assert.Null(model.InstalledUtc);
+
+        var refused = await _client.RunAsync<Ui.ModelInstallInfo>("models.install", new { id = "htdemucs" });
+        Assert.False(refused.Ok);
+        Assert.Equal("consentRequired", refused.ErrorCode);
+        Assert.Contains("needs your agreement", refused.Error);
+    }
+
+    [Fact]
     public async Task Status_reads_as_the_UIs_player_snapshot()
     {
         var track = _rig.MakeTrack("Song Title", samples: 441_000, chunk: 441_000);

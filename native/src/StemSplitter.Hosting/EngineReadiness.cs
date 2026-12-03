@@ -35,6 +35,9 @@ public sealed class EngineReadiness : IEngineReadiness
     public string? Problem { get; private set; }
 
     /// <inheritdoc />
+    public string? LoadedEngine { get; private set; }
+
+    /// <inheritdoc />
     public async Task EnsureAsync(CancellationToken ct = default)
     {
         await _gate.WaitAsync(ct).ConfigureAwait(false);
@@ -43,12 +46,13 @@ public sealed class EngineReadiness : IEngineReadiness
             if (_fakes)
             {
                 _holder.Set(TierPolicyHolder.Gpu);
-                _ = _model(); // the fake model is free; whether it can load is what a test of "no model" looks at
+                LoadedEngine = _model().Descriptor.EngineKind; // the fake model is free; whether it can load is what a test of "no model" looks at
                 Problem = null;
                 return;
             }
             // Resolving the model loads it once; the job manager's separator shares the same instance.
             var model = await Task.Run(_model, ct).ConfigureAwait(false);
+            LoadedEngine = model.Descriptor.EngineKind;
             var calibration = await _calibrator.EnsureAsync(model, ct).ConfigureAwait(false);
             _holder.Set(TierPolicy.From(calibration));
             Problem = null;

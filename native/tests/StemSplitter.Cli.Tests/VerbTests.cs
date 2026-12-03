@@ -100,6 +100,28 @@ public class VerbTests : IDisposable
     }
 
     [Fact]
+    public void Models_install_takes_an_explicit_accept_and_rebuild_and_defaults_to_the_default_model()
+    {
+        // D8: the same setup flow as the app's consent step; agreeing is a flag the user types, never a default.
+        Assert.Equal("""{"id":"htdemucs"}""", Compact(_rig.Bind("models", "install").Args));
+        Assert.Equal("""{"id":"htdemucs","accept":true}""", Compact(_rig.Bind("models", "install", "--accept").Args));
+        Assert.Equal("""{"id":"htdemucs","accept":true,"rebuild":true}""", Compact(_rig.Bind("models", "install", "htdemucs", "--accept", "--rebuild").Args));
+
+        // The MCP tool comes from the same catalog entry: same name (dot to underscore), same arguments, same default.
+        CliApp.Describe(_rig.Options(TextWriter.Null, TextWriter.Null), out var verbs);
+        var verb = verbs.Single(v => v.Spec.Name == CommandNames.ModelsInstall);
+        var tool = StemSplitter.Cli.Mcp.McpToolBuilder.ToTool(verb.Spec);
+        Assert.Equal("models_install", tool.Name);
+        var properties = tool.InputSchema.GetProperty("properties").EnumerateObject().Select(p => p.Name).Order().ToList();
+        Assert.Equal(new[] { "accept", "id", "rebuild" }, properties);
+        Assert.Equal(new[] { "--accept", "--json", "--rebuild" }, verb.Command.Options.Select(o => o.Name).Order());
+        Assert.False(tool.InputSchema.TryGetProperty("required", out _));
+        var bound = StemSplitter.Cli.Mcp.McpToolBuilder.BindArguments(verb.Spec,
+            new Dictionary<string, JsonElement> { ["accept"] = JsonSerializer.SerializeToElement(true) }, _rig.Temp);
+        Assert.Equal(Compact(_rig.Bind("models", "install", "--accept").Args), Compact(bound));
+    }
+
+    [Fact]
     public void Repeated_options_become_lists_and_settings_take_only_the_ones_given()
     {
         var (_, export) = _rig.Bind("export", "abc", "--stem", "bass", "--stem", "drums");

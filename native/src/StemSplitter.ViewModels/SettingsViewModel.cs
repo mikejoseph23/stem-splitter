@@ -17,11 +17,20 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly Action<string> _onError;
     private bool _applying;
 
-    public SettingsViewModel(BusClient bus, Action<string> onError)
+    public SettingsViewModel(BusClient bus, Action<string> onError, IUiDispatcher? dispatcher = null)
     {
         _bus = bus;
         _onError = onError;
+        ModelSetup = new ModelSetupViewModel(bus, dispatcher ?? new ImmediateDispatcher(), onError, () => IsOpen);
+        ModelSetup.Finished += () => _ = Check();
     }
+
+    #region Model (D8)
+
+    /// <summary>The model setup: the consent step, its progress, and once installed the model, its source and a rebuild.</summary>
+    public ModelSetupViewModel ModelSetup { get; }
+
+    #endregion
 
     [ObservableProperty]
     private bool _isOpen;
@@ -83,9 +92,6 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>The model id, for the install button.</summary>
     [ObservableProperty]
     private string _modelId = "htdemucs";
-
-    [ObservableProperty]
-    private bool _isInstallingModel;
 
     /// <summary>Keep the stems of live sessions in the library (default off).</summary>
     [ObservableProperty]
@@ -166,6 +172,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             Audio = d.Audio;
             ModelId = d.ModelId;
             OnPropertyChanged(nameof(AllGood));
+            await ModelSetup.Refresh(d.Model, d.Engine);
 
             var settings = await _bus.RunAsync<UiSettings>(UiCommandNames.SettingsGet);
             var outputs = await _bus.RunAsync<DevicesResult>(UiCommandNames.DevicesList, new { kind = "output" });
@@ -185,19 +192,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             IsChecking = false;
         }
-    }
-
-    /// <summary>Installs the model, then checks again.</summary>
-    [RelayCommand]
-    private async Task InstallModel()
-    {
-        IsInstallingModel = true;
-        try
-        {
-            if (await _bus.RunAsync(UiCommandNames.ModelsInstall, new { id = ModelId }) is { } error) _onError(error);
-            await Check();
-        }
-        finally { IsInstallingModel = false; }
     }
 
     partial void OnKeepLiveStemsChanged(bool value)

@@ -13,7 +13,8 @@ namespace StemSplitter.Core.Commands;
 
 /// <summary>
 /// The in-process command bus: finds the handler, binds the arguments, runs it, and is the one place an exception
-/// becomes an error result (<c>{ "error": "a sentence" }</c>). Cancellation is not an error: it is rethrown.
+/// becomes an error result (<c>{ "error": "a sentence" }</c>, or <c>{ "error": { "message", "code", "detail" } }</c> for a
+/// <see cref="CommandException"/> that names its reason). Cancellation is not an error: it is rethrown.
 /// </summary>
 public sealed class LocalCommandBus : ICommandBus
 {
@@ -50,6 +51,10 @@ public sealed class LocalCommandBus : ICommandBus
         catch (OperationCanceledException)
         {
             throw;
+        }
+        catch (CommandException ex) when (ex.Code is not null || ex.Detail is not null)
+        {
+            return CommandJson.Error(ex.Message, ex.Code, ex.Detail);
         }
         catch (Exception ex)
         {

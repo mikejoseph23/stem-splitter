@@ -8,6 +8,13 @@ public interface IEngineReadiness
 {
     /// <summary>Loads the model if it is not loaded and sets the tier. Throws <see cref="Engine.EngineException"/> with a readable reason when no model can run.</summary>
     Task EnsureAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// The engine kind of the model this process has loaded (<c>coreml</c>, <c>python</c>), or null when none is loaded
+    /// yet. A loaded model stays until the process restarts, so after a model is set up for another engine this says
+    /// which one is still in use.
+    /// </summary>
+    string? LoadedEngine { get; }
 }
 
 /// <summary>Whether this process serves the control socket. Implemented by the control server in Hosting.</summary>

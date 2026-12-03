@@ -246,7 +246,7 @@ public class SurfaceViewModelTests
         Assert.True(vm.Settings.ModelMissing);
         Assert.False(vm.Settings.AllGood);
 
-        await vm.Settings.InstallModelCommand.ExecuteAsync(null);
+        await vm.Settings.ModelSetup.AcceptCommand.ExecuteAsync(null);
         Assert.False(vm.Settings.ModelMissing);
     }
 

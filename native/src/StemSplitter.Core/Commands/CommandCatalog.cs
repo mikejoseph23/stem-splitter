@@ -55,7 +55,7 @@ public static class CommandCatalog
         new(CommandNames.LibraryInfo, "Show one track in the library.", CommandScope.Batch, typeof(LibraryInfoArgs), typeof(LibraryInfoResult)),
         new(CommandNames.LibraryDelete, "Remove a track from the library.", CommandScope.Batch, typeof(IdArgs), typeof(DeleteResult)),
         new(CommandNames.ModelsList, "List the models and whether each is installed.", CommandScope.Batch, typeof(NoArgs), typeof(ModelsListResult)),
-        new(CommandNames.ModelsInstall, "Download and verify a model.", CommandScope.Batch, typeof(IdArgs), typeof(ModelsInstallResult)),
+        new(CommandNames.ModelsInstall, "Set up a model: download and verify it, or for htdemucs download Meta's weights after you agree (--accept) and build the model on this computer.", CommandScope.Batch, typeof(ModelsInstallArgs), typeof(ModelsInstallResult)),
         new(CommandNames.Bench, "Measure how fast this machine separates and write a JSON report.", CommandScope.Batch, typeof(BenchArgs), typeof(BenchResult)),
         new(CommandNames.Doctor, "Check ffmpeg, the model, the audio output and the control socket, in plain sentences.", CommandScope.Batch, typeof(NoArgs), typeof(DoctorResult)),
 

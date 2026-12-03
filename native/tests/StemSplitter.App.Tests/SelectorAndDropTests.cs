@@ -26,6 +26,8 @@ public class SelectorAndDropTests
         await ui.Vm.Settings.Open();
         ui.Settle(0.3);
         var output = ui.Find<SettingsSheet>("SettingsSheet").GetVisualDescendants().OfType<ComboBox>().First();
+        output.BringIntoView(); // the sheet scrolls; the devices sit at its end
+        ui.Settle(0.1);
         return (ui, output);
     }
 
@@ -72,6 +74,8 @@ public class SelectorAndDropTests
         await ui.Vm.Settings.Open();
         ui.Settle(0.3);
         var output = ui.Find<SettingsSheet>("SettingsSheet").GetVisualDescendants().OfType<ComboBox>().First();
+        output.BringIntoView();
+        ui.Settle(0.1);
         Click(ui, output);
         Assert.True(output.IsDropDownOpen);
 

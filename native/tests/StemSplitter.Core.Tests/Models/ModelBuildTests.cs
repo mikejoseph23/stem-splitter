@@ -84,6 +84,7 @@ public class ModelBuildManifestTests
     [Theory]
     [InlineData("/Applications/Stem Splitter.app/Contents/MacOS", "/Applications/Stem Splitter.app/Contents/Resources")]
     [InlineData("/Users/x/.local/share/stem-splitter-cli", "/Users/x/.local/share/stem-splitter-cli")]
+    [InlineData("/Users/x/git/stem-splitter/native/artifacts/cli", "/Users/x/git/stem-splitter/native/artifacts/cli")] // install-cli.sh: templates/ next to the program
     [InlineData("/opt/MacOS", "/opt/MacOS")]
     public void Bundle_files_live_in_the_app_bundles_resources(string baseDirectory, string expected)
     {

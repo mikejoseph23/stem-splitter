@@ -11,8 +11,9 @@
 # RID, and a universal bundle would mean hand-merging two runtimes and doubling every download.
 #
 # The published program is self-contained (no .NET install needed to run it) and sits next to the two shared
-# libraries it loads (libstemaudio, libstemmodel). Run it from anywhere through the link: it finds the Python engine's
-# .venv by walking up from where it was published, so keep the checkout where it is, or set STEM_PYTHON.
+# libraries it loads (libstemaudio, libstemmodel) and the model templates in templates/. Run it from anywhere through
+# the link: it finds the Python engine's .venv by walking up from where it was published, so keep the checkout where
+# it is, or set STEM_PYTHON.
 # Re-running replaces the published files and the link. Nothing here needs sudo.
 set -euo pipefail
 
@@ -63,6 +64,29 @@ rm -rf "$out"
 for lib in libstemaudio.dylib libstemmodel.dylib; do
   [[ -f "$out/$lib" ]] || { echo "$lib is missing from $out. Build the shims first: native/gate.sh fast (or each native/shim/*/build.sh), then run this again." >&2; exit 1; }
 done
+
+# The model templates (D7, D8): `stem-splitter models install` builds htdemucs from Meta's checkpoint and these
+# weightless templates, which it finds in templates/ next to the program (ModelStoreOptions.DefaultBundleRoot gives the
+# program's own folder outside an app bundle). Same files and the same SHA-256 pin check as make-app.sh; a missing or
+# unpinned file is a warning, and setup then says the template is missing. Never weights.
+templates_src="${STEM_MODEL_TEMPLATES:-$native/artifacts/model-templates}"
+pins="$native/src/StemSplitter.Core/Models/DefaultManifest.cs"
+template_files=(htdemucs.net.mlpackage.zip htdemucs.net.mlpackage.mapping.json
+                htdemucs.macos14.net.mlpackage.zip htdemucs.macos14.net.mlpackage.mapping.json)
+template_problem=""
+for f in "${template_files[@]}"; do
+  if [[ ! -f "$templates_src/$f" ]]; then template_problem="$templates_src/$f is missing"; break; fi
+  h="$(shasum -a 256 "$templates_src/$f" | cut -d' ' -f1)"
+  if ! grep -q "\"$h\"" "$pins"; then template_problem="$f (SHA-256 $h) is not the template DefaultManifest.cs pins"; break; fi
+done
+if [[ -z "$template_problem" ]]; then
+  mkdir -p "$out/templates"
+  for f in "${template_files[@]}"; do cp "$templates_src/$f" "$out/templates/$f"; done
+  echo "Templates ${#template_files[@]} files from $templates_src, each pinned"
+else
+  echo "Warning: no model templates copied: $template_problem. 'stem-splitter models install' will say the template is missing." >&2
+  echo "Build them with: native/spikes/engine/.venv-export/bin/python scripts/make_template.py --out native/artifacts/model-templates" >&2
+fi
 
 if [[ "$rid" != "$host_rid" ]]; then
   echo "Published $out/stem-splitter for $rid (not linked: it is for another kind of Mac)."

@@ -63,6 +63,32 @@ public sealed partial class MockControlsViewModel : ObservableObject
         ? "Capturing another app's sound needs macOS 14.2 or later; this Mac runs an older version."
         : null;
 
+    /// <summary>How the next model setup goes (D8): through, held part way (to see progress and cancel), or a failure by code.</summary>
+    public IReadOnlyList<string> ModelSetupOutcomes { get; } = ["succeeds", "holds at 48%", "network", "sourceGone", "hashMismatch", "diskFull"];
+
+    public string ModelSetupOutcome
+    {
+        get => _scenario.ModelSetupHoldAt is not null ? "holds at 48%" : _scenario.ModelSetupFailure ?? "succeeds";
+        set
+        {
+            _scenario.ModelSetupHoldAt = value == "holds at 48%" ? 0.48 : null;
+            _scenario.ModelSetupFailure = value is "succeeds" or "holds at 48%" ? null : value;
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>A yes to the model download is recorded; off brings the consent step back.</summary>
+    public bool ModelConsented
+    {
+        get => _scenario.ModelConsentUtc is not null;
+        set
+        {
+            _scenario.ModelConsentUtc = value ? DateTimeOffset.UtcNow : null;
+            OnPropertyChanged();
+            _ = _recheck();
+        }
+    }
+
     /// <summary>Makes the next opened file fail as an unreadable one would.</summary>
     [RelayCommand]
     private void FailNextLoad() => _scenario.FailNextLoad = true;

@@ -64,7 +64,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Live.PickFile = () => PickFile is null ? Task.FromResult<string?>(null) : PickFile();
         Input = new InputStripViewModel(_bus, ShowError, gainInterval);
         Recorder = new RecorderViewModel(_bus, ShowError);
-        Settings = new SettingsViewModel(_bus, ShowError);
+        Settings = new SettingsViewModel(_bus, ShowError, dispatcher);
         Benchmark = new BenchmarkViewModel(_bus, dispatcher);
         if (mock is not null) MockControls = new MockControlsViewModel(mock, Settings.Check);
         Updates = new UpdatesViewModel(updates ?? new NoUpdates(), dispatcher, ShowError);

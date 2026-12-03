@@ -23,7 +23,11 @@ public sealed record CommandSpec(string Name, string Summary, CommandScope Scope
 /// <summary>Progress from a long command such as <c>split</c>.</summary>
 /// <param name="Message">What is happening, in a short sentence.</param>
 /// <param name="Fraction">0 to 1 when known.</param>
-public sealed record CommandProgress(string Message, double? Fraction = null);
+/// <param name="Stage">
+/// For a command with named steps, the step it is on, so a UI can show where it is without reading the message
+/// (<c>models.install</c>: <see cref="Models.ModelSetupStages"/>). Null otherwise. Added in D8.
+/// </param>
+public sealed record CommandProgress(string Message, double? Fraction = null, string? Stage = null);
 
 /// <summary>The one catalog of things the app can do. The UI, the CLI and the MCP server all go through it.</summary>
 public interface ICommandBus

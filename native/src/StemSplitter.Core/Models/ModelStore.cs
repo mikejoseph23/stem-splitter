@@ -323,6 +323,23 @@ public sealed class ModelStore : IDisposable
         return new ModelStatus(entry, true, null, 0, builds);
     }
 
+    /// <summary>
+    /// When an installed model was put in place (UTC): the newest of its files, or of a directory model's tree hash file,
+    /// which is written last. Null when it is not installed or has no files.
+    /// </summary>
+    public DateTimeOffset? InstalledUtc(ModelEntry entry)
+    {
+        string dir = ModelDirectory(entry.Id);
+        DateTime? newest = null;
+        foreach (var file in entry.Files)
+        {
+            if (!IsComplete(dir, file)) return null;
+            var at = File.GetLastWriteTimeUtc(Path.Combine(dir, file.IsDirectory ? file.TreeHashFileName : file.Name));
+            if (newest is null || at > newest) newest = at;
+        }
+        return newest is { } t ? new DateTimeOffset(DateTime.SpecifyKind(t, DateTimeKind.Utc)) : null;
+    }
+
     /// <summary>A plain file is complete when it exists at its declared size; a directory model when the directory and its tree hash file exist.</summary>
     private static bool IsComplete(string modelDir, ModelFileEntry file)
     {
@@ -340,7 +357,16 @@ public sealed class ModelStore : IDisposable
     /// user's recorded consent (<see cref="Consent"/>) first and throws <see cref="ModelStoreErrorKind.ConsentRequired"/>
     /// without it, before a byte is fetched.
     /// </summary>
-    public async Task InstallAsync(string id, IProgress<ModelInstallProgress>? progress = null, CancellationToken ct = default)
+    public Task InstallAsync(string id, IProgress<ModelInstallProgress>? progress = null, CancellationToken ct = default) =>
+        InstallAsync(id, rebuild: false, progress, ct);
+
+    /// <summary>
+    /// As <see cref="InstallAsync(string, IProgress{ModelInstallProgress}?, CancellationToken)"/>; with
+    /// <paramref name="rebuild"/>, a built model is built again even when it is installed (downloading the checkpoint
+    /// again unless it was kept). The installed model stays in place until the new one has passed its tree hash, so a
+    /// rebuild that fails leaves the old one working. Files that are downloaded, not built, are not fetched again.
+    /// </summary>
+    public async Task InstallAsync(string id, bool rebuild, IProgress<ModelInstallProgress>? progress = null, CancellationToken ct = default)
     {
         var entry = await RequireEntryAsync(id, ct).ConfigureAwait(false);
         var gate = _locks.GetOrAdd(entry.Id, _ => new SemaphoreSlim(1, 1));
@@ -348,7 +374,7 @@ public sealed class ModelStore : IDisposable
         try
         {
             string dir = ModelDirectory(entry.Id);
-            if (entry.Files.FirstOrDefault(f => f.Build is not null && !IsComplete(dir, f)) is { Build: { } pending }
+            if (entry.Files.FirstOrDefault(f => f.Build is not null && (rebuild || !IsComplete(dir, f))) is { Build: { } pending }
                 && !await Consent.HasConsentAsync(ct).ConfigureAwait(false))
             {
                 string host = Uri.TryCreate(pending.Checkpoint.Url, UriKind.Absolute, out var u) && u.Host.Length > 0 ? u.Host : pending.Checkpoint.Url;
@@ -361,14 +387,20 @@ public sealed class ModelStore : IDisposable
             {
                 var file = entry.Files[i];
                 string final = Path.Combine(dir, file.Name);
-                if (IsComplete(dir, file))
+                bool again = rebuild && file.Build is not null;
+                bool complete = IsComplete(dir, file);
+                if (complete && !again)
                 {
                     progress?.Report(new ModelInstallProgress(entry.Id, file.Name, i, entry.Files.Count, file.Size, file.Size, false));
                     continue;
                 }
                 // Wrong size, or a directory without its hash file: an install did not finish, so start that file over.
-                if (File.Exists(final)) File.Delete(final);
-                if (file.IsDirectory) DeleteDirectoryModel(dir, file);
+                // A finished model being rebuilt stays until the new one replaces it.
+                if (!complete)
+                {
+                    if (File.Exists(final)) File.Delete(final);
+                    if (file.IsDirectory) DeleteDirectoryModel(dir, file);
+                }
 
                 if (file.Build is not null)
                     await BuildAsync(entry, file, i, progress, ct).ConfigureAwait(false);
@@ -614,7 +646,10 @@ public sealed class ModelStore : IDisposable
         {
             return; // we already hold every byte; the hash decides
         }
-        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone)
+        // 403 too: Meta's CDN (like S3 and CloudFront generally) answers 403, not 404, for a file it does not have, and a
+        // public file that turns forbidden is gone for this purpose. Calling it a network problem would send the user
+        // round "check the connection" for ever.
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone or HttpStatusCode.Forbidden)
             throw new ModelStoreException(ModelStoreErrorKind.SourceGone,
                 $"{file.Name} is no longer at {uri.Host} (the server answered {(int)response.StatusCode}), so it cannot be downloaded from there.");
         if (!response.IsSuccessStatusCode)

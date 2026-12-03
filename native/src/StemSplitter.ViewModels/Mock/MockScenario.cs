@@ -37,4 +37,21 @@ public sealed class MockScenario
 
     /// <summary>The fixed delay a live session reports.</summary>
     public double LiveDelaySeconds { get; set; } = 8.6;
+
+    // ---- the model setup (D8)
+
+    /// <summary>When the user agreed to the model download, or null for no recorded yes (the consent step shows).</summary>
+    public DateTimeOffset? ModelConsentUtc { get; set; }
+
+    /// <summary>Bytes of an interrupted model download waiting to resume.</summary>
+    public long ModelPartialBytes { get; set; }
+
+    /// <summary>
+    /// The next model setup fails with this error code (<c>network</c>, <c>sourceGone</c>, <c>hashMismatch</c>,
+    /// <c>diskFull</c>, ...), as the real command would; null succeeds.
+    /// </summary>
+    public string? ModelSetupFailure { get; set; }
+
+    /// <summary>When set, a model setup stops part way through the download (0 to 1) and waits there until cancelled.</summary>
+    public double? ModelSetupHoldAt { get; set; }
 }

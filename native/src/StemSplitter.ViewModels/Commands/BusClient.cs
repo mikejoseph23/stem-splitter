@@ -9,6 +9,12 @@ public readonly record struct CommandOutcome<T>(T? Value, string? Error)
 {
     /// <summary>True when the command succeeded.</summary>
     public bool Ok => Error is null;
+
+    /// <summary>The error's <c>code</c>, when the command named its reason (<c>models.install</c> does), else null.</summary>
+    public string? ErrorCode { get; init; }
+
+    /// <summary>The technical sentence behind <see cref="Error"/>, when the command sent one, else null.</summary>
+    public string? ErrorDetail { get; init; }
 }
 
 /// <summary>
@@ -59,7 +65,8 @@ public sealed class BusClient
             return new CommandOutcome<T>(default, ex.Message);
         }
 
-        if (ErrorOf(result) is { } error) return new CommandOutcome<T>(default, error);
+        if (ErrorOf(result) is { } error)
+            return new CommandOutcome<T>(default, error) { ErrorCode = ErrorMember(result, "code"), ErrorDetail = ErrorMember(result, "detail") };
         if (typeof(T) == typeof(JsonElement)) return new CommandOutcome<T>((T)(object)result, null);
         try
         {
@@ -70,6 +77,12 @@ public sealed class BusClient
             return new CommandOutcome<T>(default, $"The app sent a reply this screen cannot read ({ex.Message}).");
         }
     }
+
+    private static string? ErrorMember(JsonElement result, string name) =>
+        result.GetProperty("error") is { ValueKind: JsonValueKind.Object } error && error.TryGetProperty(name, out var value)
+            && value.ValueKind == JsonValueKind.String
+            ? value.GetString()
+            : null;
 
     /// <summary>The error sentence in a result, or null when it is not an error.</summary>
     public static string? ErrorOf(JsonElement result)

@@ -85,6 +85,12 @@ internal static class Formatter
             o.WriteLine($"  {m.Id}{(m.IsDefault ? " (default)" : "")}: {state}, {m.Engine} engine, stems {string.Join(", ", m.Sources)}");
             if (!m.Installed && m.Reason is not null) o.WriteLine($"    {m.Reason}");
             if (!m.Installed && m.DownloadBytes > 0) o.WriteLine($"    Download size: {Megabytes(m.DownloadBytes)}");
+            if (m.BuildsFromCheckpoint && m.Source is not null) o.WriteLine($"    Built on this computer from {m.Source}");
+            if (m.InstalledUtc is { } built) o.WriteLine($"    Installed {built.ToLocalTime():yyyy-MM-dd HH:mm} in {m.Folder}");
+            if (m.BuildsFromCheckpoint)
+                o.WriteLine(m.ConsentUtc is { } yes
+                    ? $"    You agreed to the download on {yes.ToLocalTime():yyyy-MM-dd HH:mm}."
+                    : $"    Setting it up asks for your agreement first: stem-splitter models install {m.Id}");
         }
     }
 

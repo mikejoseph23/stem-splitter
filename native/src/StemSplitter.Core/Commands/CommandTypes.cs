@@ -163,6 +163,23 @@ public sealed record IdArgs
 public sealed record DeleteResult(string Id);
 
 /// <summary>One model in <c>models.list</c>.</summary>
+/// <param name="Id">The model id.</param>
+/// <param name="Engine">The engine the manifest runs it on.</param>
+/// <param name="Sources">Its stems.</param>
+/// <param name="Installed">True when it is in place.</param>
+/// <param name="IsDefault">True for the model the app uses.</param>
+/// <param name="Reason">When not installed, one readable sentence.</param>
+/// <param name="PartialBytes">Bytes of an interrupted download waiting to resume.</param>
+/// <param name="License">The manifest's licence note.</param>
+/// <param name="DownloadBytes">What installing downloads: the files' sizes, or a built model's checkpoint.</param>
+/// <param name="BuildsFromCheckpoint">
+/// True when installing downloads the publisher's checkpoint and builds the model here, which needs the user's
+/// recorded yes first (the Consent contract). Added in D8, as are the members after it.
+/// </param>
+/// <param name="Source">Where installing downloads from: a built model's checkpoint URL, else its first file's URL; null when it downloads nothing.</param>
+/// <param name="ConsentUtc">When the user agreed to the publisher's download (UTC), or null when no yes is recorded.</param>
+/// <param name="InstalledUtc">When the installed model was put in place (UTC), or null when it is not installed.</param>
+/// <param name="Folder">The model's folder on disk.</param>
 public sealed record ModelInfo(
     string Id,
     string Engine,
@@ -172,13 +189,39 @@ public sealed record ModelInfo(
     string? Reason,
     long DownloadBytes,
     long PartialBytes,
-    string? License);
+    string? License,
+    bool BuildsFromCheckpoint = false,
+    string? Source = null,
+    DateTimeOffset? ConsentUtc = null,
+    DateTimeOffset? InstalledUtc = null,
+    string? Folder = null);
 
 /// <summary><c>models.list</c>.</summary>
 public sealed record ModelsListResult(IReadOnlyList<ModelInfo> Models, string ManifestSource, string? Warning);
 
+/// <summary><c>models.install</c>: download (or build) a model, after an explicit yes when it comes from its publisher.</summary>
+public sealed record ModelsInstallArgs
+{
+    [CommandArg("The model id (see models list).", Position = 0, Default = "htdemucs")]
+    public string? Id { get; init; }
+
+    [CommandArg("Agree to download the model's weights from their publisher (Meta) and build the model on this computer. Without it, the command shows what you would agree to.")]
+    public bool Accept { get; init; }
+
+    [CommandArg("Build the model again, even if it is installed (downloads the weights again).")]
+    public bool Rebuild { get; init; }
+}
+
 /// <summary><c>models.install</c>.</summary>
-public sealed record ModelsInstallResult(string Id, bool Installed, string Message);
+/// <param name="Id">The model.</param>
+/// <param name="Installed">True when it is in place.</param>
+/// <param name="Message">One or two sentences about the outcome.</param>
+/// <param name="Engine">The engine this process now runs the model on, or null when none could load it. Added in D8.</param>
+/// <param name="RestartNeeded">
+/// True when the process already had the model loaded on another engine (the Python fallback, say) and keeps it until it
+/// restarts. Added in D8.
+/// </param>
+public sealed record ModelsInstallResult(string Id, bool Installed, string Message, string? Engine = null, bool RestartNeeded = false);
 
 /// <summary><c>bench</c>: measure the engine on this machine.</summary>
 public sealed record BenchArgs

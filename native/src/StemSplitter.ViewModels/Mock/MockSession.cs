@@ -285,6 +285,11 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
     public Task<JsonElement> ExecuteAsync(string name, JsonElement args, IProgress<CommandProgress>? progress, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+        if (name == UiCommandNames.ModelsInstall)
+        {
+            lock (_gate) Log.Add(name);
+            return MockModelInstallAsync(args, progress, ct);
+        }
         object? result;
         bool changed;
         lock (_gate)
@@ -382,9 +387,8 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 return (null, false);
             }
 
-            case UiCommandNames.ModelsInstall:
-                Scenario.ModelMissing = false;
-                return (null, true);
+            case UiCommandNames.ModelsList:
+                return (new ModelsListInfo([MockModel()]), false);
 
             case UiCommandNames.Doctor:
                 return (Doctor(), false);
@@ -540,15 +544,91 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
 
     private IReadOnlyList<string> CurrentSources() => _track?.Sources ?? (_live is not null ? DefaultSources : []);
 
+    // ------------------------------------------------------------------ the model setup (D8)
+
+    private DateTimeOffset? _modelInstalledUtc;
+
+    private const string MockCheckpointUrl = "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/955717e8-8726e21a.th";
+    private const long MockCheckpointBytes = 84_141_911;
+
+    private ModelSetupInfo MockModel() => new(
+        "htdemucs", "coreml", !Scenario.ModelMissing, true,
+        Scenario.ModelMissing ? "htdemucs is not set up yet: it is built on this computer from its publisher's download." : null,
+        MockCheckpointBytes, Scenario.ModelMissing ? Scenario.ModelPartialBytes : 0, true, MockCheckpointUrl,
+        Scenario.ModelConsentUtc, Scenario.ModelMissing ? null : _modelInstalledUtc ?? _now().AddDays(-3));
+
+    /// <summary>
+    /// <c>models.install</c> as the real command behaves, without a download: the consent rule, the four steps with
+    /// their sentences, a hold part way for screenshots and cancel, and the failures by code.
+    /// </summary>
+    private async Task<JsonElement> MockModelInstallAsync(JsonElement args, IProgress<CommandProgress>? progress, CancellationToken ct)
+    {
+        static JsonElement Json(object value) => JsonSerializer.SerializeToElement(value, BusClient.Json);
+        bool accept = args.TryGetProperty("accept", out var a) && a.ValueKind == JsonValueKind.True;
+        bool rebuild = args.TryGetProperty("rebuild", out var r) && r.ValueKind == JsonValueKind.True;
+        if (!Scenario.ModelMissing && !rebuild) return Json(new ModelInstallInfo("htdemucs", true, "htdemucs is installed.", "coreml"));
+        if (Scenario.ModelConsentUtc is null)
+        {
+            if (!accept)
+                return Json(new { error = new { message = "Setting up htdemucs needs your agreement first.", code = "consentRequired" } });
+            Scenario.ModelConsentUtc = _now();
+        }
+
+        const double mb = 1e6;
+        long have = Scenario.ModelPartialBytes;
+        for (long bytes = have; ; bytes = Math.Min(MockCheckpointBytes, bytes + 8_400_000))
+        {
+            ct.ThrowIfCancellationRequested();
+            double got = (double)bytes / MockCheckpointBytes;
+            progress?.Report(new CommandProgress($"Downloading from Meta's server: {(bytes / mb).ToString("0.0", CultureInfo.InvariantCulture)} of 84.1 MB", got * 0.80, "download"));
+            if (Scenario.ModelSetupHoldAt is { } hold && got >= hold)
+            {
+                Scenario.ModelPartialBytes = bytes;
+                await Task.Delay(Timeout.Infinite, ct).ConfigureAwait(false); // until cancelled
+            }
+            if (Scenario.ModelSetupFailure is "network" or "sourceGone" or "diskFull" && got >= 0.4)
+            {
+                Scenario.ModelPartialBytes = Scenario.ModelSetupFailure == "sourceGone" ? 0 : bytes;
+                return Failure(Scenario.ModelSetupFailure);
+            }
+            if (bytes >= MockCheckpointBytes) break;
+        }
+        Scenario.ModelPartialBytes = 0;
+        progress?.Report(new CommandProgress("Checking the download's fingerprint (SHA-256)", 0.80, "check"));
+        if (Scenario.ModelSetupFailure is { } code) return Failure(code);
+        progress?.Report(new CommandProgress("Building the model on this computer: 209.2 MB written", 0.84, "build"));
+        progress?.Report(new CommandProgress("Checking the built model", 0.88, "build"));
+        progress?.Report(new CommandProgress("Compiling the model for this computer and measuring its speed", 0.93, "compile"));
+        Scenario.ModelMissing = false;
+        _modelInstalledUtc = _now();
+        return Json(new ModelInstallInfo("htdemucs", true, "htdemucs is set up: built on this computer from the weights downloaded from Meta's server.", "coreml"));
+
+        JsonElement Failure(string failure)
+        {
+            Scenario.ModelSetupFailure = null; // the next try goes through
+            var kind = StemSplitter.Core.Models.ModelSetupNotice.KindOf(failure);
+            string message = StemSplitter.Core.Models.ModelSetupNotice.Plain(kind) ?? "Setup stopped.";
+            string detail = kind switch
+            {
+                StemSplitter.Core.Models.ModelStoreErrorKind.Network => "Downloading 955717e8-8726e21a.th for htdemucs stopped: The network connection was lost.",
+                StemSplitter.Core.Models.ModelStoreErrorKind.SourceGone => "955717e8-8726e21a.th is no longer at dl.fbaipublicfiles.com (the server answered 404).",
+                StemSplitter.Core.Models.ModelStoreErrorKind.HashMismatch => "htdemucs was not installed: 955717e8-8726e21a.th does not match its SHA-256 (expected 8726e21a9939..., got 3f0c92ab17d4...).",
+                StemSplitter.Core.Models.ModelStoreErrorKind.DiskFull => "No space left on device.",
+                _ => failure,
+            };
+            return Json(new { error = new { message, code = failure, detail } });
+        }
+    }
+
     private DoctorResult Doctor() => new(
         Scenario.Tier,
         Scenario.Tier == HardwareTier.Gpu
             ? "This Mac separates about 24 times faster than it plays, so songs start in a few seconds and live capture is available."
             : "This Mac separates slower than a song plays, so each song splits first and then plays, and live capture is not available.",
-        "python",
+        "coreml",
         Scenario.ModelMissing
-            ? new DoctorCheck(false, "The htdemucs model is not installed.", "Install it once; it stays on this Mac.", "stem-splitter models install htdemucs")
-            : new DoctorCheck(true, "The htdemucs model is installed."),
+            ? new DoctorCheck(false, "htdemucs is not set up yet: it is built on this computer from its publisher's download.", "Install the model, then try again.", "stem-splitter models install htdemucs")
+            : new DoctorCheck(true, "The htdemucs model is ready and runs on the coreml engine."),
         "htdemucs",
         Scenario.FFmpegMissing
             ? new DoctorCheck(false, "ffmpeg was not found.", "Stem Splitter uses ffmpeg to read songs. Install it with Homebrew, then reopen the app.", "brew install ffmpeg")
@@ -791,6 +871,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             (UiCommandNames.LibraryList, "List the library.", CommandScope.Batch),
             (UiCommandNames.LibraryInfo, "Describe one library track.", CommandScope.Batch),
             (UiCommandNames.LibraryDelete, "Delete a track from the library.", CommandScope.Batch),
+            (UiCommandNames.ModelsList, "List the models.", CommandScope.Batch),
             (UiCommandNames.ModelsInstall, "Install a model.", CommandScope.Batch),
             (UiCommandNames.Doctor, "Check this machine.", CommandScope.Batch),
             (UiCommandNames.Bench, "Measure this machine.", CommandScope.Batch),

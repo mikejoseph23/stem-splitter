@@ -3,6 +3,7 @@
              xmlns:vm="using:StemSplitter.ViewModels"
              xmlns:cmd="using:StemSplitter.ViewModels.Commands"
              xmlns:c="using:StemSplitter.App.Controls"
+             xmlns:v="using:StemSplitter.App.Views"
              x:Class="StemSplitter.App.Views.SettingsSheet"
              x:DataType="vm:MainWindowViewModel">
   <UserControl.Resources>
@@ -59,10 +60,8 @@
 
             <StackPanel Spacing="6">
               <TextBlock Classes="section" Text="What Stem Splitter needs" />
-              <ContentControl Content="{Binding Settings.Model}" ContentTemplate="{StaticResource CheckRow}" />
-              <Button Theme="{StaticResource GearButton}" Classes="primary" Margin="38,0,0,12" HorizontalAlignment="Left"
-                      Content="Install the model" Command="{Binding Settings.InstallModelCommand}"
-                      IsVisible="{Binding Settings.ModelMissing}" />
+              <!-- Model (D8): the consent step, the setup's progress, or the installed model with its source and a rebuild. -->
+              <v:ModelSetupView Name="ModelSetup" DataContext="{Binding Settings.ModelSetup}" Margin="0,0,0,14" />
               <ContentControl Content="{Binding Settings.Ffmpeg}" ContentTemplate="{StaticResource CheckRow}" />
               <ContentControl Content="{Binding Settings.Audio}" ContentTemplate="{StaticResource CheckRow}" />
             </StackPanel>

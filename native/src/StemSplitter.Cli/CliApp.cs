@@ -80,7 +80,11 @@ public sealed class CliApp
             if (CommandJson.ErrorOf(result) is { } error)
             {
                 if (json) options.Out.WriteLine(Formatter.Pretty(result));
-                else options.Err.WriteLine($"Error: {error}");
+                else
+                {
+                    options.Err.WriteLine($"Error: {error}");
+                    if (CommandJson.ErrorDetailOf(result) is { } detail) options.Err.WriteLine($"  ({detail})");
+                }
                 return Failed;
             }
             if (json) options.Out.WriteLine(Formatter.Pretty(result));

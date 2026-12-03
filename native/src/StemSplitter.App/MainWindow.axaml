@@ -209,6 +209,9 @@
                     <CheckBox Content="Separation slower than playback" IsChecked="{Binding SlowSeparation}" />
                     <CheckBox Content="ffmpeg missing" IsChecked="{Binding FfmpegMissing}" />
                     <CheckBox Content="Model not installed" IsChecked="{Binding ModelMissing}" />
+                    <CheckBox Content="Model download agreed to" IsChecked="{Binding ModelConsented}" />
+                    <TextBlock Text="Next model setup" FontSize="12" Foreground="{StaticResource Ink3Brush}" />
+                    <ComboBox Classes="inpopup" ItemsSource="{Binding ModelSetupOutcomes}" SelectedItem="{Binding ModelSetupOutcome}" HorizontalAlignment="Stretch" />
                     <CheckBox Content="App capture not supported" IsChecked="{Binding CaptureUnsupported}" />
                     <TextBlock Text="System audio permission" FontSize="12" Foreground="{StaticResource Ink3Brush}" />
                     <ComboBox Classes="inpopup" ItemsSource="{Binding PermissionStates}" SelectedItem="{Binding SystemAudioPermission}" HorizontalAlignment="Stretch" />

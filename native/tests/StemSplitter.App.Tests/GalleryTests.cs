@@ -210,7 +210,7 @@ public class GalleryTests
         Shot(ui, "first-run-missing");
 
         ui.Mock.Scenario.FFmpegMissing = false;
-        await ui.Vm.Settings.InstallModelCommand.ExecuteAsync(null);
+        await ui.Vm.Settings.ModelSetup.AcceptCommand.ExecuteAsync(null);
         ui.Advance(0.1);
         Shot(ui, "first-run-ok");
         await ui.Vm.Settings.Close();
@@ -219,6 +219,61 @@ public class GalleryTests
         await ui.Vm.Settings.Open();
         ui.Advance(0.1);
         Shot(ui, "settings-cpu");
+    }
+
+    [AvaloniaFact]
+    public async Task Model_setup_from_consent_through_progress_to_settings()
+    {
+        // D8: every state reached through the mock's models.install, as the real command behaves.
+        var ui = new UiHarness(scenario: new MockScenario { FirstRun = true, ModelMissing = true, ModelSetupHoldAt = 0.48 });
+        await ui.Vm.InitializeAsync();
+        ui.Advance(0.3);
+        var setup = ui.Vm.Settings.ModelSetup;
+        Assert.True(setup.IsAskingConsent);
+        Assert.True(ui.Find<Avalonia.Controls.Control>("ModelConsent").IsVisible);
+        Assert.Contains("scientific purposes", ui.Find<Avalonia.Controls.TextBlock>("AuthorStatement").Text);
+        Shot(ui, "model-consent");
+
+        var running = setup.AcceptCommand.ExecuteAsync(null);
+        ui.Advance(0.3);
+        Assert.True(ui.Find<Avalonia.Controls.Control>("ModelProgress").IsVisible);
+        Shot(ui, "model-progress");
+
+        setup.CancelCommand.Execute(null);
+        await running;
+        ui.Advance(0.1);
+        Assert.True(ui.Find<Avalonia.Controls.Control>("ModelPaused").IsVisible);
+        Shot(ui, "model-paused");
+
+        ui.Mock.Scenario.ModelSetupHoldAt = null;
+        ui.Mock.Scenario.ModelSetupFailure = "network";
+        await setup.SetUpCommand.ExecuteAsync(null);
+        ui.Advance(0.1);
+        Assert.True(ui.Find<Avalonia.Controls.Control>("ModelFailed").IsVisible);
+        Shot(ui, "model-failed-network");
+
+        ui.Mock.Scenario.ModelSetupFailure = "hashMismatch";
+        await setup.RetryCommand.ExecuteAsync(null);
+        ui.Advance(0.1);
+        Shot(ui, "model-failed-hash");
+
+        await setup.RetryCommand.ExecuteAsync(null);
+        ui.Advance(0.1);
+        Assert.True(ui.Find<Avalonia.Controls.Control>("ModelReady").IsVisible);
+        Shot(ui, "model-ready-first-run");
+        await ui.Vm.Settings.Close();
+
+        await ui.Vm.Settings.Open();
+        ui.Advance(0.1);
+        Assert.True(ui.Find<Avalonia.Controls.Control>("RebuildModel").IsVisible);
+        Shot(ui, "model-settings");
+
+        var declined = new UiHarness(scenario: new MockScenario { FirstRun = true, ModelMissing = true });
+        await declined.Vm.InitializeAsync();
+        declined.Vm.Settings.ModelSetup.DeclineCommand.Execute(null);
+        declined.Advance(0.1);
+        Assert.True(declined.Find<Avalonia.Controls.Control>("ModelDeclined").IsVisible);
+        Shot(declined, "model-declined");
     }
 
     [AvaloniaFact]

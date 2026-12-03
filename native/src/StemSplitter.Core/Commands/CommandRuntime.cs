@@ -23,6 +23,36 @@ public static class CommandJson
         JsonSerializer.SerializeToElement(new Dictionary<string, string> { ["error"] = message }, Options);
 
     /// <summary>
+    /// The result of a command that failed for a known reason: <c>{ "error": { "message": "…", "code": "…", "detail": "…" } }</c>.
+    /// <paramref name="code"/> names the reason for a UI to act on (<c>models.install</c>: <see cref="Models.ModelSetupNotice.ErrorCode"/>);
+    /// <paramref name="detail"/> is the technical sentence behind the plain one, or null. Still an error result:
+    /// <c>error</c> is the only member.
+    /// </summary>
+    public static JsonElement Error(string message, string? code, string? detail = null)
+    {
+        if (code is null && detail is null) return Error(message);
+        var error = new Dictionary<string, string> { ["message"] = message };
+        if (code is not null) error["code"] = code;
+        if (detail is not null) error["detail"] = detail;
+        return JsonSerializer.SerializeToElement(new Dictionary<string, object> { ["error"] = error }, Options);
+    }
+
+    /// <summary>The <c>code</c> of an error result written by <see cref="Error(string, string?, string?)"/>, or null.</summary>
+    public static string? ErrorCodeOf(JsonElement result) => ErrorMember(result, "code");
+
+    /// <summary>The <c>detail</c> of an error result written by <see cref="Error(string, string?, string?)"/>, or null.</summary>
+    public static string? ErrorDetailOf(JsonElement result) => ErrorMember(result, "detail");
+
+    private static string? ErrorMember(JsonElement result, string name)
+    {
+        if (ErrorOf(result) is null) return null;
+        var error = result.GetProperty("error");
+        return error.ValueKind == JsonValueKind.Object && error.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+            ? value.GetString()
+            : null;
+    }
+
+    /// <summary>
     /// The sentence in an error result, or null when the result is not an error. An error result is an object with
     /// <c>error</c> as its only member: the player snapshot that <c>status</c> returns has an <c>error</c> member of its
     /// own (why the player stopped), and that is a state, not a failed command.
@@ -46,6 +76,12 @@ public sealed class CommandException : Exception
 {
     /// <summary>Builds the exception with the sentence to show.</summary>
     public CommandException(string message, Exception? inner = null) : base(message, inner) { }
+
+    /// <summary>Names the reason, so a UI can act on it (the error result's <c>code</c>); null for most failures.</summary>
+    public string? Code { get; init; }
+
+    /// <summary>The technical sentence behind the plain one (the error result's <c>detail</c>), or null.</summary>
+    public string? Detail { get; init; }
 }
 
 /// <summary>What a handler gets besides its arguments.</summary>
@@ -55,6 +91,9 @@ public readonly record struct CommandContext(IProgress<CommandProgress>? Progres
 {
     /// <summary>Reports progress if anyone is listening.</summary>
     public void Report(string message, double? fraction = null) => Progress?.Report(new CommandProgress(message, fraction));
+
+    /// <summary>Reports progress on a named step (<see cref="CommandProgress.Stage"/>) if anyone is listening.</summary>
+    public void Report(string message, double? fraction, string? stage) => Progress?.Report(new CommandProgress(message, fraction, stage));
 }
 
 /// <summary>Runs one command. Handlers let exceptions bubble; <see cref="LocalCommandBus"/> turns them into error results.</summary>

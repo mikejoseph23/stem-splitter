@@ -93,6 +93,9 @@ internal sealed class HttpBlobServer : IDisposable
     /// <summary>When true, every request gets 404 (the source has gone).</summary>
     public bool NotFound { get; set; }
 
+    /// <summary>The status <see cref="NotFound"/> answers with: 404, or 403 as Meta's CDN answers for a file it does not have.</summary>
+    public int NotFoundStatus { get; set; } = 404;
+
     private async Task Serve()
     {
         while (!_stop.IsCancellationRequested)
@@ -108,7 +111,7 @@ internal sealed class HttpBlobServer : IDisposable
     {
         string range = ctx.Request.Headers["Range"] ?? "";
         lock (RangesSeen) RangesSeen.Add(range);
-        if (NotFound) { ctx.Response.StatusCode = 404; ctx.Response.Close(); return; }
+        if (NotFound) { ctx.Response.StatusCode = NotFoundStatus; ctx.Response.Close(); return; }
 
         long from = 0;
         bool partial = false;

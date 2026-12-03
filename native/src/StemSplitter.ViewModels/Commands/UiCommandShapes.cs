@@ -22,6 +22,7 @@ public static class UiCommandNames
     public const string LibraryInfo = "library.info";
     public const string LibraryDelete = "library.delete";
     public const string ModelsInstall = "models.install";
+    public const string ModelsList = "models.list";
     public const string Doctor = "doctor";
     public const string DevicesList = "devices.list";
     public const string CaptureSources = "capture.sources";
