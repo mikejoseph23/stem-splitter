@@ -56,7 +56,7 @@ native/shim/  tests/  golden/  spikes/  build/  artifacts/ (gitignored)
 - Constructor injection only: no static mutable state, no service locator, no `.Install()` seams. Registration happens in `Hosting/StemSplitterHost.<Engines|Library|Player|Commands|Live>.cs` and nowhere else. `ArchitectureTests` fails the build when this breaks.
 - A new user-facing action is a command in the catalog (`Core/Commands/CommandCatalog.cs`); the CLI verb and the MCP tool are generated from it and a test asserts they match.
 - Stay OS-neutral in the small things: no hard-coded path separators or `.exe`, use the core's file-name sanitizer and not `Path.GetInvalidFileNameChars()`, never assume a GUI app inherits the shell's PATH. The gate cross-builds `win-x64`, `linux-x64` and `osx-x64`.
-- Package versions live only in `native/Directory.Packages.props`; a new package is one line there plus one in `THIRD-PARTY-NOTICES.md`. Permissive licenses only; `ffmpeg` is only ever a user-installed separate process.
+- Package versions live only in `native/Directory.Packages.props`; a new package is one line there plus one in `THIRD-PARTY-NOTICES.md`. Permissive licenses only, with one owner-approved exception: `DirectML.dll` (Microsoft's licence, Windows build only, D12); `ffmpeg` is only ever a user-installed separate process.
 - Use UTC (`DateTimeOffset.UtcNow`) for anything saved. Plain `Assert` in tests, no assertion libraries; cover consequential logic, skip pass-throughs.
 - Never commit model weights or converted models, anything from `test-tracks/`, built shim binaries, or community model exports.
 - Never kill processes by pattern (`pkill`, `killall`): the owner's player and other apps run on this machine. Kill only a pid you started.

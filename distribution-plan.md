@@ -24,7 +24,7 @@
 
 **In scope:** the Mac tester round (both architectures, macOS 14.2 or later), auto-update, model delivery by option 3, the Windows and Linux engine spike.
 
-**Out of scope (deferred):** licensing (`ILicenseService`, `~/git/licensing-server`), paid distribution, finished Windows and Linux builds (sketched in [Later Phase](#later-phase-windows-and-linux)), a native Mac app (it will reuse this plan's feed and keys), a benchmark upload endpoint (`BACKLOG.md`).
+**Out of scope (deferred):** licensing (`ILicenseService`, `~/git/licensing-server`), paid distribution, a Linux build (Windows is now in scope: [W1 to W7](#windows-build-w1-to-w7)), a native Mac app (it will reuse this plan's feed and keys), a benchmark upload endpoint (`BACKLOG.md`).
 
 ### Decisions (2026-12-02, by the owner)
 
@@ -55,7 +55,14 @@
 | D10 First tester release | Opus (owner pauses, live publish) | 🔄 In Progress | — | Owner says go before any publish |
 | D11 Docs and wrap-up | Sonnet | ⬜ Not Started | — | |
 | G1 Customer release gate (licence) | Owner | ⬜ Open | — | Blocks any sale or customer release |
-| D12 Windows and Linux engine spike | Opus (go/no-go spike) | ✅ Complete | — | `onnx-engine-spike.md`: Windows go (DirectML 52x), Linux not now; owner decisions open |
+| D12 Windows and Linux engine spike | Opus (go/no-go spike) | ✅ Complete | — | `4ea9154`, `onnx-engine-spike.md`: Windows go (DirectML 52x), Linux skipped (owner) |
+| W1 ONNX engine | Opus | ⬜ Not Started | — | DirectML plus CPU fallback, load self-check |
+| W2 ONNX model template | Opus | ⬜ Not Started | — | Option 3 on Windows; `TemplateMapping` transpose rule |
+| W3 Windows audio output | Sonnet | ⬜ Not Started | — | miniaudio WASAPI build |
+| W4 Windows seams and capture | Opus | ⬜ Not Started | — | Named pipe, paths, WASAPI loopback |
+| W5 Windows installer, signing, updates | Opus | ⬜ Not Started | — | MSI on BEAST, Azure Artifact Signing |
+| W6 Windows testing | Sonnet | ⬜ Not Started | — | Windows lane, DevBox1 clean install |
+| W7 Windows tester release | Opus (owner pauses) | ⬜ Not Started | — | One link, both platforms |
 
 **Estimates (agent days):** updater (D3 to D6 plus its share of D2) 4 to 5; model delivery (D7 to D9) 3 to 4.
 
@@ -78,7 +85,7 @@
 - [D11 Docs and Wrap-Up](#d11-docs-and-wrap-up)
 - [G1 Customer Release Gate (Licence)](#g1-customer-release-gate-licence)
 - [D12 Windows and Linux Engine Spike](#d12-windows-and-linux-engine-spike)
-- [Later Phase: Windows and Linux](#later-phase-windows-and-linux)
+- [Windows Build (W1 to W7)](#windows-build-w1-to-w7)
 - [Parallel Development Recommendations](#parallel-development-recommendations)
 - [Sources](#sources)
 - [Follow Ups](#follow-ups)
@@ -357,13 +364,78 @@ Decide whether Avalonia Windows and Linux builds are worth shipping, given a nat
 
 [Return to Top](#top)
 
-## Later Phase: Windows and Linux
+## Windows Build (W1 to W7)
 
-Detailed into milestones only after D12. Sketch:
+Decided 2026-12-03 from [D12](#d12-windows-and-linux-engine-spike) (`onnx-engine-spike.md`): an Avalonia Windows build (win-x64) on ONNX Runtime with DirectML, the CPU provider as fallback. Linux is skipped for now. The owner wants one private link that serves Mac and Windows testers; the download page grows a Windows button in W7. Machines: build and GPU tests on BEAST (bare metal, RTX 4070 Ti Super, `michaeljoseph@`), CPU and install tests on DevBox1 (VM, `michaeljoseph-work@`). BEAST is a shared server: one work folder per worker, nothing installed system-wide without asking, remove large files when done, never kill a process you did not start.
 
-- Capture: WASAPI loopback on Windows; PipeWire or Pulse monitor on Linux.
-- Model: an ONNX template, the same option 3 approach.
-- Packaging: the LymeScribe shape: an MSI built on BEAST, an AppImage built under WSL, `latest.json` as the feed; the Linux installer behind `IUpdateService`.
+### W1 ONNX Engine
+
+**Model:** Opus (numerics, provider behavior). **Depends on:** D12. **Files:** new `native/src/StemSplitter.Engine.Onnx/`, Hosting engine registration, `Directory.Packages.props`, `THIRD-PARTY-NOTICES.md`.
+
+- [ ] `IWindowModel` on ONNX Runtime, network only, reusing the core's STFT, normalization and window grid (lift what the spike's harness proves into the product shape; engine kind id `onnx`).
+- [ ] DirectML with `ep.dml.disable_graph_fusion=1`, pinned to `Microsoft.ML.OnnxRuntime.DirectML` 1.24.4; CPU provider fallback with the memory arena off (3.8 GB peak instead of 7.8 GB).
+- [ ] Self-check at load: run one known window, compare against a pinned reference, fall back to CPU with a one-sentence reason when it fails (other GPUs are untested). The chosen provider shows in `doctor` and `status`.
+- [ ] Golden checks for the engine on win-x64 in a new Windows lane (run on BEAST over SSH); the slow lane's repeat-and-quality test covers DirectML.
+
+**Done when:** the engine passes the M1 gate items on BEAST (DirectML) and DevBox1 (CPU) through the product code, not the spike harness.
+
+### W2 ONNX Model Template (Option 3)
+
+**Model:** Opus (byte-exact contract change). **Depends on:** D12. **Files:** `scripts/make_template.py`, `Core/Models/TemplateMapping.cs`, `TemplateFiller.cs`, `DefaultManifest.cs`, `native/golden/model-template/`.
+
+- [ ] Export `htdemucs.net.onnx` with all initializers in one external weights file; template plus mapping generated, hashed and pinned together (as on the Mac).
+- [ ] `TemplateMapping` gains the strided gather without multipliers (transpose); golden files and tests for it. Contract change reported in the plan's Contracts section.
+- [ ] Manifest entry per platform: macOS keeps Core ML, Windows gets ONNX; consent flow unchanged.
+
+**Done when:** a filled template is byte-identical to the export and the slow lane builds the Windows model from Meta's real checkpoint.
+
+### W3 Windows Audio Output
+
+**Model:** Sonnet. **Depends on:** nothing. **Files:** `native/shim/stemaudio/` (Windows build), `Platform/Windows/`.
+
+- [ ] Build `libstemaudio` (miniaudio, WASAPI backend) as `stemaudio.dll` for win-x64; `WindowsAudioEngine` replaces the stub with the shared miniaudio engine.
+- [ ] Device list, output selection, device-lost status, the player's drift and underrun numbers on real hardware (BEAST; DevBox1 has no real audio device).
+
+**Done when:** a track plays while it separates on BEAST with no dropouts over a full song.
+
+### W4 Windows Platform Seams and Capture
+
+**Model:** Opus (WASAPI process loopback). **Depends on:** W3. **Files:** `Platform/Windows/`, new `native/shim/stemcapture-win/` if needed.
+
+- [ ] Paths (`%LOCALAPPDATA%`), the control channel on the named pipe, `ffmpeg` located without assuming the shell's PATH, shell integration (open in Explorer).
+- [ ] Capture: WASAPI process loopback for app capture, system loopback, microphone input; `WindowsPermissions` reports the microphone privacy setting as a `Capability`.
+- [ ] CLI and MCP work on Windows (`stem-splitter.exe`, `host`, `mcp`).
+
+**Done when:** the hardware-lane scenarios that apply run on BEAST (app capture, system capture, mic, recording).
+
+### W5 Windows Installer, Signing and Updates
+
+**Model:** Opus. **Depends on:** W1. **Files:** `native/build/windows/`, `Platform/Windows/Updates`.
+
+- [ ] MSI built on BEAST from an exact commit, the LymeScribe shape (`~/git/LymeScribe/deploy/remote-build-msi.sh`, a scheduled task for the signing logon), signed with Azure Artifact Signing (`sign-artifact.ps1`); the returned MSI is verified signed before it is accepted.
+- [ ] `IUpdateService` for Windows against a signed `latest.json` feed (or Velopack if simpler; worker recommends with reasons before building).
+- [ ] Templates bundled, no weights; per-user install, no admin prompt.
+
+**Done when:** a signed MSI installs on DevBox1 with no SmartScreen block beyond the normal reputation prompt, and an N to N+1 update works through a local feed.
+
+### W6 Windows Testing
+
+**Model:** Sonnet. **Depends on:** W1 to W5. **Files:** tests only.
+
+- [ ] Fast gate stays green on the Mac; a Windows lane (`gate.sh windows`, over SSH to BEAST) runs the engine, library and player tests that apply.
+- [ ] Clean-install walk on DevBox1: install, consent, model build from Meta's checkpoint, drop a track, play, quit, uninstall.
+
+**Done when:** both lanes are green and the walk is recorded in the Progress Log.
+
+### W7 Windows Tester Release
+
+**Model:** Opus (owner pauses, live publish). **Depends on:** W6. **Files:** `deploy/index.html`, `deploy/deploy.yaml`, release scripts.
+
+- [ ] Download page offers the Mac DMGs and the Windows MSI from one link (platform detected, both always listed).
+- [ ] `stage-release.sh`, `pack-for-lymedeploy.sh` and `verify-published.sh` cover the MSI and the Windows feed.
+- [ ] **Owner go** before publishing; `verify-published.sh` passes.
+
+**Done when:** a Windows tester installs from the page and the model builds on their machine.
 
 [Return to Top](#top)
 
@@ -378,7 +450,9 @@ Detailed into milestones only after D12. Sketch:
 | C | D5 | D3, D4 | Release scripts and `deploy/`. |
 | D | D6, D9 | D6: D2, D4, D5. D9: D8 | Both run the slow lane; run serially (one slow lane at a time, output muted). |
 | E | D10, then D11 | D10: D1 owner steps, D5, D8 | Owner pauses. |
-| Later | D12 | any time | `native/spikes/onnx/` only. |
+| W-A | W1, W2, W3 | now | Disjoint: `Engine.Onnx`, `Core/Models` and `scripts/`, the audio shim. W1 and W2 both touch Hosting registration; merge in order. |
+| W-B | W4, W5 | W4: W3. W5: W1 | Both touch `Platform/Windows/`; separate files. |
+| W-C | W6, then W7 | W1 to W5 | W7 pauses for the owner. |
 
 Shared files to watch: `native/build/make-app.sh` (D2, D4, D5, D7), `THIRD-PARTY-NOTICES.md`, `Directory.Packages.props`, Hosting registration.
 
@@ -416,6 +490,8 @@ Questions not settled yet. The plan is written on the defaults.
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
 
 **2026-12-03 03:00** - D12 complete (`onnx-engine-spike.md`, harness in `native/spikes/onnx/`). **Windows: go** on DirectML with the CPU provider as fallback. On BEAST's RTX 4070 Ti Super, DirectML passes the M1 gate: 52.4x whole file, warm chunk 0.33 s, load plus first chunk 1.5 s, worst stem 106.9 dB, 0 of 300 repeated windows differ under GPU contention. It needs `ep.dml.disable_graph_fusion=1`: with defaults DirectML gives wrong (but repeatable) output at −98.7 dB. CPU provider: 6.1x to 6.4x on BEAST, about 3.1x on DevBox1 (4 vCPU), worst stem 69.3 dB, repeatable; peak memory 6 to 8 GB unless the CPU arena is off (3.8 GB). **Linux: not now**: CPU only, 6.2x under WSL on BEAST, no GPU provider tried. **Option 3 carries over**: 533 of 533 tensors in 537 regions, filled weights byte-identical, template 0.4 MB zipped; `TemplateMapping` needs one rule for strided gathers without multipliers. Only one GPU tested. **Owner decisions:** accept `DirectML.dll`'s Microsoft license (redistributable, not permissive) or ship CPU only; DirectML is in sustained engineering (last package 1.24.4); Linux skip or CPU only. Remote work folders deleted.
+
+**2026-12-03 06:40** - D12 complete (`4ea9154`): Windows go on DirectML (BEAST 52.4x, 106.9 dB, repeatable once `ep.dml.disable_graph_fusion=1` is set), CPU fallback 3x to 6x, option 3 carries over. Owner decisions: accept DirectML's Microsoft licence as a named exception to the permissive-only rule (Windows build only); pin ONNX Runtime DirectML 1.24.4 and revisit Windows ML for the native Windows app; skip Linux for now. The base Stem Splitter is going open source (MIT, `LICENSE`); G1 still blocks any sale. Windows build planned as W1 to W7; the owner wants one private link for Mac and Windows testers.
 
 **2026-12-03 02:00** - **1.1.0 (build 3) is live** at https://www.iadev.net/stem-splitter/ with both appcasts; `verify-published.sh` passed every check (page, images, DMG SHA-256s, feeds with matching EdDSA signatures). Fixed on the way: `make-app.sh` exited silently under `set -e` when signing with the real key (`f4cec40`; D5's dry run only took the test-key path). `sign_update` needs the owner to click "Always Allow" on the keychain prompt once. `deploy.yaml` re-applied; the `CloudflareToken` secret is still not on the server, so the purge step fails closed and the owner purges by hand. Published feeds copied into `deploy/`. No tester has a link yet (owner, 2026-12-03), so nobody is on 1.0.0 or 0.3.0 and no one needs a manual reinstall: 1.1.0 is the first build anyone gets. Left in D10: the microphone prompt check, Gatekeeper on the Air, the real 1.1.0 to 1.1.1 update, the friend.
 
