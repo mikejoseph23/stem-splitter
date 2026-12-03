@@ -1,9 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Updates;
 using StemSplitter.Hosting;
 using StemSplitter.Platform.Linux;
 using StemSplitter.Platform.Mac.Updates;
-using StemSplitter.Platform.Windows;
 
 namespace StemSplitter.Hosting.Tests;
 
@@ -45,15 +45,23 @@ public class UpdatesRegistrationTests : IDisposable
         Assert.Equal(MacSparkleUpdates.NoFeedReason, updates.Availability.Reason);
     }
 
-    [Theory]
-    [InlineData(PlatformKind.Windows, WindowsUpdates.Reason)]
-    [InlineData(PlatformKind.Linux, LinuxUpdates.Reason)]
-    public async Task Windows_and_linux_apps_say_why_they_do_not_update(PlatformKind os, string reason)
+    [Fact]
+    public async Task The_windows_app_gets_the_feed_updater_behind_both_faces_and_a_dev_build_has_no_feed()
     {
-        await using var host = StemSplitterHost.Create(Real(os, app: true));
+        await using var host = StemSplitterHost.Create(Real(PlatformKind.Windows, app: true));
+        var updates = Assert.IsType<FeedUpdates>(host.Get<IUpdateService>());
+        Assert.Same(updates, Assert.Single(host.Services.GetServices<IStartsWithUi>()));
+        // The test host has no update.json beside it, as in a dev build: nothing is fetched or scheduled.
+        Assert.Equal(FeedUpdates.NoFeedReason, updates.Availability.Reason);
+        Assert.False(updates.CanCheckInteractively);
+    }
+
+    [Fact]
+    public async Task The_linux_app_says_why_it_does_not_update()
+    {
+        await using var host = StemSplitterHost.Create(Real(PlatformKind.Linux, app: true));
         var updates = host.Get<IUpdateService>();
-        Assert.False(updates.Availability.Supported);
-        Assert.Equal(reason, updates.Availability.Reason);
+        Assert.Equal(LinuxUpdates.Reason, updates.Availability.Reason);
         Assert.False(updates.CanCheckInteractively);
     }
 

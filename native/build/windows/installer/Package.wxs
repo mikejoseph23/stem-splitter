@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stem Splitter for Windows: a per-user MSI (W5). No admin rights, no UAC prompt: it installs into
+     %LOCALAPPDATA%\Programs\Stem Splitter and adds one Start menu shortcut. Uninstalling removes the program only; the
+     user's library, settings and models live under %LOCALAPPDATA%\stem-splitter (AppPaths) and are never touched.
+     Built by native/build/windows/build-msi.ps1 on Windows; Files.wxs is generated from the publish folder. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <!-- UpgradeCode: fixed for the life of the product. Never change it, or a new version installs beside the old one. -->
+  <Package Name="Stem Splitter"
+           Manufacturer="$(var.Manufacturer)"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="90810B90-EAA1-48AC-900A-5206EC566EB4"
+           Language="1033"
+           Codepage="1252"
+           InstallerVersion="500"
+           Compressed="yes"
+           Scope="perUser">
+
+    <SummaryInformation Description="Stem Splitter $(var.DisplayVersion) (build $(var.BuildNumber), $(var.Commit))" />
+
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- An update (or a rebuild with only a new build number) replaces the installed copy; an older MSI refuses. The old
+         product is removed before the new one goes in, so no file is left from the older version. -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  Schedule="afterInstallInitialize"
+                  DowngradeErrorMessage="A newer version of Stem Splitter is already installed." />
+
+    <Icon Id="StemSplitter.ico" SourceFile="StemSplitter.ico" />
+    <Property Id="ARPPRODUCTICON" Value="StemSplitter.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="$(var.AboutUrl)" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="LocalProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="Stem Splitter" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Main" Title="Stem Splitter" Level="1">
+      <ComponentGroupRef Id="ProductFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+
+    <!-- The Start menu shortcut. Its key path is an HKCU value (a per-user component may not use the shortcut itself);
+         it also removes the Programs folder on uninstall when nothing else is left in it (ICE64). -->
+    <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder" Guid="6F3B2C1E-8A44-4F0E-9C1B-2D7E5A9F4C30">
+      <Shortcut Id="StemSplitterShortcut"
+                Name="Stem Splitter"
+                Description="Split music into stems and play them"
+                Target="[INSTALLFOLDER]StemSplitter.App.exe"
+                WorkingDirectory="INSTALLFOLDER"
+                Icon="StemSplitter.ico" />
+      <RemoveFolder Id="RemoveLocalPrograms" Directory="LocalProgramsFolder" On="uninstall" />
+      <RegistryValue Root="HKCU" Key="Software\Stem Splitter\Installer" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+  </Package>
+</Wix>

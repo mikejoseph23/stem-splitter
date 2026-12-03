@@ -254,7 +254,9 @@ public class OnnxEngineTests : IDisposable
     {
         // The message ONNX Runtime 1.24.4 gave on DevBox1 (a Hyper-V guest with no graphics card).
         const string vm = @"[ErrorCode:RuntimeException] E:\_work\1\s\onnxruntime\core\providers\dml\dml_provider_factory.cc(520)\onnxruntime.DLL!00007FF936FCB160: (caller: 00007FF936FCB46A) Exception(2) tid(5068) C0262002 Specified display adapter handle is invalid.";
-        Assert.Equal("DirectML found no graphics card it can use on this computer, so the CPU separates instead.", OnnxText.DirectMLCouldNotStart(vm));
+        Assert.Equal("This computer has no graphics card DirectML can use, so the CPU separates (same result, slower).", OnnxText.DirectMLCouldNotStart(vm));
+        Assert.True(OnnxText.IsNoUsableGraphicsCard(vm));
+        Assert.False(OnnxText.IsNoUsableGraphicsCard("out of memory."));
         Assert.Equal("Specified display adapter handle is invalid", OnnxText.FirstLine(vm));
         Assert.Equal("DirectML could not start on this computer (out of memory), so the CPU separates instead.", OnnxText.DirectMLCouldNotStart("out of memory."));
     }

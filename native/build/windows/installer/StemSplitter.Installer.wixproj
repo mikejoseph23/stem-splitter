@@ -1,0 +1,17 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <!-- The Windows installer (W5). WiX Toolset 5.0.2 (MS-RL, a build tool only: the MSI carries none of its binaries, since
+       no WiX extension or custom action is used). Pinned here, restored by NuGet into the building user's cache;
+       nothing is installed system-wide. Built by build-msi.ps1 with PublishDir, the version properties and OutputName. -->
+  <PropertyGroup>
+    <OutputType>Package</OutputType>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <OutputName Condition="'$(OutputName)' == ''">StemSplitter</OutputName>
+    <Manufacturer Condition="'$(Manufacturer)' == ''">Interapp Development, Inc.</Manufacturer>
+    <AboutUrl Condition="'$(AboutUrl)' == ''">https://www.iadev.net/stem-splitter/</AboutUrl>
+    <DefineConstants>PublishDir=$(PublishDir);ProductVersion=$(ProductVersion);DisplayVersion=$(DisplayVersion);BuildNumber=$(BuildNumber);Commit=$(Commit);Manufacturer=$(Manufacturer);AboutUrl=$(AboutUrl)</DefineConstants>
+    <!-- ICE91: "this file is installed to a per-user folder", which is the point of a per-user package. ICE61: the
+         major upgrade also replaces the same version (AllowSameVersionUpgrades), so a rebuild with only a new build
+         number still upgrades. -->
+    <SuppressIces>ICE61;ICE91</SuppressIces>
+  </PropertyGroup>
+</Project>

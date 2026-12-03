@@ -1,0 +1,12 @@
+{
+  "_comment": "The Windows update feed (W5), published as latest-win-x64.json next to the MSI; written by native/build/windows/msi_support.py feed, read by FeedUpdates (Core/Updates). The app installs the MSI only when build is higher than its own, the download's size and sha256 match, and its Authenticode signer is the publisher pinned in update.json. url is https and versioned, never reused. This file is a template: W7's stage-release writes the real feed.",
+  "format": 1,
+  "version": "1.1.0",
+  "build": 3,
+  "url": "https://www.iadev.net/stem-splitter/StemSplitter-1.1.0-x64.msi",
+  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "size": 0,
+  "notes": "https://www.iadev.net/stem-splitter/release-notes-1.1.0.html",
+  "minimumOsVersion": "10.0.19041",
+  "published": "2026-12-03T00:00:00Z"
+}

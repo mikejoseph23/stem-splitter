@@ -1,8 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Updates;
 using StemSplitter.Platform.Linux;
 using StemSplitter.Platform.Mac.Updates;
-using StemSplitter.Platform.Windows;
+using StemSplitter.Platform.Windows.Updates;
 
 namespace StemSplitter.Hosting;
 
@@ -27,7 +29,19 @@ public sealed partial class StemSplitterHost
                 services.AddSingleton<IStartsWithUi>(sp => sp.GetRequiredService<MacSparkleUpdates>());
                 break;
             case PlatformKind.Windows:
-                services.AddSingleton<IUpdateService, WindowsUpdates>();
+                // W5: the signed latest.json feed. update.json beside the program names the feed, this build's number and
+                // the pinned publisher (a dev build has none: "This build has no update feed."). The verified MSI runs
+                // once the app has exited: the container disposes the updater on the way out.
+                services.AddSingleton<IInstallerTrust, AuthenticodeTrust>();
+                services.AddSingleton<IInstallerLauncher, MsiInstallerLauncher>();
+                services.AddSingleton(sp =>
+                {
+                    var channel = FeedUpdates.ReadChannel(AppContext.BaseDirectory, out string? problem);
+                    return new FeedUpdates(channel, sp.GetRequiredService<IAppPaths>(), sp.GetRequiredService<IInstallerTrust>(),
+                        sp.GetRequiredService<IInstallerLauncher>(), logger: sp.GetService<ILogger<FeedUpdates>>(), channelProblem: problem);
+                });
+                services.AddSingleton<IUpdateService>(sp => sp.GetRequiredService<FeedUpdates>());
+                services.AddSingleton<IStartsWithUi>(sp => sp.GetRequiredService<FeedUpdates>());
                 break;
             default:
                 services.AddSingleton<IUpdateService, LinuxUpdates>();

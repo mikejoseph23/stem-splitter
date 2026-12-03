@@ -143,7 +143,9 @@ public sealed class OnnxWindowModel : IWindowModel, IDescribesCompute
         if (model is null)
         {
             if (!wantGpu) Report(EngineLoadStage.Loading, "Loading the separation model.");
-            if (fallback is not null) c.Logger.LogWarning("ONNX engine for {Model}: {Reason}", d.Id, fallback);
+            // No usable graphics card is the normal case on a virtual machine and many PCs: information, not a warning.
+            if (fallback == OnnxText.NoUsableGraphicsCard) c.Logger.LogInformation("ONNX engine for {Model}: {Reason}", d.Id, fallback);
+            else if (fallback is not null) c.Logger.LogWarning("ONNX engine for {Model}: {Reason}", d.Id, fallback);
             model = Open(c, OnnxProvider.Cpu, out double openSeconds);
             model.LoadSeconds = openSeconds;
         }

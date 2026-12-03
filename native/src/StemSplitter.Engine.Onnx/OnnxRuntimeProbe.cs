@@ -55,10 +55,20 @@ internal static class OnnxText
         return line.TrimEnd('.');
     }
 
-    /// <summary>The sentence for a DirectML session that would not open, the common case being a computer with no
-    /// graphics card DirectML can use (a virtual machine, DXGI_ERROR_INVALID_ADAPTER handle, C0262002).</summary>
+    /// <summary>
+    /// The note for a computer with no graphics card DirectML can use (most virtual machines and many PCs). It is
+    /// information, not a fault: the CPU gives the same result, only slower, and nothing needs fixing.
+    /// </summary>
+    public const string NoUsableGraphicsCard = "This computer has no graphics card DirectML can use, so the CPU separates (same result, slower).";
+
+    /// <summary>True for a DirectML failure that only means there is no usable graphics card (a virtual machine,
+    /// DXGI_ERROR_INVALID_ADAPTER handle, C0262002).</summary>
+    public static bool IsNoUsableGraphicsCard(string message) =>
+        message.Contains("C0262002", StringComparison.OrdinalIgnoreCase) || message.Contains("display adapter", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The sentence for a DirectML session that would not open: <see cref="NoUsableGraphicsCard"/> in the common case.</summary>
     public static string DirectMLCouldNotStart(string message) =>
-        message.Contains("C0262002", StringComparison.OrdinalIgnoreCase) || message.Contains("display adapter", StringComparison.OrdinalIgnoreCase)
-            ? "DirectML found no graphics card it can use on this computer, so the CPU separates instead."
+        IsNoUsableGraphicsCard(message)
+            ? NoUsableGraphicsCard
             : $"DirectML could not start on this computer ({FirstLine(message)}), so the CPU separates instead.";
 }

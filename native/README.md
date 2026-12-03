@@ -151,6 +151,14 @@ $B/generate_keys --account stem-splitter -p > native/build/sparkle-public-ed-key
 - `--skip-notarize` makes a `-NOT-SHIPPABLE` DMG for a local try-out; `stage-release.sh` refuses it.
 - Pushing, creating a release and deploying publish to a public site: only with the owner's say-so.
 
+### Windows installer (W5)
+
+`native/build/windows/build-msi.sh` builds `StemSplitter-<version>-x64.msi` into `native/artifacts/release/windows/` from one commit (clean tree): `stemaudio.dll` by MSVC on BEAST, the app published self-contained for win-x64 on this Mac with the two pinned ONNX templates in `templates\` and `update.json` (feed, build number, pinned publisher), then the MSI built with WiX 5.0.2 (pinned in `installer/StemSplitter.Installer.wixproj`, restored from NuGet; nothing installed system-wide) and signed on BEAST. The returned MSI is checked before it is accepted: Authenticode `Valid` and signed by "Interapp Development, Inc.", ProductVersion `<version>.<build>`, a per-user package (no `ALLUSERS`, no elevation), the copy's SHA-256 equal to BEAST's.
+
+- **Per user, no admin prompt:** `%LOCALAPPDATA%\Programs\Stem Splitter` and one Start menu shortcut. Uninstall removes only that; the library, settings and models under `%LOCALAPPDATA%\stem-splitter` stay. One component per folder keyed by an HKCU value (`msi_support.py files-wxs`), so Windows Installer's per-user checks pass.
+- **Signing** runs inside the scheduled task `StemSplitterRemoteMsiBuild` (Azure Artifact Signing needs a password logon; SSH has none). The owner registers it once; `build-msi.sh` prints the command when it is missing. `--unsigned` builds over SSH and names the MSI `-NOT-SHIPPABLE`, as do `--version`, `--build`, `--feed-url` and `--allow-dirty`.
+- **Updates:** the app reads `latest-win-x64.json` (`msi_support.py feed`; shape in `deploy/latest-win-x64.template.json`), downloads a higher build into `<data>\updates\`, checks its size, SHA-256 and Authenticode signer, and runs `msiexec /passive` once the app has quit (`FeedUpdates` in Core, `AuthenticodeTrust` and `MsiInstallerLauncher` in `Platform/Windows/Updates`). A dev build has no `update.json` and says "This build has no update feed."
+
 ## Packages and licenses
 
 Versions live only in `Directory.Packages.props`. Adding a package is one line there and one line in `../THIRD-PARTY-NOTICES.md`. Permissive licenses only.

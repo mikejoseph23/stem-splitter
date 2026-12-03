@@ -37,12 +37,13 @@ if [[ -z "$force" && -f "$out" && "$out" -nt "$here/stemaudio.c" && "$out" -nt "
 fi
 
 ssh_opts=(-o BatchMode=yes -o ConnectTimeout=15 -q)
+scp_dir="${dir//\\//}"  # scp wants forward slashes; cmd.exe (mkdir, build.ps1) wants backslashes
 ssh "${ssh_opts[@]}" "$host" "if not exist $dir mkdir $dir" >/dev/null
-scp "${ssh_opts[@]}" "$here/stemaudio.c" "$here/miniaudio.h" "$here/build.ps1" "$host:$dir/" >/dev/null
+scp "${ssh_opts[@]}" "$here/stemaudio.c" "$here/miniaudio.h" "$here/build.ps1" "$host:$scp_dir/" >/dev/null
 ssh "${ssh_opts[@]}" "$host" "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $dir\\build.ps1 -OutDir $dir\\out -Force"
 
 mkdir -p "$out_dir"
 tmp="$out.tmp.$$"
-scp "${ssh_opts[@]}" "$host:$dir/out/stemaudio.dll" "$tmp" >/dev/null
+scp "${ssh_opts[@]}" "$host:$scp_dir/out/stemaudio.dll" "$tmp" >/dev/null
 mv -f "$tmp" "$out"
 echo "built $out"
