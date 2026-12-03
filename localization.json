@@ -1,0 +1,87 @@
+{
+  "_readme": [
+    "Localization manifest read by /iadev:localize. Edit by hand; the skill only adds a language (add) and never marks anything shipped.",
+    "surfaces: one source file each. adapter: resx | json | vscode | xcstrings. target: path template for a locale's file ({dir} {parent} {file} {stem} {ext} {locale} {source}); default per adapter. Optional: placeholders (printf | dotnet | brace | vscode | none), locale_map {\"zh-Hans\": \"zh-CN\"}, group (a name several surfaces share for state and gates), pseudo (false to skip), markup (false when <words> in the strings are never tags).",
+    "languages.<locale>.state: per surface or group: shipped, in progress, parked or none.",
+    "gates: a surface or group may be shipped only when every name listed for it is shipped."
+  ],
+  "source": "en",
+  "surfaces": {
+    "app-core": {
+      "adapter": "resx",
+      "source": "native/src/StemSplitter.Core/Localization/CoreStrings.resx",
+      "notes": "Sentences the core writes that a user reads in the app: errors, model setup and consent, permissions, live notices. The CLI, MCP and logs stay English; the app translates a core sentence by matching its English template (SentenceTranslator), so fragments inserted into other sentences must work in every sentence that takes them."
+    },
+    "app-ui": {
+      "adapter": "resx",
+      "source": "native/src/StemSplitter.ViewModels/Localization/UiStrings.resx",
+      "notes": "Text the view models build: status lines, formats, plurals (Key.One / Key.Other), date patterns (Format.MonthDay, Format.Day, Format.Clock are .NET patterns), stem names."
+    },
+    "app-views": {
+      "adapter": "resx",
+      "source": "native/src/StemSplitter.App/Localization/ViewStrings.resx",
+      "notes": "Labels, tooltips and accessibility names in the app's windows (Avalonia views, {l:Tr Key}). Many are short and space-limited: the comments give the room."
+    },
+    "page": {
+      "adapter": "json",
+      "source": "deploy/i18n/en.json",
+      "notes": "The download page (deploy/index.html template), rendered per language by native/build/release_staging.py; marketing copy read by visitors. Also needs an entry in deploy/i18n/languages.json.",
+      "target": "{dir}/{locale}.json"
+    }
+  },
+  "gates": {},
+  "languages": {
+    "en": {
+      "name": "English",
+      "source": true
+    },
+    "fr": {
+      "name": "French",
+      "state": {
+        "app-core": "none",
+        "app-ui": "none",
+        "app-views": "none",
+        "page": "none"
+      }
+    },
+    "de": {
+      "name": "German",
+      "state": {
+        "app-core": "none",
+        "app-ui": "none",
+        "app-views": "none",
+        "page": "none"
+      }
+    },
+    "es": {
+      "name": "Spanish",
+      "state": {
+        "app-core": "none",
+        "app-ui": "none",
+        "app-views": "none",
+        "page": "none"
+      }
+    },
+    "ja": {
+      "name": "Japanese",
+      "state": {
+        "app-core": "none",
+        "app-ui": "none",
+        "app-views": "none",
+        "page": "none"
+      }
+    },
+    "zh-Hans": {
+      "name": "Chinese (Simplified)",
+      "state": {
+        "app-core": "none",
+        "app-ui": "none",
+        "app-views": "none",
+        "page": "none"
+      }
+    }
+  },
+  "review_dir": "localization/review",
+  "state_dir": "localization/state",
+  "pseudo_locale": "qps-ploc"
+}
