@@ -46,7 +46,7 @@
 | D1 Release pipeline v1 | Opus | ✅ Complete | — | `bd40aad`, `aa4c996`, icon `f81572e`; owner hosting steps open |
 | D2 Hardened app check | Opus (unknown runtime behavior, crash triage) | ✅ Complete | — | Lanes green on the hardened Developer ID bundle; owner saw the system-audio prompt (mic prompt not checked hands-on) |
 | D3 Sparkle shim and fetch | Opus | ✅ Complete | 37 | `fe1dcaf`; Sparkle 2.10.1 pinned; ABI 1 |
-| D4 Update service, menu and settings | Opus (seam reshape plus UI) | 🔄 In Progress | — | Dev bundle id per [FU4](#follow-ups) |
+| D4 Update service, menu and settings | Opus (seam reshape plus UI) | ✅ Complete | 23 | `fa76495`; local-feed Sparkle alert and install-on-quit verified |
 | D5 Release pipeline with appcasts | Opus | ⬜ Not Started | — | Two feeds, release checks, DMG `.app` hidden |
 | D6 Testing: updater | Sonnet | ⬜ Not Started | — | Includes a real Intel update on the iMac |
 | D7 Model build from template | Opus (byte-exact numerics, contract change) | ✅ Complete | 34 | `2d40aa5`; tree hashes re-pinned (`833d36cc…` 15, `8d9ec45f…` 14) |
@@ -203,14 +203,14 @@ Turn the spike shim (`native/spikes/sparkle/shim/StemUpdater.swift`) into a prod
 
 Workers must complete ALL items. UI work follows the existing app's look (the M13 design): the menu item and toggle should feel native to the app and to macOS, not bolted on.
 
-- [ ] Reshape `IUpdateService` per the [Update Seam](#update-seam) contract; `NoUpdates` keeps working for the CLI, MCP and dev builds.
-- [ ] `MacSparkleUpdates` in Platform over the shim; Windows and Linux return `Capability(false, "one sentence")`.
-- [ ] Register it for the app only, in the Hosting registration files; start it once Avalonia is up through a small lifecycle hook, so `App` holds no logic.
-- [ ] "Check for Updates…" in the application menu; disabled with the capability's sentence when updates are unavailable.
-- [ ] One "Check for updates automatically" toggle in `SettingsSheet`. Defaults: `SUEnableAutomaticChecks` true, 1-day interval; automatic download left to Sparkle's own alert. Silent download only takes effect when automatic checks are on: make the UI say so if download is on and checks are off.
-- [ ] Install happens on quit when automatic download is on, so a practice session is never interrupted. If the user picks "Install and Relaunch" during a live session, the normal quit path tears it down (proved in D2).
-- [ ] Dev builds: `make-app.sh` without `STEM_RELEASE=1` uses `net.iadev.stem-splitter.dev` and has no `SUFeedURL`, so `Availability` reports "This build has no update feed." (default per [FU4](#follow-ups)).
-- [ ] Tests with a fake updater: availability, menu enablement, toggle round trip, status events reaching the view model.
+- [x] Reshape `IUpdateService` per the [Update Seam](#update-seam) contract; `NoUpdates` keeps working for the CLI, MCP and dev builds.
+- [x] `MacSparkleUpdates` in Platform over the shim; Windows and Linux return `Capability(false, "one sentence")`.
+- [x] Register it for the app only, in the Hosting registration files; start it once Avalonia is up through a small lifecycle hook, so `App` holds no logic.
+- [x] "Check for Updates…" in the application menu; disabled with the capability's sentence when updates are unavailable.
+- [x] One "Check for updates automatically" toggle in `SettingsSheet`. Defaults: `SUEnableAutomaticChecks` true, 1-day interval; automatic download left to Sparkle's own alert. Silent download only takes effect when automatic checks are on: make the UI say so if download is on and checks are off.
+- [x] Install happens on quit when automatic download is on, so a practice session is never interrupted. If the user picks "Install and Relaunch" during a live session, the normal quit path tears it down (proved in D2).
+- [x] Dev builds: `make-app.sh` without `STEM_RELEASE=1` uses `net.iadev.stem-splitter.dev` and has no `SUFeedURL`, so `Availability` reports "This build has no update feed." (default per [FU4](#follow-ups)).
+- [x] Tests with a fake updater: availability, menu enablement, toggle round trip, status events reaching the view model.
 
 **Done when:** a dev build shows the menu item disabled with its reason, a release-mode build with a local feed shows Sparkle's alert, and the fast lane is green.
 
@@ -414,6 +414,8 @@ Questions not settled yet. The plan is written on the defaults.
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-03 00:05** - D4 complete (`fa76495`, fast-forwarded; fast gate GREEN in 31 s). `IUpdateService` reshaped per the Update Seam (plus a read-only `AutomaticDownloads`); `MacSparkleUpdates` in Platform over the D3 shim, Windows and Linux return a capability sentence; registered in `Hosting/StemSplitterHost.Updates.cs` for the app only (`HostOptions.App`), CLI, MCP and headless host keep `NoUpdates`; `AppHost.StartWithUi()` starts every `IStartsWithUi`, called in one line from `App.OnFrameworkInitializationCompleted`. `UpdatesViewModel` drives the "Check for Updates…" app-menu item and the Settings toggle (says when silent download waits for automatic checks). Dev builds use `net.iadev.stem-splitter.dev` with no feed: menu item disabled, tooltip "This build has no update feed." **Verified by hand** with a throwaway release-style bundle, localhost feed and an openssl-made EdDSA key (login keychain untouched): Sparkle's alert for 1.0.1 at first launch; with automatic download on, the update downloaded silently and installed on quit (window close and Cmd-Q), no relaunch; all test material cleaned up. **Changes to note:** the app menu is now declared in `App.axaml`, so "About Avalonia" is gone and there is no "About Stem Splitter" yet; `make-app.sh` writes the update defaults (checks on, 1-day interval) into Info.plist for both build kinds. **For D5:** embed the shim and `Sparkle.framework` (no XPC services), `SUFeedURL`, `SUPublicEDKey`. **For D6:** the app has no path to the install-immediately flag, by design.
 
 **2026-12-02 23:30** - Owner decisions: D7's re-pinned tree hashes accepted (recorded in Decisions; D7's done-when updated). `pyproject.toml` now lists only `stem_splitter` for setuptools (`7bb671c`), so fresh clones and worktrees build their `.venv` (verified in a temp clone; pytest 257 passed). D8 gains the CLI templates item. D4 and D8 dispatched in parallel on Opus, separate worktrees, D4 merges first. The merged D3 and D7 worktrees and branches removed.
 
