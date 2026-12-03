@@ -40,6 +40,11 @@ if [[ -z "$force" && -f "$out" && "$out" -nt "$here/stemaudio.c" && "$out" -nt "
   exit 0
 fi
 
+# One build at a time on the shared machine: the work folder on it is fixed (build/lane-lock.sh; a lane that calls this
+# already holds the lock).
+source "$here/../../build/lane-lock.sh"
+lane_lock "$host" "libstemaudio.so build" || exit $?
+
 ssh_opts=(-o BatchMode=yes -o ConnectTimeout=15 -q)
 if [[ -n "$distro" ]]; then
   # Windows host: SSH lands in cmd.exe, so every remote command is one line with no pipe or semicolon.

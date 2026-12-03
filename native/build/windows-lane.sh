@@ -29,6 +29,8 @@
 #
 # Remote rules (BEAST is a shared server): one work folder %USERPROFILE%\stem-gate, nothing installed, nothing
 # system-wide, TEMP, the data, library and recordings roots inside the work folder, only processes this script starts.
+# One run per machine at a time: the run takes lane-lock.sh's lock for its target (two runs at once shared that folder and
+# both went red) and waits its turn; the lock is released when the script exits.
 set -euo pipefail
 
 if [[ "${STEM_GATE:-}" != "1" ]]; then
@@ -39,6 +41,7 @@ fi
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 native="$(cd "$here/.." && pwd)"
 out_root="$native/artifacts/windows-lane"
+source "$here/lane-lock.sh"
 
 machine="beast"; lanes=""; clean=0
 while [[ $# -gt 0 ]]; do
@@ -75,6 +78,8 @@ for lane in $lanes; do
   esac
 done
 publish_projects=($(printf '%s\n' "${publish_projects[@]}" | awk '!seen[$0]++'))
+
+lane_lock "$target" "windows lane ($lanes) from $native" || exit $?
 
 first_existing() { for f in "$@"; do [[ -e "$f" ]] && { echo "$f"; return 0; }; done; return 1; }
 model="${STEM_LANE_MODEL:-$(first_existing "$native/artifacts/test-data/onnx/htdemucs.net.onnx" "$native/spikes/engine/models/htdemucs.net.onnx" || true)}"
