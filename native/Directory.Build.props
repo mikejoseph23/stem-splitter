@@ -7,7 +7,7 @@
     <Version>1.1.0</Version>
     <!-- StemBuildNumber: CFBundleVersion of the app bundle, a whole number that goes up by one for every build handed to
          anyone (package.sh stamps it with its build option). Never reused: macOS and the update feed compare it. -->
-    <StemBuildNumber>2</StemBuildNumber>
+    <StemBuildNumber>3</StemBuildNumber>
     <LangVersion>latest</LangVersion>
     <Deterministic>true</Deterministic>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
