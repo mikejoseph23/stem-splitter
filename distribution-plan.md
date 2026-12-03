@@ -59,7 +59,7 @@
 | W1 ONNX engine | Opus | ✅ Complete | 46 | `87925f5`; BEAST 62.4x, DevBox1 2.8x; `doctor`/`status` additions (owner to confirm) |
 | W2 ONNX model template | Opus | ✅ Complete | 33 | `0e401e4`; tree `55662470…`, template 397 KB; manifest format 3 (owner to confirm) |
 | W3 Windows audio output | Sonnet | ✅ Complete | 21 | `cda1566`; MSVC on BEAST via `build-win.sh`; 0 dropouts, -6 ppm |
-| W4 Windows seams and capture | Opus | 🔄 In Progress | — | Named pipe, paths, WASAPI loopback |
+| W4 Windows seams and capture | Opus | ✅ Complete | 56 | `e8436f3`; hardware lane green on BEAST; pipe per user and data root (owner to confirm) |
 | W5 Windows installer, signing, updates | Opus | ✅ Complete | 25 | `f46061e`; own `latest.json` updater; unsigned MSI installs and updates on DevBox1 |
 | W6 Windows testing | Sonnet | ⬜ Not Started | — | Windows lane, DevBox1 clean install |
 | W7 Windows tester release | Opus (owner pauses) | ⬜ Not Started | — | One link, both platforms |
@@ -402,9 +402,9 @@ Decided 2026-12-03 from [D12](#d12-windows-and-linux-engine-spike) (`onnx-engine
 
 **Model:** Opus (WASAPI process loopback). **Depends on:** W3. **Files:** `Platform/Windows/`, new `native/shim/stemcapture-win/` if needed.
 
-- [ ] Paths (`%LOCALAPPDATA%`), the control channel on the named pipe, `ffmpeg` located without assuming the shell's PATH, shell integration (open in Explorer).
-- [ ] Capture: WASAPI process loopback for app capture, system loopback, microphone input; `WindowsPermissions` reports the microphone privacy setting as a `Capability`.
-- [ ] CLI and MCP work on Windows (`stem-splitter.exe`, `host`, `mcp`).
+- [x] Paths (`%LOCALAPPDATA%`), the control channel on the named pipe, `ffmpeg` located without assuming the shell's PATH, shell integration (open in Explorer).
+- [x] Capture: WASAPI process loopback for app capture, system loopback, microphone input; `WindowsPermissions` reports the microphone privacy setting as a `Capability`.
+- [x] CLI and MCP work on Windows (`stem-splitter.exe`, `host`, `mcp`).
 
 **Done when:** the hardware-lane scenarios that apply run on BEAST (app capture, system capture, mic, recording).
 
@@ -490,6 +490,8 @@ Questions not settled yet. The plan is written on the defaults.
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
 
 **2026-12-03 03:00** - D12 complete (`onnx-engine-spike.md`, harness in `native/spikes/onnx/`). **Windows: go** on DirectML with the CPU provider as fallback. On BEAST's RTX 4070 Ti Super, DirectML passes the M1 gate: 52.4x whole file, warm chunk 0.33 s, load plus first chunk 1.5 s, worst stem 106.9 dB, 0 of 300 repeated windows differ under GPU contention. It needs `ep.dml.disable_graph_fusion=1`: with defaults DirectML gives wrong (but repeatable) output at −98.7 dB. CPU provider: 6.1x to 6.4x on BEAST, about 3.1x on DevBox1 (4 vCPU), worst stem 69.3 dB, repeatable; peak memory 6 to 8 GB unless the CPU arena is off (3.8 GB). **Linux: not now**: CPU only, 6.2x under WSL on BEAST, no GPU provider tried. **Option 3 carries over**: 533 of 533 tensors in 537 regions, filled weights byte-identical, template 0.4 MB zipped; `TemplateMapping` needs one rule for strided gathers without multipliers. Only one GPU tested. **Owner decisions:** accept `DirectML.dll`'s Microsoft license (redistributable, not permissive) or ship CPU only; DirectML is in sustained engineering (last package 1.24.4); Linux skip or CPU only. Remote work folders deleted.
+
+**2026-12-03 15:05** - W4 complete (`e8436f3`, cherry-picked; fast gate GREEN in 32 s). On BEAST the hardware lane passes (Platform 16, 0 failed): app capture (WASAPI process loopback, follows the app across restarts), system capture, mic (privacy setting as a `Capability`), recording; CLI, `host`, the pipe and `mcp` work; the GUI opened and split a song on DirectML (screenshot `.orchestrator/distribution-plan/review-w4/app-windows-opened.png`), GUI playback unseen (RDP session has no output device). `%LOCALAPPDATA%` paths with backslashes (the 4 `AppPathsTests` pass), `ffmpeg` lookup, open in Explorer, "this computer" wording on Windows. **Unmuted source:** Windows cannot silence an app for everyone but the capture, so a captured app is turned down 60 dB and the capture raised to match; the level is restored on stop or on the next run after a crash (`<data>\capture-volumes.json`); system capture leaves the original playing. **Contract changes, owner to confirm:** the Windows pipe is `stem-splitter-ctl-<12 hex of SHA-256 of SID and data root>` (one per user and data root, like D9 on macOS), secured by the user's SID instead of `CurrentUserOnly` (which blocked an SSH or admin terminal); additive `ICaptureMuting`. **For W6:** ship `stemcapturewin.dll` in the MSI (W5's build predates it); fix 2 Hosting tests on Windows (`UpdatesRegistrationTests` Sparkle expectation, `UiShapeTests` expects `coreml`); 3 live-session tests fail only on DevBox1 (likely timing on a 4 vCPU VM); recordings ignore `STEM_DATA_DIR` (a test recording landed in BEAST's `Music`, deleted); `build-win.sh` scp fails when `STEM_WIN_BUILD_DIR` has a backslash; the unused `WindowsUpdates` stub. Lane script: `native/build/windows-seams-lane.sh`.
 
 **2026-12-03 14:40** - Owner registered `StemSplitterRemoteMsiBuild` on BEAST and copied the signing metadata. First signed build: `StemSplitter-1.1.0-x64.msi` (71 MB, ProductVersion 1.1.0.3, Authenticode Valid by Interapp Development, Inc., per-user, SHA-256 `03c6017a…`). Built before W4 merged, so it is a signing proof, not the tester build; SmartScreen still unchecked (W6).
 
