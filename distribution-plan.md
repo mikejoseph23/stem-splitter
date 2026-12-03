@@ -44,11 +44,11 @@
 |---|---|---|---|---|
 | D1 Release pipeline v1 | Opus | ✅ Complete | — | `bd40aad`, `aa4c996`, icon `f81572e`; owner hosting steps open |
 | D2 Hardened app check | Opus (unknown runtime behavior, crash triage) | ✅ Complete | — | Lanes green on the hardened Developer ID bundle; owner saw the system-audio prompt (mic prompt not checked hands-on) |
-| D3 Sparkle shim and fetch | Opus | ⬜ Not Started | — | Production form of the spike shim |
+| D3 Sparkle shim and fetch | Opus | ✅ Complete | 37 | `fe1dcaf`; Sparkle 2.10.1 pinned; ABI 1 |
 | D4 Update service, menu and settings | Opus (seam reshape plus UI) | ⬜ Not Started | — | Dev bundle id per [FU4](#follow-ups) |
 | D5 Release pipeline with appcasts | Opus | ⬜ Not Started | — | Two feeds, release checks, DMG `.app` hidden |
 | D6 Testing: updater | Sonnet | ⬜ Not Started | — | Includes a real Intel update on the iMac |
-| D7 Model build from template | Opus (byte-exact numerics, contract change) | ⬜ Not Started | — | Manifest `build` entry |
+| D7 Model build from template | Opus (byte-exact numerics, contract change) | 🔄 In Progress | — | Manifest `build` entry |
 | D8 Model consent and setup UI | Opus (UI design) | ⬜ Not Started | — | |
 | D9 Testing: model delivery | Sonnet | ⬜ Not Started | — | Slow lane against Meta's real checkpoint |
 | D10 First tester release | Opus (owner pauses, live publish) | ⬜ Not Started | — | Owner says go before any publish |
@@ -185,12 +185,12 @@ Prove the real app works signed and hardened the way testers will get it, before
 
 Turn the spike shim (`native/spikes/sparkle/shim/StemUpdater.swift`) into a production shim built like `stemmodel-mac`. Workers must complete ALL items.
 
-- [ ] Fetch script: download Sparkle's release tarball at a pinned version (2.10.1 or newer stable, re-checked) and SHA-256 into a gitignored folder; fail on a hash mismatch. Expose `Sparkle.framework` and `sign_update` to the build.
-- [ ] `native/shim/stemupdater-mac/build.sh <rid>`: `swiftc -F <Sparkle> -framework Sparkle`, rpath `@executable_path/../Frameworks`, both RIDs.
-- [ ] The `ssu_*` ABI from the [Update Seam](#update-seam) contract, every call hopping to the main queue; remove the spike-only window-clicking calls (keep them only in the spike).
-- [ ] `ssu_abi_version` checked by the C# side at load.
-- [ ] The fast gate builds the shim for both RIDs without needing a network after the first fetch (cache the tarball).
-- [ ] Sparkle (MIT) in `THIRD-PARTY-NOTICES.md`; the framework and tarball never committed.
+- [x] Fetch script: download Sparkle's release tarball at a pinned version (2.10.1 or newer stable, re-checked) and SHA-256 into a gitignored folder; fail on a hash mismatch. Expose `Sparkle.framework` and `sign_update` to the build.
+- [x] `native/shim/stemupdater-mac/build.sh <rid>`: `swiftc -F <Sparkle> -framework Sparkle`, rpath `@executable_path/../Frameworks`, both RIDs.
+- [x] The `ssu_*` ABI from the [Update Seam](#update-seam) contract, every call hopping to the main queue; remove the spike-only window-clicking calls (keep them only in the spike).
+- [x] `ssu_abi_version` checked by the C# side at load.
+- [x] The fast gate builds the shim for both RIDs without needing a network after the first fetch (cache the tarball).
+- [x] Sparkle (MIT) in `THIRD-PARTY-NOTICES.md`; the framework and tarball never committed.
 
 **Done when:** the shim builds for both RIDs from a clean checkout through the gate, and loads in a test host that calls `ssu_abi_version`.
 
@@ -412,6 +412,8 @@ Questions not settled yet. The plan is written on the defaults.
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-02 22:45** - D3 complete (`fe1dcaf`, cherry-picked onto develop after the 1.0.0 bump). `native/build/fetch-sparkle.sh` pins Sparkle 2.10.1 (still the latest stable) by SHA-256 into a gitignored cache; `native/shim/stemupdater-mac/build.sh` builds `libstemupdater` for both RIDs; ABI 1 is the design sketch's `ssu_*` set plus `ssu_check_in_background`, every call safe from any thread. `StemUpdaterNative` (Platform, `Mac/Updates/`) has the P/Invoke surface and `Probe()` returning a `Capability`; tests load the real shim and check `ssu_abi_version`. Fast gate GREEN in 31 s on develop (offline rerun 29 s in the worktree). **For D5:** the shim is built outside `Platform/runtimes` (the CLI never ships it), so `make-app.sh` must copy it and `Sparkle.framework` into the bundle, plus Sparkle's `LICENSE` (the framework carries none). Start flag 1 (install immediately) is for D6's automated test only. **Existing bug found:** a fresh clone cannot build its `.venv` because setuptools auto-discovers `native/` and `deploy/` as packages; fix is `[tool.setuptools] packages = ["stem_splitter"]` in `pyproject.toml`.
 
 **2026-12-02 17:00** - **0.3.0 is live** at https://www.iadev.net/stem-splitter/ (both DMGs; `verify-published.sh` passed, SHA-256 matches). IIS folder and vdir created on iadev-prod, LymeDeploy project `stem-splitter-downloads` applied (the `CloudflareToken` secret is not set on the server yet; the purge step stays off). 0.3.0 has no updater, so testers reinstall once by hand when updates ship. Owner decisions: [FU4](#follow-ups) settled on `net.iadev.stem-splitter.dev`; the D2 microphone-prompt check moves to [D10](#d10-first-tester-release).
 
