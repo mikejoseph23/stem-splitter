@@ -28,6 +28,16 @@
 #                            except a -70 dBFS tone). It builds the Windows shims on BEAST first (incremental). Not part of
 #                            `fast`: it needs the network and the Windows machines, so run it before a Windows release.
 #
+#   native/gate.sh linux [--machine beast|user@host] [--slow] [--hardware] [--clean]
+#                            the Linux lane, over SSH into BEAST's WSL (build/linux-lane.sh, which only runs from here).
+#                            Publishes the same test projects for linux-x64, runs them under WSL Ubuntu (the CPU provider),
+#                            and copies the logs to native/artifacts/linux-lane/<machine>/. --slow adds the real ONNX model
+#                            against the Python reference; --hardware adds PulseAudio listing and capture against WSLg
+#                            (silent). Not part of `fast`: it needs the network and BEAST.
+#
+#   Both remote lanes take a per-machine lock (build/lane-lock.sh) and wait their turn, so two runs never share a work
+#   folder or load the machine under each other's timing tests.
+#
 # Test lanes are an xUnit trait: [Slow] and [Hardware] (tests/TestSupport/Lanes.cs) put "Lane=Slow" or
 # "Lane=Hardware" on a test. xUnit v3 on Microsoft.Testing.Platform filters traits with --filter-trait and
 # --filter-not-trait, passed after the "--" so `dotnet test` hands them to the test executable. Exit code 8 means a
@@ -44,9 +54,9 @@ cd "$here"
 
 mode="${1:-}"
 case "$mode" in
-  fast|slow|hardware) [[ $# -le 1 ]] || { echo "usage: native/gate.sh fast|slow|hardware|windows [options]" >&2; exit 2; } ;;
-  windows) shift ;;
-  *) echo "usage: native/gate.sh fast|slow|hardware|windows [options]" >&2; exit 2 ;;
+  fast|slow|hardware) [[ $# -le 1 ]] || { echo "usage: native/gate.sh fast|slow|hardware|windows|linux [options]" >&2; exit 2; } ;;
+  windows|linux) shift ;;
+  *) echo "usage: native/gate.sh fast|slow|hardware|windows|linux [options]" >&2; exit 2 ;;
 esac
 
 start_all=$SECONDS
@@ -176,6 +186,10 @@ case "$mode" in
   windows)
     # The Windows lane has its own logs and prints its own verdict; it does not build the Mac solution.
     STEM_GATE=1 "$here/build/windows-lane.sh" "$@"
+    exit $?
+    ;;
+  linux)
+    STEM_GATE=1 "$here/build/linux-lane.sh" "$@"
     exit $?
     ;;
   fast)
