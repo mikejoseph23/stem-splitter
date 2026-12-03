@@ -70,7 +70,8 @@ steps:
       # (rollback = put the previous index.html back).
       skipIfHashMatches: true
       resetAcls: true            # a %TEMP%-inherited ACL makes IIS serve 401
-      # index.html points at both DMGs, so it is a manifest: it goes live last, and no visitor can reach for a DMG
+      # screenshot.png and icon.png travel in the same package (the whole staged folder is published), so they are
+      # replaced with it. index.html points at both DMGs, so it is a manifest: it goes live last, and no visitor can reach for a DMG
       # before it exists.
       publishLast:
         - index.html
@@ -91,6 +92,20 @@ steps:
       retryDelaySeconds: 5
       requestTimeoutSeconds: 30
 
+  - name: Verify the page screenshot is served
+    type: smoke-test
+    sortOrder: 3
+    enabled: true
+    targetRole: webserver
+    config:
+      url: https://www.iadev.net/stem-splitter/screenshot.png
+      expectedStatus: 200
+      cacheBust: true
+      followRedirects: true
+      retries: 3
+      retryDelaySeconds: 5
+      requestTimeoutSeconds: 30
+
   # Not needed unless Cloudflare caches /stem-splitter/. To tell, after a publish:
   #   curl -sI "https://www.iadev.net/stem-splitter/" | grep -i -E 'cf-cache-status|cache-control'
   # DYNAMIC (or no cf-cache-status) with no-cache means nothing to purge. HIT, or a page that still shows the old
@@ -101,7 +116,7 @@ steps:
   # snapshotted at release creation: pack-for-lymedeploy.sh --release-version <v>-r2 --from-release).
   - name: Purge Cloudflare cache for the download page
     type: http-request
-    sortOrder: 3
+    sortOrder: 4
     enabled: false
     targetRole: webserver
     config:
@@ -110,7 +125,7 @@ steps:
       headers:
         - 'Authorization: Bearer #{CloudflareToken}'
       contentType: application/json
-      body: '{"files": ["https://www.iadev.net/stem-splitter/", "https://www.iadev.net/stem-splitter/index.html", "https://iadev.net/stem-splitter/", "https://iadev.net/stem-splitter/index.html"]}'
+      body: '{"files": ["https://www.iadev.net/stem-splitter/", "https://www.iadev.net/stem-splitter/index.html", "https://www.iadev.net/stem-splitter/screenshot.png", "https://www.iadev.net/stem-splitter/icon.png", "https://iadev.net/stem-splitter/", "https://iadev.net/stem-splitter/index.html", "https://iadev.net/stem-splitter/screenshot.png", "https://iadev.net/stem-splitter/icon.png"]}'
       expectedStatus: 200
       successBodyContains: '"success":true'
       retries: 1

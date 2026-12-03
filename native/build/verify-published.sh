@@ -6,6 +6,7 @@
 #
 # Through the www form (redirects followed, cache-busted) it checks:
 #   - the page answers 200 and is byte-identical to the staged index.html;
+#   - the page's images (screenshot.png, icon.png) answer 200 with the staged bytes;
 #   - each DMG (arm64, x64) answers 200 with a Content-Length equal to the staged size, and the downloaded bytes have
 #     the staged SHA-256.
 # Then the apex form (iadev.net 301s to www) must serve the same page. Exits non-zero on any failure.
@@ -55,6 +56,14 @@ check_page() { # <label> <url>
   else bad "$1 page: 200 but differs from the staged index.html (stale edge cache or an old release?)"; fi
 }
 check_page www "$BASE"
+
+for img in screenshot.png icon.png; do
+  if [[ ! -f "$UPLOAD/$img" ]]; then bad "staged $img not found in $UPLOAD"; continue; fi
+  code="$("${CURL[@]}" -o "$TMP/img.bin" -w '%{http_code}' "$BASE$img?$CB" 2>"$TMP/err" || true)"
+  if [[ "$code" != 200 ]]; then bad "$img: HTTP $code $(cat "$TMP/err")"
+  elif [[ "$(sha256_of "$TMP/img.bin")" == "$(sha256_of "$UPLOAD/$img")" ]]; then ok "$img: 200, identical to the staged file"
+  else bad "$img: 200 but differs from the staged file (stale edge cache?)"; fi
+done
 
 for rid in "${RIDS[@]}"; do
   f="$(dmg_filename "$VERSION" "$rid")"

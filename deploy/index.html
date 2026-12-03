@@ -5,34 +5,64 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Stem Splitter {{VERSION}} for Mac</title>
+<link rel="icon" href="icon.png">
 <style>
-  :root { color-scheme: light dark; --fg: #1d1d1f; --muted: #6e6e73; --bg: #fbfbfd; --card: #fff; --line: #e3e3e8; --accent: #0a6c74; }
-  @media (prefers-color-scheme: dark) { :root { --fg: #f2f2f4; --muted: #a1a1a6; --bg: #111113; --card: #1c1c1f; --line: #2e2e33; --accent: #4cc3cc; } }
+  :root {
+    color-scheme: dark;
+    --bg: #1e2125; --bg-lo: #191b1f; --card: #272b30; --line: #3b4148; --line-soft: #2d3237;
+    --ink: #ece7dd; --ink2: #b6b4ae; --ink3: #82858a;
+    --drums: #f4a63a; --bass: #4aa8ff; --other: #7fcf6b; --vocals: #ea7bc9;
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; color: var(--fg); background: var(--bg); }
-  main { max-width: 760px; margin: 0 auto; padding: 56px 24px 72px; }
-  h1 { font-size: 2rem; margin: 0 0 4px; letter-spacing: -0.01em; }
-  h2 { font-size: 1.15rem; margin: 40px 0 10px; }
-  .lede { color: var(--muted); margin: 0 0 32px; }
+  body { margin: 0; font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; color: var(--ink); background: linear-gradient(#23272c, var(--bg) 280px, var(--bg-lo)) fixed; }
+  main { max-width: 880px; margin: 0 auto; padding: 56px 24px 72px; }
+  a { color: var(--ink); }
+  .hero { text-align: center; }
+  .hero img.icon { width: 112px; height: 112px; }
+  h1 { font-size: 2.4rem; margin: 12px 0 6px; letter-spacing: -0.015em; }
+  .bars { display: flex; justify-content: center; gap: 6px; margin: 0 0 14px; }
+  .bars i { display: block; width: 44px; height: 4px; border-radius: 2px; }
+  .pitch { color: var(--ink2); font-size: 1.15rem; max-width: 560px; margin: 0 auto 8px; }
+  .ver { color: var(--ink3); font-size: 0.9rem; margin: 0; }
+  .shot { margin: 36px 0 8px; }
+  .shot img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); }
+  .shot figcaption { color: var(--ink3); font-size: 0.85rem; text-align: center; margin-top: 10px; }
+  h2 { font-size: 1.2rem; margin: 48px 0 14px; letter-spacing: -0.005em; }
   .downloads { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
   .card h3 { margin: 0 0 4px; font-size: 1.05rem; }
-  .card p { margin: 0 0 14px; color: var(--muted); font-size: 0.93rem; }
-  .btn { display: inline-block; background: var(--accent); color: #fff; text-decoration: none; padding: 10px 16px; border-radius: 9px; font-weight: 600; }
-  @media (prefers-color-scheme: dark) { .btn { color: #0b1a1b; } }
-  .meta { margin-top: 12px; font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; }
+  .card p { margin: 0 0 14px; color: var(--ink2); font-size: 0.93rem; }
+  .btn { display: inline-block; background: var(--ink); color: #1e2125; text-decoration: none; padding: 10px 16px; border-radius: 9px; font-weight: 600; }
+  .btn:hover { background: #fff; }
+  .meta { margin-top: 12px; font-size: 0.8rem; color: var(--ink3); overflow-wrap: anywhere; }
   code { font: 0.8rem ui-monospace, SFMono-Regular, Menlo, monospace; }
-  ol, ul { padding-left: 1.3em; }
+  .features { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+  .features li { margin: 0; background: var(--card); border: 1px solid var(--line-soft); border-left: 3px solid var(--c); border-radius: 12px; padding: 14px 16px; }
+  .features strong { display: block; margin-bottom: 2px; }
+  .features span { color: var(--ink2); font-size: 0.93rem; }
+  ol, ul.plain { padding-left: 1.3em; }
   li { margin: 4px 0; }
-  .note { border-left: 3px solid var(--accent); padding: 2px 0 2px 14px; }
-  footer { margin-top: 48px; font-size: 0.8rem; color: var(--muted); }
+  .note { border-left: 3px solid var(--ink3); padding: 2px 0 2px 14px; color: var(--ink2); }
+  footer { margin-top: 48px; font-size: 0.8rem; color: var(--ink3); text-align: center; }
+  @media (max-width: 520px) { h1 { font-size: 2rem; } .bars i { width: 32px; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>Stem Splitter</h1>
-  <p class="lede">Version {{VERSION}} (build {{BUILD}}) for Mac. Splits a song into drums, bass, vocals and other, and plays the parts with their own faders so you can practice along. Needs macOS {{MIN_MACOS}} or later.</p>
+  <header class="hero">
+    <img class="icon" src="icon.png" alt="" width="112" height="112">
+    <h1>Stem Splitter {{VERSION_SHORT}}</h1>
+    <div class="bars" aria-hidden="true"><i style="background:var(--drums)"></i><i style="background:var(--bass)"></i><i style="background:var(--other)"></i><i style="background:var(--vocals)"></i></div>
+    <p class="pitch">Practise along with any song by splitting it into drums, bass, vocals and other.</p>
+    <p class="ver">Version {{VERSION}} (build {{BUILD}}) for Mac. Needs macOS {{MIN_MACOS}} or later.</p>
+  </header>
 
+  <figure class="shot">
+    <img src="screenshot.png" alt="The Stem Splitter window: a song loaded with a fader, mute and solo for drums, bass, other and vocals, plus an input strip and a master fader." width="2400" height="1500">
+    <figcaption>One fader, mute and solo for each stem, and a master. Turn the part you play down, and play it yourself.</figcaption>
+  </figure>
+
+  <h2>Download</h2>
   <div class="downloads">
     <div class="card">
       <h3>Apple Silicon</h3>
@@ -51,14 +81,30 @@
   <h2>Which Mac do I have?</h2>
   <p>Open the Apple menu and choose <strong>About This Mac</strong>. If it shows <strong>Chip: Apple M…</strong>, take the Apple Silicon download. If it shows <strong>Processor: …Intel…</strong>, take the Intel one.</p>
 
+  <h2>What it does</h2>
+  <ul class="features">
+    <li style="--c:var(--drums)"><strong>Plays while it splits</strong><span>Open a song and press play. On a fast enough Mac the stems play while the rest of the song is still being separated.</span></li>
+    <li style="--c:var(--bass)"><strong>A mixer for every stem</strong><span>A fader, mute and solo for drums, bass, vocals and other, plus a master. Keyboard shortcuts for all of it.</span></li>
+    <li style="--c:var(--other)"><strong>Listen live</strong><span>Capture an app, the system sound or an input, and hear it split a few seconds later. Monitor your own instrument or voice alongside, and record the result.</span></li>
+    <li style="--c:var(--vocals)"><strong>A local library</strong><span>Every song you split is kept on your Mac and opens again at once. Nothing is uploaded anywhere.</span></li>
+    <li style="--c:var(--drums)"><strong>Fast on Apple Silicon</strong><span>The separation runs through Core ML on the GPU, without Python. An M-series Mac splits many times faster than real time.</span></li>
+    <li style="--c:var(--bass)"><strong>Built-in benchmark</strong><span>Help, Run Benchmark measures your Mac and writes a short report you can email.</span></li>
+  </ul>
+
+  <h2>Requirements</h2>
+  <ul class="plain">
+    <li>macOS {{MIN_MACOS}} or later, on an Apple Silicon or an Intel Mac.</li>
+    <li><strong>ffmpeg</strong>, a free tool that reads your song files. With <a href="https://brew.sh">Homebrew</a>: <code>brew install ffmpeg</code>.</li>
+  </ul>
+
   <h2>Install</h2>
   <ol>
     <li>Open the downloaded file and drag <strong>Stem Splitter</strong> onto the Applications folder.</li>
     <li>Start it from Applications. The first time, macOS asks whether to open an app downloaded from the internet; choose Open.</li>
-    <li>Stem Splitter reads songs with <strong>ffmpeg</strong>, a free tool installed separately. With <a href="https://brew.sh">Homebrew</a>: <code>brew install ffmpeg</code>.</li>
+    <li>Install ffmpeg as above if you have not.</li>
   </ol>
 
-  <p class="note">The separation model is not part of this download. It is set up separately after you install the app.</p>
+  <p class="note"><strong>About the model.</strong> The separation model is not part of this download. It is set up separately after you install the app, and testers get the instructions directly. A later version will handle this inside the app.</p>
 
   <footer>Interapp Development, Inc.</footer>
 </main>

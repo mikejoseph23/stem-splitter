@@ -144,17 +144,20 @@ pid, ver, src, out = e['PACKAGE_ID'], e['VERSION'], e['SRC'], e['NUPKG']
 pkgver = e['PKG_VERSION']
 dmgs = [e['ARM64_FILE'], e['X64_FILE']]
 
-# The staged folder must be complete and flat: both DMGs, the page and web.config, nothing else.
+# The staged folder must be complete and flat: both DMGs, the page, its two images and web.config, nothing else.
 names = sorted(n for n in os.listdir(src) if n != '.DS_Store')
 for n in names:
     if os.path.isdir(os.path.join(src, n)):
         raise SystemExit(f'ERROR: {src} has subfolder {n}; the staged folder is flat.')
-required = set(dmgs) | {'index.html', 'web.config'}
+required = set(dmgs) | {'index.html', 'web.config', 'screenshot.png', 'icon.png'}
 if not required <= set(names):
     raise SystemExit(f'ERROR: {src} is missing {sorted(required - set(names))}. Run stage-release.sh.')
 if set(names) - required:
     raise SystemExit(f'ERROR: unexpected files in {src}: {sorted(set(names) - required)}.')
 page = open(os.path.join(src, 'index.html'), encoding='utf-8').read()
+for img in ('screenshot.png', 'icon.png'):
+    if f'src="{img}"' not in page:
+        raise SystemExit(f'ERROR: index.html does not show {img}; re-run stage-release.sh.')
 shas = {}
 for dmg in dmgs:
     if f'href="{dmg}"' not in page:

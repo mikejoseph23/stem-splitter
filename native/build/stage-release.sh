@@ -3,6 +3,7 @@
 #   StemSplitter-<version>-arm64.dmg   the notarized, stapled Apple Silicon DMG
 #   StemSplitter-<version>-x64.dmg     the notarized, stapled Intel DMG
 #   index.html                         deploy/index.html with the version, file names, sizes and SHA-256s stamped in
+#   screenshot.png, icon.png           deploy/screenshot.png and deploy/icon.png, unchanged (the page's images)
 #   web.config                         deploy/web.config, unchanged
 #
 # Then verifies the staged folder: each download link points at its staged DMG, and the sizes and SHA-256s on the
@@ -21,6 +22,7 @@ VERSION="$(app_version)"
 BUILD="$(app_build)"
 [[ -f "$DEPLOY_DIR/index.html" ]] || die "deploy/index.html not found."
 [[ -f "$DEPLOY_DIR/web.config" ]] || die "deploy/web.config not found."
+for img in screenshot.png icon.png; do [[ -f "$DEPLOY_DIR/$img" ]] || die "deploy/$img not found (the page shows it)."; done
 
 step "Staging $PRODUCT $VERSION (build $BUILD) into ${UPLOAD_DIR#"$REPO_ROOT/"}/"
 
@@ -54,6 +56,7 @@ rm -rf "$UPLOAD_DIR"
 mkdir -p "$UPLOAD_DIR"
 for rid in "${RIDS[@]}"; do cp "$RELEASE_DIR/$(dmg_filename "$VERSION" "$rid")" "$UPLOAD_DIR/"; done
 cp "$DEPLOY_DIR/web.config" "$UPLOAD_DIR/web.config"
+cp "$DEPLOY_DIR/screenshot.png" "$DEPLOY_DIR/icon.png" "$UPLOAD_DIR/"
 
 # ---- Appcast (auto-update): NOT YET. --------------------------------------------------------------------------------
 # The Sparkle/NetSparkle work is being prototyped separately. When it lands, this is where it goes: sign each staged
@@ -69,7 +72,7 @@ python3 -I - <<'PYEOF'
 import hashlib, os
 e = os.environ
 html = open(e['TEMPLATE'], encoding='utf-8').read()
-subs = {'{{VERSION}}': e['VERSION'], '{{BUILD}}': e['BUILD'], '{{MIN_MACOS}}': e['MIN_MACOS']}
+subs = {'{{VERSION}}': e['VERSION'], '{{VERSION_SHORT}}': '.'.join(e['VERSION'].split('.')[:2]), '{{BUILD}}': e['BUILD'], '{{MIN_MACOS}}': e['MIN_MACOS']}
 for key in ('ARM64', 'X64'):
     name = e[key + '_FILE']
     path = os.path.join(e['UPLOAD'], name)
@@ -99,7 +102,8 @@ up, version = e['UPLOAD'], e['VERSION']
 dmgs = {'arm64': e['ARM64_FILE'], 'x64': e['X64_FILE']}
 fail = lambda m: sys.exit('ERROR: ' + m)
 
-ALLOWED = set(dmgs.values()) | {'index.html', 'web.config'}
+IMAGES = {'screenshot.png', 'icon.png'}
+ALLOWED = set(dmgs.values()) | {'index.html', 'web.config'} | IMAGES
 names = set(os.listdir(up))
 if names != ALLOWED:
     fail(f'staged folder has {sorted(names)}; expected {sorted(ALLOWED)}')
@@ -125,6 +129,11 @@ for arch, name in dmgs.items():
     if p.shas.get(arch) != sha: fail(f'{arch} SHA-256 on the page differs from the DMG')
     print(f'  page {arch}: link, size ({size} bytes) and SHA-256 match {name}')
 if text.count(version) < 2: fail('page does not show the version')
+for img in sorted(IMAGES):
+    if f'src="{img}"' not in text: fail(f'page does not show {img}')
+    if os.path.getsize(os.path.join(up, img)) < 1000: fail(f'{img} is empty or tiny')
+    if open(os.path.join(up, img), 'rb').read(8) != b'\x89PNG\r\n\x1a\n': fail(f'{img} is not a PNG')
+print('  page images present: ' + ', '.join(sorted(IMAGES)))
 
 raw = open(os.path.join(up, 'web.config'), encoding='utf-8').read()
 if '<!--' in raw: fail('web.config must not contain comments')
