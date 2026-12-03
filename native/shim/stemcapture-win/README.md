@@ -32,4 +32,4 @@ miniaudio 0.11.26 activates process loopback through `IMMDevice::Activate`, whic
 
 ## Smoke check
 
-`native/build/windows-seams-lane.sh beast --hardware`: app capture (level, turned down and back), whole-system capture, an input device, recording. `capctl.exe sessions | capture <pid> <s> | system <s> | ducktest <pid> <s> <level>` on the Windows box for a quick look.
+`native/gate.sh windows --hardware`: app capture (level, turned down and back), whole-system capture, an input device, recording. `capctl.exe sessions | capture <pid> <s> | system <s> | ducktest <pid> <s> <level>` on the Windows box for a quick look.

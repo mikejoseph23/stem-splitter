@@ -38,9 +38,10 @@ fi
 
 ssh_opts=(-o BatchMode=yes -o ConnectTimeout=15 -q)
 scp_dir="${dir//\\//}"  # scp wants forward slashes; cmd.exe (mkdir, build.ps1) wants backslashes
-ssh "${ssh_opts[@]}" "$host" "if not exist $dir mkdir $dir" >/dev/null
+wdir="${dir//\//\\}"   # so each side gets its own spelling whichever one STEM_WIN_BUILD_DIR uses
+ssh "${ssh_opts[@]}" "$host" "if not exist $wdir mkdir $wdir" >/dev/null
 scp "${ssh_opts[@]}" "$here/stemaudio.c" "$here/miniaudio.h" "$here/build.ps1" "$host:$scp_dir/" >/dev/null
-ssh "${ssh_opts[@]}" "$host" "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $dir\\build.ps1 -OutDir $dir\\out -Force"
+ssh "${ssh_opts[@]}" "$host" "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $wdir\\build.ps1 -OutDir $wdir\\out -Force"
 
 mkdir -p "$out_dir"
 tmp="$out.tmp.$$"

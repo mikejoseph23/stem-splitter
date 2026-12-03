@@ -18,7 +18,8 @@ native="$(cd "$here/../.." && pwd)"
 platform="$native/src/StemSplitter.Platform"
 host="${STEM_WIN_BUILD_HOST:-michaeljoseph@192.168.50.39}"
 dir="${STEM_WIN_BUILD_DIR:-stem-w4/capture-build}"
-wdir="${dir//\//\\}"   # cmd.exe wants backslashes; scp takes either
+wdir="${dir//\//\\}"   # cmd.exe and PowerShell want backslashes
+sdir="${dir//\\//}"     # scp wants forward slashes (a backslash in STEM_WIN_BUILD_DIR breaks it otherwise)
 
 force=""
 for arg in "$@"; do
@@ -38,12 +39,12 @@ fi
 
 ssh_opts=(-o BatchMode=yes -o ConnectTimeout=15 -o LogLevel=ERROR)
 ssh "${ssh_opts[@]}" "$host" "if not exist $wdir mkdir $wdir" >/dev/null
-scp "${ssh_opts[@]}" -q "$here/stemcapturewin.c" "$here/capctl.c" "$here/build.ps1" "$host:$dir/"
+scp "${ssh_opts[@]}" -q "$here/stemcapturewin.c" "$here/capctl.c" "$here/build.ps1" "$host:$sdir/"
 ssh "${ssh_opts[@]}" "$host" "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $wdir\\build.ps1 -OutDir $wdir\\out -Force"
 
 mkdir -p "$out_dir" "$tool_dir"
 tmp="$out.tmp.$$"
-scp "${ssh_opts[@]}" -q "$host:$dir/out/stemcapturewin.dll" "$tmp"
+scp "${ssh_opts[@]}" -q "$host:$sdir/out/stemcapturewin.dll" "$tmp"
 mv -f "$tmp" "$out"
-scp "${ssh_opts[@]}" -q "$host:$dir/out/capctl.exe" "$tool_dir/capctl.exe"
+scp "${ssh_opts[@]}" -q "$host:$sdir/out/capctl.exe" "$tool_dir/capctl.exe"
 echo "built $out"

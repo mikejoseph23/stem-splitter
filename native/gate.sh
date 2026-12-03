@@ -18,6 +18,16 @@
 #                            bundle testers get (make-app.sh's release signing). That identity holds its own microphone and
 #                            system-audio grants, so the first such run asks for both again, and so does the next ordinary run.
 #
+#   native/gate.sh windows [--machine beast|devbox1|user@host] [--slow] [--hardware] [--clean]
+#                            the Windows lane, over SSH (build/windows-lane.sh, which only runs from here). Publishes the
+#                            test projects that apply on Windows (Core, ViewModels, Platform, Hosting, Engine.Onnx, Cli)
+#                            for win-x64, runs them on BEAST (default; DirectML) or DevBox1 (the CPU provider, no audio
+#                            device), and copies the logs to native/artifacts/windows-lane/<machine>/. The fast tests are
+#                            the default; --slow adds the real ONNX model against the Python reference (needs the inputs
+#                            listed in build/windows-lane.sh); --hardware adds WASAPI output and capture (BEAST; silent
+#                            except a -70 dBFS tone). It builds the Windows shims on BEAST first (incremental). Not part of
+#                            `fast`: it needs the network and the Windows machines, so run it before a Windows release.
+#
 # Test lanes are an xUnit trait: [Slow] and [Hardware] (tests/TestSupport/Lanes.cs) put "Lane=Slow" or
 # "Lane=Hardware" on a test. xUnit v3 on Microsoft.Testing.Platform filters traits with --filter-trait and
 # --filter-not-trait, passed after the "--" so `dotnet test` hands them to the test executable. Exit code 8 means a
@@ -33,7 +43,11 @@ mkdir -p "$logs"
 cd "$here"
 
 mode="${1:-}"
-case "$mode" in fast|slow|hardware) ;; *) echo "usage: native/gate.sh fast|slow|hardware" >&2; exit 2 ;; esac
+case "$mode" in
+  fast|slow|hardware) [[ $# -le 1 ]] || { echo "usage: native/gate.sh fast|slow|hardware|windows [options]" >&2; exit 2; } ;;
+  windows) shift ;;
+  *) echo "usage: native/gate.sh fast|slow|hardware|windows [options]" >&2; exit 2 ;;
+esac
 
 start_all=$SECONDS
 step() { printf '\n== %s ==\n' "$*"; }
@@ -159,6 +173,11 @@ wait_python_fast() {
 }
 
 case "$mode" in
+  windows)
+    # The Windows lane has its own logs and prints its own verdict; it does not build the Mac solution.
+    STEM_GATE=1 "$here/build/windows-lane.sh" "$@"
+    exit $?
+    ;;
   fast)
     rm -f "$logs/python-js-fast.exit"
     start_python_fast
