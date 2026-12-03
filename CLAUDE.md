@@ -8,7 +8,7 @@ Runs locally on Mac Studio M3 Ultra with MPS (Metal) acceleration.
 Two versions share one library on disk (`library-format.md`):
 
 - **Web version (Python):** `stem-split` (CLI, whole-file, writes one file per stem) and `stem-player` (local FastAPI server plus a browser UI that plays stems while they separate).
-- **Native version (C#, under `native/`):** an Avalonia desktop app, the `stem-splitter` CLI and an MCP server, all driven by one command catalog. It runs the model without Python, plays while it splits, and captures, separates and plays back live audio. The plan is `stem-splitter-native-plan.md`; `native/README.md` is the working guide; `native-foundation-blueprint.md` is how to build another product on the same core. Current version 0.3.0 (`native/Directory.Build.props`, `pyproject.toml`).
+- **Native version (C#, under `native/`):** an Avalonia desktop app, the `stem-splitter` CLI and an MCP server, all driven by one command catalog. It runs the model without Python, plays while it splits, and captures, separates and plays back live audio. The plan is `stem-splitter-native-plan.md`; `native/README.md` is the working guide; `native-foundation-blueprint.md` is how to build another product on the same core. Current version 1.0.0 (`native/Directory.Build.props`, `pyproject.toml`).
 
 ## Tech Stack
 
