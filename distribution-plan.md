@@ -47,7 +47,7 @@
 | D2 Hardened app check | Opus (unknown runtime behavior, crash triage) | ✅ Complete | — | Lanes green on the hardened Developer ID bundle; owner saw the system-audio prompt (mic prompt not checked hands-on) |
 | D3 Sparkle shim and fetch | Opus | ✅ Complete | 37 | `fe1dcaf`; Sparkle 2.10.1 pinned; ABI 1 |
 | D4 Update service, menu and settings | Opus (seam reshape plus UI) | ✅ Complete | 23 | `fa76495`; local-feed Sparkle alert and install-on-quit verified |
-| D5 Release pipeline with appcasts | Opus | ⬜ Not Started | — | Two feeds, release checks, DMG `.app` hidden |
+| D5 Release pipeline with appcasts | Opus | 🔄 In Progress | — | Two feeds, release checks, DMG `.app` hidden |
 | D6 Testing: updater | Sonnet | ⬜ Not Started | — | Includes a real Intel update on the iMac |
 | D7 Model build from template | Opus (byte-exact numerics, contract change) | ✅ Complete | 34 | `2d40aa5`; tree hashes re-pinned (`833d36cc…` 15, `8d9ec45f…` 14) |
 | D8 Model consent and setup UI | Opus (UI design) | 🔄 In Progress | — | Plus CLI templates in `install-cli.sh` |
