@@ -8,9 +8,8 @@
 #   1. Gates: a clean working tree (tracked files) at the commit being built; version and build number from
 #      native/Directory.Build.props; the ONNX model template and mapping whose SHA-256 DefaultManifest.cs pins; the
 #      pinned packing tools (fetch-appimage-tools.sh).
-#   2. libstemaudio.so for linux-x64 (native/shim/stemaudio/build.sh linux-x64, L1's Linux build; it lands in
-#      Platform/runtimes/linux-x64/native/ and the publish carries it). Until that build exists the AppImage starts with
-#      playback unavailable and is NOT-SHIPPABLE.
+#   2. libstemaudio.so for linux-x64, rebuilt from this commit (native/shim/stemaudio/build.sh linux-x64 --force, L1's
+#      Linux build; it lands in Platform/runtimes/linux-x64/native/ and the publish carries it). A failed build stops here.
 #   3. dotnet publish of the app for linux-x64, self-contained, Release, path-independent, into AppDir/usr/bin; beside
 #      it the two weightless templates (templates/, no weights, checked), libICE.so.6 and libSM.so.6 (Avalonia's X11
 #      backend needs them; WSLg and minimal desktops lack them), and update.json: the update feed, this build's number
@@ -22,8 +21,7 @@
 #   5. The AppImage copied back; its SHA-256 must equal the builder's.
 #
 # Output: native/artifacts/release/linux/StemSplitter-<version>-x86_64.AppImage and a .build.json record beside it.
-# Anything that is not a clean tree with the props' version, the public feed, the pinned key, the audio library and
-# ONNX Runtime is written as StemSplitter-<version>-x86_64-NOT-SHIPPABLE.AppImage, which the release scripts refuse.
+# Anything that is not a clean tree with the props' version, the public feed and the pinned key is written as StemSplitter-<version>-x86_64-NOT-SHIPPABLE.AppImage, which the release scripts refuse.
 # The AppImage is not signed here: its update signature goes into the feed (make-feed.sh), as Sparkle's does for DMGs.
 #
 # Usage: native/build/linux/build-appimage.sh [options]
@@ -44,6 +42,7 @@
 set -euo pipefail
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/linux-common.sh"
+source "$BUILD_DIR/lane-lock.sh"
 
 SET_VERSION=""; SET_BUILD=""; FEED=""; UNSIGNED=0; ALLOW_DIRTY=0; REMOTE_DIR="stem-appimage"; KEEP_REMOTE=0; FORCE=0
 while [[ $# -gt 0 ]]; do
@@ -61,6 +60,8 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 [[ "$REMOTE_DIR" =~ ^[A-Za-z0-9._-]+$ ]] || die "--remote-dir must be a plain folder name (got '$REMOTE_DIR')."
+# One run at a time on the shared builder (build/lane-lock.sh); the lock is released by the EXIT trap set below.
+linux_is_local || lane_lock "$LINUX_HOST" "AppImage build" || exit $?
 
 # ---- 1. Gates ----
 step "1. Gates"
@@ -115,12 +116,11 @@ say "builder: $(linux_is_local && echo "this machine" || echo "$LINUX_WSL_DISTRO
 # ---- 2. libstemaudio.so ----
 step "2. libstemaudio.so (linux-x64)"
 audio_so="$NATIVE_DIR/src/StemSplitter.Platform/runtimes/$LINUX_RID/native/libstemaudio.so"
-if "$NATIVE_DIR/shim/stemaudio/build.sh" "$LINUX_RID" --force; then
-  say "built from this commit"
-else
-  say "native/shim/stemaudio/build.sh cannot build $LINUX_RID here yet (L1's Linux build)."
-fi
-if [[ -f "$audio_so" ]]; then say "using $audio_so"; else say "no libstemaudio.so: the AppImage starts with playback unavailable"; fi
+# Always rebuilt from this commit's sources (L1's build: a Linux C compiler on the builder, the same compiler gives the same
+# bytes). A build that fails, or leaves no library, stops the AppImage: playback would not exist.
+"$NATIVE_DIR/shim/stemaudio/build.sh" "$LINUX_RID" --force || die "libstemaudio.so did not build (native/shim/stemaudio/build.sh $LINUX_RID)."
+[[ -f "$audio_so" ]] || die "the audio library build left no $audio_so."
+say "built from this commit: $audio_so ($(size_of "$audio_so") bytes, SHA-256 $(sha256_of "$audio_so"))"
 
 if [[ ${#not_shippable[@]} -eq 0 ]]; then OUT_NAME="$(appimage_filename "$VERSION")"; else OUT_NAME="$(appimage_not_shippable "$VERSION")"; fi
 
@@ -129,7 +129,7 @@ rm -rf "$stage"
 appdir="$stage/AppDir"
 bin="$appdir/usr/bin"
 mkdir -p "$bin" "$stage/tools" "$stage/debs"
-trap 'rm -rf "$stage" "$stage.tar"' EXIT
+trap 'rm -rf "$stage" "$stage.tar"; lane_unlock' EXIT
 
 # ---- 3. Publish and stage the AppDir ----
 step "3. Publish ($LINUX_RID, self-contained, Release) and stage the AppDir"
@@ -169,8 +169,12 @@ cp "$DEPLOY_DIR/icon.png" "$appdir/$APP_ID.png"
 for f in StemSplitter.App update.json libICE.so.6 libSM.so.6; do
   [[ -f "$bin/$f" ]] || die "the publish has no $f."
 done
-[[ -f "$bin/libstemaudio.so" ]] || not_shippable+=("no libstemaudio.so (playback unavailable)")
-[[ -f "$bin/libonnxruntime.so" ]] || not_shippable+=("no libonnxruntime.so (no separation engine)")
+# The two native libraries are part of every AppImage (a build without either could not play or separate): missing one is
+# an error, not a NOT-SHIPPABLE name. They are also checked inside the packed image by pack-appimage.sh.
+for f in libstemaudio.so libonnxruntime.so; do
+  [[ -f "$bin/$f" ]] || die "the publish has no $f."
+  [[ "$(file -b "$bin/$f" 2>/dev/null)" == *"ELF 64-bit"*"x86-64"* ]] || die "$f is not a linux-x64 ELF library."
+done
 # No weights and no model: only the two pinned templates (zip and mapping) may describe the network.
 weights="$(cd "$appdir" && find . \( -iname '*.th' -o -iname '*.onnx' -o -iname '*.weights' -o -iname '*.pt' -o -iname '*.mlpackage' -o -iname '*.mlmodelc' -o -iname '*.onnxpackage' -o -iname '*.safetensors' \) -print)"
 [[ -z "$weights" ]] || die "the publish carries model or weight files: $weights"

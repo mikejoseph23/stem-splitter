@@ -43,6 +43,7 @@ mkdir -p "$check"
 root="$check/squashfs-root"
 missing=()
 for f in AppRun net.iadev.stem-splitter.desktop usr/bin/StemSplitter.App usr/bin/update.json usr/bin/libICE.so.6 usr/bin/libSM.so.6 \
+         usr/bin/libstemaudio.so usr/bin/libonnxruntime.so \
          usr/bin/templates/htdemucs.net.onnxpackage.zip usr/bin/templates/htdemucs.net.onnxpackage.mapping.json \
          usr/share/icons/hicolor/256x256/apps/net.iadev.stem-splitter.png; do
   [[ -e "$root/$f" ]] || missing+=("$f")
