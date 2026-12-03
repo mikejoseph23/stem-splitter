@@ -152,9 +152,9 @@ Built and committed: `package.sh` drives `make-app.sh` with `STEM_RELEASE=1` (ha
 
 - [x] Release scripts, entitlements, DMG styling, LymeDeploy project file.
 - [x] App icon.
-- [ ] **Owner:** one-time IIS folder and `/stem-splitter` virtual directory on iadev-prod (steps at the top of `deploy/deploy.yaml`).
-- [ ] **Owner:** `lymedeploy apply -f deploy/deploy.yaml` (after `--dry-run`), then `lymedeploy doctor --project stem-splitter-downloads`.
-- [ ] **Owner:** first `pack-for-lymedeploy.sh` run (happens in [D10](#d10-first-tester-release)).
+- [x] **Owner:** one-time IIS folder and `/stem-splitter` virtual directory on iadev-prod (steps at the top of `deploy/deploy.yaml`).
+- [x] **Owner:** `lymedeploy apply -f deploy/deploy.yaml` (after `--dry-run`), then `lymedeploy doctor --project stem-splitter-downloads`.
+- [x] **Owner:** first `pack-for-lymedeploy.sh` run: 0.3.0 published 2026-12-02 (no updater, no model download yet). Tag `v0.3.0` not yet created.
 
 [Return to Top](#top)
 
@@ -311,6 +311,7 @@ Workers must complete ALL items. Every publishing step waits for the owner's go.
 - [ ] Owner decisions recorded: benchmark report address ([FU1](#follow-ups)), download page wording about the model ([FU3](#follow-ups)), notary profile ([FU5](#follow-ups)).
 - [ ] Set `BenchmarkReportEmail`, bump to 0.4.0, `package.sh --build <N>` (GUI session), `stage-release.sh`, `pack-for-lymedeploy.sh --dry-run`.
 - [ ] **Owner go**, then `pack-for-lymedeploy.sh`; `verify-published.sh` passes; Cloudflare purged.
+- [ ] **Owner hands-on (output muted):** the microphone prompt shows our usage text on the notarized build, and a relaunch does not ask again (deferred from [D2](#d2-hardened-app-check)).
 - [ ] Gatekeeper on another Mac: download from the page on the Air, open, no warnings beyond the normal first-open prompt.
 - [ ] Real N to N+1 through the hosted feed: publish 0.4.1 (owner go), confirm the Air updates and keeps its permission grants.
 - [ ] Owner sends the friend the link. Record the friend's architecture, macOS version and first benchmark report.
@@ -403,7 +404,7 @@ Questions not settled yet. The plan is written on the defaults.
 - **FU1. Benchmark report address (`BenchmarkReportEmail`).** Matters for D10. **Default:** left empty until the owner names one; D10 cannot finish without it. **Alternatives:** a dedicated mailbox; the owner's own address.
 - **FU2. How does the first friend get a model before option 3 ships?** Converting it themselves needs Python and the export venv. Matters for D10's timing. **Default:** the friend's release waits for D9 (3 to 4 agent days). **Alternatives:** the friend converts it with the owner's help (`scripts/export_native_model.py`); release the app with the updater first so option 3 arrives as an update.
 - **FU3. Download page wording about the model.** Matters for D10 and `deploy/index.html`. **Default:** one short paragraph: the app downloads Meta's research model on first run after asking, it is not ours and not covered by our licence. **Alternative:** the owner's own wording, or a link to a separate page.
-- **FU4. Dev versus tester identity.** The mic grant moves between builds signed differently. Matters for D4 and D5. **Default:** dev builds use `net.iadev.stem-splitter.dev`. **Alternative:** sign dev builds with Developer ID too and keep one bundle id.
+- **FU4. Dev versus tester identity. DECIDED 2026-12-02:** dev builds use `net.iadev.stem-splitter.dev` (done in D4).
 - **FU5. Notary profile.** Matters for D10. **Default:** keep `mikedown-notary`. **Alternative:** a profile of the app's own (`stem-splitter-notary`, one owner step).
 
 [Return to Top](#top)
@@ -411,6 +412,8 @@ Questions not settled yet. The plan is written on the defaults.
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-02 17:00** - **0.3.0 is live** at https://www.iadev.net/stem-splitter/ (both DMGs; `verify-published.sh` passed, SHA-256 matches). IIS folder and vdir created on iadev-prod, LymeDeploy project `stem-splitter-downloads` applied (the `CloudflareToken` secret is not set on the server yet; the purge step stays off). 0.3.0 has no updater, so testers reinstall once by hand when updates ship. Owner decisions: [FU4](#follow-ups) settled on `net.iadev.stem-splitter.dev`; the D2 microphone-prompt check moves to [D10](#d10-first-tester-release).
 
 **2026-12-02 16:20** - D2 complete. **Crash report** `StemSplitter.App-2026-12-02-034409.ips`: not ours and not hardening. An Apple Development build (no runtime flag, version `0.3.0+999de50`) was launched by the M21 worker's session at 03:44, 18 minutes after the display turned off (`pmset` log, 03:25). Avalonia.Native could not create its display link (`CVReturn -6661`, `kCVReturnInvalidArgument`) and threw out of `Main`; the app's crash.log in that session's scratchpad holds the stack. Only an app started with every display asleep hits this. **Hardened bundle:** `STEM_RELEASE=1 make-app.sh` signs every Mach-O with `flags=0x10000(runtime)`, a timestamp, and `allow-jit` plus `audio-input` on the program and bundle. Core ML compiles from scratch inside it (fresh data root, `.mlmodelc` written, `doctor` ok). **Lanes:** `gate.sh slow` GREEN (72 .NET tests, 34 Python, 17 min; these run in test hosts, not the bundle). `STEM_RELEASE=1 gate.sh hardware` GREEN against the Developer ID bundle (19 passed, the 30 minute run skipped as usual): app capture, system capture, Scarlett input, recording, file separation. No failure differed from the Apple Development build. **Quit:** new hardware test `Quitting_the_app_normally_during_a_live_capture_writes_out_the_session_and_leaves_no_tap`. It sends a quit Apple Event to the launched pid (`NSRunningApplication.terminate` through `osascript -l JavaScript`; no Automation prompt), which AppKit delivers as `[NSApp terminate:]`, the call Sparkle makes in process. The app was gone in 0.55 s, the kept session (6.5 s) was a complete track with no `writer.lock`, nothing in crash.log, no tap left. **Notarized build:** the existing `StemSplitter-0.3.0-arm64.dmg` (`aa4c996`, build 1) used as is, since D2 changed no app code: `spctl` accepts the DMG and the app inside (Notarized Developer ID), stapled, starts cleanly from a temp copy and quits with no crash.log entry. **Owner hands-on:** grants reset first (`tccutil reset Microphone|AudioCapture net.iadev.stem-splitter`, which also cleared the dev build's grants). The owner saw the system-audio prompt and capture worked ("works fine for v1"). The microphone prompt and the no-second-prompt relaunch were not reported; the hardware lane covered mic capture on the hardened bundle. `gate.sh` now prints which identity signed the lane's bundle and documents `STEM_RELEASE=1`. **Follow-ups:** (1) running the hardware lane with and without `STEM_RELEASE=1` swaps the mic and system-audio grants each time (same bundle id, different requirement), which strengthens [FU4](#follow-ups); (2) a startup with no active display still aborts (Avalonia); worth a look in D6 only if a Sparkle relaunch can happen with the display asleep.
 
