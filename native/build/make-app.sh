@@ -126,7 +126,7 @@ if [[ "$release" == 1 ]]; then
   su_feed="${STEM_SU_FEED_URL:-$(feed_url "$rid")}"
   su_key="$(release_public_key)"
   if [[ -n "$su_key" ]]; then
-    updates_note="feed $su_feed, key $su_key$(using_test_key && echo " (THROWAWAY TEST KEY: never publish this build)")"
+    updates_note="feed $su_feed, key $su_key$(if using_test_key; then echo " (THROWAWAY TEST KEY: never publish this build)"; fi)"
   else
     updates_note="feed $su_feed, NO KEY (the updater will say so; package.sh refuses this build)"
     echo "Warning: no update signing key is pinned (${SPARKLE_PUBLIC_KEY_FILE#"$REPO_ROOT/"}) and STEM_SPARKLE_TEST_KEY is not set, so the bundle has no SUPublicEDKey." >&2
