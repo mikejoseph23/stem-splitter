@@ -311,8 +311,8 @@ Workers must complete ALL items.
 Workers must complete ALL items. Every publishing step waits for the owner's go.
 
 - [x] Owner decisions recorded: benchmark report address ([FU1](#follow-ups)), download page wording about the model ([FU3](#follow-ups)), notary profile ([FU5](#follow-ups)).
-- [ ] Set `BenchmarkReportEmail`, bump to 1.1.0 (owner), `package.sh --build <N>` (GUI session), `stage-release.sh`, `pack-for-lymedeploy.sh --dry-run`.
-- [ ] **Owner go**, then `pack-for-lymedeploy.sh`; `verify-published.sh` passes; Cloudflare purged.
+- [x] Set `BenchmarkReportEmail`, bump to 1.1.0 (owner), `package.sh --build <N>` (GUI session), `stage-release.sh`, `pack-for-lymedeploy.sh --dry-run`.
+- [x] **Owner go**, then `pack-for-lymedeploy.sh`; `verify-published.sh` passes; Cloudflare purged (by hand: the `CloudflareToken` secret is still unset).
 - [ ] **Owner hands-on (output muted):** the microphone prompt shows our usage text on the notarized build, and a relaunch does not ask again (deferred from [D2](#d2-hardened-app-check)).
 - [ ] Gatekeeper on another Mac: download from the page on the Air, open, no warnings beyond the normal first-open prompt.
 - [ ] Real N to N+1 through the hosted feed: publish 1.1.1 (owner go), confirm the Air updates and keeps its permission grants.
@@ -414,6 +414,8 @@ Questions not settled yet. The plan is written on the defaults.
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-03 02:00** - **1.1.0 (build 3) is live** at https://www.iadev.net/stem-splitter/ with both appcasts; `verify-published.sh` passed every check (page, images, DMG SHA-256s, feeds with matching EdDSA signatures). Fixed on the way: `make-app.sh` exited silently under `set -e` when signing with the real key (`f4cec40`; D5's dry run only took the test-key path). `sign_update` needs the owner to click "Always Allow" on the keychain prompt once. `deploy.yaml` re-applied; the `CloudflareToken` secret is still not on the server, so the purge step fails closed and the owner purges by hand. Published feeds copied into `deploy/`. Left in D10: the microphone prompt check, Gatekeeper on the Air, the real 1.1.0 to 1.1.1 update, the friend.
 
 **2026-12-03 01:30** - D10 started. Owner decisions: [FU1](#follow-ups) `BenchmarkReportEmail` stays empty (testers fill in the To: line); [FU3](#follow-ups) default wording on `deploy/index.html`; [FU5](#follow-ups) keep `mikedown-notary`; the release is 1.1.0 (not 0.4.0, since 1.0.0 is live), build 3. The owner accepted D9's control-socket contract change (one fallback socket per data root). The `stem-splitter` EdDSA key now exists in the login keychain; its public key `4AaiNjYt38sFNbeGItOs6L4F2TnrfyfR1+HZ1dJdQDA=` is pinned in `native/build/sparkle-public-ed-key.txt`, and the owner holds the `-x` backup.
 
