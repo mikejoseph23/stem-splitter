@@ -109,7 +109,8 @@ public class EngineChoiceTests : IDisposable
     [Fact]
     public async Task Forcing_a_kind_the_manifest_does_not_name_is_a_readable_reason()
     {
-        var (registry, _, _, store) = Build(forced: "coreml"); // the default manifest runs htdemucs on python
+        Manifests.Write(_paths, Manifests.PythonJson);
+        var (registry, _, _, store) = Build(forced: "coreml"); // this manifest runs htdemucs on python
         using var __ = store;
 
         var check = await registry.CheckAsync("htdemucs");

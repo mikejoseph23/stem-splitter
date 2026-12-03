@@ -23,6 +23,58 @@ public sealed record ModelStoreOptions(string? ManifestUrl = null)
     /// default, null on other systems. Tests set it.
     /// </summary>
     public Version? MacOSVersion { get; init; } = OperatingSystem.IsMacOS() ? Environment.OSVersion.Version : null;
+
+    /// <summary>
+    /// The folder <c>bundle:</c> sources resolve in: the app bundle's resources (<see cref="DefaultBundleRoot"/>, set by
+    /// the composition root). Null: this build has no bundled files, and a <c>bundle:</c> source reports that.
+    /// </summary>
+    public string? BundleRoot { get; init; }
+
+    /// <summary>
+    /// Keep a downloaded checkpoint in <c>&lt;data&gt;/model-archives/</c> after a successful build, so a rebuild needs no
+    /// download. Off by default: the checkpoint is deleted once the model is built.
+    /// </summary>
+    public bool KeepCheckpoint { get; init; }
+
+    /// <summary>
+    /// Where bundled resources live for a program in <paramref name="baseDirectory"/>: <c>Contents/Resources</c> when the
+    /// program sits in a macOS app bundle's <c>Contents/MacOS</c>, else the program's own folder.
+    /// </summary>
+    public static string DefaultBundleRoot(string baseDirectory)
+    {
+        var dir = new DirectoryInfo(Path.GetFullPath(baseDirectory));
+        if (dir.Name == "MacOS" && dir.Parent is { Name: "Contents" } contents)
+            return Path.Combine(contents.FullName, "Resources");
+        return dir.FullName;
+    }
+}
+
+/// <summary>What kind of failure a <see cref="ModelStoreException"/> is, so a UI can word it and offer the right action.</summary>
+public enum ModelStoreErrorKind
+{
+    /// <summary>Anything else; the message says what.</summary>
+    Other,
+
+    /// <summary>The model is built from a publisher's checkpoint and the user has not agreed to that download yet (<see cref="ModelConsentStore"/>).</summary>
+    ConsentRequired,
+
+    /// <summary>A download failed or stopped (no network, a server error); the partial file stays, to resume.</summary>
+    Network,
+
+    /// <summary>The server says the file is not there (404 or 410): the source has gone.</summary>
+    SourceGone,
+
+    /// <summary>A file did not match its pinned size or SHA-256, or the built model did not match its tree hash. Nothing was installed.</summary>
+    HashMismatch,
+
+    /// <summary>The disk is full.</summary>
+    DiskFull,
+
+    /// <summary>A bundled template or mapping is missing from this build.</summary>
+    TemplateMissing,
+
+    /// <summary>The template, mapping and checkpoint do not fit together, so the model could not be built.</summary>
+    BuildFailed,
 }
 
 /// <summary>A manifest and where it came from.</summary>
@@ -36,17 +88,39 @@ public sealed record ModelManifestResult(ModelManifest Manifest, string Source, 
 /// <param name="Installed">True when every file is in place at its declared size (a model with no files is always installed).</param>
 /// <param name="Reason">When not installed, one readable sentence.</param>
 /// <param name="PartialBytes">Bytes of an interrupted download waiting to resume.</param>
-public sealed record ModelStatus(ModelEntry Entry, bool Installed, string? Reason, long PartialBytes);
+/// <param name="BuildsFromCheckpoint">
+/// True when installing downloads a publisher's checkpoint and builds the model here (a <c>build</c> entry), which needs
+/// the user's recorded consent first.
+/// </param>
+public sealed record ModelStatus(ModelEntry Entry, bool Installed, string? Reason, long PartialBytes, bool BuildsFromCheckpoint = false);
+
+/// <summary>The step an install is on.</summary>
+public enum ModelInstallStage
+{
+    /// <summary>Downloading a file (for a built model, the checkpoint).</summary>
+    Downloading,
+
+    /// <summary>Checking a download's size and SHA-256 (and a built model's template and mapping).</summary>
+    Verifying,
+
+    /// <summary>Filling the template from the checkpoint.</summary>
+    Building,
+
+    /// <summary>Checking the built model's tree hash and moving it into place.</summary>
+    Finishing,
+}
 
 /// <summary>Progress of an install, per file and overall.</summary>
 /// <param name="ModelId">The model.</param>
 /// <param name="FileName">The file in flight.</param>
 /// <param name="FileIndex">0-based index of the file.</param>
 /// <param name="FileCount">Number of files in the model.</param>
-/// <param name="FileBytes">Bytes of this file on disk so far.</param>
+/// <param name="FileBytes">Bytes of this file on disk so far (while building: bytes of the model written).</param>
 /// <param name="FileTotal">Size of this file, or 0 when unknown.</param>
 /// <param name="Verifying">True while the hash is being checked.</param>
-public sealed record ModelInstallProgress(string ModelId, string FileName, int FileIndex, int FileCount, long FileBytes, long FileTotal, bool Verifying);
+/// <param name="Stage">The step; <see cref="ModelInstallStage.Downloading"/> or <see cref="ModelInstallStage.Verifying"/> for a plain download.</param>
+public sealed record ModelInstallProgress(string ModelId, string FileName, int FileIndex, int FileCount, long FileBytes, long FileTotal, bool Verifying,
+    ModelInstallStage Stage = ModelInstallStage.Downloading);
 
 /// <summary>The outcome of re-hashing an installed model.</summary>
 /// <param name="Ok">True when every file is present and matches.</param>
@@ -58,6 +132,12 @@ public sealed class ModelStoreException : Exception
 {
     /// <summary>Builds the exception.</summary>
     public ModelStoreException(string message, Exception? inner = null) : base(message, inner) { }
+
+    /// <summary>Builds the exception with its kind.</summary>
+    public ModelStoreException(ModelStoreErrorKind kind, string message, Exception? inner = null) : base(message, inner) => Kind = kind;
+
+    /// <summary>What went wrong, for a UI to word and act on.</summary>
+    public ModelStoreErrorKind Kind { get; } = ModelStoreErrorKind.Other;
 }
 
 /// <summary>
@@ -81,12 +161,18 @@ public sealed class ModelStore : IDisposable
     private readonly Lazy<HttpClient> _http;
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new(StringComparer.Ordinal);
 
-    /// <summary>Builds the store. <paramref name="http"/> is optional; a private client is made on first use otherwise.</summary>
-    public ModelStore(IAppPaths paths, ModelStoreOptions? options = null, HttpClient? http = null, ILogger<ModelStore>? logger = null)
+    /// <summary>
+    /// Builds the store. <paramref name="http"/> is optional; a private client is made on first use otherwise.
+    /// <paramref name="consent"/> is the consent record a <c>build</c> entry needs before its checkpoint is fetched; when
+    /// null, one over the same data root (and the system clock) is used.
+    /// </summary>
+    public ModelStore(IAppPaths paths, ModelStoreOptions? options = null, HttpClient? http = null, ILogger<ModelStore>? logger = null,
+        ModelConsentStore? consent = null)
     {
         _paths = paths;
         _options = options ?? new ModelStoreOptions();
         _logger = logger ?? NullLogger<ModelStore>.Instance;
+        Consent = consent ?? new ModelConsentStore(paths, new SystemClock());
         _http = http is not null
             ? new Lazy<HttpClient>(() => http)
             : new Lazy<HttpClient>(() => new HttpClient { Timeout = TimeSpan.FromMinutes(30) });
@@ -95,8 +181,17 @@ public sealed class ModelStore : IDisposable
 
     private bool OwnsHttp { get; }
 
+    /// <summary>The consent record checked before a checkpoint is fetched.</summary>
+    public ModelConsentStore Consent { get; }
+
     /// <summary>The folder holding every model and the manifest.</summary>
     public string ModelsRoot => _paths.ModelsRoot;
+
+    /// <summary>Where downloaded checkpoints go while a model is built (and stay, with <see cref="ModelStoreOptions.KeepCheckpoint"/>).</summary>
+    public string ArchivesRoot => Path.Combine(_paths.DataRoot, "model-archives");
+
+    /// <summary>The download path of a built entry's checkpoint.</summary>
+    public string CheckpointPath(ModelBuildSpec build) => Path.Combine(ArchivesRoot, build.CheckpointFileName);
 
     /// <summary>The folder of one model.</summary>
     public string ModelDirectory(string id)
@@ -148,7 +243,16 @@ public sealed class ModelStore : IDisposable
             await WriteAtomicAsync(path, ModelManifestParser.ToJson(DefaultManifest.Create()), ct).ConfigureAwait(false);
             _logger.LogInformation("Wrote the default model manifest to {Path}.", path);
         }
-        return await ReadManifestFileAsync(path, path, null, ct).ConfigureAwait(false);
+        var result = await ReadManifestFileAsync(path, path, null, ct).ConfigureAwait(false);
+        if (DefaultManifest.IsUntouchedPythonDefault(result.Manifest))
+        {
+            // Written by a build before option 3 and never changed: replace it, so the model can be set up from here.
+            var upgraded = DefaultManifest.Create();
+            await WriteAtomicAsync(path, ModelManifestParser.ToJson(upgraded), ct).ConfigureAwait(false);
+            _logger.LogInformation("Replaced the earlier default model manifest at {Path} with the current one.", path);
+            result = result with { Manifest = upgraded };
+        }
+        return result;
     }
 
     private async Task<ModelManifestResult> LoadRemoteManifestAsync(Uri uri, CancellationToken ct)
@@ -203,18 +307,20 @@ public sealed class ModelStore : IDisposable
     {
         string dir = ModelDirectory(entry.Id);
         long partial = 0;
+        bool builds = entry.Files.Any(f => f.IsBuilt);
         foreach (var file in entry.Files)
         {
             string path = Path.Combine(dir, file.Name);
             if (IsComplete(dir, file)) continue;
-            string part = path + PartialSuffix;
+            string part = (file.Build is { } b ? CheckpointPath(b) : path) + PartialSuffix;
             if (File.Exists(part)) partial += new FileInfo(part).Length;
             bool damaged = file.IsDirectory ? Directory.Exists(path) : File.Exists(path);
-            return new ModelStatus(entry, false,
-                damaged ? $"{entry.Id}: {file.Name} is incomplete; install it again." : $"{entry.Id} is not downloaded yet.",
-                partial);
+            string reason = damaged ? $"{entry.Id}: {file.Name} is incomplete; install it again."
+                : file.IsBuilt ? $"{entry.Id} is not set up yet: it is built on this computer from its publisher's download."
+                : $"{entry.Id} is not downloaded yet.";
+            return new ModelStatus(entry, false, reason, partial, builds);
         }
-        return new ModelStatus(entry, true, null, 0);
+        return new ModelStatus(entry, true, null, 0, builds);
     }
 
     /// <summary>A plain file is complete when it exists at its declared size; a directory model when the directory and its tree hash file exist.</summary>
@@ -228,7 +334,12 @@ public sealed class ModelStore : IDisposable
 
     // ---------------------------------------------------------------- install
 
-    /// <summary>Downloads every missing file of a model, verifying SHA-256 and size, resuming an interrupted download.</summary>
+    /// <summary>
+    /// Downloads every missing file of a model, verifying SHA-256 and size, resuming an interrupted download. A
+    /// <c>build</c> entry downloads its checkpoint, fills its template and checks the tree hash instead; it needs the
+    /// user's recorded consent (<see cref="Consent"/>) first and throws <see cref="ModelStoreErrorKind.ConsentRequired"/>
+    /// without it, before a byte is fetched.
+    /// </summary>
     public async Task InstallAsync(string id, IProgress<ModelInstallProgress>? progress = null, CancellationToken ct = default)
     {
         var entry = await RequireEntryAsync(id, ct).ConfigureAwait(false);
@@ -237,6 +348,14 @@ public sealed class ModelStore : IDisposable
         try
         {
             string dir = ModelDirectory(entry.Id);
+            if (entry.Files.FirstOrDefault(f => f.Build is not null && !IsComplete(dir, f)) is { Build: { } pending }
+                && !await Consent.HasConsentAsync(ct).ConfigureAwait(false))
+            {
+                string host = Uri.TryCreate(pending.Checkpoint.Url, UriKind.Absolute, out var u) && u.Host.Length > 0 ? u.Host : pending.Checkpoint.Url;
+                throw new ModelStoreException(ModelStoreErrorKind.ConsentRequired,
+                    $"Setting up {entry.Id} downloads its weights from their publisher ({host}) and builds the model on this computer; that needs your agreement first, and none is recorded.");
+            }
+
             Directory.CreateDirectory(dir);
             for (int i = 0; i < entry.Files.Count; i++)
             {
@@ -251,11 +370,160 @@ public sealed class ModelStore : IDisposable
                 if (File.Exists(final)) File.Delete(final);
                 if (file.IsDirectory) DeleteDirectoryModel(dir, file);
 
-                await DownloadAsync(entry, file, i, final, progress, ct).ConfigureAwait(false);
+                if (file.Build is not null)
+                    await BuildAsync(entry, file, i, progress, ct).ConfigureAwait(false);
+                else
+                    await DownloadAsync(entry, file, i, final, progress, ct).ConfigureAwait(false);
             }
         }
         finally { gate.Release(); }
     }
+
+    // ---------------------------------------------------------------- built models (option 3)
+
+    /// <summary>
+    /// Builds a directory model on this machine: download the checkpoint (resuming), verify the template and the mapping,
+    /// fill into a staging folder, check the tree hash, move the model into place and write its hash file. The checkpoint
+    /// is deleted afterwards unless <see cref="ModelStoreOptions.KeepCheckpoint"/> is set.
+    /// </summary>
+    private async Task BuildAsync(ModelEntry entry, ModelFileEntry file, int index, IProgress<ModelInstallProgress>? progress, CancellationToken ct)
+    {
+        var build = file.Build!;
+        int count = entry.Files.Count;
+        string modelDir = ModelDirectory(entry.Id);
+
+        // 1. The checkpoint. A file under its real name has always been verified (it is renamed only after its hash).
+        Directory.CreateDirectory(ArchivesRoot);
+        string checkpoint = CheckpointPath(build);
+        var checkpointFile = new ModelFileEntry(build.CheckpointFileName, build.Checkpoint.Url, build.Checkpoint.Sha256, build.Checkpoint.Size);
+        if (!(File.Exists(checkpoint) && new FileInfo(checkpoint).Length == build.Checkpoint.Size))
+        {
+            if (File.Exists(checkpoint)) File.Delete(checkpoint);
+            await DownloadAsync(entry, checkpointFile, index, checkpoint, progress, ct).ConfigureAwait(false);
+        }
+
+        string staging = Path.Combine(modelDir, $".build-{Guid.NewGuid():N}");
+        string target = Path.Combine(modelDir, file.Name);
+        string hashFile = Path.Combine(modelDir, file.TreeHashFileName);
+        try
+        {
+            Directory.CreateDirectory(staging);
+
+            // 2. The template and the mapping, each against its pinned hash.
+            progress?.Report(new ModelInstallProgress(entry.Id, file.Name, index, count, 0, 0, true, ModelInstallStage.Verifying));
+            string template = await ResolveInputAsync(entry, file, "template", build.Template, staging, ct).ConfigureAwait(false);
+            string mappingPath = await ResolveInputAsync(entry, file, "mapping", build.Mapping, staging, ct).ConfigureAwait(false);
+            TemplateMapping mapping;
+            try { mapping = TemplateMapping.Parse(await File.ReadAllBytesAsync(mappingPath, ct).ConfigureAwait(false)); }
+            catch (InvalidDataException ex) { throw new ModelStoreException(ModelStoreErrorKind.BuildFailed, $"{entry.Id} was not set up: {ex.Message}", ex); }
+            if (!string.Equals(mapping.Package, file.Name, StringComparison.Ordinal))
+                throw new ModelStoreException(ModelStoreErrorKind.BuildFailed, $"{entry.Id} was not set up: its mapping builds \"{mapping.Package}\", not \"{file.Name}\".");
+
+            // 3. The fill, streamed region by region.
+            string output = Path.Combine(staging, "out");
+            Directory.CreateDirectory(output);
+            TemplateFillResult filled;
+            try
+            {
+                filled = await TemplateFiller.FillAsync(template, mapping, checkpoint, output,
+                    new InlineProgress<long>(b => progress?.Report(new ModelInstallProgress(entry.Id, file.Name, index, count, b, 0, false, ModelInstallStage.Building))), ct)
+                    .ConfigureAwait(false);
+            }
+            catch (InvalidDataException ex) { throw new ModelStoreException(ModelStoreErrorKind.BuildFailed, $"{entry.Id} was not set up: {ex.Message}", ex); }
+
+            // 4. The tree hash the publisher pinned.
+            progress?.Report(new ModelInstallProgress(entry.Id, file.Name, index, count, filled.Bytes, filled.Bytes, true, ModelInstallStage.Finishing));
+            string tree = await TreeHash.ComputeAsync(filled.PackageDirectory, ct).ConfigureAwait(false);
+            if (!string.Equals(tree, build.TreeSha256, StringComparison.OrdinalIgnoreCase))
+                throw new ModelStoreException(ModelStoreErrorKind.HashMismatch,
+                    $"{entry.Id} was not set up: the built model does not match its expected hash (expected {build.TreeSha256[..12]}..., got {tree[..12]}...). Nothing was installed.");
+
+            // 5. Into place; the hash file last, so a directory with its hash file is a finished install.
+            if (File.Exists(hashFile)) File.Delete(hashFile);
+            if (Directory.Exists(target)) Directory.Delete(target, recursive: true);
+            Directory.Move(filled.PackageDirectory, target);
+            await WriteAtomicAsync(hashFile, tree + "\n", ct).ConfigureAwait(false);
+            _logger.LogInformation("Built {File} for {Model} from {Checkpoint}: {Regions} regions in {Seconds:F2} s.",
+                file.Name, entry.Id, build.CheckpointFileName, filled.Regions, filled.Elapsed.TotalSeconds);
+        }
+        catch (Exception ex) when (ex is IOException io && IsDiskFull(io))
+        {
+            throw new ModelStoreException(ModelStoreErrorKind.DiskFull, $"{entry.Id} was not set up: the disk is full. Free some space and try again.", ex);
+        }
+        finally
+        {
+            if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true);
+        }
+
+        // 6. The checkpoint is not needed any more, unless asked to keep it for a rebuild.
+        if (!_options.KeepCheckpoint && File.Exists(checkpoint)) File.Delete(checkpoint);
+    }
+
+    /// <summary>
+    /// A local path to a template or mapping, verified against its pin: a <c>bundle:</c> file inside the bundle root (and
+    /// nowhere else), a <c>file://</c> path, or an https download into <paramref name="staging"/>.
+    /// </summary>
+    private async Task<string> ResolveInputAsync(ModelEntry entry, ModelFileEntry file, string what, ModelBuildInput input, string staging, CancellationToken ct)
+    {
+        string path;
+        if (input.IsBundled)
+        {
+            path = ResolveBundlePath(input.BundlePath)
+                ?? throw new ModelStoreException(ModelStoreErrorKind.TemplateMissing, $"{entry.Id} cannot be set up with this build: it has no bundled files, so the model {what} is missing.");
+            if (!File.Exists(path))
+                throw new ModelStoreException(ModelStoreErrorKind.TemplateMissing, $"{entry.Id} cannot be set up with this build: the model {what} ({input.BundlePath}) is not in the app.");
+        }
+        else if (new Uri(input.Url) is { Scheme: "file" } uri)
+        {
+            path = uri.LocalPath;
+            if (!File.Exists(path)) throw new ModelStoreException(ModelStoreErrorKind.TemplateMissing, $"The model {what} for {entry.Id} is not at {path}.");
+        }
+        else
+        {
+            path = Path.Combine(staging, what);
+            var download = new ModelFileEntry(what, input.Url, input.Sha256, input.Size);
+            try { await FetchAsync(download, path, 0, _ => { }, ct).ConfigureAwait(false); }
+            catch (Exception ex) when (ex is HttpRequestException or IOException or TimeoutException)
+            {
+                throw new ModelStoreException(ModelStoreErrorKind.Network, $"The model {what} for {entry.Id} could not be downloaded: {ex.Message}", ex);
+            }
+        }
+
+        long length = new FileInfo(path).Length;
+        string sha = await HashFileAsync(path, ct).ConfigureAwait(false);
+        if ((input.Size > 0 && length != input.Size) || !string.Equals(sha, input.Sha256, StringComparison.OrdinalIgnoreCase))
+            throw new ModelStoreException(ModelStoreErrorKind.HashMismatch,
+                $"{entry.Id} was not set up: the model {what} for {file.Name} does not match its SHA-256 (expected {input.Sha256[..12]}..., got {sha[..12]}...).");
+        return path;
+    }
+
+    /// <summary>
+    /// The full path of a <c>bundle:</c> file, or null when this build has no bundle root. A path that would leave the
+    /// bundle root (it cannot pass the manifest parser, but checked again here) throws.
+    /// </summary>
+    public string? ResolveBundlePath(string relative)
+    {
+        if (string.IsNullOrEmpty(_options.BundleRoot)) return null;
+        string root = Path.GetFullPath(_options.BundleRoot);
+        if (!TemplateMapping.IsSafeRelativePath(relative))
+            throw new ModelStoreException(ModelStoreErrorKind.TemplateMissing, $"\"{relative}\" is not a path inside the app bundle.");
+        string full = Path.GetFullPath(Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar)));
+        if (!full.StartsWith(root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            throw new ModelStoreException(ModelStoreErrorKind.TemplateMissing, $"\"{relative}\" is not a path inside the app bundle.");
+        return full;
+    }
+
+    /// <summary>Reports on the caller's thread, in order (<see cref="Progress{T}"/> posts to the thread pool).</summary>
+    private sealed class InlineProgress<T>(Action<T> report) : IProgress<T>
+    {
+        public void Report(T value) => report(value);
+    }
+
+    /// <summary>ENOSPC on macOS and Linux, ERROR_DISK_FULL or ERROR_HANDLE_DISK_FULL on Windows.</summary>
+    private static bool IsDiskFull(IOException ex) =>
+        ex.HResult == 28
+        || ex.HResult == unchecked((int)0x80070070) || ex.HResult == unchecked((int)0x80070027)
+        || ex.Message.Contains("No space left on device", StringComparison.OrdinalIgnoreCase);
 
     private async Task DownloadAsync(ModelEntry entry, ModelFileEntry file, int index, string final, IProgress<ModelInstallProgress>? progress, CancellationToken ct)
     {
@@ -277,14 +545,18 @@ public sealed class ModelStore : IDisposable
                 }
                 catch (OperationCanceledException) { throw; } // the .part stays, to resume
                 catch (ModelStoreException) { throw; }
+                catch (IOException ex) when (IsDiskFull(ex))
+                {
+                    throw new ModelStoreException(ModelStoreErrorKind.DiskFull, $"Downloading {file.Name} for {entry.Id} stopped: the disk is full. Free some space and run the install again to continue where it left off.", ex);
+                }
                 catch (Exception ex) when (ex is HttpRequestException or IOException or UnauthorizedAccessException or TimeoutException)
                 {
-                    throw new ModelStoreException($"Downloading {file.Name} for {entry.Id} stopped: {ex.Message} Run the install again to continue where it left off.", ex);
+                    throw new ModelStoreException(ModelStoreErrorKind.Network, $"Downloading {file.Name} for {entry.Id} stopped: {ex.Message} Run the install again to continue where it left off.", ex);
                 }
             }
 
             long length = new FileInfo(part).Length;
-            progress?.Report(new ModelInstallProgress(entry.Id, file.Name, index, count, length, file.Size, true));
+            progress?.Report(new ModelInstallProgress(entry.Id, file.Name, index, count, length, file.Size, true, ModelInstallStage.Verifying));
             string? problem = null;
             if (file.Size > 0 && length != file.Size)
                 problem = $"{file.Name} is {length} bytes but the manifest says {file.Size}";
@@ -315,7 +587,7 @@ public sealed class ModelStore : IDisposable
                 _logger.LogWarning("{Problem} after resuming; downloading it again from the start.", problem);
                 continue;
             }
-            throw new ModelStoreException($"{entry.Id} was not installed: {problem}. The download was discarded.");
+            throw new ModelStoreException(ModelStoreErrorKind.HashMismatch, $"{entry.Id} was not installed: {problem}. The download was discarded.");
         }
     }
 
@@ -326,7 +598,7 @@ public sealed class ModelStore : IDisposable
         if (uri.Scheme == Uri.UriSchemeFile)
         {
             string source = uri.LocalPath;
-            if (!File.Exists(source)) throw new ModelStoreException($"The file for {file.Name} is not at {source}.");
+            if (!File.Exists(source)) throw new ModelStoreException(ModelStoreErrorKind.SourceGone, $"The file for {file.Name} is not at {source}.");
             await using var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize, useAsync: true);
             if (have > input.Length) { have = 0; }
             input.Seek(have, SeekOrigin.Begin);
@@ -342,8 +614,11 @@ public sealed class ModelStore : IDisposable
         {
             return; // we already hold every byte; the hash decides
         }
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone)
+            throw new ModelStoreException(ModelStoreErrorKind.SourceGone,
+                $"{file.Name} is no longer at {uri.Host} (the server answered {(int)response.StatusCode}), so it cannot be downloaded from there.");
         if (!response.IsSuccessStatusCode)
-            throw new ModelStoreException($"The server answered {(int)response.StatusCode} for {file.Name}.");
+            throw new ModelStoreException(ModelStoreErrorKind.Network, $"The server answered {(int)response.StatusCode} for {file.Name}.");
 
         if (response.StatusCode != HttpStatusCode.PartialContent) have = 0; // the server ignored the range: start over
         await using var body = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
@@ -477,6 +752,8 @@ public sealed class ModelStore : IDisposable
                 string expected = (await File.ReadAllTextAsync(hashFile, ct).ConfigureAwait(false)).Trim();
                 string tree = await TreeHash.ComputeAsync(path, ct).ConfigureAwait(false);
                 if (!string.Equals(tree, expected, StringComparison.OrdinalIgnoreCase)) problems.Add($"{file.Name} has changed since it was installed (its files do not match the saved hash).");
+                else if (file.Build is { } build && !string.Equals(tree, build.TreeSha256, StringComparison.OrdinalIgnoreCase))
+                    problems.Add($"{file.Name} is not the model the manifest describes (its tree hash differs); set it up again.");
                 continue;
             }
             if (!File.Exists(path)) { problems.Add($"{file.Name} is missing."); continue; }

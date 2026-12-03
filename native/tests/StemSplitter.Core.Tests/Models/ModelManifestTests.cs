@@ -102,7 +102,7 @@ public class ModelManifestTests
     [InlineData("not json")]
     [InlineData("[]")]
     [InlineData("{\"models\":[]}")]
-    [InlineData("{\"format\":2,\"models\":[]}")]
+    [InlineData("{\"format\":3,\"models\":[]}")]
     [InlineData("{\"format\":0,\"models\":[]}")]
     [InlineData("{\"format\":1}")]
     [InlineData("{\"format\":1,\"models\":[{\"id\":\"x\",\"engine\":\"python\",\"sources\":[],\"samplerate\":44100,\"channels\":2,\"segment_samples\":1}]}")]
@@ -111,15 +111,22 @@ public class ModelManifestTests
         Assert.Throws<ModelManifestException>(() => ModelManifestParser.Parse(json));
 
     [Fact]
-    public void The_default_manifest_round_trips_and_names_the_python_htdemucs_entry()
+    public void The_default_manifest_round_trips_with_a_built_coreml_htdemucs_entry_per_macOS()
     {
         var def = DefaultManifest.Create();
         var back = ModelManifestParser.Parse(ModelManifestParser.ToJson(def));
-        var e = Assert.Single(back.Models);
-        Assert.Equal("htdemucs", e.Id);
-        Assert.Equal("python", e.Engine);
-        Assert.Empty(e.Files);
-        Assert.Equal(def.Models[0].Sources, e.Sources);
-        Assert.Equal(343980, e.SegmentSamples);
+        Assert.Equal(ModelManifest.BuildFormat, back.Format);
+        Assert.Equal(ModelManifestParser.ToJson(def), ModelManifestParser.ToJson(back));
+        Assert.Equal(2, back.Models.Count);
+        foreach (var e in back.Models)
+        {
+            Assert.Equal(("htdemucs", "coreml", 343980), (e.Id, e.Engine, e.SegmentSamples));
+            var build = Assert.Single(e.Files).Build!;
+            Assert.Equal(DefaultManifest.HtdemucsCheckpoint, build.Checkpoint);
+            Assert.True(build.Template.IsBundled && build.Mapping.IsBundled);
+            Assert.Equal("955717e8-8726e21a.th", build.CheckpointFileName);
+        }
+        Assert.Equal("htdemucs.net.mlpackage", back.ForSystem(new Version(15, 1)).Models[0].Files[0].Name);
+        Assert.Equal("htdemucs.macos14.net.mlpackage", back.ForSystem(new Version(14, 2)).Models[0].Files[0].Name);
     }
 }

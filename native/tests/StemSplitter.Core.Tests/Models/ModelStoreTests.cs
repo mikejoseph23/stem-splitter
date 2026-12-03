@@ -21,18 +21,47 @@ public class ModelStoreFileTests : IDisposable
     private ModelStore Store(string? manifestUrl = null) => new(_paths, new ModelStoreOptions(manifestUrl));
 
     [Fact]
-    public async Task First_run_writes_the_default_manifest_with_the_python_entry()
+    public async Task First_run_writes_the_default_manifest_with_the_built_coreml_entry_for_this_mac()
     {
-        using var store = Store();
+        using var store = new ModelStore(_paths, new ModelStoreOptions { MacOSVersion = new Version(15, 2) });
         var result = await store.LoadManifestAsync();
 
         Assert.True(File.Exists(Path.Combine(_paths.ModelsRoot, "manifest.json")));
         var entry = Assert.Single(result.Manifest.Models);
-        Assert.Equal("htdemucs", entry.Id);
-        Assert.Equal("python", entry.Engine);
+        Assert.Equal(("htdemucs", "coreml"), (entry.Id, entry.Engine));
+        Assert.Equal("htdemucs.net.mlpackage", Assert.Single(entry.Files).Name);
 
         var listed = Assert.Single(await store.ListAsync());
-        Assert.True(listed.Installed); // nothing to download; the engine checks its own prerequisites
+        Assert.False(listed.Installed); // set up on this computer from Meta's checkpoint, after consent
+        Assert.True(listed.BuildsFromCheckpoint);
+        Assert.Contains("not set up yet", listed.Reason);
+    }
+
+    [Fact]
+    public async Task The_python_only_manifest_an_earlier_build_wrote_is_replaced_by_the_current_default()
+    {
+        WriteManifest(_paths, """
+            {"format":1,"models":[{"id":"htdemucs","engine":"python","sources":["drums","bass","other","vocals"],"samplerate":44100,"channels":2,
+              "segment_samples":343980,"files":[],"license_note":"Demucs weights: research use, no clear license grant. Not redistributed by this project."}]}
+            """);
+        using var store = new ModelStore(_paths, new ModelStoreOptions { MacOSVersion = new Version(14, 6) });
+
+        var entry = Assert.Single((await store.LoadManifestAsync()).Manifest.Models);
+
+        Assert.Equal("htdemucs.macos14.net.mlpackage", entry.Files[0].Name);
+        Assert.Contains("\"build\"", File.ReadAllText(Path.Combine(_paths.ModelsRoot, "manifest.json")));
+    }
+
+    [Fact]
+    public async Task A_python_manifest_someone_edited_is_kept()
+    {
+        WriteManifest(_paths, """
+            {"format":1,"models":[{"id":"htdemucs","engine":"python","sources":["drums","bass","other","vocals"],"samplerate":44100,"channels":2,
+              "segment_samples":343980,"files":[],"license_note":"mine"}]}
+            """);
+        using var store = Store();
+
+        Assert.Equal("python", Assert.Single((await store.LoadManifestAsync()).Manifest.Models).Engine);
     }
 
     [Fact]

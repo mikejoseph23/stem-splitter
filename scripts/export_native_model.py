@@ -382,9 +382,14 @@ def export_onnx(module, args, names_in, names_out, path: Path, opset: int) -> No
     onnx.save(proto, str(path))
 
 
-LICENSE_NOTE = "Demucs weights: research use, no clear license grant. Not redistributed by this project."
+# The app's own entries (DefaultManifest.cs) say the app downloads Meta's checkpoint; this developer route converts the
+# weights Demucs downloaded. Either way: not MIT, scientific purposes only, never redistributed.
+LICENSE_NOTE = ("Demucs weights: not MIT; their author provides them for scientific purposes only, with no clear license "
+                "grant. Converted on this computer from the weights Demucs downloaded; this project never bundles, hosts "
+                "or redistributes them.")
 ENGINE_KIND = "coreml"
-MANIFEST_FORMAT = 1
+MANIFEST_FORMAT = 1  # what this script writes into a new manifest
+MANIFEST_FORMAT_READ = 2  # the newest it updates: format 2 added the app's "build" entries (D7), which it keeps as they are
 
 
 def default_data_root() -> Path:
@@ -454,7 +459,7 @@ def update_manifest(manifest_path: Path, entry: dict) -> None:
     """
     if manifest_path.exists():
         manifest = json.loads(manifest_path.read_text())
-        if manifest.get("format", 1) > MANIFEST_FORMAT:
+        if manifest.get("format", 1) > MANIFEST_FORMAT_READ:
             raise SystemExit(f"{manifest_path} uses manifest format {manifest['format']}, newer than this script writes")
     else:
         manifest = {"format": MANIFEST_FORMAT, "models": []}

@@ -69,6 +69,12 @@ internal static class Manifests
           "license_note":"test"}]}
         """;
 
+    /// <summary>A python-only htdemucs manifest (the first-run default builds a coreml model since D7).</summary>
+    public const string PythonJson = """
+        {"format":1,"models":[{"id":"htdemucs","engine":"python","sources":["drums","bass","other","vocals"],
+          "samplerate":44100,"channels":2,"segment_samples":343980,"license_note":"test"}]}
+        """;
+
     public static void Write(IAppPaths paths, string json)
     {
         Directory.CreateDirectory(paths.ModelsRoot);

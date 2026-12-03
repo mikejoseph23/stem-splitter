@@ -319,7 +319,7 @@ The full contract is `library-format.md` (written in [M3](#m3-library-format-con
     "sources": ["drums", "bass", "other", "vocals"],
     "samplerate": 44100, "channels": 2, "segment_samples": 343980,
     "files": [{ "name": "htdemucs.onnx", "url": "file:///… or https://…", "sha256": "…", "size": 0 }],
-    "license_note": "Demucs weights: research use, no clear license grant. Not redistributed by this project."
+    "license_note": "Demucs weights: not MIT; their author provides them for scientific purposes only, with no clear license grant. …"
   }]
 }
 ```
@@ -327,6 +327,24 @@ The full contract is `library-format.md` (written in [M3](#m3-library-format-con
 A file entry with no SHA-256 of 64 hex characters, or a `name` containing a path separator or `..`, is rejected before a byte is fetched. Downloads go to a temp name, are hashed, then renamed into place.
 
 **Directory models (added after M1).** A Core ML model is a directory (`.mlpackage`). It is delivered as a file entry with `"unpack": "zip"`: `sha256` and `size` are those of the archive, the archive is verified before extraction, entries that would land outside `<data>/models/<id>/` are rejected, and the archive is deleted after a successful unpack. On install the store writes `<name>.tree.sha256` beside the unpacked directory: SHA-256 over the sorted relative paths and contents of its files, as `scripts/export_native_model.py` computes it. Verifying an installed directory model re-computes that tree hash. Entries without `unpack` behave as before. The manifest holds one entry per model id, naming the engine that model prefers. (Relaxed by M23: an entry may carry `macos_min` and `macos_below`; one id may have one entry per non-overlapping macOS range, and the store presents only the entry for the running macOS. `htdemucs` has a macOS 14 entry, `htdemucs.macos14.net.mlpackage`, and the original with `macos_min` 15.0.) The native export replaces the `python` entry for `htdemucs` with a `coreml` one; the app falls back to `python` by itself when the native engine cannot run, so the `python` entry need not be listed. Export archives live in `<data>/model-archives/`; the Core ML compile cache is `<data>/models/<id>/cache/<tree-hash prefix>/` and is disposable. For an `unpack` entry, `name` is the unpacked directory's name while `url`, `sha256` and `size` describe the archive; the zip may hold that directory as one top-level folder named `name` or hold its contents directly (M5's choice). The tree hash is written on the user's machine at install, so a publisher supplies only the archive's SHA-256 and size.
+
+**Built models (format 2, added by D7 of `distribution-plan.md`; design in `model-template-spike.md` §5).** A directory model may be built on the user's machine instead of downloaded: the file entry carries `build` and no `url`, `sha256`, `size` or `unpack` of its own (an entry with both is rejected). A manifest holding a `build` entry has `"format": 2`; this format also reads format 1, and an older app reading format 2 says to update the app.
+
+```jsonc
+{ "name": "htdemucs.net.mlpackage",                 // the finished directory, as for "unpack"
+  "build": {
+    "checkpoint": { "url": "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/955717e8-8726e21a.th",
+                    "sha256": "8726e21a…", "size": 84141911 },          // the publisher's weights; size mandatory
+    "template":   { "url": "bundle:templates/htdemucs.net.mlpackage.zip", "sha256": "…", "size": 3121805 },
+    "mapping":    { "url": "bundle:templates/htdemucs.net.mlpackage.mapping.json", "sha256": "…", "size": 242795 },
+    "tree_sha256": "833d36cc…" } }                                     // the finished model, supplied by the publisher
+```
+
+- **Rejected before a byte is fetched:** an input without a SHA-256 of 64 hex characters, a checkpoint without a positive size, a checkpoint URL whose last segment is not a plain file name, a `tree_sha256` that is not 64 hex characters, a URL that is not `https`, `file` or loopback `http`. Only the template and the mapping may be `bundle:<relative path>`, resolved in the app bundle's `Contents/Resources` (outside a bundle, the program's folder) and never outside it: the path is relative, `/`-separated, with no empty, `.` or `..` part, no backslash and no colon, and is checked again against the resolved root. The checkpoint is never `bundle:` (the weights are never shipped).
+- **Consent first:** the store fetches a checkpoint only after a recorded yes (`<data>/model-consent.json`: `accepted_utc` in UTC, `source`, `version`; see the distribution plan's Consent contract). Without it, install fails with `ConsentRequired` and fetches nothing.
+- **Install:** download the checkpoint to `<data>/model-archives/<url file name>` (the `.part` resume as for any file), verify its size and SHA-256; verify the template and the mapping against their pins; fill the template from the checkpoint into a staging folder under `<data>/models/<id>/` (the mapping names every region and its source storage entry; the filler streams region by region and refuses a template whose regions are not zero); check the tree hash against `tree_sha256`; move the directory into place and write `<name>.tree.sha256` last. The checkpoint is deleted afterwards unless the store is told to keep it. Any mismatch installs nothing.
+- **The template and the mapping** come from `scripts/make_template.py` (pinned to torch 2.6.0, demucs 4.0.1, coremltools 9.0), are reproducible byte for byte with that toolchain, and are pinned together in the app's first-run manifest (`DefaultManifest.cs`): a new template means a new mapping, new hashes and a new `tree_sha256`. The mapping format is described in `scripts/fill_template.py`; its golden files are `native/golden/model-template/`.
+- **First-run manifest:** since D7 it offers `htdemucs` on `coreml` as two `build` entries (macOS 15 and later, macOS 14 to 15), so until the model is set up the registry falls back to `python` as before. A first-run manifest written by an earlier build (format 1, the single untouched `python` entry) is replaced by the current one; any other manifest is left alone.
 
 ### Audio Engine Seam
 

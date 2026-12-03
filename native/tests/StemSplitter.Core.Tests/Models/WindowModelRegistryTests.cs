@@ -26,9 +26,15 @@ public class WindowModelRegistryTests : IDisposable
 
     private WindowModelRegistry Registry(ModelStore store, params IWindowModelFactory[] factories) => new(store, factories);
 
+    /// <summary>A python-only htdemucs manifest (the first-run default builds a coreml model since D7).</summary>
+    private void WritePythonManifest() => WriteManifest(_paths, """
+        {"format":1,"models":[{"id":"htdemucs","engine":"python","sources":["drums","bass","other","vocals"],"samplerate":44100,"channels":2,"segment_samples":343980,"license_note":"test"}]}
+        """);
+
     [Fact]
     public async Task The_python_entry_needs_no_files_and_builds_through_its_factory()
     {
+        WritePythonManifest();
         using var store = new ModelStore(_paths);
         var factory = new StubFactory("python");
         var registry = Registry(store, factory);
@@ -83,6 +89,7 @@ public class WindowModelRegistryTests : IDisposable
     [Fact]
     public async Task An_unknown_model_and_a_factory_that_says_no_are_both_readable()
     {
+        WritePythonManifest();
         using var store = new ModelStore(_paths);
         var registry = Registry(store, new StubFactory("python", Capability.No("Python is not set up.")));
 

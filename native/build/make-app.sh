@@ -11,7 +11,7 @@
 # Publishes StemSplitter.App self-contained for osx-arm64 or osx-x64 (no .NET install needed to run it), wraps the output in a
 # bundle (bundle id net.iadev.stem-splitter, the version from Directory.Build.props, the microphone and system-audio
 # usage strings macOS shows in its permission prompts), checks the shim libraries (libstemaudio, libstemmodel, libstemcapture) came
-# along, and signs the bundle.
+# along, adds the weightless model templates (Contents/Resources/templates, see below), and signs the bundle.
 #
 # Signing: the first "Apple Development" identity in the keychain, so macOS keeps the permission grants across rebuilds
 # (STEM_CODESIGN_IDENTITY overrides it with a name or a hash). With no identity, or when signing fails (a keychain
@@ -102,6 +102,37 @@ if [[ "$release" == 1 ]]; then
     file "$file" | grep -q "Mach-O universal" || continue
     lipo "$file" -thin "$want_arch" -output "$file.thin" && mv "$file.thin" "$file"
   done < <(find "$app/Contents/MacOS" -type f -print0)
+fi
+
+# --- the model templates (D7): weightless Core ML templates and their mappings, never weights ---
+# The app builds the model on the user's Mac from Meta's checkpoint (downloaded after the user agrees) and these
+# templates, whose weight regions are all zero. They are generated, not committed: scripts/make_template.py writes them
+# reproducibly (same toolchain, same bytes) into native/artifacts/model-templates/, and DefaultManifest.cs pins each
+# file's SHA-256. Both RIDs bundle the same four files. STEM_MODEL_TEMPLATES points at another folder. A release stops
+# when a file is missing or not the pinned one; a dev build warns and leaves them out (model setup then says the
+# template is missing).
+templates_src="${STEM_MODEL_TEMPLATES:-$artifacts/model-templates}"
+pins="$native/src/StemSplitter.Core/Models/DefaultManifest.cs"
+template_files=(htdemucs.net.mlpackage.zip htdemucs.net.mlpackage.mapping.json
+                htdemucs.macos14.net.mlpackage.zip htdemucs.macos14.net.mlpackage.mapping.json)
+templates_note="none (model setup will say the template is missing)"
+template_problem=""
+for f in "${template_files[@]}"; do
+  if [[ ! -f "$templates_src/$f" ]]; then template_problem="$templates_src/$f is missing"; break; fi
+  h="$(shasum -a 256 "$templates_src/$f" | cut -d' ' -f1)"
+  if ! grep -q "\"$h\"" "$pins"; then template_problem="$f (SHA-256 $h) is not the template DefaultManifest.cs pins"; break; fi
+done
+if [[ -z "$template_problem" ]]; then
+  mkdir -p "$app/Contents/Resources/templates"
+  for f in "${template_files[@]}"; do cp "$templates_src/$f" "$app/Contents/Resources/templates/$f"; done
+  templates_note="${#template_files[@]} files from $templates_src, each pinned"
+else
+  fix="native/spikes/engine/.venv-export/bin/python scripts/make_template.py --out native/artifacts/model-templates"
+  if [[ "$release" == 1 ]]; then
+    echo "make-app.sh: a release bundles the model templates, but $template_problem. Build them with: $fix" >&2
+    exit 1
+  fi
+  echo "Warning: no model templates bundled: $template_problem. Build them with: $fix" >&2
 fi
 
 icon_key=""
@@ -203,4 +234,5 @@ codesign --verify --deep --strict "$app"
 echo "Built    $app"
 echo "Version  $version (build $build), bundle id $bundle_id, $rid"
 echo "Signed   $signed_with$([[ "$release" == 1 ]] && echo ", hardened runtime, timestamp, release entitlements")"
+echo "Models   templates: $templates_note"
 echo "Start it with: open \"$app\""

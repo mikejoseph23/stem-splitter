@@ -1,0 +1,126 @@
+{
+ "format": 1,
+ "model": "tiny",
+ "package": "tiny.package",
+ "regions": [
+  {
+   "kind": "identity",
+   "file": "Data/com.apple.CoreML/weights/weight.bin",
+   "offset": 128,
+   "count": 6,
+   "storage": "archive/data/0",
+   "key": "a.weight",
+   "gather": {
+    "shape": [
+     6
+    ],
+    "strides": [
+     1
+    ],
+    "base": 0
+   },
+   "ops": []
+  },
+  {
+   "kind": "slice",
+   "file": "Data/com.apple.CoreML/weights/weight.bin",
+   "offset": 256,
+   "count": 10,
+   "storage": "archive/data/1",
+   "key": "attn.in_proj_weight",
+   "gather": {
+    "shape": [
+     10
+    ],
+    "strides": [
+     1
+    ],
+    "base": 0
+   },
+   "ops": []
+  },
+  {
+   "kind": "slice",
+   "file": "Data/com.apple.CoreML/weights/weight.bin",
+   "offset": 384,
+   "count": 6,
+   "storage": "archive/data/1",
+   "key": "attn.in_proj_weight",
+   "gather": {
+    "shape": [
+     6
+    ],
+    "strides": [
+     1
+    ],
+    "base": 10
+   },
+   "ops": []
+  },
+  {
+   "kind": "fold",
+   "file": "Data/com.apple.CoreML/weights/weight.bin",
+   "offset": 640,
+   "count": 24,
+   "storage": "archive/data/2",
+   "key": "freq_emb.embedding.weight",
+   "gather": {
+    "shape": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "strides": [
+     0,
+     1,
+     2,
+     0
+    ],
+    "base": 0
+   },
+   "ops": [
+    [
+     "mul",
+     10.0
+    ],
+    [
+     "mul",
+     0.2
+    ],
+    [
+     "mul",
+     0.7
+    ]
+   ]
+  },
+  {
+   "kind": "inline",
+   "file": "Data/com.apple.CoreML/model.mlmodel",
+   "offset": 63,
+   "count": 3,
+   "storage": "archive/data/3",
+   "key": "b.scale",
+   "gather": {
+    "shape": [
+     3
+    ],
+    "strides": [
+     1
+    ],
+    "base": 0
+   },
+   "ops": []
+  }
+ ],
+ "checkpoint": {
+  "name": "checkpoint.th",
+  "sha256": "424791b6f4fa6677a31ac3dc01085fef239dbffe1df06da5455148be7d6e5e19",
+  "size": 876
+ },
+ "template": {
+  "name": "template.zip",
+  "sha256": "a0910bf62c19598727d9ffbe80d413b82c2ebaa8515af8b199a69973a715dd0c",
+  "size": 700
+ }
+}

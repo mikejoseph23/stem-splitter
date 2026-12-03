@@ -15,7 +15,15 @@ public class BenchmarkRunnerTests : IDisposable
     private readonly ManualClock _clock = new();
     private readonly ModelStore _store;
 
-    public BenchmarkRunnerTests() => _store = new ModelStore(_paths);
+    public BenchmarkRunnerTests()
+    {
+        // A python htdemucs entry: the first-run default builds a coreml model (D7), which this test does not register.
+        ModelTestData.WriteManifest(_paths, """
+            {"format":1,"models":[{"id":"htdemucs","engine":"python","sources":["drums","bass","other","vocals"],
+              "samplerate":44100,"channels":2,"segment_samples":343980,"license_note":"test"}]}
+            """);
+        _store = new ModelStore(_paths);
+    }
 
     public void Dispose()
     {

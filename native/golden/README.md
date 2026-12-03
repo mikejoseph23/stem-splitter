@@ -7,6 +7,7 @@ Language-neutral test vectors. Python (`stem_splitter/engine.py`) is the referen
 | `library/` | yes | A tiny library both versions must read (written by `scripts/make_golden_library.py`, described in `library-format.md`) |
 | `engine/` | yes, about 1.5 MB | Engine vectors from `scripts/make_golden.py --small` (below) |
 | `mixer/` | yes, about 190 KB | Mixer vectors from `scripts/make_golden_mixer.mjs`, produced by running the web player's `mixer-logic.js` (below) |
+| `model-template/` | yes, about 5 KB | A tiny synthetic model template, mapping and checkpoint and the filled result, from `scripts/make_golden_template.py` (below); no Meta data |
 | `generated/` | no (gitignored) | Real-model clips from `scripts/make_golden.py --model` (below), about 350 MB |
 
 ## Regenerate
@@ -22,6 +23,11 @@ Language-neutral test vectors. Python (`stem_splitter/engine.py`) is the referen
 ```bash
 node scripts/make_golden_mixer.mjs            # rewrite native/golden/mixer/ from stem_splitter/web/mixer-logic.js
 node scripts/make_golden_mixer.mjs --check    # regenerate in memory and compare; exit 1 on a difference
+```
+
+```bash
+.venv/bin/python -I scripts/make_golden_template.py           # rewrite native/golden/model-template/
+.venv/bin/python -I scripts/make_golden_template.py --check   # rebuild in a temp folder and compare
 ```
 
 ## File formats
@@ -98,3 +104,7 @@ One set per clip, from the real `htdemucs` on this machine: `synthetic-20s` (a f
 | Real-model stems | maximum absolute difference 1e-6 (expected 0: same model, same device, same input bits) |
 
 A different device or accelerator for the real model can legitimately differ by more than 1e-6; compare against a Python run on the same device before treating that as a grid bug.
+
+## `model-template/` (committed)
+
+The model build from a template ("option 3", `model-template-spike.md`). `template.zip` holds a package folder `tiny.package/` (deflated) whose `Data/com.apple.CoreML/weights/weight.bin` is laid out like a MILBlob file (a 64-byte header, then per blob a 64-byte record and its 64-aligned data) and whose `model.mlmodel` is plain bytes around one inline region. `checkpoint.th` is a `torch.save`-shaped zip (stored entries `archive/data/N`, float16, little-endian; its `data.pkl` is not a pickle, since the filler never reads it). `mapping.json` is a format 1 mapping (described in `scripts/fill_template.py`) with one region of each kind: `identity`, two `slice`s of one tensor, a `fold` (a strided gather `[1, 2, 3, 4]` from a `[3, 2]` tensor, then three float32 multiplies, so the order shows) and an `inline` region at an unaligned offset of `model.mlmodel`. The float16 values include signed zero, subnormals, the largest finite value and infinity. `expected/tiny.package/` is the filled package from the Python reference filler; `expected.json` has each file's SHA-256, the tree hash (the model store's `TreeHash`) and the region count per kind. A filler must produce the same bytes, and must refuse a template whose mapped regions are not zero.

@@ -90,6 +90,9 @@ internal sealed class HttpBlobServer : IDisposable
     /// <summary>When true, a Range header is ignored and the whole blob is sent with 200.</summary>
     public bool IgnoreRange { get; set; }
 
+    /// <summary>When true, every request gets 404 (the source has gone).</summary>
+    public bool NotFound { get; set; }
+
     private async Task Serve()
     {
         while (!_stop.IsCancellationRequested)
@@ -105,6 +108,7 @@ internal sealed class HttpBlobServer : IDisposable
     {
         string range = ctx.Request.Headers["Range"] ?? "";
         lock (RangesSeen) RangesSeen.Add(range);
+        if (NotFound) { ctx.Response.StatusCode = 404; ctx.Response.Close(); return; }
 
         long from = 0;
         bool partial = false;

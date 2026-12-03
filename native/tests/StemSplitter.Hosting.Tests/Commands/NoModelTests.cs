@@ -124,6 +124,7 @@ public class NoModelTests : IAsyncLifetime
         Assert.True(doctor.FFmpeg.Summary.Length > 0);
 
         Assert.Single((await _rig.Ok<ModelsListResult>("models.list")).Models);
-        Assert.Null(CommandJson.ErrorOf(await _rig.Run("models.install", new { id = "htdemucs" })));
+        // The first-run manifest builds htdemucs from Meta's checkpoint (D7); without a recorded yes the store refuses.
+        Assert.Contains("agreement", CommandJson.ErrorOf(await _rig.Run("models.install", new { id = "htdemucs" })));
     }
 }

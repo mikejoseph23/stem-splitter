@@ -10,7 +10,8 @@
 #      timestamp, StemSplitter.entitlements, every Mach-O signed inside out.
 #   3. Checks on the app: version, build, bundle id, both usage strings; every Mach-O is the one expected
 #      architecture, Developer ID, hardened runtime, timestamped; the entitlements; a designated requirement with no
-#      cdhash (so the microphone and system-audio grants survive an update); no model files anywhere in the bundle.
+#      cdhash (so the microphone and system-audio grants survive an update); no model or weights files anywhere in the
+#      bundle, only the four weightless model templates whose hashes DefaultManifest.cs pins.
 #   4. Notarize and staple the APP, so the ticket travels with it when it is dragged out of the DMG.
 #   5. The DMG (make-dmg.sh: the app, an /Applications link, the background and window layout from dmg/), signed,
 #      notarized, stapled. Needs a logged-in GUI session: Finder lays out the window.
@@ -161,7 +162,19 @@ package_one() { # <rid>
   f="$(find "$app" \( -iname '*.mlpackage' -o -iname '*.mlmodelc' -o -iname '*.mlmodel' -o -iname '*.safetensors' \
         -o -iname '*.onnx' -o -iname '*.onnx.data' -o -iname '*.th' -o -iname '*.pt' -o -iname '*.ckpt' -o -iname '*.bin' \) -print -quit)"
   [[ -z "$f" ]] || die "the bundle holds a model or weights file (${f#"$app/"}); the model is never shipped."
-  say "model      none in the bundle"
+  # The weightless model templates (D7) are the only model-shaped files that ship, and only the ones the app pins:
+  # their weight regions are zero (scripts/make_template.py), so a pinned hash means no weights. No other archive ships.
+  local tdir="$app/Contents/Resources/templates" pins="$NATIVE_DIR/src/StemSplitter.Core/Models/DefaultManifest.cs" t=0 h
+  f="$(find "$app" -iname '*.zip' -not -path "$tdir/*" -print -quit)"
+  [[ -z "$f" ]] || die "the bundle holds an archive outside the model templates (${f#"$app/"})."
+  [[ -d "$tdir" ]] || die "the bundle has no model templates (Contents/Resources/templates); build them with scripts/make_template.py (see make-app.sh)."
+  while IFS= read -r -d '' f; do
+    h="$(shasum -a 256 "$f" | cut -d' ' -f1)"
+    grep -q "\"$h\"" "$pins" || die "${f#"$app/"} is not a model template the app pins (its SHA-256 $h is not in DefaultManifest.cs)."
+    t=$((t + 1))
+  done < <(find "$tdir" -type f -print0)
+  [[ "$t" == 4 ]] || die "the bundle has $t model template files, expected 4 (a template and a mapping for macOS 15 and for 14)."
+  say "model      no weights in the bundle; $t template files, each pinned in DefaultManifest.cs"
 
   # ---- 4. Notarize and staple the app ----
   if [[ "$SKIP_NOTARIZE" == 0 ]]; then

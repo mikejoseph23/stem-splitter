@@ -1,25 +1,73 @@
 namespace StemSplitter.Core.Models;
 
+/// <summary>One pinned input of a <see cref="ModelBuildSpec"/>.</summary>
+/// <param name="Url">
+/// <c>https://</c> or <c>file://</c> (plain <c>http://</c> only for a loopback address), or for a template or mapping
+/// <c>bundle:&lt;relative path&gt;</c>, a file inside the app bundle's resources.
+/// </param>
+/// <param name="Sha256">64 lowercase hex characters. Mandatory.</param>
+/// <param name="Size">Size in bytes; 0 means the manifest does not say (mandatory for the checkpoint).</param>
+public sealed record ModelBuildInput(string Url, string Sha256, long Size)
+{
+    /// <summary>The scheme of a file inside the app bundle.</summary>
+    public const string BundleScheme = "bundle:";
+
+    /// <summary>True when the input is a file inside the app bundle.</summary>
+    public bool IsBundled => Url.StartsWith(BundleScheme, StringComparison.Ordinal);
+
+    /// <summary>For a bundled input, its path relative to the bundle's resources folder, with <c>/</c> separators.</summary>
+    public string BundlePath => IsBundled ? Url[BundleScheme.Length..] : throw new InvalidOperationException($"{Url} is not a bundle: source.");
+}
+
+/// <summary>
+/// How a directory model is built on the user's machine instead of downloaded ("option 3"): the publisher's checkpoint
+/// is downloaded, a weightless template is filled from it by its mapping (<see cref="TemplateFiller"/>), and the result
+/// must have the publisher-supplied tree hash.
+/// </summary>
+/// <param name="Checkpoint">The weights as their publisher ships them (Meta's URL, its SHA-256 and size). Never bundled.</param>
+/// <param name="Template">The weightless template zip, normally <c>bundle:templates/&lt;name&gt;.zip</c>.</param>
+/// <param name="Mapping">The template's weight mapping, normally <c>bundle:templates/&lt;name&gt;.mapping.json</c>.</param>
+/// <param name="TreeSha256">The tree hash (<see cref="TreeHash"/>) the finished model must have.</param>
+public sealed record ModelBuildSpec(ModelBuildInput Checkpoint, ModelBuildInput Template, ModelBuildInput Mapping, string TreeSha256)
+{
+    /// <summary>The checkpoint's file name: the last part of its URL (checked to be a plain file name by the parser).</summary>
+    public string CheckpointFileName => FileNameOf(Checkpoint.Url);
+
+    /// <summary>The last path segment of a URL, unescaped; empty when there is none.</summary>
+    public static string FileNameOf(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) ? Uri.UnescapeDataString(uri.Segments.LastOrDefault() ?? "") : "";
+}
+
 /// <summary>One downloadable file of a model.</summary>
 /// <param name="Name">File name inside the model's folder. Never a path.</param>
-/// <param name="Url"><c>file://</c> or <c>https://</c> (plain <c>http://</c> only for a loopback address).</param>
-/// <param name="Sha256">64 lowercase hex characters. Mandatory.</param>
+/// <param name="Url"><c>file://</c> or <c>https://</c> (plain <c>http://</c> only for a loopback address). Empty for a <paramref name="Build"/> entry.</param>
+/// <param name="Sha256">64 lowercase hex characters. Mandatory. For a <paramref name="Build"/> entry, the finished model's tree hash.</param>
 /// <param name="Size">Expected size in bytes; 0 means the manifest does not say (the hash is still checked).</param>
 /// <param name="Unpack">
 /// Null for a plain file. <c>"zip"</c> for a directory model (a Core ML <c>.mlpackage</c>): the file at the URL is a zip
 /// archive whose <paramref name="Sha256"/> and <paramref name="Size"/> are the archive's, and <paramref name="Name"/> is
 /// the name of the directory it unpacks to.
 /// </param>
-public sealed record ModelFileEntry(string Name, string Url, string Sha256, long Size, string? Unpack = null)
+/// <param name="Build">
+/// Set for a directory model built on the user's machine from a checkpoint and a template (manifest format 2). Such an
+/// entry has no URL of its own; <paramref name="Name"/> is the finished directory's name.
+/// </param>
+public sealed record ModelFileEntry(string Name, string Url, string Sha256, long Size, string? Unpack = null, ModelBuildSpec? Build = null)
 {
     /// <summary>The only archive format.</summary>
     public const string Zip = "zip";
 
-    /// <summary>True when the entry is an archive that unpacks to a directory.</summary>
-    public bool IsDirectory => Unpack is not null;
+    /// <summary>True when the entry ends up as a directory: an archive that unpacks to one, or a built model.</summary>
+    public bool IsDirectory => Unpack is not null || Build is not null;
+
+    /// <summary>True when the entry is built on this machine from a checkpoint and a template.</summary>
+    public bool IsBuilt => Build is not null;
 
     /// <summary>Name of the file beside an unpacked directory that holds its tree hash.</summary>
     public string TreeHashFileName => Name + ".tree.sha256";
+
+    /// <summary>A built model's entry: no URL of its own, the finished tree hash as its hash.</summary>
+    public static ModelFileEntry Built(string name, ModelBuildSpec build) => new(name, "", build.TreeSha256, 0, null, build);
 }
 
 /// <summary>One model in the manifest.</summary>
@@ -85,12 +133,15 @@ public sealed record ModelEntry(
 }
 
 /// <summary>The model manifest: <c>&lt;data&gt;/models/manifest.json</c>, or an https URL.</summary>
-/// <param name="Format">1.</param>
+/// <param name="Format">1, or 2 when a file entry carries <c>build</c>.</param>
 /// <param name="Models">Every model the manifest offers.</param>
 public sealed record ModelManifest(int Format, IReadOnlyList<ModelEntry> Models)
 {
-    /// <summary>The newest format this build reads.</summary>
-    public const int CurrentFormat = 1;
+    /// <summary>The newest format this build reads. Format 2 added the <c>build</c> file entry.</summary>
+    public const int CurrentFormat = 2;
+
+    /// <summary>The first format that may hold a <c>build</c> file entry.</summary>
+    public const int BuildFormat = 2;
 
     /// <summary>The engine kind that runs from the user's Python install and needs no downloaded files.</summary>
     public const string PythonEngine = "python";

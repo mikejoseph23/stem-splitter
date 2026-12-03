@@ -47,6 +47,8 @@ public static class ModelManifestParser
             {
                 position++;
                 var entry = ParseModel(m, position);
+                if (format < ModelManifest.BuildFormat && entry.Files.FirstOrDefault(f => f.IsBuilt) is { } built)
+                    throw new ModelManifestException($"The file \"{built.Name}\" of model \"{entry.Id}\" has a \"build\" entry, which needs manifest format {ModelManifest.BuildFormat}.");
                 // One entry per id, or one per macOS range: a second entry for an id needs a range of its own that
                 // shares no version with the first.
                 foreach (var other in models.Where(o => string.Equals(o.Id, entry.Id, StringComparison.Ordinal)))
@@ -94,6 +96,17 @@ public static class ModelManifestParser
                 {
                     w.WriteStartObject();
                     w.WriteString("name", f.Name);
+                    if (f.Build is { } b)
+                    {
+                        w.WriteStartObject("build");
+                        WriteInput(w, "checkpoint", b.Checkpoint);
+                        WriteInput(w, "template", b.Template);
+                        WriteInput(w, "mapping", b.Mapping);
+                        w.WriteString("tree_sha256", b.TreeSha256);
+                        w.WriteEndObject();
+                        w.WriteEndObject();
+                        continue;
+                    }
                     w.WriteString("url", f.Url);
                     w.WriteString("sha256", f.Sha256);
                     w.WriteNumber("size", f.Size);
@@ -111,6 +124,18 @@ public static class ModelManifestParser
         }
         return System.Text.Encoding.UTF8.GetString(stream.ToArray()) + "\n";
     }
+
+    private static void WriteInput(Utf8JsonWriter w, string key, ModelBuildInput input)
+    {
+        w.WriteStartObject(key);
+        w.WriteString("url", input.Url);
+        w.WriteString("sha256", input.Sha256);
+        if (input.Size > 0) w.WriteNumber("size", input.Size);
+        w.WriteEndObject();
+    }
+
+    /// <summary>True when <paramref name="sha"/> is exactly 64 hex characters.</summary>
+    public static bool IsSha256(string? sha) => sha is { Length: 64 } && sha.All(Uri.IsHexDigit);
 
     /// <summary>
     /// True when <paramref name="name"/> is a plain file name: no separator of either kind, no <c>..</c>, no drive
@@ -204,18 +229,20 @@ public static class ModelManifestParser
             throw new ModelManifestException($"The file name \"{name}\" in {where} is not allowed: it must be a plain file name, not a path, and must not contain \"..\".");
         string label = $"the file \"{name}\" of {where}";
 
+        if (f.TryGetProperty("build", out var buildEl) && buildEl.ValueKind != JsonValueKind.Null)
+        {
+            foreach (string key in new[] { "url", "sha256", "size", "unpack" })
+                if (f.TryGetProperty(key, out _))
+                    throw new ModelManifestException($"{Capitalize(label)} has both \"build\" and \"{key}\"; a built model has no download of its own.");
+            return ModelFileEntry.Built(name, ParseBuild(buildEl, label));
+        }
+
         string sha = RequiredString(f, "sha256", label);
-        if (sha.Length != 64 || !sha.All(Uri.IsHexDigit))
+        if (!IsSha256(sha))
             throw new ModelManifestException($"{Capitalize(label)} needs a SHA-256 of exactly 64 hex characters.");
 
         string url = RequiredString(f, "url", label);
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
-            throw new ModelManifestException($"{Capitalize(label)} has a URL that is not absolute: {url}");
-        bool ok = uri.Scheme == Uri.UriSchemeHttps
-            || uri.Scheme == Uri.UriSchemeFile
-            || (uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback);
-        if (!ok)
-            throw new ModelManifestException($"{Capitalize(label)} has a URL that is not file:// or https://: {url}");
+        CheckDownloadUrl(url, label);
 
         long size = 0;
         if (f.TryGetProperty("size", out var sizeEl))
@@ -232,6 +259,65 @@ public static class ModelManifestParser
             unpack = ModelFileEntry.Zip;
         }
         return new ModelFileEntry(name, url, sha.ToLowerInvariant(), size, unpack);
+    }
+
+    /// <summary>A URL the store may download from: https, file, or http to a loopback address.</summary>
+    private static void CheckDownloadUrl(string url, string label)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            throw new ModelManifestException($"{Capitalize(label)} has a URL that is not absolute: {url}");
+        bool ok = uri.Scheme == Uri.UriSchemeHttps
+            || uri.Scheme == Uri.UriSchemeFile
+            || (uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback);
+        if (!ok)
+            throw new ModelManifestException($"{Capitalize(label)} has a URL that is not file:// or https://: {url}");
+    }
+
+    /// <summary>
+    /// The <c>build</c> entry (format 2): <c>checkpoint</c>, <c>template</c> and <c>mapping</c>, each with a URL and a
+    /// 64-hex SHA-256, and the finished model's <c>tree_sha256</c>. The checkpoint (the weights) is always downloaded and
+    /// needs its size; only the template and the mapping may be <c>bundle:</c> files, and a bundle path must stay
+    /// inside the bundle (relative, <c>/</c> separators, no <c>..</c>).
+    /// </summary>
+    private static ModelBuildSpec ParseBuild(JsonElement b, string label)
+    {
+        if (b.ValueKind != JsonValueKind.Object) throw new ModelManifestException($"The \"build\" of {label} is not an object.");
+        var checkpoint = ParseInput(b, "checkpoint", label, allowBundle: false);
+        if (checkpoint.Size <= 0)
+            throw new ModelManifestException($"The checkpoint of {label} needs its size in bytes.");
+        string checkpointName = ModelBuildSpec.FileNameOf(checkpoint.Url);
+        if (!IsSafeFileName(checkpointName))
+            throw new ModelManifestException($"The checkpoint URL of {label} does not end in a plain file name: {checkpoint.Url}");
+        var template = ParseInput(b, "template", label, allowBundle: true);
+        var mapping = ParseInput(b, "mapping", label, allowBundle: true);
+        string tree = RequiredString(b, "tree_sha256", $"the \"build\" of {label}");
+        if (!IsSha256(tree))
+            throw new ModelManifestException($"The \"build\" of {label} needs a tree_sha256 of exactly 64 hex characters.");
+        return new ModelBuildSpec(checkpoint, template, mapping, tree.ToLowerInvariant());
+    }
+
+    private static ModelBuildInput ParseInput(JsonElement b, string key, string label, bool allowBundle)
+    {
+        string what = $"the {key} of {label}";
+        if (!b.TryGetProperty(key, out var el) || el.ValueKind != JsonValueKind.Object)
+            throw new ModelManifestException($"The \"build\" of {label} has no \"{key}\".");
+        string sha = RequiredString(el, "sha256", what);
+        if (!IsSha256(sha))
+            throw new ModelManifestException($"{Capitalize(what)} needs a SHA-256 of exactly 64 hex characters.");
+        string url = RequiredString(el, "url", what);
+        if (url.StartsWith(ModelBuildInput.BundleScheme, StringComparison.Ordinal))
+        {
+            if (!allowBundle)
+                throw new ModelManifestException($"{Capitalize(what)} cannot be a bundle: file; the weights are never shipped in the app.");
+            if (!TemplateMapping.IsSafeRelativePath(url[ModelBuildInput.BundleScheme.Length..]))
+                throw new ModelManifestException($"{Capitalize(what)} has a bundle: path that is not a plain path inside the app bundle: {url}");
+        }
+        else CheckDownloadUrl(url, what);
+
+        long size = 0;
+        if (el.TryGetProperty("size", out var sizeEl) && (sizeEl.ValueKind != JsonValueKind.Number || !sizeEl.TryGetInt64(out size) || size < 0))
+            throw new ModelManifestException($"{Capitalize(what)} has a size that is not a whole number of bytes.");
+        return new ModelBuildInput(url, sha.ToLowerInvariant(), size);
     }
 
     private static string RequiredString(JsonElement o, string key, string where)

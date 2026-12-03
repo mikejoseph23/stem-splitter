@@ -65,6 +65,16 @@ public class CommandTests : IAsyncLifetime
     [Fact]
     public async Task Models_list_and_install_report_what_the_store_says()
     {
+        // The first-run manifest builds htdemucs from Meta's checkpoint (D7): not installed, and no install without consent.
+        var fresh = Assert.Single((await _rig.Ok<ModelsListResult>("models.list")).Models);
+        Assert.Equal(("htdemucs", false, true), (fresh.Id, fresh.Installed, fresh.IsDefault));
+        Assert.Contains("agreement", await _rig.Fail("models.install", new { id = "htdemucs" }));
+
+        // A manifest whose model needs no download.
+        File.WriteAllText(Path.Combine(_rig.Temp, "data", "models", "manifest.json"), """
+            {"format":1,"models":[{"id":"htdemucs","engine":"python","sources":["drums","bass","other","vocals"],
+              "samplerate":44100,"channels":2,"segment_samples":343980,"license_note":"test"}]}
+            """);
         var list = await _rig.Ok<ModelsListResult>("models.list");
         var model = Assert.Single(list.Models);
         Assert.Equal("htdemucs", model.Id);

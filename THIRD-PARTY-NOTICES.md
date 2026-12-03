@@ -80,7 +80,7 @@ Installed from PyPI into the user's own venv; none is bundled or committed. Lice
 | python-multipart | 0.0.34 | Apache-2.0 | Uploads |
 | pytest, httpx | 9.0.2, 0.29.0 | MIT, BSD-3-Clause | Tests (the `dev` extra) |
 
-Model export only (the `export` extra, in its own venv `native/spikes/engine/.venv-export`, run once to convert the model on the user's machine):
+Model export and the template release step only (the `export` extra, in its own venv `native/spikes/engine/.venv-export`; `scripts/make_template.py` is pinned to torch 2.6.0, demucs 4.0.1 and coremltools 9.0):
 
 | Package | Version seen | License |
 |---|---|---|
@@ -94,7 +94,11 @@ Model export only (the `export` extra, in its own venv `native/spikes/engine/.ve
 
 `native/spikes/engine/Harness` references `Microsoft.ML.OnnxRuntime` 1.32.0 (MIT) to measure the ONNX Runtime routes. It has its own package file, is not built by the gate and is not part of the app or the CLI. ONNX Runtime stays only as a possible portable CPU tier.
 
+## Bundled model templates (weightless)
+
+The app bundle carries two weightless Core ML templates of the `htdemucs` network (`Contents/Resources/templates/`, one for macOS 15 and later, one for macOS 14) and their weight mappings. They are this project's export of the MIT-licensed Demucs model code (demucs 4.0.1, "Copyright (c) Meta Platforms, Inc. and affiliates") with seeded random weights, converted with coremltools 9.0 (BSD-3-Clause) and torch 2.6.0 (BSD-3-Clause) by `scripts/make_template.py`, with every region that holds a weight then set to zero. No Meta weight is read to make them and none is in them: what remains is the network's program and position tables computed from its shapes. The architecture arguments they are built from (`scripts/htdemucs_architecture.json`) are read from the checkpoint's index, not its tensors. They are generated at release time, pinned by SHA-256 in `DefaultManifest.cs`, and not committed.
+
 ## Obtained by the user, not distributed
 
-- **The Demucs model weights** are never bundled, committed or hosted by this project. The user downloads the official weights (Demucs does this itself, into the user's torch cache) and converts them on their own machine with `scripts/export_native_model.py`; the converted package is installed under the user's data folder behind a manifest with a mandatory SHA-256. The Demucs author states that the weights are not covered by the MIT license, that they are for research purposes, and that their license is unclear; training used MUSDB18, which is academic-use only. A converted model carries the same terms as the weights it came from. Anyone other than the owner running this app needs their own answer on those terms first. Community exports of converted weights, whatever license tag they carry, are not used and never committed.
+- **The Demucs model weights** are never bundled, committed or hosted by this project. The app downloads Meta's official checkpoint (`htdemucs`, `955717e8-8726e21a.th`, from `dl.fbaipublicfiles.com`, pinned by SHA-256 and size) on the user's own computer, only after the user agrees in a step that names that source and quotes the author's statement, and builds the model there by filling a bundled template; the checkpoint is deleted afterwards. The developer route, `scripts/export_native_model.py`, converts the weights Demucs downloaded into the user's torch cache. Either way the model lives under the user's data folder behind a manifest with mandatory SHA-256 hashes. The Demucs author states that the weights are not covered by the MIT license, that they are provided for scientific purposes only, and that their license is unclear; training used MUSDB18, which is academic-use only. A built or converted model carries the same terms as the weights it came from. Anyone other than the owner running this app needs their own answer on those terms first. Community exports of converted weights, whatever license tag they carry, are not used and never committed.
 - **`ffmpeg` and `ffprobe`** are user-installed programs (for example `brew install ffmpeg`), found on the PATH and run as separate processes for decoding and tags. Nothing from them is linked, bundled or distributed, so their license (which depends on how the user's copy was built) never reaches this project's code.

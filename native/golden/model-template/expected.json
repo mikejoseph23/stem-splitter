@@ -1,0 +1,15 @@
+{
+ "package": "tiny.package",
+ "tree_sha256": "e7f5f60320a4ccfdaa31c755f538f3b807c534a79463575f781d51fb351d3112",
+ "files": {
+  "Data/com.apple.CoreML/model.mlmodel": "053759a007c049acdf1311d54d97f91a8e20ed6dcab89fe57cfec45b8b692152",
+  "Data/com.apple.CoreML/weights/weight.bin": "62188cbc17bb820803579af931c5ab15a47953d93a54266cba6fe0471e8f4ece",
+  "Manifest.json": "d3439ac06859fc18b04d82dc859bbfff6c5bf5743689157e83188eb774a84c2c"
+ },
+ "kinds": {
+  "identity": 1,
+  "slice": 2,
+  "fold": 1,
+  "inline": 1
+ }
+}

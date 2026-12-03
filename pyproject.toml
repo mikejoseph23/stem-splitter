@@ -25,7 +25,7 @@ dependencies = [
 dev = ["pytest", "scipy", "httpx"]
 # Conversion-time only, for scripts/export_native_model.py (native engine, M1).
 # Install into its own venv (native/spikes/engine/.venv-export), not into .venv.
-export = ["demucs==4.0.1", "onnx", "onnxruntime", "coremltools", "einops"]
+export = ["demucs==4.0.1", "onnx", "onnxruntime", "coremltools==9.0", "einops"]
 
 [tool.pytest.ini_options]
 markers = ["slow: runs model inference (downloads model on first run)"]

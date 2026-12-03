@@ -21,11 +21,19 @@ public sealed partial class StemSplitterHost
 
         // Model store and the registry of engine kinds. Tests never read STEM_MODEL_MANIFEST, STEM_TIER or
         // STEM_ENGINE, so a developer's shell cannot change a test's result.
-        services.AddSingleton(new ModelStoreOptions(options.UseFakes ? null : Environment.GetEnvironmentVariable(ModelStoreOptions.ManifestEnvironmentVariable)));
-        services.AddSingleton(sp => new ModelStore(sp.GetRequiredService<IAppPaths>(), sp.GetRequiredService<ModelStoreOptions>()));
-        // The manifest names the engine a model prefers (coreml once scripts/export_native_model.py has installed
-        // the native model, python otherwise). When that engine cannot run here, the registry falls back to python;
-        // STEM_ENGINE=python forces the sidecar.
+        // bundle: sources (the weightless model templates, D7) resolve in the app bundle's Contents/Resources, or next to
+        // the program outside a bundle (where there are none, so a build entry says the template is missing).
+        services.AddSingleton(new ModelStoreOptions(options.UseFakes ? null : Environment.GetEnvironmentVariable(ModelStoreOptions.ManifestEnvironmentVariable))
+        {
+            BundleRoot = ModelStoreOptions.DefaultBundleRoot(AppContext.BaseDirectory),
+        });
+        // The consent record a build entry needs before Meta's checkpoint is fetched (the Consent contract), once per data root.
+        services.AddSingleton(sp => new ModelConsentStore(sp.GetRequiredService<IAppPaths>(), sp.GetRequiredService<IClock>()));
+        services.AddSingleton(sp => new ModelStore(sp.GetRequiredService<IAppPaths>(), sp.GetRequiredService<ModelStoreOptions>(),
+            consent: sp.GetRequiredService<ModelConsentStore>()));
+        // The manifest names the engine a model prefers: coreml for htdemucs (built from Meta's checkpoint on this Mac,
+        // or installed by scripts/export_native_model.py). When that engine cannot run here (not set up yet, another
+        // OS), the registry falls back to python; STEM_ENGINE=python forces the sidecar.
         services.AddSingleton(new WindowModelRegistryOptions(
             ForcedEngine: options.UseFakes ? null : Environment.GetEnvironmentVariable(WindowModelRegistryOptions.EngineEnvironmentVariable),
             FallbackEngine: ModelManifest.PythonEngine));

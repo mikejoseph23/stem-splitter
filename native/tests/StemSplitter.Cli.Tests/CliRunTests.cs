@@ -89,7 +89,7 @@ public class CliRunTests : IDisposable
     {
         var (exit, output, _) = await _rig.Run("models", "list");
         Assert.Equal(0, exit);
-        Assert.Contains("htdemucs (default): installed", output);
+        Assert.Contains("htdemucs (default): not installed", output); // the first-run manifest builds it from Meta's checkpoint, after consent
     }
 
     [Fact]

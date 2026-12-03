@@ -58,7 +58,8 @@ public class ModelManifestMacOSTests : IDisposable
         Assert.Null(again.Models[0].MacOSBelow);
         Assert.Equal(new Version(14, 0), again.Models[1].MacOSMin);
         Assert.Equal(new Version(15, 0), again.Models[1].MacOSBelow);
-        Assert.True(DefaultManifest.Create().Models[0].IsFor(new Version(14, 2)));
+        Assert.True(DefaultManifest.Create().Models[1].IsFor(new Version(14, 2)));
+        Assert.True(DefaultManifest.Create().Models[0].IsFor(new Version(15, 0)));
     }
 
     [Theory]
