@@ -61,7 +61,7 @@
 | W3 Windows audio output | Sonnet | ✅ Complete | 21 | `cda1566`; MSVC on BEAST via `build-win.sh`; 0 dropouts, -6 ppm |
 | W4 Windows seams and capture | Opus | ✅ Complete | 56 | `e8436f3`; hardware lane green on BEAST; pipe per user and data root (owner to confirm) |
 | W5 Windows installer, signing, updates | Opus | ✅ Complete | 25 | `f46061e`; own `latest.json` updater; unsigned MSI installs and updates on DevBox1 |
-| W6 Windows testing | Sonnet | 🔄 In Progress | — | Windows lane, DevBox1 clean install |
+| W6 Windows testing | Sonnet | ✅ Complete | — | Windows lane, DevBox1 clean install |
 | W7 Windows tester release | Opus (owner pauses) | 🔄 In Progress | — | One link, both platforms |
 
 **Estimates (agent days):** updater (D3 to D6 plus its share of D2) 4 to 5; model delivery (D7 to D9) 3 to 4.
@@ -422,8 +422,8 @@ Decided 2026-12-03 from [D12](#d12-windows-and-linux-engine-spike) (`onnx-engine
 
 **Model:** Sonnet. **Depends on:** W1 to W5. **Files:** tests only.
 
-- [ ] Fast gate stays green on the Mac; a Windows lane (`gate.sh windows`, over SSH to BEAST) runs the engine, library and player tests that apply.
-- [ ] Clean-install walk on DevBox1: install, consent, model build from Meta's checkpoint, drop a track, play, quit, uninstall.
+- [x] Fast gate stays green on the Mac; a Windows lane (`gate.sh windows`, over SSH to BEAST) runs the engine, library and player tests that apply.
+- [x] Clean-install walk on DevBox1: install, consent, model build from Meta's checkpoint, drop a track, play, quit, uninstall.
 
 **Done when:** both lanes are green and the walk is recorded in the Progress Log.
 
@@ -490,6 +490,8 @@ Questions not settled yet. The plan is written on the defaults.
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
 
 **2026-12-03 03:00** - D12 complete (`onnx-engine-spike.md`, harness in `native/spikes/onnx/`). **Windows: go** on DirectML with the CPU provider as fallback. On BEAST's RTX 4070 Ti Super, DirectML passes the M1 gate: 52.4x whole file, warm chunk 0.33 s, load plus first chunk 1.5 s, worst stem 106.9 dB, 0 of 300 repeated windows differ under GPU contention. It needs `ep.dml.disable_graph_fusion=1`: with defaults DirectML gives wrong (but repeatable) output at −98.7 dB. CPU provider: 6.1x to 6.4x on BEAST, about 3.1x on DevBox1 (4 vCPU), worst stem 69.3 dB, repeatable; peak memory 6 to 8 GB unless the CPU arena is off (3.8 GB). **Linux: not now**: CPU only, 6.2x under WSL on BEAST, no GPU provider tried. **Option 3 carries over**: 533 of 533 tensors in 537 regions, filled weights byte-identical, template 0.4 MB zipped; `TemplateMapping` needs one rule for strided gathers without multipliers. Only one GPU tested. **Owner decisions:** accept `DirectML.dll`'s Microsoft license (redistributable, not permissive) or ship CPU only; DirectML is in sustained engineering (last package 1.24.4); Linux skip or CPU only. Remote work folders deleted.
+
+**2026-12-03 15:55** - W6 complete (`7b00aa6`, `2024026`, `516533e`, `d803dbf`, `f91b918`, `c710aad`; gap fill `88f29c1` after the first worker was cut off by a session restart). `native/gate.sh windows` (BEAST default, `--machine devbox1`) and the Mac fast gate are green. Fixed: startup recovery could delete a new live session's folder (the DevBox1 `capture.stop` failures), two slow-machine timing bugs, per-OS test expectations, recordings follow `STEM_DATA_DIR` or `STEM_RECORDINGS_DIR`, `build-win.sh` backslash scp, `stemcapturewin.dll` shipped in the MSI, the old `WindowsUpdates` stub removed, one flaky fast-gate test. **Walk on DevBox1** with the signed MSI (`6143266c…`): download Security Warning names Interapp Development, Inc. as verified publisher and SmartScreen showed no reputation page; per-user install with no UAC; first-run consent; model built from Meta's checkpoint and loaded; without ffmpeg a readable message; with ffmpeg a 45 s track split at 2.2x on CPU; play without an audio device gives a readable banner, no crash; update check says "The update feed answered 404 Not Found" (accurate until the feed is published); uninstall keeps library and settings byte for byte. Quirk: the Add/Remove Programs entry lands in HKLM though the install is per user. Owner: open the MSI from a real browser download once; hear playback on a PC with audio.
 
 **2026-12-03 15:40** - W7 prepared (`fd0d1ec`, cherry-picked): the page lists the Mac DMGs and the Windows MSI (platform detection only highlights; all links work without JavaScript), Windows install steps and the SmartScreen note; `stage-release.sh --mac-published` restages the live Mac 1.1.0 byte-identical plus whatever MSI `build-msi.sh` left, writes and checks `latest-win-x64.json`; `deploy.yaml` publishes the MSI and the feed; `verify-published.sh` checks both. LymeDeploy package and release `1.1.0.1` (app 1.1.0 build 3). Dry run GREEN; fast gate GREEN in 42 s; release tests 49 passed. Every release now ships the MSI (no Mac-only mode). Publish waits for W6. Also: the owner asked to make the repo fully open source: `develop`, `main` (fast-forward) and `v1.1.0` pushed to the public GitHub repo, description and homepage set, a Source code section on the page, README rewritten for public readers (`8744b79`).
 
