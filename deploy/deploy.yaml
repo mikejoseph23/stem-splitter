@@ -39,6 +39,13 @@
 # installed copy's update.json, so it never moves either). The feed is a manifest like the appcasts: publishLast,
 # a smoke test, the purge list.
 #
+# Languages: the page is rendered per language by stage-release.sh from deploy/index.html and deploy/i18n (the list is
+# deploy/i18n/languages.json). The default language is the folder root; every other one is <lang>/index.html, which the
+# package carries as a subfolder (pack-for-lymedeploy.sh packs the staged tree; publish-files creates the folder). Those
+# pages are manifests too ('*/index.html' in publishLast, ahead of the root page that links to them). When a language
+# ships (I3), add a smoke test for https://www.iadev.net/stem-splitter/<lang>/ and its two URLs (www and apex, with and
+# without index.html) to the purge list below. verify-published.sh already compares every staged language page.
+#
 # Package and release versions: <app version> for a new release; <app version>.<N> (1.1.0.1, 1.1.0.2) to republish an
 # app version that is already live with new content (1.1.0.1 added the Windows build). See native/README.md
 # "Releasing".
@@ -89,7 +96,8 @@ steps:
         - appcast-osx-arm64.xml
         - appcast-osx-x64.xml
         - latest-win-x64.json
-        - index.html
+        - '*/index.html'         # the page in each further language (<lang>/index.html), before the root links to it
+        - index.html             # anchored by the pattern above for language pages: this one is the root page
       protectedFiles:
         - web.config             # a differing live copy fails the deploy before any write
 

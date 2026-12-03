@@ -5,7 +5,8 @@
 #   native/build/verify-published.sh <version> [--upload DIR] [--base-url URL] [--no-apex]
 #
 # Through the www form (redirects followed, cache-busted) it checks:
-#   - the page answers 200 and is byte-identical to the staged index.html;
+#   - the page answers 200 and is byte-identical to the staged index.html, and so does each language's page
+#     (<lang>/, from the staged <lang>/index.html);
 #   - the page's images (screenshot.png, icon.png) answer 200 with the staged bytes;
 #   - each installer (the arm64 and x64 DMGs, the x64 MSI) answers 200 with a Content-Length equal to the staged size,
 #     and the downloaded bytes have the staged SHA-256;
@@ -43,7 +44,6 @@ BASE="${BASE%/}/"; APEX="${APEX%/}/"
 
 STAGED_PAGE="$UPLOAD/index.html"
 [[ -f "$STAGED_PAGE" ]] || die "staged index.html not found in $UPLOAD."
-WANT_PAGE_SHA="$(sha256_of "$STAGED_PAGE")"
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -55,14 +55,20 @@ CURL=(curl -sS -L --max-time 300 -A "StemSplitter-verify/1")
 
 step "Verifying $PRODUCT $VERSION at $BASE"
 
-check_page() { # <label> <url>
-  local code
+check_page() { # <label> <url> [<staged page>]
+  local code want="${3:-$STAGED_PAGE}"
   code="$("${CURL[@]}" -o "$TMP/page.html" -w '%{http_code}' "$2?$CB" 2>"$TMP/err" || true)"
   if [[ "$code" != 200 ]]; then bad "$1 page: HTTP $code $(cat "$TMP/err")"; return; fi
-  if [[ "$(sha256_of "$TMP/page.html")" == "$WANT_PAGE_SHA" ]]; then ok "$1 page: 200, identical to the staged index.html"
-  else bad "$1 page: 200 but differs from the staged index.html (stale edge cache or an old release?)"; fi
+  if [[ "$(sha256_of "$TMP/page.html")" == "$(sha256_of "$want")" ]]; then ok "$1 page: 200, identical to the staged ${want#"$UPLOAD/"}"
+  else bad "$1 page: 200 but differs from the staged ${want#"$UPLOAD/"} (stale edge cache or an old release?)"; fi
 }
 check_page www "$BASE"
+# The page in each further language (deploy/i18n/languages.json): <lang>/index.html in the staged folder.
+for lang_page in "$UPLOAD"/*/index.html; do
+  [[ -f "$lang_page" ]] || continue
+  lang_dir="$(basename "$(dirname "$lang_page")")"
+  check_page "www $lang_dir/" "$BASE$lang_dir/" "$lang_page"
+done
 
 for img in screenshot.png icon.png; do
   if [[ ! -f "$UPLOAD/$img" ]]; then bad "staged $img not found in $UPLOAD"; continue; fi

@@ -12,14 +12,37 @@ Subcommands:
   check-win-feed  FEED --msi MSI --base-url URL --version V --build N
                   the feed names exactly this MSI at its public URL, with its size and SHA-256, version and build
   stamp-page      TEMPLATE OUT --upload DIR --version V --build N --min-macos M --download ID=FILE ...
-                  deploy/index.html with the version and each download's file name, size and SHA-256 filled in
-  check-staged    UPLOAD --version V --download ID=FILE ... [--feed NAME ...]
-                  the staged folder holds exactly the downloads, the feeds, the page, its images and web.config, and
-                  the page links each download with its true size and SHA-256
+                  [--i18n DIR] [--base-url URL]
+                  deploy/index.html in each language with the version and each download's file name, size and SHA-256
+                  filled in: the default language at OUT, every other one at <OUT's folder>/<path>/index.html
+  check-i18n      [--i18n DIR] [--template FILE]
+                  the page's catalogs: the template's keys are exactly en.json's, and every language has the same keys,
+                  {name} placeholders, tags and line breaks as English
+  check-staged    UPLOAD --version V --download ID=FILE ... [--feed NAME ...] [--i18n DIR]
+                  the staged folder holds exactly the downloads, the feeds, the page (and one folder per extra
+                  language holding only its page), its images and web.config, and every page links each download with
+                  its true size and SHA-256
 
 A download ID is the page's id suffix: ``download-<ID>`` on the link, ``sha256-<ID>`` on its hash (arm64, x64, win-x64).
 In the page template the placeholders are ``{{<KEY>_FILE}}``, ``_BYTES``, ``_SIZE`` and ``_SHA`` with KEY the ID in
 capitals and ``-`` as ``_`` (ARM64, X64, WIN_X64).
+
+The page's copy (deploy/i18n, languages.json lists the languages):
+  {{t:key.path}}               the value at key.path in <lang>.json (nested objects, string leaves). Values are HTML:
+                               inline tags (strong, a, code) stay in the value so a sentence is never cut in pieces.
+                               Inside an attribute the value is escaped.
+  {{t:key|size=ARM64_SIZE}}    a lower-case option names the release placeholder for {size} in the value: here
+                               {{ARM64_SIZE}}, which the stamp then fills in (one sentence, three buttons)
+  {{t:key|svg-lines=204}}      a value with line breaks inside an SVG <text>: each further line becomes
+                               <tspan x="204" dy="14">
+  {{i18n:lang}}                the language code (<html lang>)
+  {{i18n:root}}                "" on the root page, "../" on a language folder's page (images and downloads)
+  {{i18n:alternates}}          <link rel="alternate" hreflang> for every language plus x-default (needs --base-url);
+                               nothing while there is only one language
+  {{i18n:switcher}}            a plain list of links to the other languages, no script; nothing with only one language
+Values name release values as ``{name}`` (lower case): {version} is {{VERSION}}, {min_macos} is {{MIN_MACOS}}, and so
+on; a translation keeps them as they are. A translator only ever sees {name}, never {{NAME}}.
+Translator notes are sibling keys in en.json, "@key": "note" beside "key" at the same level; every "@" key is skipped.
 """
 
 from __future__ import annotations
@@ -36,6 +59,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 IMAGES = ("screenshot.png", "icon.png")
+REPO_ROOT = Path(__file__).resolve().parents[2]
+I18N_DIR = REPO_ROOT / "deploy" / "i18n"
 CFB_MAGIC = bytes.fromhex("d0cf11e0a1b11ae1")  # an MSI is an OLE compound file
 
 
@@ -107,6 +132,203 @@ def check_win_feed(doc: dict, msi: Path, *, base_url: str, version: str, build: 
     return problems
 
 
+# ---- the page's languages -----------------------------------------------------------------------------------------------
+_T_MARKER = re.compile(r"\{\{t:([A-Za-z0-9_.]+)((?:\|[A-Za-z0-9_-]+=[^|}]*)*)\}\}")
+_I18N_MARKER = re.compile(r"\{\{i18n:([a-z]+)\}\}")
+_RELEASE_PLACEHOLDER = re.compile(r"\{\{[A-Z0-9_]+\}\}")
+_VALUE_PLACEHOLDER = re.compile(r"\{([a-z_][a-z0-9_]*)\}")
+_TAG = re.compile(r"</?([a-zA-Z][a-zA-Z0-9]*)")
+
+
+class Language:
+    def __init__(self, code: str, name: str, path: str):
+        self.code, self.name, self.path = code, name, path
+
+    def __repr__(self):
+        return f"Language({self.code!r})"
+
+
+def load_languages(i18n: Path) -> tuple[Language, list[Language]]:
+    """The default language and every language (the default first), from languages.json."""
+    doc = json.loads((i18n / "languages.json").read_text(encoding="utf-8"))
+    default = doc["default"]
+    langs = []
+    for entry in doc["languages"]:
+        code = entry["code"]
+        path = "" if code == default else entry.get("path", code.lower())
+        if code != default and not re.fullmatch(r"[a-z0-9-]+", path):
+            raise ValueError(f"languages.json: {code}'s path {path!r} is not a plain folder name")
+        langs.append(Language(code, entry["name"], path))
+    langs.sort(key=lambda lang: lang.code != default)
+    if not langs or langs[0].code != default:
+        raise ValueError(f"languages.json: the default {default!r} is not in the list")
+    if len({lang.code for lang in langs}) != len(langs) or len({lang.path for lang in langs}) != len(langs):
+        raise ValueError("languages.json: a language or a path is listed twice")
+    return langs[0], langs
+
+
+def _flatten(tree: dict, prefix: str, out: dict[str, str], where: str) -> None:
+    for k, v in tree.items():
+        if k.startswith("@"):
+            continue  # a translator note on the key beside it; never rendered
+        key = f"{prefix}{k}"
+        if isinstance(v, dict):
+            _flatten(v, key + ".", out, where)
+        elif isinstance(v, str):
+            out[key] = v
+        else:
+            raise ValueError(f"{where}: {key} is not a string")
+
+
+def _orphan_notes(tree: dict, prefix: str) -> list[str]:
+    """"@key" notes with no "key" beside them."""
+    out = []
+    for k, v in tree.items():
+        if k.startswith("@"):
+            if k[1:] not in tree:
+                out.append(prefix + k)
+        elif isinstance(v, dict):
+            out += _orphan_notes(v, f"{prefix}{k}.")
+    return out
+
+
+def load_catalog(i18n: Path, code: str) -> dict[str, str]:
+    """<code>.json as flat dotted keys."""
+    path = i18n / f"{code}.json"
+    if not path.is_file():
+        raise ValueError(f"{path.name} not found: every language in languages.json needs one")
+    out: dict[str, str] = {}
+    _flatten(json.loads(path.read_text(encoding="utf-8")), "", out, path.name)
+    return out
+
+
+def template_keys(template: str) -> set[str]:
+    return {m.group(1) for m in _T_MARKER.finditer(template)}
+
+
+def _page_href(from_lang: Language, to_lang: Language) -> str:
+    return ("../" if from_lang.path else "") + (to_lang.path + "/" if to_lang.path else "")
+
+
+def render_language(template: str, catalog: dict[str, str], *, lang: Language, languages: list[Language],
+                    base_url: str | None = None) -> str:
+    """The template in one language: copy from the catalog, the language's markers filled in. Release placeholders are
+    left for stamp_page. Raises ValueError on a key the catalog does not have or a marker left over."""
+    def text(m: re.Match) -> str:
+        key, opts = m.group(1), m.group(2)
+        if key not in catalog:
+            raise ValueError(f"index.html uses {key}, which {lang.code}.json does not have")
+        value = catalog[key]
+        lines_x = None
+        renames: dict[str, str] = {}
+        for opt in filter(None, opts.split("|")):
+            name, arg = opt.split("=", 1)
+            if name == "svg-lines":
+                lines_x = arg
+            elif re.fullmatch(r"[a-z_][a-z0-9_]*", name) and re.fullmatch(r"[A-Z0-9_]+", arg):
+                renames[name] = arg
+            else:
+                raise ValueError(f"index.html: unknown option {name!r} on {key}")
+        # {name} in a value is the release placeholder {{NAME}} (or the one an option names), which stamp_page fills.
+        value = _VALUE_PLACEHOLDER.sub(lambda p: "{{%s}}" % renames.get(p.group(1), p.group(1).upper()), value)
+        if lines_x is not None:
+            first, *rest = value.split("\n")
+            value = first + "".join(f'<tspan x="{lines_x}" dy="14">{line}</tspan>' for line in rest)
+        elif "\n" in value:
+            raise ValueError(f"{lang.code}.json: {key} has a line break, but the page has no room for one there")
+        if m.string[max(0, m.start() - 2):m.start()] == '="':
+            value = value.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")
+        return value
+
+    html = _T_MARKER.sub(text, template)
+    root = "../" if lang.path else ""
+    alternates = switcher = ""
+    if len(languages) > 1:
+        if not base_url:
+            raise ValueError("the page has more than one language: --base-url is needed for its hreflang links")
+        base = base_url.rstrip("/") + "/"
+        alternates = "".join(f'<link rel="alternate" hreflang="{o.code}" href="{base}{o.path + "/" if o.path else ""}">\n'
+                             for o in languages)
+        alternates += f'<link rel="alternate" hreflang="x-default" href="{base}">\n'
+        items = []
+        for o in languages:
+            if o.code == lang.code:
+                items.append(f'<strong lang="{o.code}" aria-current="page">{o.name}</strong>')
+            else:
+                items.append(f'<a href="{_page_href(lang, o)}" hreflang="{o.code}" lang="{o.code}">{o.name}</a>')
+        label = catalog.get("languages.label", "Language").replace('"', "&quot;")
+        switcher = f'  <nav class="langs" aria-label="{label}">{"".join(items)}</nav>\n'
+    values = {"lang": lang.code, "root": root, "alternates": alternates, "switcher": switcher}
+
+    def marker(m: re.Match) -> str:
+        if m.group(1) not in values:
+            raise ValueError(f"index.html: unknown marker {{{{i18n:{m.group(1)}}}}}")
+        return values[m.group(1)]
+
+    html = _I18N_MARKER.sub(marker, html)
+    left = sorted(set(re.findall(r"\{\{(?:t|i18n):[^}]*\}\}", html)))
+    if left:
+        raise ValueError(f"unrendered marker(s) left in index.html: {', '.join(left)}")
+    return html
+
+
+def check_catalogs(i18n: Path, template: str) -> list[str]:
+    """Problems with the page's catalogs (empty when they are right). en.json (the default's catalog) must have exactly
+    the template's keys; every other language exactly English's keys, with the same {name} placeholders, tags and line
+    breaks in each value; every "@key" note sits beside a key."""
+    problems = []
+    try:
+        default, languages = load_languages(i18n)
+        english = load_catalog(i18n, default.code)
+    except (OSError, ValueError, KeyError) as ex:
+        return [f"languages.json or the default catalog cannot be read ({ex})"]
+    used = template_keys(template)
+    if used - set(english):
+        problems.append(f"{default.code}.json lacks key(s) the page uses: {', '.join(sorted(used - set(english)))}")
+    unused = set(english) - used - {"languages.label"}
+    if unused:
+        problems.append(f"{default.code}.json has key(s) the page never uses: {', '.join(sorted(unused))}")
+    orphans = _orphan_notes(json.loads((i18n / f"{default.code}.json").read_text(encoding="utf-8")), "")
+    if orphans:
+        problems.append(f"{default.code}.json has note(s) beside no key: {', '.join(orphans)}")
+    stray = sorted(k for k, v in english.items() if _RELEASE_PLACEHOLDER.search(v))
+    if stray:
+        problems.append(f"{default.code}.json uses {{{{NAME}}}} in {', '.join(stray)}: write {{name}} in copy")
+
+    def shape(value: str) -> tuple:
+        return (sorted(_VALUE_PLACEHOLDER.findall(value)), sorted(t.lower() for t in _TAG.findall(value)),
+                value.count("\n"))
+
+    for lang in languages[1:]:
+        try:
+            cat = load_catalog(i18n, lang.code)
+        except (OSError, ValueError) as ex:
+            problems.append(str(ex))
+            continue
+        if set(english) - set(cat):
+            problems.append(f"{lang.code}.json lacks: {', '.join(sorted(set(english) - set(cat)))}")
+        if set(cat) - set(english):
+            problems.append(f"{lang.code}.json has keys English does not: {', '.join(sorted(set(cat) - set(english)))}")
+        for key in sorted(set(cat) & set(english)):
+            if shape(cat[key]) != shape(english[key]):
+                problems.append(f"{lang.code}.json {key}: placeholders, tags or line breaks differ from English")
+    return problems
+
+
+def render_site(template: str, i18n: Path, base_url: str | None = None) -> dict[str, str]:
+    """Every language's page, unstamped, by its path in the upload folder ('index.html', 'fr/index.html')."""
+    problems = check_catalogs(i18n, template)
+    if problems:
+        raise ValueError("; ".join(problems))
+    _, languages = load_languages(i18n)
+    pages = {}
+    for lang in languages:
+        html = render_language(template, load_catalog(i18n, lang.code), lang=lang, languages=languages,
+                               base_url=base_url)
+        pages[f"{lang.path}/index.html" if lang.path else "index.html"] = html
+    return pages
+
+
 # ---- the page -----------------------------------------------------------------------------------------------------------
 def placeholder_key(download_id: str) -> str:
     return download_id.upper().replace("-", "_")
@@ -128,10 +350,17 @@ def stamp_page(template: str, *, upload: Path, version: str, build: str, min_mac
     html = template
     for k, v in subs.items():
         html = html.replace(k, v)
-    left = sorted(set(re.findall(r"\{\{[A-Z0-9_]+\}\}", html)))
+    left = sorted(set(re.findall(r"\{\{[^}]*\}\}", html)))
     if left:
         raise ValueError(f"unreplaced placeholder(s) left in index.html: {', '.join(left)}")
     return html
+
+
+def stamp_site(template: str, *, i18n: Path, base_url: str | None, upload: Path, version: str, build: str,
+               min_macos: str, downloads: dict[str, str]) -> dict[str, str]:
+    """Every language's page, rendered and stamped, by its path in the upload folder."""
+    return {path: stamp_page(html, upload=upload, version=version, build=build, min_macos=min_macos, downloads=downloads)
+            for path, html in render_site(template, i18n, base_url).items()}
 
 
 class _Page(HTMLParser):
@@ -139,15 +368,31 @@ class _Page(HTMLParser):
         super().__init__()
         self.links: dict[str, tuple[str | None, str | None]] = {}
         self.shas: dict[str, str] = {}
+        self.lang: str | None = None
+        self.alternates: dict[str, str] = {}
+        self.switcher: dict[str, str] = {}
         self._sha: str | None = None
+        self._nav = False
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         i = a.get("id") or ""
+        if tag == "html":
+            self.lang = a.get("lang")
+        if tag == "link" and a.get("rel") == "alternate" and a.get("hreflang"):
+            self.alternates[a["hreflang"]] = a.get("href") or ""
+        if tag == "nav" and "langs" in (a.get("class") or "").split():
+            self._nav = True
+        if self._nav and tag == "a" and a.get("hreflang"):
+            self.switcher[a["hreflang"]] = a.get("href") or ""
         if tag == "a" and i.startswith("download-"):
             self.links[i[len("download-"):]] = (a.get("href"), a.get("data-bytes"))
         if tag == "code" and i.startswith("sha256-"):
             self._sha = i[len("sha256-"):]
+
+    def handle_endtag(self, tag):
+        if tag == "nav":
+            self._nav = False
 
     def handle_data(self, d):
         if self._sha:
@@ -155,43 +400,77 @@ class _Page(HTMLParser):
             self._sha = None
 
 
-def check_staged(upload: Path, *, version: str, downloads: dict[str, str], feeds: list[str]) -> list[str]:
-    """Problems with the staged folder (empty when it is right). Reports, never raises."""
+def _check_page(upload: Path, rel: str, *, lang: Language, languages: list[Language], version: str,
+                downloads: dict[str, str]) -> list[str]:
+    """Problems with one language's staged page (rel is its path in the folder)."""
     problems = []
-    names = {n for n in os.listdir(upload) if n != ".DS_Store"}
-    for n in sorted(names):
-        if (upload / n).is_dir():
-            problems.append(f"subfolder {n}: the staged folder is flat")
-    expected = set(downloads.values()) | set(feeds) | {"index.html", "web.config"} | set(IMAGES)
-    if names - expected:
-        problems.append(f"unexpected file(s): {', '.join(sorted(names - expected))}")
-    if expected - names:
-        return problems + [f"missing: {', '.join(sorted(expected - names))}"]
-    if any("NOT-SHIPPABLE" in n for n in downloads.values()):
-        problems.append("a NOT-SHIPPABLE build is staged")
-
-    text = (upload / "index.html").read_text(encoding="utf-8")
+    text = (upload / rel).read_text(encoding="utf-8")
+    root = "../" if lang.path else ""
     page = _Page()
     page.feed(text)
     for download_id, name in downloads.items():
         path = upload / name
         size = path.stat().st_size
         href, nbytes = page.links.get(download_id, (None, None))
-        if href != name:
-            problems.append(f"page link download-{download_id} is {href!r}, expected {name!r}")
+        if href != root + name:
+            problems.append(f"{rel} link download-{download_id} is {href!r}, expected {root + name!r}")
         if nbytes != str(size):
-            problems.append(f"page says {nbytes} bytes for {name}, the file is {size}")
+            problems.append(f"{rel} says {nbytes} bytes for {name}, the file is {size}")
         if page.shas.get(download_id) != sha256_of(path):
-            problems.append(f"page SHA-256 sha256-{download_id} is not {name}'s")
+            problems.append(f"{rel} SHA-256 sha256-{download_id} is not {name}'s")
     if set(page.links) - set(downloads):
-        problems.append(f"page links downloads that are not staged: {', '.join(sorted(set(page.links) - set(downloads)))}")
+        problems.append(f"{rel} links downloads that are not staged: {', '.join(sorted(set(page.links) - set(downloads)))}")
     if text.count(version) < 2:
-        problems.append(f"page does not show the version {version}")
+        problems.append(f"{rel} does not show the version {version}")
     if "{{" in text:
-        problems.append("page has an unreplaced placeholder")
+        problems.append(f"{rel} has an unreplaced placeholder")
     for img in IMAGES:
-        if f'src="{img}"' not in text:
-            problems.append(f"page does not show {img}")
+        if f'src="{root}{img}"' not in text:
+            problems.append(f"{rel} does not show {img}")
+    if page.lang != lang.code:
+        problems.append(f"{rel} says <html lang={page.lang!r}>, expected {lang.code!r}")
+    if len(languages) > 1:
+        want = {o.code for o in languages} | {"x-default"}
+        if set(page.alternates) != want:
+            problems.append(f"{rel} hreflang links are for {sorted(page.alternates)}, expected {sorted(want)}")
+        others = {o.code: _page_href(lang, o) for o in languages if o.code != lang.code}
+        if page.switcher != others:
+            problems.append(f"{rel} language links are {page.switcher}, expected {others}")
+    return problems
+
+
+def check_staged(upload: Path, *, version: str, downloads: dict[str, str], feeds: list[str],
+                 i18n: Path = I18N_DIR) -> list[str]:
+    """Problems with the staged folder (empty when it is right). Reports, never raises."""
+    problems = []
+    try:
+        _, languages = load_languages(i18n)
+    except (OSError, ValueError, KeyError) as ex:
+        return [f"{i18n / 'languages.json'} cannot be read ({ex})"]
+    folders = {lang.path for lang in languages if lang.path}
+    names = {n for n in os.listdir(upload) if n != ".DS_Store"}
+    for n in sorted(names):
+        if (upload / n).is_dir():
+            if n not in folders:
+                problems.append(f"subfolder {n}: only the page's language folders ({', '.join(sorted(folders)) or 'none'}) may be staged")
+                continue
+            inside = {m for m in os.listdir(upload / n) if m != ".DS_Store"}
+            if inside != {"index.html"}:
+                problems.append(f"{n}/ must hold only index.html, holds {', '.join(sorted(inside)) or 'nothing'}")
+    expected = set(downloads.values()) | set(feeds) | {"index.html", "web.config"} | set(IMAGES) | folders
+    if names - expected:
+        problems.append(f"unexpected file(s): {', '.join(sorted(names - expected))}")
+    if expected - names:
+        return problems + [f"missing: {', '.join(sorted(expected - names))}"]
+    if problems:
+        return problems
+    if any("NOT-SHIPPABLE" in n for n in downloads.values()):
+        problems.append("a NOT-SHIPPABLE build is staged")
+
+    for lang in languages:
+        rel = f"{lang.path}/index.html" if lang.path else "index.html"
+        problems += _check_page(upload, rel, lang=lang, languages=languages, version=version, downloads=downloads)
+    for img in IMAGES:
         data = (upload / img).read_bytes()
         if len(data) < 1000 or data[:8] != b"\x89PNG\r\n\x1a\n":
             problems.append(f"{img} is not a real PNG")
@@ -251,11 +530,17 @@ def main(argv: list[str]) -> int:
     a.add_argument("--build", required=True)
     a.add_argument("--min-macos", required=True)
     a.add_argument("--download", action="append", default=[])
+    a.add_argument("--i18n", type=Path, default=I18N_DIR)
+    a.add_argument("--base-url")
+    a = sub.add_parser("check-i18n")
+    a.add_argument("--i18n", type=Path, default=I18N_DIR)
+    a.add_argument("--template", type=Path, default=REPO_ROOT / "deploy" / "index.html")
     a = sub.add_parser("check-staged")
     a.add_argument("upload", type=Path)
     a.add_argument("--version", required=True)
     a.add_argument("--download", action="append", default=[])
     a.add_argument("--feed", action="append", default=[])
+    a.add_argument("--i18n", type=Path, default=I18N_DIR)
     args = ap.parse_args(argv)
 
     if args.cmd == "check-msi":
@@ -277,15 +562,22 @@ def main(argv: list[str]) -> int:
                                                       build=args.build))
     if args.cmd == "stamp-page":
         try:
-            html = stamp_page(args.template.read_text(encoding="utf-8"), upload=args.upload, version=args.version,
-                              build=args.build, min_macos=args.min_macos, downloads=_downloads(args.download))
+            pages = stamp_site(args.template.read_text(encoding="utf-8"), i18n=args.i18n, base_url=args.base_url,
+                               upload=args.upload, version=args.version, build=args.build, min_macos=args.min_macos,
+                               downloads=_downloads(args.download))
         except ValueError as ex:
             return _report("index.html", [str(ex)])
-        args.out.write_text(html, encoding="utf-8")
+        for rel, html in pages.items():
+            out = args.out if rel == "index.html" else args.out.parent / rel
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(html, encoding="utf-8")
         return 0
+    if args.cmd == "check-i18n":
+        return _report(str(args.i18n), check_catalogs(args.i18n, args.template.read_text(encoding="utf-8")))
     if args.cmd == "check-staged":
         return _report(str(args.upload), check_staged(args.upload, version=args.version,
-                                                      downloads=_downloads(args.download), feeds=args.feed))
+                                                      downloads=_downloads(args.download), feeds=args.feed,
+                                                      i18n=args.i18n))
     return 2
 
 

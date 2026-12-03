@@ -192,7 +192,10 @@ e = os.environ
 pid, ver, src, out = e['PACKAGE_ID'], e['VERSION'], e['SRC'], e['NUPKG']
 pkgver = e['PKG_VERSION']
 installers, feeds = e['INSTALLERS'].split(), e['FEEDS'].split()
-names = sorted(n for n in os.listdir(src) if n != '.DS_Store')   # check-staged has vouched for the folder
+# check-staged has vouched for the folder: flat, plus one folder per extra page language holding its index.html.
+# Paths in the package use '/', as LymeDeploy matches them (fr/index.html).
+names = sorted(os.path.relpath(os.path.join(d, f), src).replace(os.sep, '/')
+               for d, _, files in os.walk(src) for f in files if f != '.DS_Store')
 shas = {n: hashlib.sha256(open(os.path.join(src, n), 'rb').read()).hexdigest() for n in installers}
 
 nuspec = f'''<?xml version="1.0" encoding="utf-8"?>

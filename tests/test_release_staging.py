@@ -116,10 +116,19 @@ def staged(tmp_path):
     for img in rs.IMAGES:
         shutil.copy(REPO / "deploy" / img, up / img)
     shutil.copy(REPO / "deploy" / "web.config", up / "web.config")
-    html = rs.stamp_page((REPO / "deploy" / "index.html").read_text(encoding="utf-8"), upload=up, version="1.1.0",
-                         build="3", min_macos="14.2", downloads=DOWNLOADS)
-    (up / "index.html").write_text(html, encoding="utf-8")
+    stamp_into(up, rs.I18N_DIR)
     return up
+
+
+TEMPLATE = (REPO / "deploy" / "index.html").read_text(encoding="utf-8")
+
+
+def stamp_into(up: Path, i18n: Path) -> None:
+    pages = rs.stamp_site(TEMPLATE, i18n=i18n, base_url=BASE, upload=up, version="1.1.0", build="3", min_macos="14.2",
+                          downloads=DOWNLOADS)
+    for rel, html in pages.items():
+        (up / rel).parent.mkdir(parents=True, exist_ok=True)
+        (up / rel).write_text(html, encoding="utf-8")
 
 
 def test_the_real_page_template_stamps_every_download_and_passes(staged):
@@ -134,8 +143,8 @@ def test_the_real_page_template_stamps_every_download_and_passes(staged):
 
 def test_a_template_placeholder_without_a_value_is_an_error(staged):
     with pytest.raises(ValueError, match="WIN_X64_SHA"):
-        rs.stamp_page((REPO / "deploy" / "index.html").read_text(encoding="utf-8"), upload=staged, version="1.1.0",
-                      build="3", min_macos="14.2", downloads={k: v for k, v in DOWNLOADS.items() if k != "win-x64"})
+        rs.stamp_site(TEMPLATE, i18n=rs.I18N_DIR, base_url=BASE, upload=staged, version="1.1.0", build="3",
+                      min_macos="14.2", downloads={k: v for k, v in DOWNLOADS.items() if k != "win-x64"})
 
 
 def test_a_page_that_lies_about_an_installer_is_refused(staged):
@@ -170,3 +179,126 @@ def test_pack_takes_a_fourth_number_to_republish_an_app_version_and_refuses_othe
     assert "does not exist" in ok.stderr and "package version" not in ok.stderr
     bad = run_pack("--version", "1.1.0", "--package-version", "1.1.1.1", "--upload", missing, "--dry-run")
     assert bad.returncode != 0 and "package version" in bad.stderr
+
+
+# ---- the page's languages (deploy/i18n) ------------------------------------------------------------------------------
+def test_the_english_catalog_has_exactly_the_keys_the_page_uses_and_notes_only_real_keys():
+    assert rs.check_catalogs(rs.I18N_DIR, TEMPLATE) == []
+    english = rs.load_catalog(rs.I18N_DIR, "en")
+    assert rs.template_keys(TEMPLATE) | {"languages.label"} == set(english)
+    assert english["hero.pitch"].startswith("Practice along")  # the owner's US spelling
+
+
+def test_the_english_page_is_the_old_page_word_for_word(staged):
+    html = (staged / "index.html").read_text(encoding="utf-8")
+    assert '<html lang="en">' in html and "hreflang" not in html and 'class="langs"' not in html  # one language: no switcher
+    assert "Practice along with any song by splitting it into drums, bass, vocals and other." in html
+    assert 'Split so far,<tspan x="204" dy="14">staying ahead</tspan>' in html
+    assert '>Download (' in html and "{{" not in html and "i18n:" not in html
+
+
+def write_i18n(folder: Path, languages: list[dict], catalogs: dict[str, dict]) -> Path:
+    folder.mkdir(exist_ok=True)
+    (folder / "languages.json").write_text(json.dumps({"default": "en", "languages": languages}), encoding="utf-8")
+    for code, cat in catalogs.items():
+        (folder / f"{code}.json").write_text(json.dumps(cat), encoding="utf-8")
+    return folder
+
+
+def english_tree() -> dict:
+    return json.loads((rs.I18N_DIR / "en.json").read_text(encoding="utf-8"))
+
+
+def two_languages(tmp_path: Path, second: dict | None = None) -> Path:
+    other = second if second is not None else english_tree()
+    return write_i18n(tmp_path / "i18n", [{"code": "en", "name": "English"}, {"code": "zh-Hans", "name": "中文"}],
+                      {"en": english_tree(), "zh-Hans": other})
+
+
+def test_a_second_language_gets_its_own_folder_with_lang_hreflang_a_switcher_and_working_links(staged, tmp_path):
+    i18n = two_languages(tmp_path)
+    stamp_into(staged, i18n)
+    root = (staged / "index.html").read_text(encoding="utf-8")
+    zh = (staged / "zh-hans" / "index.html").read_text(encoding="utf-8")
+    assert '<html lang="zh-Hans">' in zh and '<html lang="en">' in root
+    for page in (root, zh):
+        assert f'<link rel="alternate" hreflang="en" href="{BASE}">' in page
+        assert f'<link rel="alternate" hreflang="zh-Hans" href="{BASE}zh-hans/">' in page
+        assert f'<link rel="alternate" hreflang="x-default" href="{BASE}">' in page
+    assert '<a href="zh-hans/" hreflang="zh-Hans" lang="zh-Hans">中文</a>' in root
+    assert '<a href="../" hreflang="en" lang="en">English</a>' in zh and 'aria-current="page">中文</strong>' in zh
+    assert 'src="../screenshot.png"' in zh and 'href="../icon.png"' in zh and f'href="../{MSI_NAME}"' in zh
+    assert rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS, i18n=i18n) == []
+    # With the real list (English only) a language folder is not part of the release.
+    assert any("subfolder zh-hans" in p for p in rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS))
+
+
+def test_a_language_page_that_links_downloads_from_its_own_folder_is_refused(staged, tmp_path):
+    i18n = two_languages(tmp_path)
+    stamp_into(staged, i18n)
+    zh = staged / "zh-hans" / "index.html"
+    zh.write_text(zh.read_text(encoding="utf-8").replace(f'href="../{MSI_NAME}"', f'href="{MSI_NAME}"'), encoding="utf-8")
+    problems = rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS, i18n=i18n)
+    assert any("zh-hans/index.html link download-win-x64" in p for p in problems)
+
+
+def test_a_key_missing_from_a_catalog_fails_loudly(tmp_path, staged):
+    tree = english_tree()
+    del tree["download"]["button"]
+    i18n = write_i18n(tmp_path / "i18n", [{"code": "en", "name": "English"}], {"en": tree})
+    with pytest.raises(ValueError, match="download.button"):
+        stamp_into(staged, i18n)
+    en = rs.Language("en", "English", "")
+    with pytest.raises(ValueError, match="download.button"):
+        rs.render_language(TEMPLATE, rs.load_catalog(i18n, "en"), lang=en, languages=[en])
+
+
+def test_notes_are_at_keys_beside_their_key_and_never_rendered_and_copy_uses_name_placeholders(tmp_path, staged):
+    tree = english_tree()
+    assert tree["download"]["@button"].startswith("The download button")
+    assert tree["download"]["button"] == "Download ({size})" and "{{" not in json.dumps(tree)
+    html = (staged / "index.html").read_text(encoding="utf-8")
+    assert "The download button" not in html and "{size}" not in html
+    tree["hero"]["@gone"] = "a note beside nothing"
+    tree["hero"]["pitch"] = "Version {{VERSION}}"
+    problems = rs.check_catalogs(write_i18n(tmp_path / "i18n", [{"code": "en", "name": "English"}], {"en": tree}), TEMPLATE)
+    assert any("hero.@gone" in p for p in problems) and any("write {name}" in p for p in problems)
+
+
+def test_an_english_key_the_page_never_uses_is_reported(tmp_path):
+    tree = english_tree()
+    tree["hero"]["leftover"] = "Nobody shows this"
+    i18n = write_i18n(tmp_path / "i18n", [{"code": "en", "name": "English"}], {"en": tree})
+    assert any("hero.leftover" in p for p in rs.check_catalogs(i18n, TEMPLATE))
+
+
+@pytest.mark.parametrize("change, says", [
+    (lambda t: t["hero"].__setitem__("version", "Version {version}"), "hero.version"),              # lost {build}
+    (lambda t: t["hero"].__setitem__("version", "Version {version} {build} {min_macos} {x}"), "hero.version"),
+    (lambda t: t["modes"]["file"].__setitem__("body", "No strong tag here."), "modes.file.body"),   # lost <strong>
+    (lambda t: t["modes"]["file"]["figure"].__setitem__("ahead", "One line"), "figure.ahead"),     # lost the break
+    (lambda t: t["hero"].pop("pitch"), "lacks: hero.pitch"),
+    (lambda t: t.__setitem__("extra", "x"), "keys English does not"),
+])
+def test_a_translation_must_keep_englishs_keys_placeholders_tags_and_line_breaks(tmp_path, change, says):
+    other = english_tree()
+    change(other)
+    problems = rs.check_catalogs(two_languages(tmp_path, other), TEMPLATE)
+    assert any(says in p for p in problems), problems
+
+
+def test_release_placeholders_survive_rendering_and_a_value_in_an_attribute_is_escaped(tmp_path):
+    other = english_tree()
+    other["screenshot"]["alt"] = 'La fenêtre "Stem Splitter" <b>'
+    i18n = two_languages(tmp_path, other)
+    _, langs = rs.load_languages(i18n)
+    html = rs.render_language(TEMPLATE, rs.load_catalog(i18n, "zh-Hans"), lang=langs[1], languages=langs, base_url=BASE)
+    assert 'alt="La fenêtre &quot;Stem Splitter&quot; &lt;b&gt;"' in html
+    for p in ("{{VERSION}}", "{{BUILD}}", "{{MIN_MACOS}}", "{{ARM64_SIZE}}", "{{WIN_X64_SHA}}", "{{X64_FILE}}"):
+        assert p in html
+    assert "{{SIZE}}" not in html and "{{t:" not in html and "{{i18n:" not in html
+
+
+def test_more_than_one_language_needs_the_public_url_for_hreflang(tmp_path):
+    with pytest.raises(ValueError, match="base-url"):
+        rs.render_site(TEMPLATE, two_languages(tmp_path))

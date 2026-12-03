@@ -7,6 +7,8 @@
 #   appcast-osx-x64.xml                the Intel update feed, the same way
 #   latest-win-x64.json                the Windows update feed: this release's MSI, its URL, SHA-256 and size
 #   index.html                         deploy/index.html with the version, file names, sizes and SHA-256s stamped in
+#                                      (the default language, from deploy/i18n/en.json; see release_staging.py)
+#   <lang>/index.html                  the same page in each further language in deploy/i18n/languages.json (none yet)
 #   screenshot.png, icon.png           deploy/screenshot.png and deploy/icon.png, unchanged (the page's images)
 #   web.config                         deploy/web.config, unchanged
 #
@@ -81,6 +83,9 @@ else
 fi
 
 [[ -f "$DEPLOY_DIR/index.html" ]] || die "deploy/index.html not found."
+[[ -f "$DEPLOY_DIR/i18n/languages.json" ]] || die "deploy/i18n/languages.json not found (the page's languages)."
+python3 -I "$STAGING_PY" check-i18n --i18n "$DEPLOY_DIR/i18n" --template "$DEPLOY_DIR/index.html" \
+  || die "the page's catalogs in deploy/i18n are not right (see above)."
 [[ -f "$DEPLOY_DIR/web.config" ]] || die "deploy/web.config not found."
 for img in screenshot.png icon.png; do [[ -f "$DEPLOY_DIR/$img" ]] || die "deploy/$img not found (the page shows it)."; done
 
@@ -180,14 +185,15 @@ say "$WIN_FEED: $VERSION (build $BUILD), $PUBLIC_BASE_URL$MSI_NAME, size $(size_
 DOWNLOADS=(--download "arm64=$(dmg_filename "$VERSION" osx-arm64)" --download "x64=$(dmg_filename "$VERSION" osx-x64)"
            --download "win-x64=$MSI_NAME")
 python3 -I "$STAGING_PY" stamp-page "$DEPLOY_DIR/index.html" "$UPLOAD_DIR/index.html" --upload "$UPLOAD_DIR" \
+  --i18n "$DEPLOY_DIR/i18n" --base-url "$PUBLIC_BASE_URL" \
   --version "$VERSION" --build "$BUILD" --min-macos "$MIN_MACOS" "${DOWNLOADS[@]}" || die "could not stamp index.html."
 
 # ---- verify the staged folder ----
 FEEDS=(--feed "$(feed_filename osx-arm64)" --feed "$(feed_filename osx-x64)" --feed "$WIN_FEED")
-python3 -I "$STAGING_PY" check-staged "$UPLOAD_DIR" --version "$VERSION" "${DOWNLOADS[@]}" "${FEEDS[@]}" \
+python3 -I "$STAGING_PY" check-staged "$UPLOAD_DIR" --version "$VERSION" "${DOWNLOADS[@]}" "${FEEDS[@]}" --i18n "$DEPLOY_DIR/i18n" \
   || die "the staged folder is not right (see above)."
 say "page: each download's link, size and SHA-256 match its file; images present; web.config comment-free, no mimeMap"
 
 step "Staged"
-ls -l "$UPLOAD_DIR" | awk 'NR>1 {printf "  %-40s %s bytes\n", $9, $5}'
+(cd "$UPLOAD_DIR" && find . -type f ! -name .DS_Store | sed 's|^\./||' | sort | while read -r f; do printf "  %-40s %s bytes\n" "$f" "$(size_of "$f")"; done)
 say "Next: native/build/pack-for-lymedeploy.sh --dry-run"

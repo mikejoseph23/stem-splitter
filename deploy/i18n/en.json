@@ -1,0 +1,177 @@
+{
+  "page": {
+    "title": "Stem Splitter {version} for Mac and Windows",
+    "@title": "The browser tab title. Keep {version} as is: the release script puts the version there."
+  },
+  "hero": {
+    "pitch": "Practice along with any song by splitting it into drums, bass, vocals and other.",
+    "@pitch": "The one-line pitch under the name. US English spelling of practice (the verb).",
+    "version": "Version {version} (build {build}) for Mac and Windows. Needs macOS {min_macos} or later, or 64-bit Windows 10 or 11.",
+    "@version": "Keep {version}, {build} and {min_macos} as they are; the release script fills them in.",
+    "skipToDownloads": "Skip to the downloads"
+  },
+  "screenshot": {
+    "alt": "The Stem Splitter window: a song loaded with a fader, mute and solo for drums, bass, other and vocals, plus an input strip and a master fader.",
+    "@alt": "Alternative text for the screenshot (read by screen readers). The screenshot itself stays in English.",
+    "caption": "One fader, mute and solo for each stem, and a master. Turn the part you play down, and play it yourself."
+  },
+  "modes": {
+    "heading": "Two ways to get music in",
+    "lede": "Open a song file, or listen to whatever is already playing on your computer. Either way you get the same four stems, each on its own fader, so you can turn down the part you play.",
+    "file": {
+      "heading": "Open a song file",
+      "figure": {
+        "title": "How a song file is played",
+        "@title": "Accessible title of the drawing (not shown on screen).",
+        "description": "A song file is split into drums, bass, other and vocals. The splitting runs ahead of the point that is playing. Each stem has its own fader; in this picture the bass is turned down.",
+        "@description": "Accessible description of the drawing (not shown on screen).",
+        "source": "Your song file",
+        "@source": "Label above the waveform in a small drawing: keep it short (about 30 characters at most).",
+        "split": "split into four stems",
+        "@split": "Small label in the drawing, lower case in English. Keep it under about 30 characters.",
+        "playhead": "You are here",
+        "@playhead": "Small label under the play head in the drawing. Keep it short.",
+        "ahead": "Split so far,\nstaying ahead",
+        "@ahead": "Two short lines in the drawing; the line break (\\n) starts the second line. Keep each line under about 20 characters."
+      },
+      "body": "Drag an audio file onto the window, or choose <strong>Open song</strong>. On a fast enough computer it starts playing almost at once, and the splitting stays ahead of where you are listening.",
+      "@body": "<strong>Open song</strong> is the app's button: use the app's translation of that button's label.",
+      "slower": "On a slower computer the whole song is split first, then played.",
+      "formats": "Reads MP3, WAV, FLAC, M4A and anything else ffmpeg can read (see Requirements below).",
+      "@formats": "ffmpeg is a program name, never translated. \"Requirements\" refers to the heading requirements.heading.",
+      "library": "Every song you split is kept in a library on your computer, so it opens again at once. Nothing is uploaded anywhere."
+    },
+    "live": {
+      "heading": "Listen live",
+      "@heading": "The name of the app's live mode (its button says Listen live): use the app's translation.",
+      "figure": {
+        "title": "How listening live works",
+        "@title": "Accessible title of the drawing (not shown on screen).",
+        "description": "Sound from an app, the whole system or an input is captured and split into drums, bass, other and vocals as it arrives. What you hear is a few seconds behind what the source is playing now. Each stem has its own fader; in this picture the drums are turned down.",
+        "@description": "Accessible description of the drawing (not shown on screen).",
+        "source": "An app, the system sound or an input",
+        "@source": "Label above the waveform in a small drawing: keep it under about 40 characters.",
+        "split": "split as it arrives",
+        "@split": "Small label in the drawing, lower case in English. Keep it under about 30 characters.",
+        "behind": "You hear this,\na few seconds behind",
+        "@behind": "Two short lines in the drawing, right-aligned; the line break (\\n) starts the second line. Keep each line under about 22 characters.",
+        "now": "Playing\nnow",
+        "@now": "Two very short lines at the right edge of the drawing; the line break (\\n) starts the second line. Keep each line under about 8 characters."
+      },
+      "body": "Choose an app (the music app or browser you already stream from), everything the computer plays, or an input device. Stem Splitter splits the sound as it arrives and plays it back a few seconds behind, so you can practice along with no song file at all.",
+      "delay": "The delay depends on your computer. It stays the same for the whole session, and the app shows it.",
+      "tooSlow": "A computer too slow to keep up cannot listen live, and the app says so."
+    }
+  },
+  "figures": {
+    "yourMix": "Your mix",
+    "@yourMix": "Small label above the faders in both drawings. Keep it short (about 12 characters)."
+  },
+  "stems": {
+    "drums": "Drums",
+    "@drums": "Stem names, as the app shows them on the faders. Short labels in a small drawing (about 8 characters).",
+    "bass": "Bass",
+    "other": "Other",
+    "vocals": "Vocals"
+  },
+  "liveNotes": {
+    "mac": {
+      "title": "Listening live on a Mac",
+      "body": "The original goes quiet while Stem Splitter plays it. macOS asks once for the System Audio Recording permission, and for Microphone if you choose an input device.",
+      "@body": "System Audio Recording and Microphone are macOS permission names: use the names macOS shows in this language."
+    },
+    "windows": {
+      "title": "Listening live on Windows",
+      "body": "A captured app is turned down by 60 dB while you listen and put back when you stop. Capturing the whole system leaves the original playing as well."
+    },
+    "rights": {
+      "title": "What you listen to",
+      "body": "Listen live is for practicing along with music you already have access to. You are responsible for respecting the terms of whatever you play through it.",
+      "@body": "A usage note with legal weight: translate faithfully, do not soften."
+    }
+  },
+  "download": {
+    "heading": "Download",
+    "yourComputer": "your computer",
+    "@yourComputer": "A small tag beside Mac or Windows on the download card that fits the visitor's computer.",
+    "button": "Download ({size})",
+    "@button": "The download button. Keep {size} as is: it becomes the file size, such as 52 MB.",
+    "arm64": {
+      "body": "Macs with an M1, M2, M3, M4 or later chip."
+    },
+    "x64": {
+      "body": "Older Macs with an Intel processor."
+    },
+    "windows": {
+      "heading": "Windows 10 or 11",
+      "body": "64-bit PCs. Installs for your user only."
+    }
+  },
+  "whichMac": {
+    "heading": "Which Mac do I have?",
+    "body": "Open the Apple menu and choose <strong>About This Mac</strong>. If it shows <strong>Chip: Apple M…</strong>, take the Apple Silicon download. If it shows <strong>Processor: …Intel…</strong>, take the Intel one.",
+    "@body": "About This Mac, Chip and Processor are what macOS shows: use the names macOS uses in this language. Apple Silicon and Intel are product names."
+  },
+  "features": {
+    "heading": "What else it does",
+    "mixer": {
+      "title": "A mixer for every stem",
+      "body": "A fader, mute and solo for drums, bass, vocals and other, plus a master. Keyboard shortcuts for all of it."
+    },
+    "record": {
+      "title": "Play along and record",
+      "body": "Plug in an instrument or a microphone and hear yourself alongside the stems with no delay. Record what you hear to a WAV file."
+    },
+    "gpu": {
+      "title": "Fast on the GPU",
+      "body": "The separation runs on the graphics chip, without Python: Core ML on a Mac, DirectML on Windows. An M-series Mac or a gaming PC splits many times faster than real time.",
+      "@body": "Core ML, DirectML and Python are product names."
+    },
+    "benchmark": {
+      "title": "Built-in benchmark",
+      "body": "Help, Run Benchmark measures your computer and writes a short report you can email.",
+      "@body": "Help, Run Benchmark is the app's menu path: use the app's translations of the Help menu and its Run Benchmark item."
+    }
+  },
+  "requirements": {
+    "heading": "Requirements",
+    "mac": "<strong>Mac:</strong> macOS {min_macos} or later, on an Apple Silicon or an Intel Mac.",
+    "@mac": "Keep {min_macos} as is.",
+    "windows": "<strong>Windows:</strong> Windows 10 (version 2004 or later) or Windows 11, 64-bit. A graphics card makes it much faster; without one the processor does the work, more slowly.",
+    "ffmpeg": "<strong>ffmpeg</strong>, a free tool that reads your song files. On a Mac, with <a href=\"https://brew.sh\">Homebrew</a>: <code>brew install ffmpeg</code>. On Windows, in a terminal: <code>winget install --id Gyan.FFmpeg -e</code>.",
+    "@ffmpeg": "Keep the link, and the two commands inside <code> exactly as they are."
+  },
+  "installMac": {
+    "heading": "Install on a Mac",
+    "drag": "Open the downloaded file and drag <strong>Stem Splitter</strong> onto the Applications folder.",
+    "@drag": "Applications is the macOS folder: use the name macOS shows in this language.",
+    "firstOpen": "Start it from Applications. The first time, macOS asks whether to open an app downloaded from the internet; choose Open.",
+    "@firstOpen": "Open is the button in macOS's dialog: use the label macOS shows in this language."
+  },
+  "install": {
+    "ffmpeg": "Install ffmpeg as above if you have not."
+  },
+  "installWindows": {
+    "heading": "Install on Windows",
+    "open": "Open the downloaded <strong>.msi</strong> file. It installs for your user only, so Windows does not ask for an administrator.",
+    "smartScreen": "Windows may show <strong>Windows protected your PC</strong>, because the app is new and few people have downloaded it yet. Choose <strong>More info</strong>, check that the publisher is Interapp Development, Inc., then choose <strong>Run anyway</strong>.",
+    "@smartScreen": "Windows protected your PC, More info and Run anyway are what Windows shows: use Windows' own wording in this language. Interapp Development, Inc. is a company name.",
+    "start": "Start <strong>Stem Splitter</strong> from the Start menu."
+  },
+  "model": {
+    "note": "<strong>About the model.</strong> On first run the app asks to download Meta's Demucs research model and builds it on your computer. The model isn't ours and isn't covered by this app's licence.",
+    "@note": "Demucs and Meta are names. A licensing statement: translate faithfully."
+  },
+  "source": {
+    "heading": "Source code",
+    "body": "Stem Splitter is open source under the MIT licence: <a href=\"https://github.com/mikejoseph23/stem-splitter\">github.com/mikejoseph23/stem-splitter</a>. Report problems or ideas there.",
+    "@body": "Keep the link as it is."
+  },
+  "footer": {
+    "sourceLink": "Source on GitHub"
+  },
+  "languages": {
+    "label": "Language",
+    "@label": "Accessible name of the list of language links at the top of the page (not shown)."
+  }
+}

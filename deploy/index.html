@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{i18n:lang}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Stem Splitter {{VERSION}} for Mac and Windows</title>
-<link rel="icon" href="icon.png">
-<style>
+<title>{{t:page.title}}</title>
+<link rel="icon" href="{{i18n:root}}icon.png">
+{{i18n:alternates}}<style>
   :root {
     color-scheme: dark;
     --bg: #1e2125; --bg-lo: #191b1f; --card: #272b30; --line: #3b4148; --line-soft: #2d3237;
@@ -77,119 +77,121 @@
   li { margin: 4px 0; }
   .note { border-left: 3px solid var(--ink3); padding: 2px 0 2px 14px; color: var(--ink2); }
   footer { margin-top: 48px; font-size: 0.8rem; color: var(--ink3); text-align: center; }
+  .langs { margin: -36px 0 20px; text-align: right; font-size: 0.85rem; color: var(--ink3); }
+  .langs a, .langs strong { margin-left: 12px; }
   @media (max-width: 720px) { .modes, .features.live-notes { grid-template-columns: 1fr; } }
   @media (max-width: 520px) { h1 { font-size: 2rem; } .bars i { width: 32px; } .mode { padding: 16px; } }
 </style>
 </head>
 <body>
 <main>
-  <header class="hero">
-    <img class="icon" src="icon.png" alt="" width="112" height="112">
+{{i18n:switcher}}  <header class="hero">
+    <img class="icon" src="{{i18n:root}}icon.png" alt="" width="112" height="112">
     <h1>Stem Splitter {{VERSION_SHORT}}</h1>
     <div class="bars" aria-hidden="true"><i style="background:var(--drums)"></i><i style="background:var(--bass)"></i><i style="background:var(--other)"></i><i style="background:var(--vocals)"></i></div>
-    <p class="pitch">Practice along with any song by splitting it into drums, bass, vocals and other.</p>
-    <p class="ver">Version {{VERSION}} (build {{BUILD}}) for Mac and Windows. Needs macOS {{MIN_MACOS}} or later, or 64-bit Windows 10 or 11.</p>
-    <p class="jump"><a href="#download">Skip to the downloads</a></p>
+    <p class="pitch">{{t:hero.pitch}}</p>
+    <p class="ver">{{t:hero.version}}</p>
+    <p class="jump"><a href="#download">{{t:hero.skipToDownloads}}</a></p>
   </header>
 
   <figure class="shot">
-    <img src="screenshot.png" alt="The Stem Splitter window: a song loaded with a fader, mute and solo for drums, bass, other and vocals, plus an input strip and a master fader." width="2400" height="1500">
-    <figcaption>One fader, mute and solo for each stem, and a master. Turn the part you play down, and play it yourself.</figcaption>
+    <img src="{{i18n:root}}screenshot.png" alt="{{t:screenshot.alt}}" width="2400" height="1500">
+    <figcaption>{{t:screenshot.caption}}</figcaption>
   </figure>
 
-  <h2 id="modes">Two ways to get music in</h2>
-  <p class="lede">Open a song file, or listen to whatever is already playing on your computer. Either way you get the same four stems, each on its own fader, so you can turn down the part you play.</p>
+  <h2 id="modes">{{t:modes.heading}}</h2>
+  <p class="lede">{{t:modes.lede}}</p>
   <div class="modes">
     <section class="mode" aria-labelledby="mode-file">
-      <h3 id="mode-file">Open a song file</h3>
-      <svg class="flow" id="fig-file" viewBox="0 0 320 226" role="img" aria-labelledby="fig-file-t fig-file-d"><title id="fig-file-t">How a song file is played</title><desc id="fig-file-d">A song file is split into drums, bass, other and vocals. The splitting runs ahead of the point that is playing. Each stem has its own fader; in this picture the bass is turned down.</desc><text x="64" y="11">Your song file</text><g class="ico"><path d="M4.5 19.5h8l6 6v17a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2v-21a2 2 0 0 1 2-2z"/><path d="M12.5 19.5v6h6"/><path d="M8.6 38.6v-6.8l5-1.4v6.8"/><circle cx="7.2" cy="38.6" r="1.4"/><circle cx="12.2" cy="37.2" r="1.4"/></g><rect class="well" x="63.5" y="17.5" width="201" height="29" rx="5"/><path class="wave" d="M66 23.3V40.7M70 24.9V39.1M74 23V41M78 24.3V39.7M82 21.6V42.4M86 25V39M90 23.3V40.7M94 24.9V39.1M98 22.9V41.1M102 25.8V38.2M106 25.4V38.6M110 28.1V35.9M114 24.7V39.3M118 26.3V37.7M122 24.3V39.7M126 25.3V38.7M130 21.9V42.1M134 25V39M138 23.1V40.9M142 24.9V39.1M146 22.6V41.4M150 25.5V38.5M154 24.2V39.8M158 27.4V36.6M162 23.6V40.4M166 26.2V37.8M170 23.5V40.5M174 25.3V38.7M178 22.7V41.3M182 25.6V38.4M186 23.9V40.1M190 25.4V38.6M194 23V41M198 25.9V38.1M202 24.7V39.3M206 27.4V36.6M210 24.5V39.5M214 27.2V36.8M218 25.5V38.5M222 25.8V38.2M226 22.6V41.4M230 25.2V38.8M234 22.7V41.3M238 23.9V40.1M242 21.5V42.5M246 24.7V39.3M250 23.4V40.6M254 26V38M258 23.1V40.9M262 26.8V37.2"/><path class="trunk" d="M10 48V169"/><text class="dim" x="64" y="65">split into four stems</text><text class="dim" x="318" y="65" text-anchor="end">Your mix</text><g style="--c:var(--drums)"><circle class="tap" cx="10" cy="85" r="3.5"/><text class="name" x="19" y="89">Drums</text><rect class="well" x="63.5" y="73.5" width="201" height="23" rx="5"/><path class="wave" d="M66 78V92M70 83.5V86.5M74 79.7V90.3M78 83.6V86.4M82 77.7V92.3M86 83.5V86.5M90 79.8V90.2M94 83.6V86.4M98 77.3V92.7M102 83.4V86.6M106 79.5V90.5M110 83.5V86.5M114 77.8V92.2"/><path class="wave ahead" d="M118 83.5V86.5M122 79.8V90.2M126 83.6V86.4M130 77.3V92.7M134 83.5V86.5M138 79.5V90.5M142 83.6V86.4M146 77.2V92.8M150 83.4V86.6M154 79.4V90.6M158 83.4V86.6M162 77.4V92.6M166 83.5V86.5M170 79.8V90.2M174 83.6V86.4M178 78V92M182 83.6V86.4M186 79.3V90.7M190 83.5V86.5M194 77.5V92.5M198 83.6V86.4M202 79.6V90.4"/><path class="track" d="M278 85H316"/><path class="level" d="M278 85H308.4"/><rect class="knob" x="303.9" y="77" width="9" height="16" rx="2.5"/><path class="mark" d="M308.4 80.5V89.5"/></g><g style="--c:var(--bass)" class="low"><circle class="tap" cx="10" cy="113" r="3.5"/><text class="name" x="19" y="117">Bass</text><rect class="well" x="63.5" y="101.5" width="201" height="23" rx="5"/><path class="wave" d="M66 107.5V118.5M70 107.2V118.8M74 107.2V118.8M78 107.2V118.8M82 107.1V118.9M86 109.9V116.1M90 109V117M94 108.7V117.3M98 109V117M102 108.8V117.2M106 109V117M110 110.6V115.4M114 106.6V119.4"/><path class="wave ahead" d="M118 106.6V119.4M122 106.7V119.3M126 106.4V119.6M130 106.3V119.7M134 109.5V116.5M138 108.2V117.8M142 108.5V117.5M146 108.4V117.6M150 108.5V117.5M154 108.4V117.6M158 110.5V115.5M162 107.6V118.4M166 107.6V118.4M170 107.6V118.4M174 107.9V118.1M178 108V118M182 110V116M186 109.3V116.7M190 109.3V116.7M194 109.1V116.9M198 109.1V116.9M202 109.3V116.7"/><path class="track" d="M278 113H316"/><path class="level" d="M278 113H278"/><rect class="knob" x="273.5" y="105" width="9" height="16" rx="2.5"/><path class="mark" d="M278 108.5V117.5"/></g><g style="--c:var(--other)"><circle class="tap" cx="10" cy="141" r="3.5"/><text class="name" x="19" y="145">Other</text><rect class="well" x="63.5" y="129.5" width="201" height="23" rx="5"/><path class="wave" d="M66 135.6V146.4M70 134.6V147.4M74 134.9V147.1M78 134.7V147.3M82 135.4V146.6M86 135.7V146.3M90 135.4V146.6M94 134.6V147.4M98 134.9V147.1M102 135.2V146.8M106 135.8V146.2M110 137.9V144.1M114 139.2V142.8"/><path class="wave ahead" d="M118 139.6V142.4M122 139.4V142.6M126 139V143M130 137.8V144.2M134 136.9V145.1M138 136.9V145.1M142 136.7V145.3M146 136.9V145.1M150 136.7V145.3M154 136.2V145.8M158 135V147M162 133.9V148.1M166 133.4V148.6M170 133.8V148.2M174 134.7V147.3M178 136.7V145.3M182 137.3V144.7M186 138.1V143.9M190 137.9V144.1M194 138.1V143.9M198 137.5V144.5M202 138.2V143.8"/><path class="track" d="M278 141H316"/><path class="level" d="M278 141H303.8"/><rect class="knob" x="299.3" y="133" width="9" height="16" rx="2.5"/><path class="mark" d="M303.8 136.5V145.5"/></g><g style="--c:var(--vocals)"><circle class="tap" cx="10" cy="169" r="3.5"/><text class="name" x="19" y="173">Vocals</text><rect class="well" x="63.5" y="157.5" width="201" height="23" rx="5"/><path class="wave" d="M66 166.1V171.9M70 164.6V173.4M74 164V174M78 162.8V175.2M82 162.3V175.7M86 161.9V176.1M90 162.9V175.1M94 163.4V174.6M98 165V173M102 165.6V172.4M106 168.4V169.6M110 168.4V169.6M114 168.4V169.6"/><path class="wave ahead" d="M118 166V172M122 164.9V173.1M126 163.7V174.3M130 162.7V175.3M134 161.5V176.5M138 162.3V175.7M142 162.1V175.9M146 163.6V174.4M150 164.2V173.8M154 166V172M158 168.4V169.6M162 168.4V169.6M166 168.4V169.6M170 165.8V172.2M174 165V173M178 163.3V174.7M182 162.5V175.5M186 162.9V175.1M190 162.1V175.9M194 163V175M198 164V174M202 165V173"/><path class="track" d="M278 169H316"/><path class="level" d="M278 169H310.7"/><rect class="knob" x="306.2" y="161" width="9" height="16" rx="2.5"/><path class="mark" d="M310.7 164.5V173.5"/></g><path class="edge" d="M204 71V187"/><path class="head" d="M116 71V186"/><circle class="headdot" cx="116" cy="188" r="3"/><text x="116" y="205" text-anchor="middle">You are here</text><text x="204" y="205" text-anchor="middle">Split so far,<tspan x="204" dy="14">staying ahead</tspan></text></svg>
-      <p>Drag an audio file onto the window, or choose <strong>Open song</strong>. On a fast enough computer it starts playing almost at once, and the splitting stays ahead of where you are listening.</p>
+      <h3 id="mode-file">{{t:modes.file.heading}}</h3>
+      <svg class="flow" id="fig-file" viewBox="0 0 320 226" role="img" aria-labelledby="fig-file-t fig-file-d"><title id="fig-file-t">{{t:modes.file.figure.title}}</title><desc id="fig-file-d">{{t:modes.file.figure.description}}</desc><text x="64" y="11">{{t:modes.file.figure.source}}</text><g class="ico"><path d="M4.5 19.5h8l6 6v17a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2v-21a2 2 0 0 1 2-2z"/><path d="M12.5 19.5v6h6"/><path d="M8.6 38.6v-6.8l5-1.4v6.8"/><circle cx="7.2" cy="38.6" r="1.4"/><circle cx="12.2" cy="37.2" r="1.4"/></g><rect class="well" x="63.5" y="17.5" width="201" height="29" rx="5"/><path class="wave" d="M66 23.3V40.7M70 24.9V39.1M74 23V41M78 24.3V39.7M82 21.6V42.4M86 25V39M90 23.3V40.7M94 24.9V39.1M98 22.9V41.1M102 25.8V38.2M106 25.4V38.6M110 28.1V35.9M114 24.7V39.3M118 26.3V37.7M122 24.3V39.7M126 25.3V38.7M130 21.9V42.1M134 25V39M138 23.1V40.9M142 24.9V39.1M146 22.6V41.4M150 25.5V38.5M154 24.2V39.8M158 27.4V36.6M162 23.6V40.4M166 26.2V37.8M170 23.5V40.5M174 25.3V38.7M178 22.7V41.3M182 25.6V38.4M186 23.9V40.1M190 25.4V38.6M194 23V41M198 25.9V38.1M202 24.7V39.3M206 27.4V36.6M210 24.5V39.5M214 27.2V36.8M218 25.5V38.5M222 25.8V38.2M226 22.6V41.4M230 25.2V38.8M234 22.7V41.3M238 23.9V40.1M242 21.5V42.5M246 24.7V39.3M250 23.4V40.6M254 26V38M258 23.1V40.9M262 26.8V37.2"/><path class="trunk" d="M10 48V169"/><text class="dim" x="64" y="65">{{t:modes.file.figure.split}}</text><text class="dim" x="318" y="65" text-anchor="end">{{t:figures.yourMix}}</text><g style="--c:var(--drums)"><circle class="tap" cx="10" cy="85" r="3.5"/><text class="name" x="19" y="89">{{t:stems.drums}}</text><rect class="well" x="63.5" y="73.5" width="201" height="23" rx="5"/><path class="wave" d="M66 78V92M70 83.5V86.5M74 79.7V90.3M78 83.6V86.4M82 77.7V92.3M86 83.5V86.5M90 79.8V90.2M94 83.6V86.4M98 77.3V92.7M102 83.4V86.6M106 79.5V90.5M110 83.5V86.5M114 77.8V92.2"/><path class="wave ahead" d="M118 83.5V86.5M122 79.8V90.2M126 83.6V86.4M130 77.3V92.7M134 83.5V86.5M138 79.5V90.5M142 83.6V86.4M146 77.2V92.8M150 83.4V86.6M154 79.4V90.6M158 83.4V86.6M162 77.4V92.6M166 83.5V86.5M170 79.8V90.2M174 83.6V86.4M178 78V92M182 83.6V86.4M186 79.3V90.7M190 83.5V86.5M194 77.5V92.5M198 83.6V86.4M202 79.6V90.4"/><path class="track" d="M278 85H316"/><path class="level" d="M278 85H308.4"/><rect class="knob" x="303.9" y="77" width="9" height="16" rx="2.5"/><path class="mark" d="M308.4 80.5V89.5"/></g><g style="--c:var(--bass)" class="low"><circle class="tap" cx="10" cy="113" r="3.5"/><text class="name" x="19" y="117">{{t:stems.bass}}</text><rect class="well" x="63.5" y="101.5" width="201" height="23" rx="5"/><path class="wave" d="M66 107.5V118.5M70 107.2V118.8M74 107.2V118.8M78 107.2V118.8M82 107.1V118.9M86 109.9V116.1M90 109V117M94 108.7V117.3M98 109V117M102 108.8V117.2M106 109V117M110 110.6V115.4M114 106.6V119.4"/><path class="wave ahead" d="M118 106.6V119.4M122 106.7V119.3M126 106.4V119.6M130 106.3V119.7M134 109.5V116.5M138 108.2V117.8M142 108.5V117.5M146 108.4V117.6M150 108.5V117.5M154 108.4V117.6M158 110.5V115.5M162 107.6V118.4M166 107.6V118.4M170 107.6V118.4M174 107.9V118.1M178 108V118M182 110V116M186 109.3V116.7M190 109.3V116.7M194 109.1V116.9M198 109.1V116.9M202 109.3V116.7"/><path class="track" d="M278 113H316"/><path class="level" d="M278 113H278"/><rect class="knob" x="273.5" y="105" width="9" height="16" rx="2.5"/><path class="mark" d="M278 108.5V117.5"/></g><g style="--c:var(--other)"><circle class="tap" cx="10" cy="141" r="3.5"/><text class="name" x="19" y="145">{{t:stems.other}}</text><rect class="well" x="63.5" y="129.5" width="201" height="23" rx="5"/><path class="wave" d="M66 135.6V146.4M70 134.6V147.4M74 134.9V147.1M78 134.7V147.3M82 135.4V146.6M86 135.7V146.3M90 135.4V146.6M94 134.6V147.4M98 134.9V147.1M102 135.2V146.8M106 135.8V146.2M110 137.9V144.1M114 139.2V142.8"/><path class="wave ahead" d="M118 139.6V142.4M122 139.4V142.6M126 139V143M130 137.8V144.2M134 136.9V145.1M138 136.9V145.1M142 136.7V145.3M146 136.9V145.1M150 136.7V145.3M154 136.2V145.8M158 135V147M162 133.9V148.1M166 133.4V148.6M170 133.8V148.2M174 134.7V147.3M178 136.7V145.3M182 137.3V144.7M186 138.1V143.9M190 137.9V144.1M194 138.1V143.9M198 137.5V144.5M202 138.2V143.8"/><path class="track" d="M278 141H316"/><path class="level" d="M278 141H303.8"/><rect class="knob" x="299.3" y="133" width="9" height="16" rx="2.5"/><path class="mark" d="M303.8 136.5V145.5"/></g><g style="--c:var(--vocals)"><circle class="tap" cx="10" cy="169" r="3.5"/><text class="name" x="19" y="173">{{t:stems.vocals}}</text><rect class="well" x="63.5" y="157.5" width="201" height="23" rx="5"/><path class="wave" d="M66 166.1V171.9M70 164.6V173.4M74 164V174M78 162.8V175.2M82 162.3V175.7M86 161.9V176.1M90 162.9V175.1M94 163.4V174.6M98 165V173M102 165.6V172.4M106 168.4V169.6M110 168.4V169.6M114 168.4V169.6"/><path class="wave ahead" d="M118 166V172M122 164.9V173.1M126 163.7V174.3M130 162.7V175.3M134 161.5V176.5M138 162.3V175.7M142 162.1V175.9M146 163.6V174.4M150 164.2V173.8M154 166V172M158 168.4V169.6M162 168.4V169.6M166 168.4V169.6M170 165.8V172.2M174 165V173M178 163.3V174.7M182 162.5V175.5M186 162.9V175.1M190 162.1V175.9M194 163V175M198 164V174M202 165V173"/><path class="track" d="M278 169H316"/><path class="level" d="M278 169H310.7"/><rect class="knob" x="306.2" y="161" width="9" height="16" rx="2.5"/><path class="mark" d="M310.7 164.5V173.5"/></g><path class="edge" d="M204 71V187"/><path class="head" d="M116 71V186"/><circle class="headdot" cx="116" cy="188" r="3"/><text x="116" y="205" text-anchor="middle">{{t:modes.file.figure.playhead}}</text><text x="204" y="205" text-anchor="middle">{{t:modes.file.figure.ahead|svg-lines=204}}</text></svg>
+      <p>{{t:modes.file.body}}</p>
       <ul>
-        <li>On a slower computer the whole song is split first, then played.</li>
-        <li>Reads MP3, WAV, FLAC, M4A and anything else ffmpeg can read (see Requirements below).</li>
-        <li>Every song you split is kept in a library on your computer, so it opens again at once. Nothing is uploaded anywhere.</li>
+        <li>{{t:modes.file.slower}}</li>
+        <li>{{t:modes.file.formats}}</li>
+        <li>{{t:modes.file.library}}</li>
       </ul>
     </section>
     <section class="mode" aria-labelledby="mode-live">
-      <h3 id="mode-live">Listen live</h3>
-      <svg class="flow" id="fig-live" viewBox="0 0 320 226" role="img" aria-labelledby="fig-live-t fig-live-d"><title id="fig-live-t">How listening live works</title><desc id="fig-live-d">Sound from an app, the whole system or an input is captured and split into drums, bass, other and vocals as it arrives. What you hear is a few seconds behind what the source is playing now. Each stem has its own fader; in this picture the drums are turned down.</desc><defs><linearGradient id="fig-live-fade"><stop offset="0" stop-color="#191b1f" stop-opacity="0.92"/><stop offset="1" stop-color="#191b1f" stop-opacity="0"/></linearGradient></defs><text x="64" y="11">An app, the system sound or an input</text><g class="ico"><rect x="3.5" y="25.5" width="13" height="11" rx="2"/><path d="M3.5 29.5h13"/><path d="M23 30h2.6l3.6-3v10l-3.6-3H23z"/><path d="M31.6 29.4a3.6 3.6 0 0 1 0 5.2M33.6 27.2a6.6 6.6 0 0 1 0 9.6"/><rect x="46" y="24.5" width="4" height="8.5" rx="2"/><path d="M43.5 31a4.5 4.5 0 0 0 9 0M48 35.5v3"/></g><path class="trunk" d="M10 40V169M10 43.5H48V41M29 40V43.5"/><rect class="well" x="63.5" y="17.5" width="201" height="29" rx="5"/><path class="wave" d="M66 23.3V40.7M70 24.9V39.1M74 23V41M78 24.3V39.7M82 21.6V42.4M86 25V39M90 23.3V40.7M94 24.9V39.1M98 22.9V41.1M102 25.8V38.2M106 25.4V38.6M110 28.1V35.9M114 24.7V39.3M118 26.3V37.7M122 24.3V39.7M126 25.3V38.7M130 21.9V42.1M134 25V39M138 23.1V40.9M142 24.9V39.1M146 22.6V41.4M150 25.5V38.5M154 24.2V39.8M158 27.4V36.6M162 23.6V40.4M166 26.2V37.8M170 23.5V40.5M174 25.3V38.7M178 22.7V41.3M182 25.6V38.4M186 23.9V40.1M190 25.4V38.6M194 23V41M198 25.9V38.1M202 24.7V39.3M206 27.4V36.6M210 24.5V39.5M214 27.2V36.8M218 25.5V38.5M222 25.8V38.2M226 22.6V41.4M230 25.2V38.8M234 22.7V41.3M238 23.9V40.1M242 21.5V42.5M246 24.7V39.3M250 23.4V40.6M254 26V38M258 23.1V40.9M262 26.8V37.2"/><rect x="64" y="18" width="92" height="28" rx="4.5" fill="url(#fig-live-fade)"/><text class="dim" x="64" y="65">split as it arrives</text><text class="dim" x="318" y="65" text-anchor="end">Your mix</text><g style="--c:var(--drums)" class="low"><circle class="tap" cx="10" cy="85" r="3.5"/><text class="name" x="19" y="89">Drums</text><rect class="well" x="63.5" y="73.5" width="201" height="23" rx="5"/><path class="wave" d="M66 78V92M70 83.5V86.5M74 79.7V90.3M78 83.6V86.4M82 77.7V92.3M86 83.5V86.5M90 79.8V90.2M94 83.6V86.4M98 77.3V92.7M102 83.4V86.6M106 79.5V90.5M110 83.5V86.5M114 77.8V92.2M118 83.5V86.5M122 79.8V90.2M126 83.6V86.4M130 77.3V92.7M134 83.5V86.5M138 79.5V90.5M142 83.6V86.4M146 77.2V92.8M150 83.4V86.6M154 79.4V90.6M158 83.4V86.6M162 77.4V92.6M166 83.5V86.5M170 79.8V90.2M174 83.6V86.4M178 78V92M182 83.6V86.4M186 79.3V90.7M190 83.5V86.5M194 77.5V92.5M198 83.6V86.4M202 79.6V90.4M206 83.5V86.5M210 77V93M214 83.5V86.5"/><rect x="64" y="74" width="92" height="22" rx="4.5" fill="url(#fig-live-fade)"/><path class="track" d="M278 85H316"/><path class="level" d="M278 85H278"/><rect class="knob" x="273.5" y="77" width="9" height="16" rx="2.5"/><path class="mark" d="M278 80.5V89.5"/></g><g style="--c:var(--bass)"><circle class="tap" cx="10" cy="113" r="3.5"/><text class="name" x="19" y="117">Bass</text><rect class="well" x="63.5" y="101.5" width="201" height="23" rx="5"/><path class="wave" d="M66 107.5V118.5M70 107.2V118.8M74 107.2V118.8M78 107.2V118.8M82 107.1V118.9M86 109.9V116.1M90 109V117M94 108.7V117.3M98 109V117M102 108.8V117.2M106 109V117M110 110.6V115.4M114 106.6V119.4M118 106.6V119.4M122 106.7V119.3M126 106.4V119.6M130 106.3V119.7M134 109.5V116.5M138 108.2V117.8M142 108.5V117.5M146 108.4V117.6M150 108.5V117.5M154 108.4V117.6M158 110.5V115.5M162 107.6V118.4M166 107.6V118.4M170 107.6V118.4M174 107.9V118.1M178 108V118M182 110V116M186 109.3V116.7M190 109.3V116.7M194 109.1V116.9M198 109.1V116.9M202 109.3V116.7M206 111V115M210 106.9V119.1M214 106.7V119.3"/><rect x="64" y="102" width="92" height="22" rx="4.5" fill="url(#fig-live-fade)"/><path class="track" d="M278 113H316"/><path class="level" d="M278 113H307.6"/><rect class="knob" x="303.1" y="105" width="9" height="16" rx="2.5"/><path class="mark" d="M307.6 108.5V117.5"/></g><g style="--c:var(--other)"><circle class="tap" cx="10" cy="141" r="3.5"/><text class="name" x="19" y="145">Other</text><rect class="well" x="63.5" y="129.5" width="201" height="23" rx="5"/><path class="wave" d="M66 135.6V146.4M70 134.6V147.4M74 134.9V147.1M78 134.7V147.3M82 135.4V146.6M86 135.7V146.3M90 135.4V146.6M94 134.6V147.4M98 134.9V147.1M102 135.2V146.8M106 135.8V146.2M110 137.9V144.1M114 139.2V142.8M118 139.6V142.4M122 139.4V142.6M126 139V143M130 137.8V144.2M134 136.9V145.1M138 136.9V145.1M142 136.7V145.3M146 136.9V145.1M150 136.7V145.3M154 136.2V145.8M158 135V147M162 133.9V148.1M166 133.4V148.6M170 133.8V148.2M174 134.7V147.3M178 136.7V145.3M182 137.3V144.7M186 138.1V143.9M190 137.9V144.1M194 138.1V143.9M198 137.5V144.5M202 138.2V143.8M206 138.5V143.5M210 139.2V142.8M214 139.1V142.9"/><rect x="64" y="130" width="92" height="22" rx="4.5" fill="url(#fig-live-fade)"/><path class="track" d="M278 141H316"/><path class="level" d="M278 141H304.6"/><rect class="knob" x="300.1" y="133" width="9" height="16" rx="2.5"/><path class="mark" d="M304.6 136.5V145.5"/></g><g style="--c:var(--vocals)"><circle class="tap" cx="10" cy="169" r="3.5"/><text class="name" x="19" y="173">Vocals</text><rect class="well" x="63.5" y="157.5" width="201" height="23" rx="5"/><path class="wave" d="M66 166.1V171.9M70 164.6V173.4M74 164V174M78 162.8V175.2M82 162.3V175.7M86 161.9V176.1M90 162.9V175.1M94 163.4V174.6M98 165V173M102 165.6V172.4M106 168.4V169.6M110 168.4V169.6M114 168.4V169.6M118 166V172M122 164.9V173.1M126 163.7V174.3M130 162.7V175.3M134 161.5V176.5M138 162.3V175.7M142 162.1V175.9M146 163.6V174.4M150 164.2V173.8M154 166V172M158 168.4V169.6M162 168.4V169.6M166 168.4V169.6M170 165.8V172.2M174 165V173M178 163.3V174.7M182 162.5V175.5M186 162.9V175.1M190 162.1V175.9M194 163V175M198 164V174M202 165V173M206 166.1V171.9M210 168.4V169.6M214 168.4V169.6"/><rect x="64" y="158" width="92" height="22" rx="4.5" fill="url(#fig-live-fade)"/><path class="track" d="M278 169H316"/><path class="level" d="M278 169H309.9"/><rect class="knob" x="305.4" y="161" width="9" height="16" rx="2.5"/><path class="mark" d="M309.9 164.5V173.5"/></g><rect class="gap" x="216" y="71" width="48" height="112" rx="3"/><path class="edge" d="M264 17V187"/><path class="head" d="M216 71V186"/><circle class="headdot" cx="216" cy="188" r="3"/><text x="222" y="205" text-anchor="end">You hear this,<tspan x="222" dy="14">a few seconds behind</tspan></text><text x="252" y="205">Playing</text><text x="252" y="219">now</text></svg>
-      <p>Choose an app (the music app or browser you already stream from), everything the computer plays, or an input device. Stem Splitter splits the sound as it arrives and plays it back a few seconds behind, so you can practice along with no song file at all.</p>
+      <h3 id="mode-live">{{t:modes.live.heading}}</h3>
+      <svg class="flow" id="fig-live" viewBox="0 0 320 226" role="img" aria-labelledby="fig-live-t fig-live-d"><title id="fig-live-t">{{t:modes.live.figure.title}}</title><desc id="fig-live-d">{{t:modes.live.figure.description}}</desc><defs><linearGradient id="fig-live-fade"><stop offset="0" stop-color="#191b1f" stop-opacity="0.92"/><stop offset="1" stop-color="#191b1f" stop-opacity="0"/></linearGradient></defs><text x="64" y="11">{{t:modes.live.figure.source}}</text><g class="ico"><rect x="3.5" y="25.5" width="13" height="11" rx="2"/><path d="M3.5 29.5h13"/><path d="M23 30h2.6l3.6-3v10l-3.6-3H23z"/><path d="M31.6 29.4a3.6 3.6 0 0 1 0 5.2M33.6 27.2a6.6 6.6 0 0 1 0 9.6"/><rect x="46" y="24.5" width="4" height="8.5" rx="2"/><path d="M43.5 31a4.5 4.5 0 0 0 9 0M48 35.5v3"/></g><path class="trunk" d="M10 40V169M10 43.5H48V41M29 40V43.5"/><rect class="well" x="63.5" y="17.5" width="201" height="29" rx="5"/><path class="wave" d="M66 23.3V40.7M70 24.9V39.1M74 23V41M78 24.3V39.7M82 21.6V42.4M86 25V39M90 23.3V40.7M94 24.9V39.1M98 22.9V41.1M102 25.8V38.2M106 25.4V38.6M110 28.1V35.9M114 24.7V39.3M118 26.3V37.7M122 24.3V39.7M126 25.3V38.7M130 21.9V42.1M134 25V39M138 23.1V40.9M142 24.9V39.1M146 22.6V41.4M150 25.5V38.5M154 24.2V39.8M158 27.4V36.6M162 23.6V40.4M166 26.2V37.8M170 23.5V40.5M174 25.3V38.7M178 22.7V41.3M182 25.6V38.4M186 23.9V40.1M190 25.4V38.6M194 23V41M198 25.9V38.1M202 24.7V39.3M206 27.4V36.6M210 24.5V39.5M214 27.2V36.8M218 25.5V38.5M222 25.8V38.2M226 22.6V41.4M230 25.2V38.8M234 22.7V41.3M238 23.9V40.1M242 21.5V42.5M246 24.7V39.3M250 23.4V40.6M254 26V38M258 23.1V40.9M262 26.8V37.2"/><rect x="64" y="18" width="92" height="28" rx="4.5" fill="url(#fig-live-fade)"/><text class="dim" x="64" y="65">{{t:modes.live.figure.split}}</text><text class="dim" x="318" y="65" text-anchor="end">{{t:figures.yourMix}}</text><g style="--c:var(--drums)" class="low"><circle class="tap" cx="10" cy="85" r="3.5"/><text class="name" x="19" y="89">{{t:stems.drums}}</text><rect class="well" x="63.5" y="73.5" width="201" height="23" rx="5"/><path class="wave" d="M66 78V92M70 83.5V86.5M74 79.7V90.3M78 83.6V86.4M82 77.7V92.3M86 83.5V86.5M90 79.8V90.2M94 83.6V86.4M98 77.3V92.7M102 83.4V86.6M106 79.5V90.5M110 83.5V86.5M114 77.8V92.2M118 83.5V86.5M122 79.8V90.2M126 83.6V86.4M130 77.3V92.7M134 83.5V86.5M138 79.5V90.5M142 83.6V86.4M146 77.2V92.8M150 83.4V86.6M154 79.4V90.6M158 83.4V86.6M162 77.4V92.6M166 83.5V86.5M170 79.8V90.2M174 83.6V86.4M178 78V92M182 83.6V86.4M186 79.3V90.7M190 83.5V86.5M194 77.5V92.5M198 83.6V86.4M202 79.6V90.4M206 83.5V86.5M210 77V93M214 83.5V86.5"/><rect x="64" y="74" width="92" height="22" rx="4.5" fill="url(#fig-live-fade)"/><path class="track" d="M278 85H316"/><path class="level" d="M278 85H278"/><rect class="knob" x="273.5" y="77" width="9" height="16" rx="2.5"/><path class="mark" d="M278 80.5V89.5"/></g><g style="--c:var(--bass)"><circle class="tap" cx="10" cy="113" r="3.5"/><text class="name" x="19" y="117">{{t:stems.bass}}</text><rect class="well" x="63.5" y="101.5" width="201" height="23" rx="5"/><path class="wave" d="M66 107.5V118.5M70 107.2V118.8M74 107.2V118.8M78 107.2V118.8M82 107.1V118.9M86 109.9V116.1M90 109V117M94 108.7V117.3M98 109V117M102 108.8V117.2M106 109V117M110 110.6V115.4M114 106.6V119.4M118 106.6V119.4M122 106.7V119.3M126 106.4V119.6M130 106.3V119.7M134 109.5V116.5M138 108.2V117.8M142 108.5V117.5M146 108.4V117.6M150 108.5V117.5M154 108.4V117.6M158 110.5V115.5M162 107.6V118.4M166 107.6V118.4M170 107.6V118.4M174 107.9V118.1M178 108V118M182 110V116M186 109.3V116.7M190 109.3V116.7M194 109.1V116.9M198 109.1V116.9M202 109.3V116.7M206 111V115M210 106.9V119.1M214 106.7V119.3"/><rect x="64" y="102" width="92" height="22" rx="4.5" fill="url(#fig-live-fade)"/><path class="track" d="M278 113H316"/><path class="level" d="M278 113H307.6"/><rect class="knob" x="303.1" y="105" width="9" height="16" rx="2.5"/><path class="mark" d="M307.6 108.5V117.5"/></g><g style="--c:var(--other)"><circle class="tap" cx="10" cy="141" r="3.5"/><text class="name" x="19" y="145">{{t:stems.other}}</text><rect class="well" x="63.5" y="129.5" width="201" height="23" rx="5"/><path class="wave" d="M66 135.6V146.4M70 134.6V147.4M74 134.9V147.1M78 134.7V147.3M82 135.4V146.6M86 135.7V146.3M90 135.4V146.6M94 134.6V147.4M98 134.9V147.1M102 135.2V146.8M106 135.8V146.2M110 137.9V144.1M114 139.2V142.8M118 139.6V142.4M122 139.4V142.6M126 139V143M130 137.8V144.2M134 136.9V145.1M138 136.9V145.1M142 136.7V145.3M146 136.9V145.1M150 136.7V145.3M154 136.2V145.8M158 135V147M162 133.9V148.1M166 133.4V148.6M170 133.8V148.2M174 134.7V147.3M178 136.7V145.3M182 137.3V144.7M186 138.1V143.9M190 137.9V144.1M194 138.1V143.9M198 137.5V144.5M202 138.2V143.8M206 138.5V143.5M210 139.2V142.8M214 139.1V142.9"/><rect x="64" y="130" width="92" height="22" rx="4.5" fill="url(#fig-live-fade)"/><path class="track" d="M278 141H316"/><path class="level" d="M278 141H304.6"/><rect class="knob" x="300.1" y="133" width="9" height="16" rx="2.5"/><path class="mark" d="M304.6 136.5V145.5"/></g><g style="--c:var(--vocals)"><circle class="tap" cx="10" cy="169" r="3.5"/><text class="name" x="19" y="173">{{t:stems.vocals}}</text><rect class="well" x="63.5" y="157.5" width="201" height="23" rx="5"/><path class="wave" d="M66 166.1V171.9M70 164.6V173.4M74 164V174M78 162.8V175.2M82 162.3V175.7M86 161.9V176.1M90 162.9V175.1M94 163.4V174.6M98 165V173M102 165.6V172.4M106 168.4V169.6M110 168.4V169.6M114 168.4V169.6M118 166V172M122 164.9V173.1M126 163.7V174.3M130 162.7V175.3M134 161.5V176.5M138 162.3V175.7M142 162.1V175.9M146 163.6V174.4M150 164.2V173.8M154 166V172M158 168.4V169.6M162 168.4V169.6M166 168.4V169.6M170 165.8V172.2M174 165V173M178 163.3V174.7M182 162.5V175.5M186 162.9V175.1M190 162.1V175.9M194 163V175M198 164V174M202 165V173M206 166.1V171.9M210 168.4V169.6M214 168.4V169.6"/><rect x="64" y="158" width="92" height="22" rx="4.5" fill="url(#fig-live-fade)"/><path class="track" d="M278 169H316"/><path class="level" d="M278 169H309.9"/><rect class="knob" x="305.4" y="161" width="9" height="16" rx="2.5"/><path class="mark" d="M309.9 164.5V173.5"/></g><rect class="gap" x="216" y="71" width="48" height="112" rx="3"/><path class="edge" d="M264 17V187"/><path class="head" d="M216 71V186"/><circle class="headdot" cx="216" cy="188" r="3"/><text x="222" y="205" text-anchor="end">{{t:modes.live.figure.behind|svg-lines=222}}</text><text x="252" y="205">{{t:modes.live.figure.now|svg-lines=252}}</text></svg>
+      <p>{{t:modes.live.body}}</p>
       <ul>
-        <li>The delay depends on your computer. It stays the same for the whole session, and the app shows it.</li>
-        <li>A computer too slow to keep up cannot listen live, and the app says so.</li>
+        <li>{{t:modes.live.delay}}</li>
+        <li>{{t:modes.live.tooSlow}}</li>
       </ul>
     </section>
   </div>
   <ul class="features live-notes">
-    <li><strong>Listening live on a Mac</strong><span>The original goes quiet while Stem Splitter plays it. macOS asks once for the System Audio Recording permission, and for Microphone if you choose an input device.</span></li>
-    <li><strong>Listening live on Windows</strong><span>A captured app is turned down by 60 dB while you listen and put back when you stop. Capturing the whole system leaves the original playing as well.</span></li>
-    <li><strong>What you listen to</strong><span>Listen live is for practicing along with music you already have access to. You are responsible for respecting the terms of whatever you play through it.</span></li>
+    <li><strong>{{t:liveNotes.mac.title}}</strong><span>{{t:liveNotes.mac.body}}</span></li>
+    <li><strong>{{t:liveNotes.windows.title}}</strong><span>{{t:liveNotes.windows.body}}</span></li>
+    <li><strong>{{t:liveNotes.rights.title}}</strong><span>{{t:liveNotes.rights.body}}</span></li>
   </ul>
 
-  <h2 id="download">Download</h2>
+  <h2 id="download">{{t:download.heading}}</h2>
   <div class="downloads">
     <div class="card" id="card-arm64">
-      <span class="os">Mac<span class="yours">· your computer</span></span>
+      <span class="os">Mac<span class="yours">· {{t:download.yourComputer}}</span></span>
       <h3>Apple Silicon</h3>
-      <p>Macs with an M1, M2, M3, M4 or later chip.</p>
-      <a class="btn" id="download-arm64" href="{{ARM64_FILE}}" data-bytes="{{ARM64_BYTES}}">Download ({{ARM64_SIZE}})</a>
+      <p>{{t:download.arm64.body}}</p>
+      <a class="btn" id="download-arm64" href="{{i18n:root}}{{ARM64_FILE}}" data-bytes="{{ARM64_BYTES}}">{{t:download.button|size=ARM64_SIZE}}</a>
       <div class="meta">{{ARM64_FILE}}<br>SHA-256 <code id="sha256-arm64">{{ARM64_SHA}}</code></div>
     </div>
     <div class="card" id="card-x64">
-      <span class="os">Mac<span class="yours">· your computer</span></span>
+      <span class="os">Mac<span class="yours">· {{t:download.yourComputer}}</span></span>
       <h3>Intel</h3>
-      <p>Older Macs with an Intel processor.</p>
-      <a class="btn" id="download-x64" href="{{X64_FILE}}" data-bytes="{{X64_BYTES}}">Download ({{X64_SIZE}})</a>
+      <p>{{t:download.x64.body}}</p>
+      <a class="btn" id="download-x64" href="{{i18n:root}}{{X64_FILE}}" data-bytes="{{X64_BYTES}}">{{t:download.button|size=X64_SIZE}}</a>
       <div class="meta">{{X64_FILE}}<br>SHA-256 <code id="sha256-x64">{{X64_SHA}}</code></div>
     </div>
     <div class="card" id="card-win-x64">
-      <span class="os">Windows<span class="yours">· your computer</span></span>
-      <h3>Windows 10 or 11</h3>
-      <p>64-bit PCs. Installs for your user only.</p>
-      <a class="btn" id="download-win-x64" href="{{WIN_X64_FILE}}" data-bytes="{{WIN_X64_BYTES}}">Download ({{WIN_X64_SIZE}})</a>
+      <span class="os">Windows<span class="yours">· {{t:download.yourComputer}}</span></span>
+      <h3>{{t:download.windows.heading}}</h3>
+      <p>{{t:download.windows.body}}</p>
+      <a class="btn" id="download-win-x64" href="{{i18n:root}}{{WIN_X64_FILE}}" data-bytes="{{WIN_X64_BYTES}}">{{t:download.button|size=WIN_X64_SIZE}}</a>
       <div class="meta">{{WIN_X64_FILE}}<br>SHA-256 <code id="sha256-win-x64">{{WIN_X64_SHA}}</code></div>
     </div>
   </div>
 
-  <h2>Which Mac do I have?</h2>
-  <p>Open the Apple menu and choose <strong>About This Mac</strong>. If it shows <strong>Chip: Apple M…</strong>, take the Apple Silicon download. If it shows <strong>Processor: …Intel…</strong>, take the Intel one.</p>
+  <h2>{{t:whichMac.heading}}</h2>
+  <p>{{t:whichMac.body}}</p>
 
-  <h2>What else it does</h2>
+  <h2>{{t:features.heading}}</h2>
   <ul class="features">
-    <li style="--c:var(--drums)"><strong>A mixer for every stem</strong><span>A fader, mute and solo for drums, bass, vocals and other, plus a master. Keyboard shortcuts for all of it.</span></li>
-    <li style="--c:var(--bass)"><strong>Play along and record</strong><span>Plug in an instrument or a microphone and hear yourself alongside the stems with no delay. Record what you hear to a WAV file.</span></li>
-    <li style="--c:var(--other)"><strong>Fast on the GPU</strong><span>The separation runs on the graphics chip, without Python: Core ML on a Mac, DirectML on Windows. An M-series Mac or a gaming PC splits many times faster than real time.</span></li>
-    <li style="--c:var(--vocals)"><strong>Built-in benchmark</strong><span>Help, Run Benchmark measures your computer and writes a short report you can email.</span></li>
+    <li style="--c:var(--drums)"><strong>{{t:features.mixer.title}}</strong><span>{{t:features.mixer.body}}</span></li>
+    <li style="--c:var(--bass)"><strong>{{t:features.record.title}}</strong><span>{{t:features.record.body}}</span></li>
+    <li style="--c:var(--other)"><strong>{{t:features.gpu.title}}</strong><span>{{t:features.gpu.body}}</span></li>
+    <li style="--c:var(--vocals)"><strong>{{t:features.benchmark.title}}</strong><span>{{t:features.benchmark.body}}</span></li>
   </ul>
 
-  <h2>Requirements</h2>
+  <h2>{{t:requirements.heading}}</h2>
   <ul class="plain">
-    <li><strong>Mac:</strong> macOS {{MIN_MACOS}} or later, on an Apple Silicon or an Intel Mac.</li>
-    <li><strong>Windows:</strong> Windows 10 (version 2004 or later) or Windows 11, 64-bit. A graphics card makes it much faster; without one the processor does the work, more slowly.</li>
-    <li><strong>ffmpeg</strong>, a free tool that reads your song files. On a Mac, with <a href="https://brew.sh">Homebrew</a>: <code>brew install ffmpeg</code>. On Windows, in a terminal: <code>winget install --id Gyan.FFmpeg -e</code>.</li>
+    <li>{{t:requirements.mac}}</li>
+    <li>{{t:requirements.windows}}</li>
+    <li>{{t:requirements.ffmpeg}}</li>
   </ul>
 
-  <h2>Install on a Mac</h2>
+  <h2>{{t:installMac.heading}}</h2>
   <ol>
-    <li>Open the downloaded file and drag <strong>Stem Splitter</strong> onto the Applications folder.</li>
-    <li>Start it from Applications. The first time, macOS asks whether to open an app downloaded from the internet; choose Open.</li>
-    <li>Install ffmpeg as above if you have not.</li>
+    <li>{{t:installMac.drag}}</li>
+    <li>{{t:installMac.firstOpen}}</li>
+    <li>{{t:install.ffmpeg}}</li>
   </ol>
 
-  <h2>Install on Windows</h2>
+  <h2>{{t:installWindows.heading}}</h2>
   <ol>
-    <li>Open the downloaded <strong>.msi</strong> file. It installs for your user only, so Windows does not ask for an administrator.</li>
-    <li>Windows may show <strong>Windows protected your PC</strong>, because the app is new and few people have downloaded it yet. Choose <strong>More info</strong>, check that the publisher is Interapp Development, Inc., then choose <strong>Run anyway</strong>.</li>
-    <li>Start <strong>Stem Splitter</strong> from the Start menu.</li>
-    <li>Install ffmpeg as above if you have not.</li>
+    <li>{{t:installWindows.open}}</li>
+    <li>{{t:installWindows.smartScreen}}</li>
+    <li>{{t:installWindows.start}}</li>
+    <li>{{t:install.ffmpeg}}</li>
   </ol>
 
-  <p class="note"><strong>About the model.</strong> On first run the app asks to download Meta's Demucs research model and builds it on your computer. The model isn't ours and isn't covered by this app's licence.</p>
+  <p class="note">{{t:model.note}}</p>
 
-  <h2>Source code</h2>
-  <p>Stem Splitter is open source under the MIT licence: <a href="https://github.com/mikejoseph23/stem-splitter">github.com/mikejoseph23/stem-splitter</a>. Report problems or ideas there.</p>
+  <h2>{{t:source.heading}}</h2>
+  <p>{{t:source.body}}</p>
 
-  <footer>Interapp Development, Inc. · <a href="https://github.com/mikejoseph23/stem-splitter">Source on GitHub</a></footer>
+  <footer>Interapp Development, Inc. · <a href="https://github.com/mikejoseph23/stem-splitter">{{t:footer.sourceLink}}</a></footer>
 </main>
 <script>
   // Marks the download that fits this computer. Every download stays listed and works without this.
