@@ -6,7 +6,8 @@
 # Steps:
 #   1. Gates: a clean working tree (tracked files) at the commit being built; version and build number from
 #      native/Directory.Build.props; the ONNX model templates whose SHA-256 DefaultManifest.cs pins.
-#   2. stemaudio.dll rebuilt from this commit's source by MSVC on BEAST (native/shim/stemaudio/build-win.sh --force).
+#   2. stemaudio.dll and stemcapturewin.dll (WASAPI capture) rebuilt from this commit's source by MSVC on BEAST
+#      (native/shim/*/build-win.sh --force); the publish carries both beside the program, and the checks fail without them.
 #   3. dotnet publish of the app for win-x64, self-contained, Release, into a stage folder; the two weightless
 #      templates go into templates\ beside the program (no weights, checked), and update.json names the update feed,
 #      this build's number and the publisher the app will require of any update.
@@ -111,9 +112,10 @@ rm -rf "$stage"
 mkdir -p "$stage/payload" "$stage/installer"
 trap 'rm -rf "$stage" "$stage.tar"' EXIT
 
-# ---- 2. stemaudio.dll from this commit ----
-step "2. stemaudio.dll (MSVC on ${WIN_HOST#*@})"
+# ---- 2. stemaudio.dll and stemcapturewin.dll from this commit ----
+step "2. stemaudio.dll and stemcapturewin.dll (MSVC on ${WIN_HOST#*@})"
 STEM_WIN_BUILD_HOST="$WIN_HOST" STEM_WIN_BUILD_DIR="$REMOTE_DIR\\audio" "$NATIVE_DIR/shim/stemaudio/build-win.sh" --force
+STEM_WIN_BUILD_HOST="$WIN_HOST" STEM_WIN_BUILD_DIR="$REMOTE_DIR\\capture" "$NATIVE_DIR/shim/stemcapture-win/build-win.sh" --force
 
 # ---- 3. Publish ----
 step "3. Publish (win-x64, self-contained, Release)"
@@ -124,7 +126,7 @@ for f in "${template_files[@]}"; do cp "$templates_src/$f" "$stage/payload/templ
 python3 -I "$MSI_SUPPORT" channel "$stage/payload/update.json" --feed "$FEED" --version "$VERSION" --build "$BUILD" \
   $([[ "$UNSIGNED" == 1 ]] && echo --unsigned) --publisher "$WIN_PUBLISHER"
 
-for f in StemSplitter.App.exe stemaudio.dll onnxruntime.dll DirectML.dll update.json; do
+for f in StemSplitter.App.exe stemaudio.dll stemcapturewin.dll onnxruntime.dll DirectML.dll update.json; do
   [[ -f "$stage/payload/$f" ]] || die "the publish has no $f."
 done
 # No weights and no model: only the two pinned templates (zip and mapping) may describe the network.
