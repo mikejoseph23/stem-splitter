@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using StemSplitter.App.Localization;
 using StemSplitter.ViewModels.Display;
 
 namespace StemSplitter.App.Controls;
@@ -141,7 +142,9 @@ public sealed class RewindBarControl : Control
         var on = AtLiveEdge && _scrub is null;
         ctx.DrawRectangle(on ? TallyOn : TallyOff, null, new RoundedRect(cap, 8));
         var face = new Typeface(this.TryFindResource("GearFont", out var f) && f is FontFamily ff ? ff : FontFamily.Default, FontStyle.Normal, FontWeight.Bold);
-        var label = new FormattedText("LIVE", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, face, 15, on ? Brushes.White : Muted);
+        var label = new FormattedText(ViewText.Get("Main.LiveCap"), CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, face, 15, on ? Brushes.White : Muted);
+        // A longer word than "LIVE" (another language) is drawn smaller rather than spilling out of the cap.
+        if (label.Width > cap.Width - 8) label.SetFontSize(15 * (cap.Width - 8) / label.Width);
         ctx.DrawText(label, new Point(cap.X + (cap.Width - label.Width) / 2, cap.Y + (cap.Height - label.Height) / 2));
 
         if (_hover is { } hover) DrawHover(ctx, hover, trackW, face);
@@ -150,8 +153,8 @@ public sealed class RewindBarControl : Control
     private void DrawHover(DrawingContext ctx, double t, double trackW, Typeface face)
     {
         var finite = double.IsFinite(t);
-        var text = new FormattedText(finite ? $"{Format.Time(Math.Max(0, Duration - t))} behind live" : "back to live",
-            CultureInfo.InvariantCulture, FlowDirection.LeftToRight, face, 13, Played);
+        var text = new FormattedText(finite ? ViewText.Format("Main.BehindLive", Format.Time(Math.Max(0, Duration - t))) : ViewText.Get("Main.BackToLiveHover"),
+            CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, face, 13, Played);
         var width = text.Width + 16;
         var cx = finite && Duration > 0 ? t / Duration * trackW : trackW + 8 + CapWidth / 2;
         var x = Math.Clamp(cx - width / 2, 2, Math.Max(2, Bounds.Width - width - 2));

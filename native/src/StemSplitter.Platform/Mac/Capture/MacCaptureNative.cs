@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Platform.Mac.Capture;
 
@@ -132,8 +133,8 @@ internal sealed class MacCaptureNative : IMacCaptureNative
 
     private static Capability Probe()
     {
-        if (!OperatingSystem.IsMacOS()) return Capability.No("Capturing app or system audio needs macOS.");
-        if (!OperatingSystem.IsMacOSVersionAtLeast(14, 2)) return Capability.No("Capturing app or system audio needs macOS 14.2 or later.");
+        if (!OperatingSystem.IsMacOS()) return Capability.No(CoreText.Get("Capture.Mac.NeedsMac"));
+        if (!OperatingSystem.IsMacOSVersionAtLeast(14, 2)) return Capability.No(CoreText.Get("Capture.Mac.NeedsVersion"));
         try
         {
             if (StemCaptureNative.sc_abi_version() != StemCaptureNative.AbiVersion
@@ -159,7 +160,7 @@ internal sealed class MacCaptureNative : IMacCaptureNative
         Require();
         var buffer = new byte[MaxProcesses * StemCaptureNative.ProcRecordSize];
         int total = StemCaptureNative.sc_list_processes(buffer, MaxProcesses);
-        if (total < 0) throw new InvalidOperationException("The system's audio processes could not be listed.");
+        if (total < 0) throw new InvalidOperationException(CoreText.Get("Capture.Mac.ProcessesNotListed"));
         int count = Math.Min(total, MaxProcesses);
         var result = new List<MacProcess>(count);
         for (int i = 0; i < count; i++)
@@ -207,7 +208,7 @@ internal sealed class MacCaptureNative : IMacCaptureNative
         var error = new byte[512];
         var ids = processes.ToArray();
         IntPtr tap = StemCaptureNative.sc_tap_create(global ? 1 : 0, ids, ids.Length, mute ? 1 : 0, 0, error, error.Length);
-        if (tap == IntPtr.Zero) throw new InvalidOperationException(StemCaptureNative.Utf8(error) is { Length: > 0 } text ? text : "The capture could not be created.");
+        if (tap == IntPtr.Zero) throw new InvalidOperationException(StemCaptureNative.Utf8(error) is { Length: > 0 } text ? text : CoreText.Get("Capture.NotCreated"));
         return new RealTap(tap);
     }
 
@@ -271,7 +272,7 @@ internal sealed class MacCaptureNative : IMacCaptureNative
             if (rc != 0)
             {
                 if (rc == -2) return; // destroyed while it started
-                throw new InvalidOperationException(StemCaptureNative.Utf8(error) is { Length: > 0 } text ? text : "The capture could not be started.");
+                throw new InvalidOperationException(StemCaptureNative.Utf8(error) is { Length: > 0 } text ? text : CoreText.Get("Capture.NotStarted"));
             }
         }
 
@@ -301,7 +302,7 @@ internal sealed class MacCaptureNative : IMacCaptureNative
             {
                 if (_tap == IntPtr.Zero) return;
                 int rc = StemCaptureNative.sc_tap_set_processes(_tap, ids, ids.Length);
-                if (rc != 0) throw new InvalidOperationException($"The capture could not follow the app's processes (code {rc}).");
+                if (rc != 0) throw new InvalidOperationException(CoreText.Format("Capture.Mac.ProcessesFailed", rc));
             }
         }
 

@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
 using StemSplitter.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Hosting.Control;
 
@@ -93,7 +94,7 @@ internal static class ControlTransport
         using (var probe = await TryConnectAsync(endpoint, ct).ConfigureAwait(false))
         {
             if (probe is not null)
-                throw new ControlEndpointException($"Another Stem Splitter is already running and listening at {endpoint}. Close it, or send commands to it instead.");
+                throw new ControlEndpointException(CoreText.Format("Control.AlreadyRunning", endpoint));
         }
         return OperatingSystem.IsWindows() ? PipeListener.Create(endpoint) : UnixListener.Create(endpoint);
     }
@@ -131,7 +132,7 @@ internal static class ControlTransport
         get
         {
             using var identity = WindowsIdentity.GetCurrent();
-            return identity.User ?? throw new ControlEndpointException("Windows did not say which account this is, so the command pipe cannot be secured.");
+            return identity.User ?? throw new ControlEndpointException(CoreText.Get("Control.NoAccount"));
         }
     }
 
@@ -235,7 +236,7 @@ internal static class ControlTransport
             }
             catch (Exception ex) when (ex is SocketException or IOException or UnauthorizedAccessException)
             {
-                throw new ControlEndpointException($"Could not listen for commands at {path}: {ex.Message}", ex);
+                throw new ControlEndpointException(CoreText.Format("Control.ListenFailed", path, ex.Message), ex);
             }
         }
 
@@ -277,7 +278,7 @@ internal static class ControlTransport
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                throw new ControlEndpointException($"Another Stem Splitter is already running and listening at {endpoint}, or Windows refused the pipe: {ex.Message}", ex);
+                throw new ControlEndpointException(CoreText.Format("Control.AlreadyRunningOrRefused", endpoint, ex.Message), ex);
             }
         }
 

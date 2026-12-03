@@ -1,4 +1,5 @@
 using System.Globalization;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Hardware;
 
@@ -21,8 +22,8 @@ public sealed record TierPolicy(
     /// <summary>The policy before any calibration: nothing is offered until the machine has been measured.</summary>
     public static TierPolicy Unmeasured { get; } = new(
         null, false, false,
-        "This machine has not been measured yet.",
-        "This machine has not been measured yet.");
+        CoreText.Get("Tier.Unmeasured"),
+        CoreText.Get("Tier.Unmeasured"));
 
     /// <summary>Builds the policy for a calibration.</summary>
     public static TierPolicy From(TierCalibration calibration)
@@ -30,15 +31,17 @@ public sealed record TierPolicy(
         if (calibration.Tier == HardwareTier.Gpu)
             return new TierPolicy(HardwareTier.Gpu, true, true, null, null);
 
-        string forced = calibration.Source == TierCalibration.OverrideSource ? " (set by STEM_TIER)" : "";
-        string speed = calibration.Source == TierCalibration.OverrideSource
-            ? "The speed tier was forced to cpu"
-            : $"This machine separates at {calibration.RealtimeFactor.ToString("0.0", CultureInfo.InvariantCulture)}x realtime with {calibration.Model} on {calibration.Engine}";
+        bool forced = calibration.Source == TierCalibration.OverrideSource;
         return new TierPolicy(
             HardwareTier.Cpu,
             false,
             false,
-            $"{speed}{forced}, so a track is split first and played when it is done.",
-            $"{speed}{forced}; live capture needs at least {TierClassifier.MinRealtimeFactor:0}x realtime and a 10 second chunk in {TierClassifier.MaxWarmChunkSeconds:0} seconds or less.");
+            forced
+                ? CoreText.Get("Tier.Forced.Split")
+                : CoreText.Format("Tier.Measured.Split", calibration.RealtimeFactor, calibration.Model, calibration.Engine),
+            forced
+                ? CoreText.Format("Tier.Forced.Live", TierClassifier.MinRealtimeFactor, TierClassifier.MaxWarmChunkSeconds)
+                : CoreText.Format("Tier.Measured.Live", calibration.RealtimeFactor, calibration.Model, calibration.Engine,
+                    TierClassifier.MinRealtimeFactor, TierClassifier.MaxWarmChunkSeconds));
     }
 }

@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Engine.Onnx;
 
@@ -83,12 +84,11 @@ internal static class OnnxSelfCheck
     {
         if (first.Length != reference.Length || second.Length != reference.Length)
             throw new ArgumentException("The runs and the reference must have the same length.");
-        const string instead = "so the CPU separates instead";
         if (!AllFinite(first) || !AllFinite(second))
-            return new Verdict(false, double.NaN, $"DirectML gave invalid numbers on this graphics card's check window, {instead}.");
+            return new Verdict(false, double.NaN, CoreText.Get("Engine.Onnx.Check.Invalid"));
         if (!first.AsSpan().SequenceEqual(second))
             return new Verdict(false, Snr(first, second, 0, first.Length),
-                $"DirectML gave different results for the same window twice on this graphics card, {instead}.");
+                CoreText.Get("Engine.Onnx.Check.Unstable"));
 
         int per = reference.Length / sources.Count;
         double worst = double.PositiveInfinity;
@@ -101,7 +101,7 @@ internal static class OnnxSelfCheck
         }
         if (!(worst >= minSnrDb))
             return new Verdict(false, worst,
-                $"DirectML's results on this graphics card differ from the CPU's ({worst:0.0} dB on {worstStem}, at least {minSnrDb:0} dB needed), {instead}.") { StemSnrDb = stems };
+                CoreText.Format("Engine.Onnx.Check.Differs", worst, worstStem, minSnrDb)) { StemSnrDb = stems };
         return new Verdict(true, worst, null) { StemSnrDb = stems };
     }
 

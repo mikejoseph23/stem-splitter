@@ -1,6 +1,7 @@
 using StemSplitter.Core.Jobs;
 using StemSplitter.Core.Library;
 using StemSplitter.Core.Mixer;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Player;
 
@@ -21,7 +22,7 @@ public sealed partial class StemPlayer
         lock (_gate)
         {
             ThrowIfDisposed();
-            if (_liveFeed is not null) throw new PlayerRefusedException("Stop the live capture before opening a track.");
+            if (_liveFeed is not null) throw new PlayerRefusedException(CoreText.Get("Player.StopLiveFirst"));
             epoch = ++_epoch;
             // Loading a track stops the one that was playing and leaves the new one paused (BACKLOG.md).
             StopRunLocked();
@@ -115,7 +116,7 @@ public sealed partial class StemPlayer
 
         _jobSubscription = _jobs.Subscribe(info.Id, OnJobEvent);
         var status = _jobs.Status(info.Id);
-        if (status.State == JobState.Error) _separationError = status.Error ?? "Separation stopped unexpectedly.";
+        if (status.State == JobState.Error) _separationError = status.Error ?? CoreText.Get("Player.SeparationStopped");
         RefreshReadyLocked(); // chunks that finished between the library's answer and the subscription
         if (_engineOpen && _openStems == _sources.Length) ApplyGainsLocked();
     }
@@ -127,7 +128,7 @@ public sealed partial class StemPlayer
         var fresh = _library.TryInfo(_info.Id);
         if (fresh is null)
         {
-            FailLocked("The track is no longer in the library.");
+            FailLocked(CoreText.Get("Player.TrackGone"));
             return true;
         }
         bool changed = false;
@@ -171,7 +172,7 @@ public sealed partial class StemPlayer
                     changed = RefreshReadyLocked();
                     break;
                 case JobEventType.Error:
-                    _separationError = string.IsNullOrWhiteSpace(e.Message) ? "Separation stopped unexpectedly." : e.Message;
+                    _separationError = string.IsNullOrWhiteSpace(e.Message) ? CoreText.Get("Player.SeparationStopped") : e.Message;
                     FailIfStuckLocked();
                     changed = true;
                     break;

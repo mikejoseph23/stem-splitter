@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
 using StemSplitter.Core.Mixer;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Player;
 
@@ -80,7 +81,7 @@ public sealed partial class StemPlayer
         if (!_engineOpen) _openInput = null;   // a lost or closed device holds no input
         bool on = change.On ?? _monitor.On;
         if (on && !_audio.Monitoring.Supported)
-            throw new PlayerRefusedException(_audio.Monitoring.Reason ?? "Input monitoring is not available on this machine.");
+            throw new PlayerRefusedException(_audio.Monitoring.Reason ?? CoreText.Get("Monitor.Unavailable"));
 
         string? stored = _settings.InputDevice;
         string? name = _monitor.Device;
@@ -94,7 +95,7 @@ public sealed partial class StemPlayer
             else
             {
                 var chosen = FindInput(change.Device)
-                    ?? throw new PlayerRefusedException($"There is no input device called \"{change.Device}\". List them with `stem-splitter devices list --kind input`.");
+                    ?? throw new PlayerRefusedException(CoreText.Format("Monitor.NoSuchInput", change.Device));
                 stored = chosen.Id;
                 name = chosen.Name;
             }
@@ -107,7 +108,7 @@ public sealed partial class StemPlayer
         if (on && device is not null) name = device.Name;   // the default device shows by its name once it is in use
         bool reopen = _engineOpen ? _openInput != wanted : false;
         if (reopen && _recording.Active && wanted is not null)
-            throw new PlayerRefusedException("Stop the recording before you change the input device or turn monitoring on, because the audio has to be reopened. Turn monitoring on first, then record.");
+            throw new PlayerRefusedException(CoreText.Get("Monitor.StopRecordingFirst"));
 
         if (stored != _settings.InputDevice) _settings.InputDevice = stored;
         if (change.GainDb is not null) _settings.SetNode(MonitorGainKey, JsonValue.Create(gain));
@@ -118,7 +119,7 @@ public sealed partial class StemPlayer
         else if (_engineOpen) ApplyMonitorToEngineLocked();
 
         if (on && _openInput is null)
-            throw new PlayerRefusedException(_inputProblem ?? "The input device could not be opened.");
+            throw new PlayerRefusedException(_inputProblem ?? CoreText.Get("Monitor.InputNotOpened"));
         if (on && _engineOpen) StartEngineLocked();
         else if (!on && _engineOpen && !_wantPlay) StopEngineLocked();
     }
@@ -214,11 +215,11 @@ public sealed partial class StemPlayer
     {
         AudioDevice? device;
         try { device = FindInput(stored); }
-        catch (Exception ex) when (IsAudioFailure(ex)) { throw new PlayerRefusedException($"The input devices could not be listed: {ex.Message}", ex); }
+        catch (Exception ex) when (IsAudioFailure(ex)) { throw new PlayerRefusedException(CoreText.Format("Monitor.InputsNotListed", ex.Message), ex); }
         if (device is not null) return device;
         throw new PlayerRefusedException(stored is null
-            ? "No input device was found. Connect a microphone or an instrument interface."
-            : $"The input device \"{stored}\" is not connected. Choose another input device.");
+            ? CoreText.Get("Monitor.NoInput")
+            : CoreText.Format("Monitor.InputNotConnected", stored));
     }
 
     /// <summary>An input device by id or, failing that, by name; null (or "default") is the system default.</summary>

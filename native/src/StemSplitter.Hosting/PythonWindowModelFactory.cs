@@ -3,6 +3,7 @@ using StemSplitter.Core.Engine;
 using StemSplitter.Core.Models;
 using StemSplitter.Core.Platform;
 using StemSplitter.Engine.Python;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Hosting;
 

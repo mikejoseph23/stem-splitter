@@ -3,6 +3,7 @@ using StemSplitter.Core.Audio;
 using StemSplitter.Core.Jobs;
 using StemSplitter.Core.Library;
 using StemSplitter.Core.Models;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Commands.Handlers;
 
@@ -29,17 +30,16 @@ public sealed class SplitHandler : CommandHandler<SplitArgs, SplitResult>
     protected override async Task<SplitResult> RunAsync(SplitArgs args, CommandContext context)
     {
         string input = Path.GetFullPath(Need(args.Input, "An input file"));
-        if (!File.Exists(input)) throw new CommandException($"There is no file at {input}.");
+        if (!File.Exists(input)) throw new CommandException(CoreText.Format("Command.NoFile", input));
         if (!string.IsNullOrWhiteSpace(args.Model) && !string.Equals(args.Model, DefaultManifest.DefaultModelId, StringComparison.Ordinal))
             throw new CommandException(
-                $"The model \"{args.Model}\" cannot be used here: this version separates with {DefaultManifest.DefaultModelId}. " +
-                "Run `stem-splitter models list` to see what is installed.");
+                CoreText.Format("Split.ModelNotUsable", args.Model, DefaultManifest.DefaultModelId));
 
         var jobs = _jobs.Value;
         if (jobs.IsPaused)
-            throw new CommandException("A live capture is using the model, so a file cannot be split now. Stop it with `stem-splitter capture stop`, then split the file.");
+            throw new CommandException(CoreText.Get("Split.LiveBusy"));
         jobs.Start();
-        context.Report($"Reading {Path.GetFileName(input)}");
+        context.Report(CoreText.Format("Split.Reading", Path.GetFileName(input)));
         var info = await jobs.SubmitAsync(input).WaitAsync(context.Ct).ConfigureAwait(false);
 
         await WaitUntilCompleteAsync(jobs, info.Id, context).ConfigureAwait(false);
@@ -55,21 +55,21 @@ public sealed class SplitHandler : CommandHandler<SplitArgs, SplitResult>
         while (true)
         {
             context.Ct.ThrowIfCancellationRequested();
-            var current = _library.TryInfo(id) ?? throw new CommandException("The track was removed from the library while it was being split.");
+            var current = _library.TryInfo(id) ?? throw new CommandException(CoreText.Get("Split.Removed"));
             if (current.Complete) return;
 
             var status = jobs.Status(id);
-            if (status.State == JobState.Error) throw new CommandException(status.Error ?? "The track could not be separated.");
+            if (status.State == JobState.Error) throw new CommandException(status.Error ?? CoreText.Get("Split.Failed"));
             if (status.State is JobState.Idle or JobState.Unknown)
             {
                 // No job any more and not complete: pick it up again once; a second time means something else is wrong.
-                if (resumed) throw new CommandException("The track stopped being separated before it was finished.");
+                if (resumed) throw new CommandException(CoreText.Get("Split.Stopped"));
                 resumed = true;
                 jobs.Resume(id);
             }
 
             double fraction = current.NumChunks == 0 ? 0 : (double)current.ReadyCount / current.NumChunks;
-            context.Report($"Separating ({current.ReadyCount} of {current.NumChunks} parts)", fraction);
+            context.Report(CoreText.Format("Split.Separating", current.ReadyCount, current.NumChunks), fraction);
             await Task.Delay(PollInterval, context.Ct).ConfigureAwait(false);
         }
     }
@@ -90,9 +90,9 @@ public sealed class ExportHandler : CommandHandler<ExportArgs, SplitResult>
     protected override Task<SplitResult> RunAsync(ExportArgs args, CommandContext context)
     {
         string id = Need(args.Id, "A track id");
-        var info = _library.TryInfo(id) ?? throw new CommandException($"There is no track \"{id}\" in the library. Run `stem-splitter library list` to see them.");
+        var info = _library.TryInfo(id) ?? throw new CommandException(CoreText.Format("Command.NoSuchTrack", id));
         if (!info.Complete)
-            throw new CommandException($"\"{info.Title}\" is only {info.ReadyCount} of {info.NumChunks} parts separated. Let it finish in the app, or run `stem-splitter split` on the file.");
+            throw new CommandException(CoreText.Format("Export.NotFinished", info.Title, info.ReadyCount, info.NumChunks));
         var files = _exporter.Export(id, args.OutputDir ?? "output", info.Title, args.Mp3, args.Stem, context);
         return Task.FromResult(new SplitResult(id, info.Title, Path.GetDirectoryName(files[0])!, files));
     }

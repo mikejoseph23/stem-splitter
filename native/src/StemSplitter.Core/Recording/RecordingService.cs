@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using StemSplitter.Core.Mixer;
 using StemSplitter.Core.Platform;
 using StemSplitter.Core.Player;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Recording;
 
@@ -71,10 +72,10 @@ public sealed class RecordingService : IRecordingControl, IDisposable
     public string Start(string? label = null, double? latencyMs = null)
     {
         if (latencyMs is { } ms && (!double.IsFinite(ms) || ms < 0 || ms > 2000))
-            throw new PlayerRefusedException("The latency must be between 0 and 2000 milliseconds.");
+            throw new PlayerRefusedException(CoreText.Get("Recording.LatencyRange"));
 
         // Checked here as well as in the recorder: a refused second start must not touch the input the first one holds.
-        if (_recorder.IsRecording) throw new PlayerRefusedException($"Already recording to {_recorder.Path}.");
+        if (_recorder.IsRecording) throw new PlayerRefusedException(CoreText.Format("Recording.Already", _recorder.Path));
 
         var snapshot = _player.Current;
         string name = !string.IsNullOrWhiteSpace(label) ? label
@@ -101,7 +102,7 @@ public sealed class RecordingService : IRecordingControl, IDisposable
     {
         RecordingResult result;
         try { result = _recorder.Stop(); }
-        catch (RecordingException ex) { throw new PlayerRefusedException("Nothing is being recorded. Start with `record start`.", ex); }
+        catch (RecordingException ex) { throw new PlayerRefusedException(CoreText.Get("Recording.NotRecording"), ex); }
 
         var warnings = new List<string>();
         if (result.Error is not null) warnings.Add(result.Error);
@@ -117,13 +118,13 @@ public sealed class RecordingService : IRecordingControl, IDisposable
 
         if (reveal)
         {
-            if (!_shell.Availability.Supported) warnings.Add(_shell.Availability.Reason ?? "The file manager is not available here.");
+            if (!_shell.Availability.Supported) warnings.Add(_shell.Availability.Reason ?? CoreText.Get("Shell.Unavailable"));
             else
             {
                 try { await _shell.RevealFileAsync(result.Path, ct).ConfigureAwait(false); }
                 catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
                 {
-                    warnings.Add($"The file could not be shown in the file manager: {ex.Message}");
+                    warnings.Add(CoreText.Format("Recording.RevealFailed", ex.Message));
                 }
             }
         }

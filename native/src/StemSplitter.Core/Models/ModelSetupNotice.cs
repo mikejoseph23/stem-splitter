@@ -1,4 +1,5 @@
 using System.Globalization;
+using StemSplitter.Core.Localization;
 using StemSplitter.Core.Platform;
 
 namespace StemSplitter.Core.Models;
@@ -51,34 +52,29 @@ public static class ModelSetupNotice
     /// The weights' author on their licence, word for word (facebookresearch/demucs issue #327, 2022-05-23; see
     /// <c>model-template-spike.md</c> §1).
     /// </summary>
-    public const string AuthorStatement =
-        "The model weights are not covered by the MIT license, and are provided only for scientific purposes.";
+    public static string AuthorStatement => CoreText.Get("Model.AuthorStatement");
 
     /// <summary>Who said it.</summary>
-    public const string AuthorAttribution = "Alexandre Défossez, the author of Demucs";
+    public static string AuthorAttribution => CoreText.Get("Model.AuthorAttribution");
 
     /// <summary>Where it was said, as a reader can find it.</summary>
-    public const string StatementCitation = "GitHub, facebookresearch/demucs issue #327, May 2022";
+    public static string StatementCitation => CoreText.Get("Model.StatementCitation");
 
     /// <summary>The page the statement is on.</summary>
     public const string StatementUrl = "https://github.com/facebookresearch/demucs/issues/327";
 
     /// <summary>One paragraph: what the app does, so the user knows what the yes is for.</summary>
-    public static string WhatHappens(long bytes) =>
-        $"Stem Splitter separates songs with {ModelName}, a research model from {Publisher}. Setting it up downloads its " +
-        $"trained weights ({Size(bytes)}) from {Publisher}'s server and builds the model on this computer, once.";
+    public static string WhatHappens(long bytes) => CoreText.Format("Model.WhatHappens", Size(bytes));
 
     /// <summary>That the file is not ours, and what agreeing means.</summary>
-    public const string NotOurs =
-        "The file is " + Publisher + "'s, not ours: Stem Splitter does not make, host or license it, and only fetches it " +
-        "for you. By agreeing, you accept the model on its author's terms.";
+    public static string NotOurs => CoreText.Get("Model.NotOurs");
 
     /// <summary>A size as a reader says it: "about 84 MB".</summary>
     public static string Size(long bytes) => bytes <= 0
-        ? "a few megabytes"
+        ? CoreText.Get("Model.Size.Unknown")
         : bytes >= 1_000_000_000
-            ? $"about {(bytes / 1e9).ToString("0.0", CultureInfo.InvariantCulture)} GB"
-            : $"about {Math.Max(1, Math.Round(bytes / 1e6)).ToString("0", CultureInfo.InvariantCulture)} MB";
+            ? CoreText.Format("Model.Size.Gigabytes", bytes / 1e9)
+            : CoreText.Format("Model.Size.Megabytes", Math.Max(1, Math.Round(bytes / 1e6)));
 
     /// <summary>Megabytes with one decimal, for progress ("41.2 of 84.1 MB").</summary>
     public static string Megabytes(long bytes) => (bytes / 1e6).ToString("0.0", CultureInfo.InvariantCulture);
@@ -86,8 +82,8 @@ public static class ModelSetupNotice
     /// <summary>The server a download comes from, as a user reads it: "Meta's server" for Meta's, else the host name.</summary>
     public static string ServerName(string url)
     {
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Host.Length == 0) return "its publisher";
-        return uri.Host.EndsWith("fbaipublicfiles.com", StringComparison.OrdinalIgnoreCase) ? $"{Publisher}'s server" : uri.Host;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Host.Length == 0) return CoreText.Get("Model.ServerName.Unknown");
+        return uri.Host.EndsWith("fbaipublicfiles.com", StringComparison.OrdinalIgnoreCase) ? CoreText.Get("Model.ServerName.Meta") : uri.Host;
     }
 
     /// <summary>
@@ -95,14 +91,8 @@ public static class ModelSetupNotice
     /// line. The app shows the same parts in its consent step instead.
     /// </summary>
     public static string ConsentRequired(string modelId, ModelBuildInput checkpoint) =>
-        $"Setting up {modelId} needs your agreement first.\n\n" +
-        WhatHappens(checkpoint.Size) + "\n\n" +
-        $"  Source: {checkpoint.Url}\n\n" +
-        $"On the weights, {AuthorAttribution} says:\n" +
-        $"  \"{AuthorStatement}\"\n" +
-        $"  ({StatementCitation}: {StatementUrl})\n\n" +
-        NotOurs + "\n\n" +
-        $"To agree and set it up, run: stem-splitter models install {modelId} --accept";
+        CoreText.Format("Model.ConsentRequired", modelId, WhatHappens(checkpoint.Size), checkpoint.Url, AuthorAttribution,
+            AuthorStatement, StatementCitation, StatementUrl, NotOurs);
 
     /// <summary>The error result's <c>code</c> for a store failure: the kind in camelCase (<c>sourceGone</c>).</summary>
     public static string ErrorCode(ModelStoreErrorKind kind)
@@ -118,36 +108,35 @@ public static class ModelSetupNotice
     /// <summary>A short title for a failure, for a UI's error card.</summary>
     public static string ErrorTitle(ModelStoreErrorKind kind) => kind switch
     {
-        ModelStoreErrorKind.ConsentRequired => "Your agreement is needed first",
-        ModelStoreErrorKind.Network => "The download stopped",
-        ModelStoreErrorKind.SourceGone => $"{Publisher}'s file is no longer there",
-        ModelStoreErrorKind.HashMismatch => "The download did not check out",
-        ModelStoreErrorKind.DiskFull => "The disk is full",
-        ModelStoreErrorKind.TemplateMissing => "This copy of Stem Splitter is incomplete",
-        ModelStoreErrorKind.BuildFailed => "The model could not be built",
-        _ => "Setup stopped",
+        ModelStoreErrorKind.ConsentRequired => CoreText.Get("Model.ErrorTitle.ConsentRequired"),
+        ModelStoreErrorKind.Network => CoreText.Get("Model.ErrorTitle.Network"),
+        ModelStoreErrorKind.SourceGone => CoreText.Get("Model.ErrorTitle.SourceGone"),
+        ModelStoreErrorKind.HashMismatch => CoreText.Get("Model.ErrorTitle.HashMismatch"),
+        ModelStoreErrorKind.DiskFull => CoreText.Get("Model.ErrorTitle.DiskFull"),
+        ModelStoreErrorKind.TemplateMissing => CoreText.Get("Model.ErrorTitle.TemplateMissing"),
+        ModelStoreErrorKind.BuildFailed => CoreText.Get("Model.ErrorTitle.BuildFailed"),
+        _ => CoreText.Get("Model.ErrorTitle.Other"),
     };
 
     /// <summary>
     /// The plain sentences for a failure: what happened and what to do. <paramref name="server"/> names where the file
-    /// comes from (<see cref="ServerName"/>). <see cref="ModelStoreErrorKind.Other"/> has none: its own message is used.
+    /// comes from (<see cref="ServerName"/>); null means Meta's. <see cref="ModelStoreErrorKind.Other"/> has none: its own
+    /// message is used.
     /// </summary>
-    public static string? Plain(ModelStoreErrorKind kind, string server = "Meta's server") => kind switch
+    public static string? Plain(ModelStoreErrorKind kind, string? server = null)
     {
-        ModelStoreErrorKind.Network =>
-            $"{PlatformWording.ThisComputerCapitalized()} could not reach {server}, or the connection dropped. Check the internet connection and try again; the download picks up where it stopped.",
-        ModelStoreErrorKind.SourceGone =>
-            $"{server} says the model file is gone, so it cannot be downloaded from there, and we cannot offer a copy of our own. Look for an update of Stem Splitter.",
-        ModelStoreErrorKind.HashMismatch =>
-            "The file's fingerprint (SHA-256) is not the one Stem Splitter expects, so it was thrown away and nothing was installed. Try again; if it happens again, the file on the server has changed.",
-        ModelStoreErrorKind.DiskFull =>
-            "Setting up the model needs about 300 MB free (the download plus the built model). Free some space and try again; the download picks up where it stopped.",
-        ModelStoreErrorKind.TemplateMissing =>
-            "The model template this copy builds from is missing. Install Stem Splitter again (for the command line, run native/build/install-cli.sh again).",
-        ModelStoreErrorKind.BuildFailed =>
-            "The download and the model template this copy builds from do not fit together. Try again; if it happens again, please report it.",
-        ModelStoreErrorKind.ConsentRequired =>
-            "Setting up the model downloads its weights from their publisher, and that needs your agreement first.",
-        _ => null,
-    };
+        server ??= CoreText.Get("Model.ServerName.Meta");
+        return kind switch
+        {
+            ModelStoreErrorKind.Network => CoreText.Format(
+                PlatformWording.Current == PlatformKind.MacOS ? "Model.Error.Network.Mac" : "Model.Error.Network.Other", server),
+            ModelStoreErrorKind.SourceGone => CoreText.Format("Model.Error.SourceGone", server),
+            ModelStoreErrorKind.HashMismatch => CoreText.Get("Model.Error.HashMismatch"),
+            ModelStoreErrorKind.DiskFull => CoreText.Get("Model.Error.DiskFull"),
+            ModelStoreErrorKind.TemplateMissing => CoreText.Get("Model.Error.TemplateMissing"),
+            ModelStoreErrorKind.BuildFailed => CoreText.Get("Model.Error.BuildFailed"),
+            ModelStoreErrorKind.ConsentRequired => CoreText.Get("Model.Error.ConsentRequired"),
+            _ => null,
+        };
+    }
 }

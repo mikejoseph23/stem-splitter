@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using StemSplitter.Core.Platform;
 using StemSplitter.ViewModels.Commands;
 using StemSplitter.ViewModels.Display;
+using StemSplitter.ViewModels.Localization;
 using StemSplitter.ViewModels.State;
 
 namespace StemSplitter.ViewModels;
@@ -77,10 +78,10 @@ public sealed partial class LiveViewModel : ObservableObject
     public bool InputsReady => TierRefusal is null && InputsUnsupportedReason is null && !MicrophoneNeedsAsking && !MicrophoneDenied;
 
     /// <summary>What to say when system audio was refused.</summary>
-    public string SystemAudioDeniedText => PlatformWording.SystemAudioDeniedHint(PlatformWording.Current);
+    public string SystemAudioDeniedText => UiText.Core(PlatformWording.SystemAudioDeniedHint(PlatformWording.Current));
 
     /// <summary>What to say when the microphone was refused.</summary>
-    public string MicrophoneDeniedText => PlatformWording.MicrophoneDeniedHint(PlatformWording.Current);
+    public string MicrophoneDeniedText => UiText.Core(PlatformWording.MicrophoneDeniedHint(PlatformWording.Current));
 
     /// <summary>Opens the picker and reads what can be captured.</summary>
     [RelayCommand]
@@ -102,8 +103,8 @@ public sealed partial class LiveViewModel : ObservableObject
         if (!result.Ok) { _onError(result.Error!); return; }
         var r = result.Value!;
         TierRefusal = r.TierRefusal;
-        AppsUnsupportedReason = r.App.Supported && r.System.Supported ? null : r.App.Reason ?? r.System.Reason ?? "Capturing other apps does not work on this computer.";
-        InputsUnsupportedReason = r.Input.Supported ? null : r.Input.Reason ?? "Capturing from an input device does not work on this computer.";
+        AppsUnsupportedReason = r.App.Supported && r.System.Supported ? null : r.App.Reason ?? r.System.Reason ?? UiText.Get("Live.AppsUnsupported");
+        InputsUnsupportedReason = r.Input.Supported ? null : r.Input.Reason ?? UiText.Get("Live.InputsUnsupported");
         SystemAudioNeedsAsking = r.SystemAudioPermission is "notDetermined" or "unknown";
         SystemAudioDenied = r.SystemAudioPermission == "denied";
         MicrophoneNeedsAsking = r.MicrophonePermission is "notDetermined" or "unknown";
@@ -291,18 +292,18 @@ public sealed partial class LiveViewModel : ObservableObject
     public string ElapsedText => Format.Time(SecondsCaptured);
 
     /// <summary>The delay as a big number: "8.6".</summary>
-    public string DelayNumber => DelaySeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+    public string DelayNumber => DelaySeconds.ToString("0.0", System.Globalization.CultureInfo.CurrentCulture);
 
     /// <summary>The delay in plain words: "8.6 seconds behind Safari".</summary>
-    public string DelayText => $"{Format.Seconds(DelaySeconds)} behind {SourceName}";
+    public string DelayText => UiText.Format("Live.DelayBehind", Format.Seconds(DelaySeconds), SourceName);
 
     /// <summary>What the delay means, said once and plainly; while replaying, where the playhead is instead.</summary>
     public string DelayExplain => AtLiveEdge
-        ? $"What you hear happened {Format.Seconds(DelaySeconds)} ago. The delay is fixed for the whole session."
-        : "Replaying the session. Back to live follows the sound again.";
+        ? UiText.Format("Live.DelayExplain", Format.Seconds(DelaySeconds))
+        : UiText.Get("Live.ReplayExplain");
 
     /// <summary>Whether the session is being kept.</summary>
-    public string KeepStemsText => KeepingStems ? "Keeping stems" : "Not keeping stems";
+    public string KeepStemsText => KeepingStems ? UiText.Get("Live.KeepingStems") : UiText.Get("Live.NotKeepingStems");
 
     /// <summary>A kept session can be rewound and replayed.</summary>
     public bool CanRewind => IsLive && KeepingStems;
@@ -311,9 +312,7 @@ public sealed partial class LiveViewModel : ObservableObject
     public bool HasLateWindows => LateWindows > 0;
 
     /// <summary>What late windows mean to the listener.</summary>
-    public string LateText => LateWindows == 1
-        ? "1 stretch of sound was late and played as silence"
-        : $"{LateWindows} stretches of sound were late and played as silence";
+    public string LateText => UiText.Plural("Live.Late", LateWindows);
 
     /// <summary>A capture notice is on screen.</summary>
     public bool HasNotice => !string.IsNullOrWhiteSpace(Notice);
@@ -322,7 +321,7 @@ public sealed partial class LiveViewModel : ObservableObject
     public bool NoticeIsWarning => NoticeKind is LiveNoticeKind.SourceQuit or LiveNoticeKind.SilenceSuspected;
 
     /// <summary>While replaying: how far behind the live edge the playhead is, "0:42 behind live".</summary>
-    public string BehindEdgeText => AtLiveEdge ? "Live" : $"{Format.Time(Math.Max(0, EdgeSeconds - PlayheadSeconds))} behind live";
+    public string BehindEdgeText => AtLiveEdge ? UiText.Get("Live.Live") : UiText.Format("Status.BehindLive", Format.Time(Math.Max(0, EdgeSeconds - PlayheadSeconds)));
 
     /// <summary>Takes the live part of the player state.</summary>
     public void Apply(PlayerSnapshot s) => OnFrame(s, 0);
@@ -346,7 +345,7 @@ public sealed partial class LiveViewModel : ObservableObject
         SecondsCaptured = live.SecondsCaptured;
         AtLiveEdge = live.AtLiveEdge;
         LateWindows = live.LateWindows;
-        Notice = live.Notice;
+        Notice = UiText.CoreOrNull(live.Notice);
         NoticeKind = live.NoticeKind;
         EdgeSeconds = s.Duration;
         PlayheadSeconds = s.Position;
@@ -358,7 +357,7 @@ public sealed partial class LiveViewModel : ObservableObject
         {
             FillProgress = live.DelaySeconds > 0 ? Math.Clamp(live.SecondsCaptured / live.DelaySeconds, 0, 1) : 1;
             var left = Math.Max(0, Math.Ceiling(live.DelaySeconds - live.SecondsCaptured));
-            FillText = left <= 0 ? "Sound in a moment" : $"Sound in {left:0} s";
+            FillText = left <= 0 ? UiText.Get("Live.SoundInAMoment") : UiText.Format("Live.SoundIn", left);
         }
     }
 }
@@ -395,9 +394,9 @@ public sealed partial class CaptureSourceItemViewModel : ObservableObject
     /// <summary>What choosing it does, in a few words.</summary>
     public string Hint => Kind switch
     {
-        "system" => "Everything this computer plays",
-        "input" => "An instrument or microphone",
-        _ => "Only this app",
+        "system" => UiText.Get("Live.HintSystem"),
+        "input" => UiText.Get("Live.HintInput"),
+        _ => UiText.Get("Live.HintApp"),
     };
 
     /// <summary>Starts capturing this source.</summary>

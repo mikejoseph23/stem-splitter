@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:StemSplitter.ViewModels"
+             xmlns:l="using:StemSplitter.App.Localization"
              x:Class="StemSplitter.App.Views.RecorderView"
              x:DataType="vm:RecorderViewModel">
   <UserControl.Styles>
@@ -24,13 +25,13 @@
   <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="14" VerticalAlignment="Center">
     <Button Name="RecordButton" Theme="{StaticResource RecordButton}" Classes.recording="{Binding IsRecording}"
             Command="{Binding ToggleCommand}"
-            AutomationProperties.Name="Record or stop recording"
-            ToolTip.Tip="Record what you hear, your input included, to a file">
+            AutomationProperties.Name="{l:Tr Recorder.ToggleName}"
+            ToolTip.Tip="{l:Tr Recorder.Tip}">
       <Ellipse Name="Lamp" Width="20" Height="20" Classes.recording="{Binding IsRecording}" />
     </Button>
     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" MinWidth="128">
-      <TextBlock Text="Recording" FontSize="13" Foreground="{StaticResource TallyBrush}" FontWeight="SemiBold" IsVisible="{Binding IsRecording}" />
-      <TextBlock Text="Record" FontSize="13" Foreground="{StaticResource Ink3Brush}" IsVisible="{Binding !IsRecording}" />
+      <TextBlock Text="{l:Tr Recorder.Recording}" FontSize="13" Foreground="{StaticResource TallyBrush}" FontWeight="SemiBold" IsVisible="{Binding IsRecording}" />
+      <TextBlock Text="{l:Tr Recorder.Record}" FontSize="13" Foreground="{StaticResource Ink3Brush}" IsVisible="{Binding !IsRecording}" />
       <TextBlock Text="{Binding ElapsedText}" Classes="gear" FontSize="22" FontWeight="Bold" />
       <Button Classes="link" Command="{Binding RevealCommand}" IsVisible="{Binding HasLastFile}"
               ToolTip.Tip="{Binding LastFile}">

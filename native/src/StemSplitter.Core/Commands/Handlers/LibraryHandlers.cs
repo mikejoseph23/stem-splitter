@@ -1,6 +1,7 @@
 using StemSplitter.Core.Commands.Shapes;
 using StemSplitter.Core.Jobs;
 using StemSplitter.Core.Library;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Commands.Handlers;
 
@@ -34,7 +35,7 @@ public sealed class LibraryInfoHandler : CommandHandler<LibraryInfoArgs, Library
     protected override Task<LibraryInfoResult> RunAsync(LibraryInfoArgs args, CommandContext context)
     {
         string id = Need(args.Id, "A track id");
-        var info = _library.TryInfo(id) ?? throw new CommandException($"There is no track \"{id}\" in the library. Run `stem-splitter library list` to see them.");
+        var info = _library.TryInfo(id) ?? throw new CommandException(CoreText.Format("Command.NoSuchTrack", id));
         PeaksResult? peaks = null;
         if (args.Peaks && _library.HasPeaks(id))
         {
@@ -60,7 +61,7 @@ public sealed class LibraryDeleteHandler : CommandHandler<IdArgs, DeleteResult>
     protected override Task<DeleteResult> RunAsync(IdArgs args, CommandContext context)
     {
         string id = Need(args.Id, "A track id");
-        if (!_library.Has(id)) throw new CommandException($"There is no track \"{id}\" in the library. Run `stem-splitter library list` to see them.");
+        if (!_library.Has(id)) throw new CommandException(CoreText.Format("Command.NoSuchTrack", id));
         _jobs.Value.DeleteTrack(id);
         return Task.FromResult(new DeleteResult(id));
     }

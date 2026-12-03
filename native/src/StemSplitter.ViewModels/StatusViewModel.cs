@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using StemSplitter.ViewModels.Display;
+using StemSplitter.ViewModels.Localization;
 using StemSplitter.ViewModels.State;
 
 namespace StemSplitter.ViewModels;
@@ -42,10 +43,10 @@ public sealed partial class StatusViewModel : ObservableObject
     private StatusKind _kind = StatusKind.Idle;
 
     [ObservableProperty]
-    private string _text = "Ready for a song";
+    private string _text = UiText.Get("Status.Ready");
 
     [ObservableProperty]
-    private string _sub = "Drop a file anywhere";
+    private string _sub = UiText.Get("Status.DropAnywhere");
 
     /// <summary>0 to 1; shown when <see cref="ShowProgress"/>.</summary>
     [ObservableProperty]
@@ -59,26 +60,26 @@ public sealed partial class StatusViewModel : ObservableObject
     {
         if (opening is not null)
         {
-            Set(StatusKind.Busy, $"Opening {opening}", "Reading the file");
+            Set(StatusKind.Busy, UiText.Format("Status.Opening", opening), UiText.Get("Status.ReadingFile"));
             return;
         }
 
         if (s.Mode == PlayerMode.Live && s.Live is { } live)
         {
             var behind = Format.Seconds(live.DelaySeconds);
-            if (s.Status == PlayerStatus.Error) Set(StatusKind.Error, "Live capture stopped", "See the message above");
-            else if (live.SecondsCaptured < live.DelaySeconds) Set(StatusKind.Buffering, $"Listening to {live.Source}", $"Sound starts in {Math.Max(1, (int)Math.Ceiling(live.DelaySeconds - live.SecondsCaptured))} s, {behind} behind");
-            else if (live.Notice is { Length: > 0 } notice && live.NoticeKind is LiveNoticeKind.SourceQuit or LiveNoticeKind.SilenceSuspected) Set(StatusKind.Buffering, $"Live from {live.Source}", notice);
-            else if (!live.AtLiveEdge) Set(StatusKind.Live, $"Replaying {live.Source}", $"{Format.Time(Math.Max(0, s.Duration - s.Position))} behind live");
-            else if (s.Status == PlayerStatus.Paused) Set(StatusKind.Live, $"Paused on {live.Source}", "Still listening; resume to catch up");
-            else Set(StatusKind.Live, $"Live from {live.Source}", $"{behind} behind");
+            if (s.Status == PlayerStatus.Error) Set(StatusKind.Error, UiText.Get("Status.LiveStopped"), UiText.Get("Status.SeeMessage"));
+            else if (live.SecondsCaptured < live.DelaySeconds) Set(StatusKind.Buffering, UiText.Format("Status.ListeningTo", live.Source), UiText.Format("Status.SoundStartsIn", Math.Max(1, (int)Math.Ceiling(live.DelaySeconds - live.SecondsCaptured)), behind));
+            else if (live.Notice is { Length: > 0 } notice && live.NoticeKind is LiveNoticeKind.SourceQuit or LiveNoticeKind.SilenceSuspected) Set(StatusKind.Buffering, UiText.Format("Status.LiveFrom", live.Source), UiText.Core(notice));
+            else if (!live.AtLiveEdge) Set(StatusKind.Live, UiText.Format("Status.Replaying", live.Source), UiText.Format("Status.BehindLive", Format.Time(Math.Max(0, s.Duration - s.Position))));
+            else if (s.Status == PlayerStatus.Paused) Set(StatusKind.Live, UiText.Format("Status.PausedOn", live.Source), UiText.Get("Status.StillListening"));
+            else Set(StatusKind.Live, UiText.Format("Status.LiveFrom", live.Source), UiText.Format("Status.Behind", behind));
             return;
         }
 
         if (s.Track is not { } track)
         {
-            if (s.Status == PlayerStatus.Error) Set(StatusKind.Error, "Could not open that file", "See the message above");
-            else Set(StatusKind.Idle, "Ready for a song", "Drop a file anywhere");
+            if (s.Status == PlayerStatus.Error) Set(StatusKind.Error, UiText.Get("Status.CouldNotOpen"), UiText.Get("Status.SeeMessage"));
+            else Set(StatusKind.Idle, UiText.Get("Status.Ready"), UiText.Get("Status.DropAnywhere"));
             return;
         }
 
@@ -89,29 +90,29 @@ public sealed partial class StatusViewModel : ObservableObject
         switch (s.Status)
         {
             case PlayerStatus.Error:
-                Set(StatusKind.Error, "Stopped", "See the message above");
+                Set(StatusKind.Error, UiText.Get("Status.Stopped"), UiText.Get("Status.SeeMessage"));
                 return;
             case PlayerStatus.Empty:
             case PlayerStatus.Loading:
-                Set(StatusKind.Loading, "Separating the first chunk", "Playback is ready in a moment");
+                Set(StatusKind.Loading, UiText.Get("Status.FirstChunk"), UiText.Get("Status.ReadyInAMoment"));
                 return;
             case PlayerStatus.Splitting:
             {
                 var pct = (int)Math.Floor(100.0 * done / total);
-                Set(StatusKind.Splitting, "Splitting before playback", $"{pct}% done; plays when it finishes", (double)done / total);
+                Set(StatusKind.Splitting, UiText.Get("Status.Splitting"), UiText.Format("Status.SplittingPercent", pct), (double)done / total);
                 return;
             }
             case PlayerStatus.Buffering:
-                Set(StatusKind.Buffering, "Buffering", $"Separating from {Format.Time(s.Position)}");
+                Set(StatusKind.Buffering, UiText.Get("Status.Buffering"), UiText.Format("Status.SeparatingFrom", Format.Time(s.Position)));
                 return;
             case PlayerStatus.Ended when done >= total:
-                Set(StatusKind.Done, "Played to the end", "Press Space to play it again", 1);
+                Set(StatusKind.Done, UiText.Get("Status.PlayedToEnd"), UiText.Get("Status.PlayAgain"), 1);
                 return;
         }
 
         if (done >= total)
         {
-            Set(StatusKind.Done, "Fully separated", "Every stem is ready to the end", 1);
+            Set(StatusKind.Done, UiText.Get("Status.FullySeparated"), UiText.Get("Status.EveryStemReady"), 1);
             return;
         }
 
@@ -122,8 +123,8 @@ public sealed partial class StatusViewModel : ObservableObject
         while (i < ready.Count && ready[i]) i++;
         var until = Math.Min(track.Duration, i * chunkSec);
         Set(StatusKind.Separating,
-            s.Status == PlayerStatus.Playing ? "Playing while separating" : "Separating stems",
-            $"Ready to {Format.Time(until)} of {Format.Time(track.Duration)}",
+            s.Status == PlayerStatus.Playing ? UiText.Get("Status.PlayingWhileSeparating") : UiText.Get("Status.SeparatingStems"),
+            UiText.Format("Status.ReadyTo", Format.Time(until), Format.Time(track.Duration)),
             (double)done / total);
     }
 

@@ -1,3 +1,5 @@
+using StemSplitter.ViewModels.Localization;
+
 namespace StemSplitter.ViewModels;
 
 /// <summary>A keyboard action from the contract. The head maps its key events onto these.</summary>
@@ -37,13 +39,13 @@ public sealed record ShortcutHint(IReadOnlyList<string> Keys, string? Joiner, st
     /// <summary>Every shortcut from the contract, in the order the legend shows them.</summary>
     public static IReadOnlyList<ShortcutHint> All { get; } =
     [
-        new(["Space"], null, "Play or pause"),
-        new(["←", "→"], null, "Seek 5 seconds"),
-        new(["1", "9"], "to", "Mute a strip"),
-        new(["⇧", "1", "9"], "to", "Solo a strip"),
-        new(["0"], null, "Clear mutes and solos"),
-        new(["L"], null, "Library"),
-        new(["Esc"], null, "Close"),
+        new([UiText.Get("Shortcut.SpaceKey")], null, UiText.Get("Shortcut.PlayPause")),
+        new(["←", "→"], null, UiText.Get("Shortcut.Seek")),
+        new(["1", "9"], UiText.Get("Shortcut.To"), UiText.Get("Shortcut.Mute")),
+        new(["⇧", "1", "9"], UiText.Get("Shortcut.To"), UiText.Get("Shortcut.Solo")),
+        new(["0"], null, UiText.Get("Shortcut.Clear")),
+        new(["L"], null, UiText.Get("Shortcut.Library")),
+        new([UiText.Get("Shortcut.EscKey")], null, UiText.Get("Shortcut.Close")),
     ];
 
     /// <summary>The first key cap.</summary>

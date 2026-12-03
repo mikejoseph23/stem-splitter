@@ -15,7 +15,7 @@ public sealed partial class ModelSetupView : UserControl
         vm.OpenLink = async url =>
         {
             if (TopLevel.GetTopLevel(this)?.Launcher is not { } launcher || !await launcher.LaunchUriAsync(new Uri(url)))
-                throw new InvalidOperationException("the system did not open the link");
+                throw new InvalidOperationException(Localization.ViewText.Get("Main.LinkNotOpened"));
         };
     }
 }

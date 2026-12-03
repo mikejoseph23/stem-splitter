@@ -5,6 +5,7 @@ using StemSplitter.Core.Library;
 using StemSplitter.Core.Models;
 using StemSplitter.Core.Platform;
 using StemSplitter.Core.Player;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Commands.Handlers;
 
@@ -89,43 +90,44 @@ public sealed class DoctorHandler : CommandHandler<NoArgs, DoctorResult>
     {
         string engine = choice.Entry?.Engine ?? "none";
         if (choice.Capability.Supported)
-            return (new DoctorCheck(true, $"The {modelId} model is ready and runs on the {engine} engine{ComputeText(compute)}"), engine);
+            return (new DoctorCheck(true, ModelReady(modelId, engine, compute)), engine);
 
-        string reason = choice.Capability.Reason ?? $"The {modelId} model cannot run here.";
+        string reason = choice.Capability.Reason ?? CoreText.Format("Doctor.ModelCannotRun", modelId);
         var statuses = await _store.ListAsync(ct).ConfigureAwait(false);
         bool notInstalled = statuses.Any(s => string.Equals(s.Entry.Id, modelId, StringComparison.Ordinal) && !s.Installed);
         return notInstalled
-            ? (new DoctorCheck(false, reason, "Install the model, then try again.", $"stem-splitter models install {modelId}"), engine)
-            : (new DoctorCheck(false, reason, "Fix that, then run doctor again."), engine);
+            ? (new DoctorCheck(false, reason, CoreText.Get("Doctor.ModelInstallFix"), $"stem-splitter models install {modelId}"), engine)
+            : (new DoctorCheck(false, reason, CoreText.Get("Doctor.FixThenRunAgain")), engine);
     }
 
     private DoctorCheck FFmpegCheck()
     {
         var ffmpeg = _tools.FFmpeg;
-        if (ffmpeg.Path is not null) return new DoctorCheck(true, $"ffmpeg is installed at {ffmpeg.Path}.");
+        if (ffmpeg.Path is not null) return new DoctorCheck(true, CoreText.Format("Doctor.FfmpegInstalled", ffmpeg.Path));
         string? install = OperatingSystem.IsMacOS() ? "brew install ffmpeg" : OperatingSystem.IsWindows() ? "winget install --id Gyan.FFmpeg -e" : null;
-        return new DoctorCheck(false, ffmpeg.Availability.Reason ?? "ffmpeg was not found.",
-            "Install ffmpeg: it reads your music files and writes MP3s.", install);
+        return new DoctorCheck(false, ffmpeg.Availability.Reason ?? CoreText.Get("Doctor.FfmpegNotFound"),
+            CoreText.Get("Doctor.FfmpegInstallFix"), install);
     }
 
     private DoctorCheck AudioCheck()
     {
         var audio = _audio.Value;
         if (!audio.Output.Supported)
-            return new DoctorCheck(false, audio.Output.Reason ?? "Audio output is not available here.", $"Check that an output device is connected and selected in {PlatformWording.SoundSettings(PlatformWording.Current)}.");
+            return new DoctorCheck(false, audio.Output.Reason ?? CoreText.Get("Doctor.AudioUnavailable"),
+                CoreText.Format("Doctor.AudioOutputFix", PlatformWording.SoundSettings(PlatformWording.Current)));
         try
         {
             var devices = audio.Devices(DeviceKind.Output);
             var def = devices.FirstOrDefault(d => d.IsDefault);
             return devices.Count == 0
-                ? new DoctorCheck(false, "No audio output device was found.", "Connect speakers or headphones.")
+                ? new DoctorCheck(false, CoreText.Get("Doctor.NoOutputDevice"), CoreText.Get("Doctor.NoOutputDeviceFix"))
                 : new DoctorCheck(true, def is null
-                    ? $"{devices.Count} audio output devices are available."
-                    : $"Audio plays through {def.Name} ({devices.Count} output devices available).");
+                    ? CoreText.Format("Doctor.OutputDevicesAvailable", devices.Count)
+                    : CoreText.Format("Doctor.AudioPlaysThrough", def.Name, devices.Count));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            return new DoctorCheck(false, $"The audio devices could not be listed: {ex.Message}", "Check the audio settings of this computer.");
+            return new DoctorCheck(false, CoreText.Format("Doctor.DevicesNotListed", ex.Message), CoreText.Get("Doctor.DevicesNotListedFix"));
         }
     }
 
@@ -134,11 +136,11 @@ public sealed class DoctorHandler : CommandHandler<NoArgs, DoctorResult>
         try
         {
             int tracks = _library.List().Count;
-            return new DoctorCheck(true, $"The library at {_paths.LibraryRoot} holds {tracks} {(tracks == 1 ? "track" : "tracks")}.");
+            return new DoctorCheck(true, CoreText.Format(tracks == 1 ? "Doctor.Library.One" : "Doctor.Library.Other", tracks, _paths.LibraryRoot));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return new DoctorCheck(false, $"The library folder {_paths.LibraryRoot} cannot be read: {ex.Message}", "Check the folder's permissions.");
+            return new DoctorCheck(false, CoreText.Format("Doctor.LibraryUnreadable", _paths.LibraryRoot, ex.Message), CoreText.Get("Doctor.LibraryUnreadableFix"));
         }
     }
 
@@ -146,19 +148,21 @@ public sealed class DoctorHandler : CommandHandler<NoArgs, DoctorResult>
     {
         var control = _control.Value;
         return control.Listening
-            ? new DoctorCheck(true, $"This process is listening for commands at {control.Endpoint}.")
-            : new DoctorCheck(true, $"Commands can reach a running app or host through {control.Endpoint}. None is running in this process.");
+            ? new DoctorCheck(true, CoreText.Format("Doctor.SocketListening", control.Endpoint))
+            : new DoctorCheck(true, CoreText.Format("Doctor.SocketNotListening", control.Endpoint));
     }
 
-    /// <summary>" (directml).", or " (cpu)." and the note when there is one, or "." for the model sentence.</summary>
-    private static string ComputeText(EngineCompute? compute) =>
-        compute is null ? "." : compute.Note is null ? $" ({compute.Units})." : $" ({compute.Units}). {compute.Note}";
+    /// <summary>The model sentence: with where it computes (" (directml)."), and the note when there is one.</summary>
+    private static string ModelReady(string modelId, string engine, EngineCompute? compute) =>
+        compute is null ? CoreText.Format("Doctor.ModelReady", modelId, engine)
+        : compute.Note is null ? CoreText.Format("Doctor.ModelReadyOn", modelId, engine, compute.Units)
+        : CoreText.Format("Doctor.ModelReadyOnWithNote", modelId, engine, compute.Units, compute.Note);
 
     /// <summary>The tier in one sentence a user can read.</summary>
     public static string TierSentence(TierPolicy policy) => policy.Tier switch
     {
-        HardwareTier.Gpu => "This machine separates fast enough to play a track while it is still being split, and it can capture live audio.",
-        HardwareTier.Cpu => policy.PlayWhileSplittingReason ?? "This machine is too slow to play while splitting: a track is split first and played when it is done.",
-        _ => "This machine has not been measured yet. It is measured the first time a model is loaded.",
+        HardwareTier.Gpu => CoreText.Get("Doctor.Tier.Gpu"),
+        HardwareTier.Cpu => policy.PlayWhileSplittingReason ?? CoreText.Get("Doctor.Tier.Cpu"),
+        _ => CoreText.Get("Doctor.Tier.Unmeasured"),
     };
 }

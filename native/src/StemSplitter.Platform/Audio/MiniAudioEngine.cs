@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Platform.Audio;
 
@@ -54,7 +55,7 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
     public const string StaleReason = "audio library is out of date; run native/shim/stemaudio/build.sh";
 
     /// <summary>The reason given once the open output device has gone away.</summary>
-    public const string LostReason = "The audio device was disconnected. Choose another output device.";
+    public static string LostReason => CoreText.Get("Audio.DeviceLost");
 
     /// <summary>Default stem ring: 2 s at 44.1 kHz, as the fake.</summary>
     public const int DefaultRingFrames = 88200;
@@ -87,7 +88,7 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
         if (_handle.IsInvalid)
         {
             _handle = null;
-            _available = Capability.No("The audio engine could not allocate its buffers.");
+            _available = Capability.No(CoreText.Get("Audio.NoBuffers"));
         }
     }
 
@@ -508,7 +509,7 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
     private static string LastError(StemAudioHandle h)
     {
         var msg = StemAudioNative.Utf8(StemAudioNative.sa_last_error(h));
-        return msg.Length > 0 ? msg : "The audio device failed.";
+        return msg.Length > 0 ? msg : CoreText.Get("Audio.DeviceFailed");
     }
 
     /// <summary>Closes the device and frees the shim's engine.</summary>

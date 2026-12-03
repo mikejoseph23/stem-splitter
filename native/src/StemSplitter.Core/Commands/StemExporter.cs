@@ -1,6 +1,7 @@
 using StemSplitter.Core.Commands.Shapes;
 using StemSplitter.Core.Audio;
 using StemSplitter.Core.Library;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Commands;
 
@@ -35,7 +36,7 @@ public sealed class StemExporter
             {
                 string? match = info.Sources.FirstOrDefault(s => string.Equals(s, requested, StringComparison.OrdinalIgnoreCase));
                 if (match is null)
-                    throw new CommandException($"This track has no stem called \"{requested}\". Its stems are {string.Join(", ", info.Sources)}.");
+                    throw new CommandException(CoreText.Format("Command.NoSuchStem", requested, string.Join(", ", info.Sources)));
                 if (!wanted.Contains(match)) wanted.Add(match);
             }
             wanted = info.Sources.Where(wanted.Contains).ToList();
@@ -46,7 +47,7 @@ public sealed class StemExporter
         try { Directory.CreateDirectory(folder); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new CommandException($"Could not make the folder {folder}: {ex.Message}", ex);
+            throw new CommandException(CoreText.Format("Export.FolderFailed", folder, ex.Message), ex);
         }
 
         var files = new List<string>();
@@ -56,14 +57,14 @@ public sealed class StemExporter
             context.Ct.ThrowIfCancellationRequested();
             string stem = wanted[i];
             string path = Path.Combine(folder, $"{SafeName(stem)}.{extension}");
-            context.Report($"Writing {stem}.{extension}", (double)i / wanted.Count);
+            context.Report(CoreText.Format("Export.Writing", $"{stem}.{extension}"), (double)i / wanted.Count);
             if (mp3)
                 _encoder.EncodeMp3(_library.ReadStemBlocks(trackId, stem), info.Channels, info.SampleRate, path, ct: context.Ct);
             else
                 _library.ExportStemWav(trackId, stem, path, context.Ct);
             files.Add(path);
         }
-        context.Report("Done", 1);
+        context.Report(CoreText.Get("Export.Done"), 1);
         return files;
     }
 

@@ -5,6 +5,7 @@ using StemSplitter.Core.Jobs;
 using StemSplitter.Core.Library;
 using StemSplitter.Core.Platform;
 using StemSplitter.Core.Player;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Live;
 
@@ -85,7 +86,7 @@ public sealed class CaptureController : ICaptureControl, IDisposable
             input,
             systemAudio,
             microphone,
-            policy.LiveCapture ? null : policy.LiveCaptureReason ?? "Live capture is not available on this machine.");
+            policy.LiveCapture ? null : policy.LiveCaptureReason ?? CoreText.Get("Live.Unavailable"));
     }
 
     // --------------------------------------------------------------------------------------------- start
@@ -98,7 +99,7 @@ public sealed class CaptureController : ICaptureControl, IDisposable
         try
         {
             if (_active is { } running)
-                throw new PlayerRefusedException($"A capture of {running.Session.SourceName} is already running. Stop it first.");
+                throw new PlayerRefusedException(CoreText.Format("Capture.AlreadyRunning", running.Session.SourceName));
 
             // Nothing is opened, muted or paused until everything that can refuse has had its say.
             await Task.Run(() => _factory.EnsureReady(), ct).ConfigureAwait(false);
@@ -152,13 +153,13 @@ public sealed class CaptureController : ICaptureControl, IDisposable
     {
         if (request.SimulatePath is { Length: > 0 } path)
         {
-            if (!File.Exists(path)) throw new PlayerRefusedException($"There is no file at {path}.");
+            if (!File.Exists(path)) throw new PlayerRefusedException(CoreText.Format("Command.NoFile", path));
             return new Source(null, null, path, "simulate", Muted: false);
         }
-        var kind = request.Kind ?? throw new PlayerRefusedException("Say what to capture: an app, the system, an input device or a file to simulate.");
+        var kind = request.Kind ?? throw new PlayerRefusedException(CoreText.Get("Capture.SayWhatPlain"));
 
         var support = _provider.Supports(kind);
-        if (!support.Supported) throw new PlayerRefusedException(support.Reason ?? "Capturing this kind of source does not work on this computer.");
+        if (!support.Supported) throw new PlayerRefusedException(support.Reason ?? CoreText.Get("Capture.KindUnsupported"));
 
         var targets = await _provider.ListTargetsAsync().ConfigureAwait(false);
         var target = Find(targets, kind, request);
@@ -170,7 +171,7 @@ public sealed class CaptureController : ICaptureControl, IDisposable
     {
         var ofKind = targets.Where(t => t.Kind == kind).ToList();
         if (kind == CaptureKind.System)
-            return ofKind.FirstOrDefault() ?? throw new PlayerRefusedException("The system's audio cannot be captured on this computer.");
+            return ofKind.FirstOrDefault() ?? throw new PlayerRefusedException(CoreText.Get("Capture.SystemUnsupported"));
 
         string? id = request.Id, name = request.Name;
         var match = id is null ? null : ofKind.FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.Ordinal));
@@ -181,18 +182,18 @@ public sealed class CaptureController : ICaptureControl, IDisposable
             var partial = ofKind.Where(t => t.DisplayName.Contains(wanted, StringComparison.OrdinalIgnoreCase)).ToList();
             match = exact.Count == 1 ? exact[0] : exact.Count == 0 && partial.Count == 1 ? partial[0] : null;
             if (match is null && (exact.Count > 1 || partial.Count > 1))
-                throw new PlayerRefusedException($"More than one {Noun(kind)} matches \"{wanted}\": {string.Join(", ", (exact.Count > 1 ? exact : partial).Select(t => t.DisplayName))}. Use a longer name.");
+                throw new PlayerRefusedException(CoreText.Format(kind == CaptureKind.App ? "Capture.Ambiguous.App" : "Capture.Ambiguous.Input",
+                    wanted, string.Join(", ", (exact.Count > 1 ? exact : partial).Select(t => t.DisplayName))));
         }
         if (match is not null) return match;
 
         string asked = name ?? id ?? "that";
         string available = ofKind.Count == 0
-            ? kind == CaptureKind.App ? "No app is playing audio right now." : "No input device was found."
-            : $"Available: {string.Join(", ", ofKind.Select(t => t.DisplayName))}.";
-        throw new PlayerRefusedException($"There is no {Noun(kind)} called \"{asked}\" to capture. {available}");
+            ? CoreText.Get(kind == CaptureKind.App ? "Capture.NoApps" : "Capture.NoInputs")
+            : CoreText.Format("Capture.Available", string.Join(", ", ofKind.Select(t => t.DisplayName)));
+        throw new PlayerRefusedException(CoreText.Format(kind == CaptureKind.App ? "Capture.NoSuch.App" : "Capture.NoSuch.Input", asked, available));
     }
 
-    private static string Noun(CaptureKind kind) => kind == CaptureKind.App ? "app" : "input device";
 
     private static string KindName(CaptureKind kind) => kind switch
     {
@@ -260,7 +261,7 @@ public sealed class CaptureController : ICaptureControl, IDisposable
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            var active = _active ?? throw new PlayerRefusedException("No capture is running.");
+            var active = _active ?? throw new PlayerRefusedException(CoreText.Get("Capture.NoneRunning"));
             return await FinishAsync(active, restorePrevious: true).ConfigureAwait(false);
         }
         finally

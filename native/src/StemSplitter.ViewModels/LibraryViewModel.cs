@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StemSplitter.ViewModels.Commands;
 using StemSplitter.ViewModels.Display;
+using StemSplitter.ViewModels.Localization;
 using StemSplitter.ViewModels.State;
 
 namespace StemSplitter.ViewModels;
@@ -185,8 +186,8 @@ public sealed partial class LibraryItemViewModel : ObservableObject
 
     /// <summary>What the delete confirmation says.</summary>
     public string DeletePrompt => IsCapture
-        ? $"Delete the recorded session “{Title}”? Its stems are the only copy."
-        : $"Delete the stems of “{Title}”? The original file is not touched, and opening it again separates it again.";
+        ? UiText.Format("Library.DeleteCapture", Title)
+        : UiText.Format("Library.DeleteTrack", Title);
 
     [ObservableProperty]
     private bool _isActive;

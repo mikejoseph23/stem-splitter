@@ -11,9 +11,21 @@ public sealed record AppLaunchOptions(bool Mock, bool FirstRun, bool CpuTier, bo
     /// <summary>The environment variable that switches the simulated source on without a command-line switch (<c>open --env</c>).</summary>
     public const string SimulateEnvironmentVariable = "STEM_SIMULATE_SOURCE";
 
+    /// <summary>
+    /// Testing only: <c>STEM_SHOW=settings</c>, <c>picker</c> or <c>library</c> opens that sheet or drawer once the window
+    /// is ready, so a screenshot of it needs no clicking (<c>open -n --env STEM_SHOW=picker …</c>).
+    /// </summary>
+    public const string ShowEnvironmentVariable = "STEM_SHOW";
+
+    /// <summary>What <see cref="ShowEnvironmentVariable"/> asks to open, or null.</summary>
+    public string? Show { get; init; }
+
     public static AppLaunchOptions Parse(IReadOnlyList<string> args) => new(
         args.Contains("--mock"),
         args.Contains("--first-run"),
         args.Contains("--cpu"),
-        args.Contains("--simulate-source") || Environment.GetEnvironmentVariable(SimulateEnvironmentVariable) == "1");
+        args.Contains("--simulate-source") || Environment.GetEnvironmentVariable(SimulateEnvironmentVariable) == "1")
+    {
+        Show = Environment.GetEnvironmentVariable(ShowEnvironmentVariable) is { Length: > 0 } show ? show : null,
+    };
 }

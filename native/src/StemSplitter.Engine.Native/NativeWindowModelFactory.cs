@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using StemSplitter.Core.Engine;
 using StemSplitter.Core.Models;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Engine.Native;
 
@@ -48,9 +49,9 @@ public sealed class NativeWindowModelFactory : IWindowModelFactory
     /// <summary>The rule behind <see cref="PlatformProblem()"/>, for tests.</summary>
     internal static string? PlatformProblem(bool isMacOS, Architecture architecture, bool atLeastMinimumMacOS)
     {
-        if (!isMacOS) return "The Core ML engine runs only on macOS.";
-        if (architecture is not (Architecture.Arm64 or Architecture.X64)) return $"The Core ML engine runs on Apple Silicon and Intel Macs; this process is {architecture}.";
-        if (!atLeastMinimumMacOS) return $"The Core ML engine needs macOS {MinimumMacOS} or later.";
+        if (!isMacOS) return CoreText.Get("Engine.CoreML.OnlyMac");
+        if (architecture is not (Architecture.Arm64 or Architecture.X64)) return CoreText.Format("Engine.CoreML.Architecture", architecture);
+        if (!atLeastMinimumMacOS) return CoreText.Format("Engine.CoreML.NeedsVersion", MinimumMacOS);
         return null;
     }
 
@@ -74,7 +75,7 @@ public sealed class NativeWindowModelFactory : IWindowModelFactory
         {
             var (file, _) = FindPackage(entry);
             if (!Directory.Exists(Path.Combine(modelDirectory, file!.Name)))
-                problem = $"{entry.Id}: {file.Name} is not installed in {modelDirectory}.";
+                problem = CoreText.Format("Engine.FileNotInstalled", entry.Id, file.Name, modelDirectory);
         }
         return Task.FromResult(problem is null ? Capability.Yes : Capability.No(problem));
     }

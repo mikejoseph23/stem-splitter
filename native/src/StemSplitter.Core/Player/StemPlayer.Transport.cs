@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using StemSplitter.Core.Jobs;
 using StemSplitter.Core.Mixer;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Player;
 
@@ -39,11 +40,11 @@ public sealed partial class StemPlayer
     private bool PlayFileLocked(ref PlayerRefusedException? refused)
     {
         if (_failure is not null) throw new PlayerRefusedException(_failure);
-        if (_info is null) throw new PlayerRefusedException(_opening ? "The track is still opening." : "Open a track first.");
+        if (_info is null) throw new PlayerRefusedException(CoreText.Get(_opening ? "Player.StillOpening" : "Player.OpenTrackFirst"));
         if (_deviceError is not null) throw new PlayerRefusedException(_deviceError);
         var policy = _tier.Current;
         if (!policy.PlayWhileSplitting && !IsComplete)
-            throw new PlayerRefusedException(policy.PlayWhileSplittingReason ?? "This track is still being separated. It plays when it is done.");
+            throw new PlayerRefusedException(policy.PlayWhileSplittingReason ?? CoreText.Get("Player.StillSeparating"));
         if (_wantPlay) return false;
 
         if (_pos >= _numSamples - (long)Math.Round(_options.RestartThresholdSeconds * _sampleRate)) _pos = 0;
@@ -118,7 +119,7 @@ public sealed partial class StemPlayer
     private void SeekFileLocked(double seconds, ref PlayerRefusedException? refused)
     {
         if (_failure is not null) throw new PlayerRefusedException(_failure);
-        if (_info is null) throw new PlayerRefusedException(_opening ? "The track is still opening." : "Open a track first.");
+        if (_info is null) throw new PlayerRefusedException(CoreText.Get(_opening ? "Player.StillOpening" : "Player.OpenTrackFirst"));
 
         long target = MixerLogic.SecondsToSample(seconds, _sampleRate, _numSamples);
         bool wasPlaying = _wantPlay;

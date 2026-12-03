@@ -1,6 +1,7 @@
 using System.Text.Json;
 using StemSplitter.Core.Commands;
 using StreamJsonRpc;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Hosting.Control;
 
@@ -11,7 +12,7 @@ namespace StemSplitter.Hosting.Control;
 public sealed class RemoteCommandBus : ICommandBus, IAsyncDisposable
 {
     /// <summary>The sentence a command fails with when the host goes away under it.</summary>
-    public const string ConnectionLostSentence = "The connection to the running Stem Splitter was lost. Is it still open?";
+    public static string ConnectionLostSentence => CoreText.Get("Control.ConnectionLost");
 
     private readonly JsonRpc _rpc;
 

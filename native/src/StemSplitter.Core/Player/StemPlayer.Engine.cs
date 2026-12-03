@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using StemSplitter.Core.Mixer;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Player;
 
@@ -13,7 +14,7 @@ public sealed partial class StemPlayer
     private void EnsureEngineLocked()
     {
         var output = _audio.Output;
-        if (!output.Supported) throw new PlayerRefusedException(output.Reason ?? "Audio playback is not available on this machine.");
+        if (!output.Supported) throw new PlayerRefusedException(output.Reason ?? CoreText.Get("Player.PlaybackUnavailable"));
 
         int stems = Math.Max(1, _sources.Length);   // monitoring with no track open runs one silent stem
         string? device = _settings.OutputDevice;
@@ -31,7 +32,7 @@ public sealed partial class StemPlayer
             {
                 // The input device cannot be opened (taken away, or the OS refused it): play without it, monitoring off.
                 _log.LogWarning(ex, "input device {Input} could not be opened; monitoring is off", input);
-                _inputProblem = $"The input device could not be opened: {ex.Message}";
+                _inputProblem = CoreText.Format("Monitor.InputOpenFailed", ex.Message);
                 _monitor = _monitor with { On = false };
                 input = null;
                 _audio.Open(new AudioEngineConfig(device, null, stems));

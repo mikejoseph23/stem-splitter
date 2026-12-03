@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using StemSplitter.Core.Platform;
 using StemSplitter.Core.Updates;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Platform.Windows.Updates;
 
@@ -14,7 +15,7 @@ namespace StemSplitter.Platform.Windows.Updates;
 public sealed class MsiInstallerLauncher : IInstallerLauncher
 {
     /// <summary>The sentence on every OS but Windows.</summary>
-    public const string NotWindowsReason = "Installing an MSI update needs Windows.";
+    public static string NotWindowsReason => CoreText.Get("Updates.MsiNeedsWindows");
 
     /// <inheritdoc />
     public Capability Availability => OperatingSystem.IsWindows() ? Capability.Yes : Capability.No(NotWindowsReason);
@@ -35,7 +36,7 @@ public sealed class MsiInstallerLauncher : IInstallerLauncher
         };
         foreach (string arg in Arguments(Environment.ProcessId, installerPath, logPath, Path.Combine(system, "msiexec.exe")))
             start.ArgumentList.Add(arg);
-        using var helper = Process.Start(start) ?? throw new InvalidOperationException("The update installer could not be started.");
+        using var helper = Process.Start(start) ?? throw new InvalidOperationException(CoreText.Get("Updates.InstallerNotStarted"));
     }
 
     /// <summary>The helper's arguments: the script travels base64-encoded, so no path needs shell quoting.</summary>

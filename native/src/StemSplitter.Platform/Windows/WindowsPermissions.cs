@@ -1,5 +1,6 @@
 using Microsoft.Win32;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Platform.Windows;
 
@@ -13,11 +14,11 @@ public sealed record MicrophonePrivacy(bool? Device, bool? User, bool? DesktopAp
     public Capability Access => (Device, User, DesktopApps) switch
     {
         (false, _, _) => Capability.No(
-            "Microphone access is turned off for this device in Windows Settings (Privacy & security, Microphone); an administrator of this computer has to turn it on."),
+            CoreText.Get("Permissions.Windows.DeviceOff")),
         (_, false, _) => Capability.No(
-            "Microphone access is turned off in Windows Settings (Privacy & security, Microphone). Turn on Microphone access, then try again."),
+            CoreText.Get("Permissions.Windows.UserOff")),
         (_, _, false) => Capability.No(
-            "Windows does not let desktop apps use the microphone. Turn on Let desktop apps access your microphone in Windows Settings (Privacy & security, Microphone), then try again."),
+            CoreText.Get("Permissions.Windows.DesktopAppsOff")),
         _ => Capability.Yes,
     };
 }

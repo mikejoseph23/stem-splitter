@@ -1,6 +1,10 @@
+using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using StemSplitter.Core.Commands;
+using StemSplitter.Core.Localization;
+using StemSplitter.ViewModels.Localization;
 
 namespace StemSplitter.ViewModels.Commands;
 
@@ -22,6 +26,12 @@ public readonly record struct CommandOutcome<T>(T? Value, string? Error)
 /// and reads the result or the error. An error result is an object with an <c>error</c> member, either a string or
 /// <c>{ "message": "…" }</c>; the bus produces it in one place (M11).
 /// </summary>
+/// <remarks>
+/// Commands answer in English (the CLI and MCP read the same answers). In another display language, the sentences in a
+/// result, an error and a progress report are shown in that language here (<see cref="UiText.Core"/>): every string
+/// value except identifiers, paths and other machine values (<see cref="MachineFields"/>). The technical
+/// <see cref="CommandOutcome{T}.ErrorDetail"/> stays as it came, for bug reports.
+/// </remarks>
 public sealed class BusClient
 {
     /// <summary>camelCase names and enums, as on the wire.</summary>
@@ -29,6 +39,14 @@ public sealed class BusClient
     {
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    /// <summary>Result members that are never sentences: identifiers, paths, links, versions, codes and raw data.</summary>
+    public static readonly IReadOnlySet<string> MachineFields = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "id", "ids", "path", "file", "folder", "url", "source", "sourceUrl", "mailtoUrl", "recipient", "body", "code", "detail",
+        "peaks", "version", "modelId", "model", "engine", "kind", "stage", "status", "mode", "sha256", "hash", "stems", "sources",
+        "outputDevice", "inputDevice", "language", "fixCommand", "systemAudioPermission", "microphonePermission",
     };
 
     private readonly ICommandBus _bus;
@@ -53,7 +71,7 @@ public sealed class BusClient
         try
         {
             var element = JsonSerializer.SerializeToElement(args ?? new { }, Json);
-            result = await _bus.ExecuteAsync(name, element, progress, ct).ConfigureAwait(false);
+            result = await _bus.ExecuteAsync(name, element, progress is null ? null : new TranslatedProgress(progress), ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -62,11 +80,12 @@ public sealed class BusClient
         catch (Exception ex)
         {
             // A bus that throws instead of returning an error result (a lost connection, say) still gives a sentence.
-            return new CommandOutcome<T>(default, ex.Message);
+            return new CommandOutcome<T>(default, UiText.Core(ex.Message));
         }
 
         if (ErrorOf(result) is { } error)
-            return new CommandOutcome<T>(default, error) { ErrorCode = ErrorMember(result, "code"), ErrorDetail = ErrorMember(result, "detail") };
+            return new CommandOutcome<T>(default, UiText.Core(error)) { ErrorCode = ErrorMember(result, "code"), ErrorDetail = ErrorMember(result, "detail") };
+        result = Translate(result);
         if (typeof(T) == typeof(JsonElement)) return new CommandOutcome<T>((T)(object)result, null);
         try
         {
@@ -74,8 +93,54 @@ public sealed class BusClient
         }
         catch (JsonException ex)
         {
-            return new CommandOutcome<T>(default, $"The app sent a reply this screen cannot read ({ex.Message}).");
+            return new CommandOutcome<T>(default, UiText.Format("Bus.UnreadableReply", ex.Message));
         }
+    }
+
+    /// <summary>The result with its sentences in the display language; unchanged (and not copied) in English.</summary>
+    private static JsonElement Translate(JsonElement result)
+    {
+        var ui = CultureInfo.CurrentUICulture;
+        if (ui.TwoLetterISOLanguageName == "en" && !PseudoLocale.Is(ui) || ui.Equals(CultureInfo.InvariantCulture)) return result;
+        if (result.ValueKind is not (JsonValueKind.Object or JsonValueKind.Array)) return result;
+        var node = JsonNode.Parse(result.GetRawText());
+        node = TranslateNode(node, null);
+        return JsonSerializer.SerializeToElement(node, Json);
+    }
+
+    private static JsonNode? TranslateNode(JsonNode? node, string? member)
+    {
+        switch (node)
+        {
+            case JsonObject obj:
+                foreach (var (key, child) in obj.ToList())
+                {
+                    if (MachineFields.Contains(key)) continue;
+                    var translated = TranslateNode(child, key);
+                    if (!ReferenceEquals(translated, child)) obj[key] = translated;
+                }
+                return obj;
+            case JsonArray array:
+                for (int i = 0; i < array.Count; i++)
+                {
+                    var child = array[i];
+                    var translated = TranslateNode(child, member);
+                    if (!ReferenceEquals(translated, child)) array[i] = translated;
+                }
+                return array;
+            case JsonValue value when value.GetValueKind() == JsonValueKind.String:
+                string text = value.GetValue<string>();
+                string shown = UiText.Core(text);
+                return ReferenceEquals(shown, text) || shown == text ? node : JsonValue.Create(shown);
+            default:
+                return node;
+        }
+    }
+
+    /// <summary>Progress reports with their message in the display language.</summary>
+    private sealed class TranslatedProgress(IProgress<CommandProgress> inner) : IProgress<CommandProgress>
+    {
+        public void Report(CommandProgress value) => inner.Report(value with { Message = UiText.Core(value.Message) });
     }
 
     private static string? ErrorMember(JsonElement result, string name) =>

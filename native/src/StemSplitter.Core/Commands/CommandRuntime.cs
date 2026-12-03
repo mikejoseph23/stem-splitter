@@ -1,6 +1,7 @@
 using StemSplitter.Core.Commands.Shapes;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Commands;
 
@@ -132,7 +133,7 @@ public abstract class CommandHandler<TArgs, TResult> : ICommandHandler
             try { bound = args.Deserialize<TArgs>(CommandJson.Options) ?? new TArgs(); }
             catch (JsonException ex)
             {
-                throw new CommandException($"The arguments for {Spec.Name} are not valid: {ex.Message}", ex);
+                throw new CommandException(CoreText.Format("Command.InvalidArguments", Spec.Name, ex.Message), ex);
             }
         }
         return await RunAsync(bound, context).ConfigureAwait(false);

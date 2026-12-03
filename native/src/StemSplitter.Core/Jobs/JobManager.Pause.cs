@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Jobs;
 
@@ -31,7 +32,7 @@ public sealed partial class JobManager
                     if (!_busy || _stop) break;
                     _pauses--;
                     Monitor.PulseAll(_gate);
-                    throw new TimeoutException("Separation did not stop in time to start the live capture.");
+                    throw new TimeoutException(CoreText.Get("Live.SeparationDidNotStop"));
                 }
             }
         }

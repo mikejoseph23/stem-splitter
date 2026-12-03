@@ -2,6 +2,7 @@ using StemSplitter.Core.Commands.Shapes;
 using StemSplitter.Core.Hardware;
 using StemSplitter.Core.Models;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Commands.Handlers;
 
@@ -34,18 +35,18 @@ public sealed class BenchHandler : CommandHandler<BenchArgs, BenchResult>
         var options = new BenchmarkOptions();
         if (args.Seconds is { } seconds)
         {
-            if (seconds < 10) throw new CommandException("The clip must be at least 10 seconds long.");
+            if (seconds < 10) throw new CommandException(CoreText.Get("Bench.ClipTooShort"));
             options = options with { SyntheticClipSeconds = seconds };
         }
         if (args.Runs is { } runs)
         {
-            if (runs < 1) throw new CommandException("At least one warm chunk must be timed.");
+            if (runs < 1) throw new CommandException(CoreText.Get("Bench.NeedOneRun"));
             options = options with { WarmRuns = runs };
         }
 
-        string message = $"Loading {model} and measuring this machine";
+        string message = CoreText.Format("Bench.Loading", model);
         context.Report(message, 0);
-        var progress = new Progress(f => context.Report(f < 0.1 ? message : "Measuring this machine", f));
+        var progress = new Progress(f => context.Report(f < 0.1 ? message : CoreText.Get("Bench.Measuring"), f));
         var report = await _runner.RunAsync(model, options, ct: context.Ct, progress: progress).ConfigureAwait(false);
         var system = await _system.GetAsync(context.Ct).ConfigureAwait(false);
         var share = BenchmarkShare.From(report, system, _share);

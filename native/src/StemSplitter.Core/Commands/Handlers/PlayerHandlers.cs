@@ -1,5 +1,6 @@
 using StemSplitter.Core.Audio;
 using StemSplitter.Core.Engine;
+using StemSplitter.Core.Localization;
 using StemSplitter.Core.Commands.Shapes;
 using StemSplitter.Core.Platform;
 using StemSplitter.Core.Player;
@@ -60,7 +61,7 @@ public sealed class LoadHandler : CommandHandler<LoadArgs, LoadResult>
         PlayerTrack? track;
         if (!string.IsNullOrWhiteSpace(args.Path))
         {
-            if (!File.Exists(args.Path)) throw new CommandException($"There is no file at {args.Path}.");
+            if (!File.Exists(args.Path)) throw new CommandException(CoreText.Format("Command.NoFile", args.Path));
             try { track = await _player.Value.LoadFileAsync(args.Path, ct: context.Ct).ConfigureAwait(false); }
             catch (AudioDecodeException ex) { throw new CommandException(Readable(ex), ex); }
         }
@@ -68,8 +69,8 @@ public sealed class LoadHandler : CommandHandler<LoadArgs, LoadResult>
         {
             track = await _player.Value.LoadTrackAsync(args.Id, context.Ct).ConfigureAwait(false);
         }
-        else throw new CommandException("Give a file to open, or the id of a track in the library.");
-        return new LoadResult(CommandWire.Track(track ?? throw new CommandException("Another track was opened first, so this one was not opened.")));
+        else throw new CommandException(CoreText.Get("Load.NeedFileOrId"));
+        return new LoadResult(CommandWire.Track(track ?? throw new CommandException(CoreText.Get("Load.Superseded"))));
     }
 
     /// <summary>
@@ -88,7 +89,7 @@ public sealed class LoadHandler : CommandHandler<LoadArgs, LoadResult>
         // ffmpeg repeats the path in front of its own message ("/etc/hosts: Invalid data ..."); the person knows which file.
         int inner = reason.IndexOf(": ", StringComparison.Ordinal);
         if (inner > 0 && reason[..inner].EndsWith(name, StringComparison.Ordinal)) reason = reason[(inner + 2)..];
-        return $"The file {name} is not a readable audio file ({reason}).";
+        return CoreText.Format("Load.NotAudio", name, reason);
     }
 }
 
@@ -134,7 +135,7 @@ public sealed class SeekHandler : CommandHandler<SeekArgs, TransportResult>
         double seconds = Need(args.Seconds, "A position in seconds");
         // A live session has no track, but it has a timeline: a kept one can be rewound, and seeking to its edge follows it again.
         var current = _player.Value.Current;
-        if (current.Track is null && current.Live is null) throw new PlayerRefusedException("Open a track first.");
+        if (current.Track is null && current.Live is null) throw new PlayerRefusedException(CoreText.Get("Player.OpenTrackFirst"));
         _player.Value.Seek(seconds);
         return Task.FromResult(PlayHandler.Transport(_player.Value));
     }
@@ -149,9 +150,9 @@ internal static class MixerResults
     public static string Stem(IPlayer player, string name)
     {
         var stems = player.Current.Stems;
-        if (stems.Count == 0) throw new PlayerRefusedException("Open a track first.");
+        if (stems.Count == 0) throw new PlayerRefusedException(CoreText.Get("Player.OpenTrackFirst"));
         var match = stems.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
-        return match?.Name ?? throw new PlayerRefusedException($"This track has no stem called \"{name}\". Its stems are {string.Join(", ", stems.Select(s => s.Name))}.");
+        return match?.Name ?? throw new PlayerRefusedException(CoreText.Format("Command.NoSuchStem", name, string.Join(", ", stems.Select(s => s.Name))));
     }
 }
 
@@ -244,11 +245,11 @@ public sealed class DevicesListHandler : CommandHandler<DevicesArgs, DevicesResu
         {
             "output" => DeviceKind.Output,
             "input" => DeviceKind.Input,
-            var other => throw new CommandException($"\"{other}\" is not a kind of device. Use output or input."),
+            var other => throw new CommandException(CoreText.Format("Devices.UnknownKind", other)),
         };
         var audio = _audio.Value;
         var support = kind == DeviceKind.Output ? audio.Output : audio.Monitoring;
-        if (!support.Supported) throw new CommandException(support.Reason ?? "Audio devices are not available here.");
+        if (!support.Supported) throw new CommandException(support.Reason ?? CoreText.Get("Devices.Unavailable"));
         var devices = audio.Devices(kind).Select(d => new DeviceInfo(d.Id, d.Name, d.IsDefault)).ToList();
         return Task.FromResult(new DevicesResult(devices));
     }
@@ -264,7 +265,8 @@ public sealed class SettingsGetHandler : CommandHandler<NoArgs, SettingsResult>
     protected override Task<SettingsResult> RunAsync(NoArgs args, CommandContext context) =>
         Task.FromResult(Read(_settings));
 
-    internal static SettingsResult Read(SettingsStore s) => new(s.KeepLiveStems, s.OutputDevice, s.InputDevice, s.FirstRunDone);
+    internal static SettingsResult Read(SettingsStore s) =>
+        new(s.KeepLiveStems, s.OutputDevice, s.InputDevice, s.FirstRunDone) { Language = s.Language };
 }
 
 /// <summary>
@@ -288,6 +290,12 @@ public sealed class SettingsSetHandler : CommandHandler<SettingsSetArgs, Setting
         if (args.InputDevice is not null) _settings.InputDevice = args.InputDevice;
         if (args.KeepLiveStems is { } keep) _settings.KeepLiveStems = keep;
         if (args.FirstRunDone is { } done) _settings.FirstRunDone = done;
+        if (args.Language is { } language)
+        {
+            if (!UiLanguages.IsValid(language))
+                throw new CommandException(CoreText.Format("Settings.LanguageUnknown", language, string.Join(", ", UiLanguages.All.Select(l => l.Code))));
+            _settings.Language = language;
+        }
         return Task.FromResult(SettingsGetHandler.Read(_settings));
     }
 }
@@ -302,8 +310,8 @@ public sealed class ShellRevealHandler : CommandHandler<ShellRevealArgs, EmptyRe
     protected override async Task<EmptyResult> RunAsync(ShellRevealArgs args, CommandContext context)
     {
         string path = Need(args.Path, "A file");
-        if (!_shell.Availability.Supported) throw new CommandException(_shell.Availability.Reason ?? "The file manager is not available here.");
-        if (!File.Exists(path) && !Directory.Exists(path)) throw new CommandException($"There is nothing at {path} to show.");
+        if (!_shell.Availability.Supported) throw new CommandException(_shell.Availability.Reason ?? CoreText.Get("Shell.Unavailable"));
+        if (!File.Exists(path) && !Directory.Exists(path)) throw new CommandException(CoreText.Format("Shell.NothingAt", path));
         await _shell.RevealFileAsync(path, context.Ct).ConfigureAwait(false);
         return new EmptyResult();
     }
@@ -322,10 +330,10 @@ public sealed class PermissionsRequestHandler : CommandHandler<PermissionsReques
         {
             "systemaudio" => PermissionKind.SystemAudio,
             "microphone" => PermissionKind.Microphone,
-            var other => throw new CommandException($"\"{other}\" is not a permission this app asks for. Use systemAudio or microphone."),
+            var other => throw new CommandException(CoreText.Format("Permissions.UnknownKind", other)),
         };
         var support = _permissions.Supports(kind);
-        if (!support.Supported) throw new CommandException(support.Reason ?? "This permission cannot be requested here.");
+        if (!support.Supported) throw new CommandException(support.Reason ?? CoreText.Get("Permissions.CannotRequest"));
         var state = await _permissions.RequestAsync(kind).ConfigureAwait(false);
         return new PermissionsResult(state switch
         {

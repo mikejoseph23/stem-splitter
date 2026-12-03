@@ -2,6 +2,7 @@ using StemSplitter.Core.Commands.Shapes;
 using StemSplitter.Core.Engine;
 using StemSplitter.Core.Models;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Commands.Handlers;
 
@@ -67,7 +68,7 @@ public sealed class ModelsInstallHandler : CommandHandler<ModelsInstallArgs, Mod
         string id = Need(args.Id, "A model id");
         var entry = (await _store.LoadManifestAsync(context.Ct).ConfigureAwait(false)).Manifest.Find(id);
         var build = entry?.Files.FirstOrDefault(f => f.Build is not null)?.Build;
-        string server = build is null ? "the server" : ModelSetupNotice.ServerName(build.Checkpoint.Url);
+        string server = build is null ? CoreText.Get("Model.ServerName.Generic") : ModelSetupNotice.ServerName(build.Checkpoint.Url);
 
         if (entry is not null && build is not null && (args.Rebuild || !_store.Status(entry).Installed)
             && !await _store.Consent.HasConsentAsync(context.Ct).ConfigureAwait(false))
@@ -90,7 +91,7 @@ public sealed class ModelsInstallHandler : CommandHandler<ModelsInstallArgs, Mod
             throw new CommandException(plain, ex) { Code = ModelSetupNotice.ErrorCode(ex.Kind), Detail = ex.Message };
         }
 
-        string message = build is null ? $"{id} is installed." : $"{id} is set up: built on this computer from the weights downloaded from {server}.";
+        string message = build is null ? CoreText.Format("Model.Install.Installed", id) : CoreText.Format("Model.Install.Built", id, server);
         string? engine = null;
         bool restart = false;
         if (string.Equals(id, DefaultManifest.DefaultModelId, StringComparison.Ordinal))
@@ -99,16 +100,16 @@ public sealed class ModelsInstallHandler : CommandHandler<ModelsInstallArgs, Mod
             {
                 // Core ML compiles the model on a Mac; ONNX Runtime has no compile step, only the first load and the measurement.
                 context.Report(PlatformWording.Current == PlatformKind.MacOS
-                    ? "Compiling the model for this computer and measuring its speed"
-                    : "Preparing the model for this computer and measuring its speed", BuildEnd, ModelSetupStages.Compile);
+                    ? CoreText.Get("Model.Progress.Compiling")
+                    : CoreText.Get("Model.Progress.Preparing"), BuildEnd, ModelSetupStages.Compile);
                 await _engine.EnsureAsync(context.Ct).ConfigureAwait(false);
                 engine = _engine.LoadedEngine;
                 restart = build is not null && engine is not null && !string.Equals(engine, entry!.Engine, StringComparison.Ordinal);
-                if (restart) message = $"{id} is set up. Restart Stem Splitter to use it: this session keeps the {engine} engine it started with.";
+                if (restart) message = CoreText.Format("Model.Install.Restart", id, engine);
             }
             catch (EngineException ex)
             {
-                message = $"{id} is installed, but the engine could not start: {ex.Message}";
+                message = CoreText.Format("Model.Install.EngineFailed", id, ex.Message);
             }
         }
         return new ModelsInstallResult(id, true, message, engine, restart);
@@ -122,7 +123,7 @@ public sealed class ModelsInstallHandler : CommandHandler<ModelsInstallArgs, Mod
             // A plain download: the files share the bar up to where the engine loads.
             double total = Math.Max(1, p.FileCount);
             double within = p.FileTotal > 0 ? Math.Min(1.0, (double)p.FileBytes / p.FileTotal) : 0;
-            string text = p.Verifying ? $"Checking {p.FileName}" : $"Downloading {p.FileName} ({p.FileIndex + 1} of {p.FileCount})";
+            string text = p.Verifying ? CoreText.Format("Model.Progress.CheckingFile", p.FileName) : CoreText.Format("Model.Progress.DownloadingFile", p.FileName, p.FileIndex + 1, p.FileCount);
             context.Report(text, (p.FileIndex + within) / total * BuildEnd, p.Verifying ? ModelSetupStages.Check : ModelSetupStages.Download);
             return;
         }
@@ -132,27 +133,27 @@ public sealed class ModelsInstallHandler : CommandHandler<ModelsInstallArgs, Mod
         {
             case ModelInstallStage.Downloading:
                 double got = p.FileTotal > 0 ? Math.Min(1.0, (double)p.FileBytes / p.FileTotal) : 0;
-                string amount = p.FileTotal > 0
-                    ? $"{ModelSetupNotice.Megabytes(p.FileBytes)} of {ModelSetupNotice.Megabytes(p.FileTotal)} MB"
-                    : $"{ModelSetupNotice.Megabytes(p.FileBytes)} MB";
-                context.Report($"Downloading from {server}: {amount}", got * DownloadEnd, stage);
+                string text = p.FileTotal > 0
+                    ? CoreText.Format("Model.Progress.DownloadingOf", server, p.FileBytes / 1e6, p.FileTotal / 1e6)
+                    : CoreText.Format("Model.Progress.Downloading", server, p.FileBytes / 1e6);
+                context.Report(text, got * DownloadEnd, stage);
                 break;
             case ModelInstallStage.Verifying when p.FileTotal > 0:
-                context.Report("Checking the download's fingerprint (SHA-256)", DownloadEnd, stage);
+                context.Report(CoreText.Get("Model.Progress.CheckingFingerprint"), DownloadEnd, stage);
                 break;
             case ModelInstallStage.Verifying:
-                context.Report("Checking the model template", (DownloadEnd + CheckEnd) / 2, stage);
+                context.Report(CoreText.Get("Model.Progress.CheckingTemplate"), (DownloadEnd + CheckEnd) / 2, stage);
                 break;
             case ModelInstallStage.Building:
                 // The build's size is not known up front (htdemucs writes about 210 MB), so the bar eases towards the
                 // finishing step rather than standing still.
                 double written = p.FileTotal > 0 ? Math.Min(1.0, (double)p.FileBytes / p.FileTotal) : 1 - Math.Exp(-p.FileBytes / 100e6);
                 double finishing = (CheckEnd + BuildEnd) / 2;
-                context.Report($"Building the model on this computer: {ModelSetupNotice.Megabytes(p.FileBytes)} MB written",
+                context.Report(CoreText.Format("Model.Progress.Building", p.FileBytes / 1e6),
                     CheckEnd + written * (finishing - CheckEnd - 0.005), stage);
                 break;
             default:
-                context.Report("Checking the built model", (CheckEnd + BuildEnd) / 2, stage);
+                context.Report(CoreText.Get("Model.Progress.CheckingBuilt"), (CheckEnd + BuildEnd) / 2, stage);
                 break;
         }
     }

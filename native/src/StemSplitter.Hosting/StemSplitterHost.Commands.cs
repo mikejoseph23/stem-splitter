@@ -8,6 +8,7 @@ using StemSplitter.Core.Models;
 using StemSplitter.Core.Platform;
 using StemSplitter.Core.Player;
 using StemSplitter.Hosting.Control;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Hosting;
 
@@ -24,7 +25,7 @@ public sealed partial class StemSplitterHost
         if (options.UseFakes && options.FakeModelMissing)
         {
             // Registered after the engines, so these replace the fake model: nothing can run, and the reason is readable.
-            const string reason = "The htdemucs model is not installed. Install it with `stem-splitter models install htdemucs`.";
+            string reason = CoreText.Get("Engine.HtdemucsMissing");
             services.AddSingleton<IWindowModelFactory>(new MissingModelFactory(reason));
             services.AddSingleton<IWindowModel>(_ => throw new EngineException(reason));
         }

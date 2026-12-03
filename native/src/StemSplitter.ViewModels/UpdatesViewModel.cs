@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StemSplitter.Core.Platform;
+using StemSplitter.ViewModels.Localization;
 
 namespace StemSplitter.ViewModels;
 
@@ -12,11 +13,10 @@ namespace StemSplitter.ViewModels;
 public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
 {
     /// <summary>The application menu item's title (the macOS wording, with an ellipsis: it opens a window).</summary>
-    public const string MenuTitle = "Check for Updates…";
+    public static string MenuTitle => UiText.Get("Updates.MenuTitle");
 
     /// <summary>Shown under the switch when the user chose silent downloads in the updater's alert but turned checks off.</summary>
-    public const string DownloadsWaitText =
-        "You chose to download updates automatically, but that only happens while automatic checks are on.";
+    public static string DownloadsWaitText => UiText.Get("Updates.DownloadsWait");
 
     private readonly IUpdateService _updates;
     private readonly IUiDispatcher _dispatcher;
@@ -86,7 +86,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException)
         {
-            _onError(ex.Message);
+            _onError(UiText.Core(ex.Message));
         }
         Refresh();
     }
@@ -101,7 +101,7 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
         try
         {
             IsAvailable = availability.Supported;
-            UnavailableReason = availability.Supported ? null : availability.Reason;
+            UnavailableReason = availability.Supported ? null : UiText.CoreOrNull(availability.Reason);
             CanCheckNow = availability.Supported && _updates.CanCheckInteractively;
             AutomaticChecks = availability.Supported && _updates.AutomaticChecks;
             AutomaticDownloads = availability.Supported && _updates.AutomaticDownloads;
@@ -124,11 +124,11 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     /// <summary>The sentence for an event, or null for one that changes nothing on screen.</summary>
     public static string? Describe(UpdateStatus status) => status.Kind switch
     {
-        UpdateStatusKind.Found => $"Version {status.Version} is available.",
-        UpdateStatusKind.UpToDate => "Stem Splitter is up to date.",
-        UpdateStatusKind.Downloaded => $"Version {status.Version} has downloaded and installs when you quit Stem Splitter.",
-        UpdateStatusKind.WillInstall => $"Installing version {status.Version}.",
-        UpdateStatusKind.Failed => string.IsNullOrWhiteSpace(status.Message) ? "The update check failed." : $"The update check failed: {status.Message}",
+        UpdateStatusKind.Found => UiText.Format("Updates.Found", status.Version),
+        UpdateStatusKind.UpToDate => UiText.Get("Updates.UpToDate"),
+        UpdateStatusKind.Downloaded => UiText.Format("Updates.Downloaded", status.Version),
+        UpdateStatusKind.WillInstall => UiText.Format("Updates.WillInstall", status.Version),
+        UpdateStatusKind.Failed => string.IsNullOrWhiteSpace(status.Message) ? UiText.Get("Updates.Failed") : UiText.Format("Updates.FailedBecause", UiText.Core(status.Message)),
         _ => null,
     };
 

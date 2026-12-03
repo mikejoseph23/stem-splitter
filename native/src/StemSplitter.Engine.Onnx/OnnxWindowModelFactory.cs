@@ -4,6 +4,7 @@ using Microsoft.ML.OnnxRuntime;
 using StemSplitter.Core.Engine;
 using StemSplitter.Core.Models;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Engine.Onnx;
 
@@ -53,8 +54,8 @@ public sealed class OnnxWindowModelFactory : IWindowModelFactory
         return files.Count switch
         {
             1 => (files[0], null),
-            0 => (null, $"The manifest entry for {entry.Id} has no {GraphSuffix} file or model folder, so the ONNX engine cannot load it."),
-            _ => (null, $"The manifest entry for {entry.Id} lists more than one {GraphSuffix} file or model folder; the ONNX engine loads exactly one."),
+            0 => (null, CoreText.Format("Engine.Onnx.NoGraph", entry.Id, GraphSuffix)),
+            _ => (null, CoreText.Format("Engine.Onnx.TwoGraphs", entry.Id, GraphSuffix)),
         };
     }
 
@@ -66,14 +67,14 @@ public sealed class OnnxWindowModelFactory : IWindowModelFactory
     {
         string path = Path.Combine(modelDirectory, file.Name);
         if (!file.IsDirectory)
-            return File.Exists(path) ? (path, null) : (null, $"{file.Name} is not installed in {modelDirectory}.");
-        if (!Directory.Exists(path)) return (null, $"{file.Name} is not installed in {modelDirectory}.");
+            return File.Exists(path) ? (path, null) : (null, CoreText.Format("Engine.Onnx.FileNotInstalled", file.Name, modelDirectory));
+        if (!Directory.Exists(path)) return (null, CoreText.Format("Engine.Onnx.FileNotInstalled", file.Name, modelDirectory));
         var graphs = Directory.GetFiles(path, "*" + GraphSuffix).Order(StringComparer.Ordinal).ToArray();
         return graphs.Length switch
         {
             1 => (graphs[0], null),
-            0 => (null, $"The model folder {file.Name} holds no {GraphSuffix} graph."),
-            _ => (null, $"The model folder {file.Name} holds more than one {GraphSuffix} graph."),
+            0 => (null, CoreText.Format("Engine.Onnx.FolderNoGraph", file.Name, GraphSuffix)),
+            _ => (null, CoreText.Format("Engine.Onnx.FolderTwoGraphs", file.Name, GraphSuffix)),
         };
     }
 

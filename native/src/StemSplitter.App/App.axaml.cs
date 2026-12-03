@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
+using StemSplitter.App.Localization;
 using StemSplitter.App.State;
 using StemSplitter.Core.Engine;
 using StemSplitter.Core.Platform;
@@ -10,6 +11,7 @@ using StemSplitter.Hosting.Control;
 using StemSplitter.ViewModels;
 using StemSplitter.ViewModels.Mock;
 using StemSplitter.ViewModels.State;
+using StemSplitter.ViewModels.Localization;
 
 namespace StemSplitter.App;
 
@@ -55,7 +57,7 @@ public sealed class App : Application
                 Dispatcher.UIThread.UnhandledException += (_, e) =>
                 {
                     log.Write("Unhandled exception on the UI thread; the app kept running.", e.Exception);
-                    vm.ShowError($"Something went wrong ({e.Exception.Message}). Stem Splitter kept running; the details are in {log.FilePath}.");
+                    vm.ShowError(ViewText.Format("Main.UnhandledError", UiText.Core(e.Exception.Message), log.FilePath));
                     e.Handled = true;
                 };
             }
@@ -67,7 +69,7 @@ public sealed class App : Application
                 vm.Dispose();
                 _mock?.Dispose();
             };
-            _ = vm.InitializeAsync(ready);
+            _ = ShowAfterStart(vm, vm.InitializeAsync(ready));
         }
         base.OnFrameworkInitializationCompleted();
     }
@@ -104,7 +106,7 @@ public sealed class App : Application
 
         // What the engine is doing, in the status window and the first-run sheet while it loads.
         _app.Host.Get<EngineLoadMonitor>().Changed += (_, step) =>
-            vm.ReportStartup(step.Stage == EngineLoadStage.Ready ? "Measuring this computer's speed" : step.Message);
+            vm.ReportStartup(step.Stage == EngineLoadStage.Ready ? ViewText.Get("Main.MeasuringSpeed") : UiText.Core(step.Message));
 
         _startup = Task.Run(async () =>
         {
@@ -115,15 +117,15 @@ public sealed class App : Application
             }
             catch (ControlEndpointException ex)
             {
-                failure = ex.Message;
+                failure = UiText.Core(ex.Message);
             }
             catch (OperationCanceledException)
             {
-                failure = "Stem Splitter was closed while it was starting.";
+                failure = ViewText.Get("Main.ClosedWhileStarting");
             }
             catch (Exception ex)
             {
-                failure = $"Stem Splitter could not start: {ex.Message}";
+                failure = ViewText.Format("Main.CouldNotStart", UiText.Core(ex.Message));
                 _crashLog?.Write("The host could not start.", ex);
             }
             finally
@@ -134,6 +136,18 @@ public sealed class App : Application
         });
         ready = started.Task;
         return vm;
+    }
+
+    /// <summary>Testing only: opens the sheet or drawer <c>STEM_SHOW</c> names once the window has started.</summary>
+    private async Task ShowAfterStart(MainWindowViewModel vm, Task initialized)
+    {
+        await initialized;
+        switch (_options.Show)
+        {
+            case "settings": await vm.Settings.Open(); break;
+            case "picker": await vm.Live.OpenPicker(); break;
+            case "library": await vm.Library.Toggle(); break;
+        }
     }
 
     /// <summary>The host this app was started with (views get what they need from view models, not from here).</summary>

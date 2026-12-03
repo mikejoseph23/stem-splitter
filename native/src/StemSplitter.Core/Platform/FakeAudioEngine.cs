@@ -1,3 +1,4 @@
+using StemSplitter.Core.Localization;
 namespace StemSplitter.Core.Platform;
 
 /// <summary>
@@ -9,7 +10,7 @@ namespace StemSplitter.Core.Platform;
 public sealed class FakeAudioEngine : IAudioEngine
 {
     /// <summary>The sentence a lost device gives, as the real engine does.</summary>
-    public const string LostReason = "The audio device was disconnected. Choose another output device.";
+    public static string LostReason => CoreText.Get("Audio.DeviceLost");
 
     private readonly object _gate = new();
     private readonly ManualClock _clock;

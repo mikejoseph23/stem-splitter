@@ -1,5 +1,6 @@
 using StemSplitter.Core.Audio;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Recording;
 
@@ -43,20 +44,20 @@ public sealed class Mp3Converter
         {
             string ffmpeg;
             try { ffmpeg = FfmpegTools.RequireFFmpeg(_tools); }
-            catch (FfmpegNotFoundException ex) { return new Mp3Outcome(null, $"The MP3 copy was not made: {ex.Message}"); }
+            catch (FfmpegNotFoundException ex) { return new Mp3Outcome(null, CoreText.Format("Recording.Mp3.NotMade", ex.Message)); }
 
             ProcessResult result;
             try { result = await _runner.RunAsync(new ProcessSpec(ffmpeg, Arguments(wavPath, temp)), ct).ConfigureAwait(false); }
             catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
             {
-                return new Mp3Outcome(null, $"The MP3 copy was not made: ffmpeg could not be run ({ex.Message}). The WAV file is saved.");
+                return new Mp3Outcome(null, CoreText.Format("Recording.Mp3.FfmpegNotRun", ex.Message));
             }
             if (result.ExitCode != 0 || !File.Exists(temp))
             {
-                string detail = result.StandardError.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault() ?? "ffmpeg exited with an error";
-                if (detail.Contains("libmp3lame", StringComparison.OrdinalIgnoreCase) || detail.Contains("Unknown encoder", StringComparison.OrdinalIgnoreCase))
-                    detail = "this ffmpeg build has no MP3 encoder (libmp3lame)";
-                return new Mp3Outcome(null, $"The MP3 copy was not made: {detail}. The WAV file is saved.");
+                string? detail = result.StandardError.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault();
+                if (detail is not null && (detail.Contains("libmp3lame", StringComparison.OrdinalIgnoreCase) || detail.Contains("Unknown encoder", StringComparison.OrdinalIgnoreCase)))
+                    return new Mp3Outcome(null, CoreText.Get("Recording.Mp3.NoEncoder"));
+                return new Mp3Outcome(null, detail is null ? CoreText.Get("Recording.Mp3.FfmpegFailed") : CoreText.Format("Recording.Mp3.Failed", detail));
             }
             File.Move(temp, mp3, overwrite: true);
             return new Mp3Outcome(mp3, null);

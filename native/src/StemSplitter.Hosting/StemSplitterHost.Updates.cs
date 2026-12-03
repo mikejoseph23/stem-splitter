@@ -5,6 +5,7 @@ using StemSplitter.Core.Updates;
 using StemSplitter.Platform.Linux.Updates;
 using StemSplitter.Platform.Mac.Updates;
 using StemSplitter.Platform.Windows.Updates;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Hosting;
 
@@ -63,7 +64,7 @@ public sealed partial class StemSplitterHost
                 services.AddSingleton<IStartsWithUi>(sp => sp.GetRequiredService<AppImageDesktopEntry>());
                 break;
             default:
-                services.AddSingleton<IUpdateService>(new NoUpdates("Updates are not available on this system."));
+                services.AddSingleton<IUpdateService>(new NoUpdates(CoreText.Get("Updates.SystemUnavailable")));
                 break;
         }
     }

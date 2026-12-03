@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Platform.Capture;
 
@@ -55,7 +56,7 @@ internal sealed class EngineInputCaptureStream : ICaptureStream
     public void Start()
     {
         if (!_audio.Monitoring.Supported)
-            throw new InvalidOperationException(_audio.Monitoring.Reason ?? "Input devices are not available on this machine.");
+            throw new InvalidOperationException(_audio.Monitoring.Reason ?? CoreText.Get("Capture.InputsUnavailable"));
         Interlocked.Exchange(ref _lastNonzero, _time.GetTimestamp());
         _stopped = false;
         _timer ??= new Timer(_ => Check(), null, TimeSpan.FromMilliseconds(500), TimeSpan.FromMilliseconds(500));
@@ -101,21 +102,21 @@ internal sealed class EngineInputCaptureStream : ICaptureStream
         {
             _silenceRaised = true;
             Raise(CaptureEventKind.SilenceSuspected, _silenceSentence ?? (PlatformWording.Current == PlatformKind.Linux
-                ? $"Only silence is arriving from {_device}. Check its cable, and that it is not muted or turned down in {MicrophoneSettings}."
-                : $"Only silence is arriving from {_device}. Check its cable and level, and that Stem Splitter may use the microphone ({MicrophoneSettings})."));
+                ? CoreText.Format("Capture.InputSilence.Linux", _device, MicrophoneSettings)
+                : CoreText.Format("Capture.InputSilence", _device, MicrophoneSettings)));
         }
         else if (silent < _silenceAfter && _silenceRaised)
         {
             _silenceRaised = false;
-            Raise(CaptureEventKind.FormatChanged, "Audio is arriving again.");
+            Raise(CaptureEventKind.FormatChanged, CoreText.Get("Capture.ArrivingAgain"));
         }
     }
 
     private static string MicrophoneSettings => PlatformWording.Current switch
     {
-        PlatformKind.Windows => "Windows Settings, Privacy & security, Microphone",
+        PlatformKind.Windows => CoreText.Get("Capture.MicrophoneSettings.Windows"),
         PlatformKind.Linux => PlatformWording.SoundSettings(PlatformKind.Linux),
-        _ => "System Settings, Privacy & Security, Microphone",
+        _ => CoreText.Get("Capture.MicrophoneSettings.Mac"),
     };
 
     private void Raise(CaptureEventKind kind, string message)

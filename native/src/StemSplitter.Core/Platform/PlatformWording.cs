@@ -1,3 +1,4 @@
+using StemSplitter.Core.Localization;
 namespace StemSplitter.Core.Platform;
 
 /// <summary>
@@ -12,13 +13,14 @@ public static class PlatformWording
         OperatingSystem.IsWindows() ? PlatformKind.Windows : OperatingSystem.IsMacOS() ? PlatformKind.MacOS : PlatformKind.Linux;
 
     /// <summary>"this Mac" on macOS, "this computer" elsewhere (lower case, for the middle of a sentence).</summary>
-    public static string ThisComputer(PlatformKind os) => os == PlatformKind.MacOS ? "this Mac" : "this computer";
+    public static string ThisComputer(PlatformKind os) => CoreText.Get(os == PlatformKind.MacOS ? "Platform.ThisComputer.Mac" : "Platform.ThisComputer.Other");
 
     /// <summary><see cref="ThisComputer(PlatformKind)"/> for this OS.</summary>
     public static string ThisComputer() => ThisComputer(Current);
 
     /// <summary>"This Mac" or "This computer", to start a sentence.</summary>
-    public static string ThisComputerCapitalized(PlatformKind os) => os == PlatformKind.MacOS ? "This Mac" : "This computer";
+    public static string ThisComputerCapitalized(PlatformKind os) =>
+        CoreText.Get(os == PlatformKind.MacOS ? "Platform.ThisComputerCapitalized.Mac" : "Platform.ThisComputerCapitalized.Other");
 
     /// <summary><see cref="ThisComputerCapitalized(PlatformKind)"/> for this OS.</summary>
     public static string ThisComputerCapitalized() => ThisComputerCapitalized(Current);
@@ -26,52 +28,44 @@ public static class PlatformWording
     /// <summary>The OS file manager: Finder, File Explorer, or "the file manager".</summary>
     public static string FileManager(PlatformKind os) => os switch
     {
-        PlatformKind.MacOS => "Finder",
-        PlatformKind.Windows => "File Explorer",
-        _ => "the file manager",
+        PlatformKind.MacOS => CoreText.Get("Platform.FileManager.Mac"),
+        PlatformKind.Windows => CoreText.Get("Platform.FileManager.Windows"),
+        _ => CoreText.Get("Platform.FileManager.Other"),
     };
 
     /// <summary>Where the output device is chosen.</summary>
     public static string SoundSettings(PlatformKind os) => os switch
     {
-        PlatformKind.MacOS => "System Settings",
-        PlatformKind.Windows => "Windows Settings (System, Sound)",
-        _ => "the system's sound settings",
+        PlatformKind.MacOS => CoreText.Get("Platform.SoundSettings.Mac"),
+        PlatformKind.Windows => CoreText.Get("Platform.SoundSettings.Windows"),
+        _ => CoreText.Get("Platform.SoundSettings.Other"),
     };
 
     /// <summary>The sentence when the OS has the microphone switched off for the app.</summary>
     public static string MicrophoneDenied(PlatformKind os) => os switch
     {
-        PlatformKind.Windows =>
-            "Microphone access is turned off for Stem Splitter. Allow it in Windows Settings (Privacy & security, Microphone: turn on Microphone access and Let desktop apps access your microphone), then try again.",
-        _ =>
-            "Microphone access is turned off for Stem Splitter. Allow it in the system's privacy settings (on a Mac: System Settings, Privacy & Security, Microphone), then try again.",
+        PlatformKind.Windows => CoreText.Get("Platform.MicrophoneDenied.Windows"),
+        _ => CoreText.Get("Platform.MicrophoneDenied.Other"),
     };
 
     /// <summary>The sentence when the OS has capturing other apps' audio switched off for the app.</summary>
     public static string SystemAudioDenied(PlatformKind os) => os switch
     {
-        PlatformKind.Windows =>
-            "Windows did not let Stem Splitter capture audio from other apps. Check that the app is still playing, then try again.",
-        _ =>
-            "Stem Splitter is not allowed to capture audio from other apps. Allow it in the system's privacy settings (on a Mac: System Settings, Privacy & Security, Screen & System Audio Recording), then try again.",
+        PlatformKind.Windows => CoreText.Get("Platform.SystemAudioDenied.Windows"),
+        _ => CoreText.Get("Platform.SystemAudioDenied.Other"),
     };
 
     /// <summary>The live picker's sentence when system audio was refused (it names the switch to turn on).</summary>
     public static string SystemAudioDeniedHint(PlatformKind os) => os switch
     {
-        PlatformKind.Windows =>
-            "Windows did not let Stem Splitter capture audio. Check that the app is still playing, then try again.",
-        _ =>
-            "Stem Splitter is not allowed to capture audio. Open System Settings, Privacy & Security, Screen & System Audio Recording, and turn on Stem Splitter.",
+        PlatformKind.Windows => CoreText.Get("Platform.SystemAudioDeniedHint.Windows"),
+        _ => CoreText.Get("Platform.SystemAudioDeniedHint.Other"),
     };
 
     /// <summary>The live picker's sentence when the microphone was refused.</summary>
     public static string MicrophoneDeniedHint(PlatformKind os) => os switch
     {
-        PlatformKind.Windows =>
-            "Stem Splitter is not allowed to use input devices. Open Windows Settings, Privacy & security, Microphone, and turn on Let desktop apps access your microphone.",
-        _ =>
-            "Stem Splitter is not allowed to use input devices. Open System Settings, Privacy & Security, Microphone, and turn on Stem Splitter.",
+        PlatformKind.Windows => CoreText.Get("Platform.MicrophoneDeniedHint.Windows"),
+        _ => CoreText.Get("Platform.MicrophoneDeniedHint.Other"),
     };
 }

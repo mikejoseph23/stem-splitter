@@ -1,4 +1,5 @@
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Live;
 
@@ -153,7 +154,7 @@ public sealed class SyntheticCaptureSource : ICaptureStream
                 floats = (int)(frames * _channels);
             }
         }
-        if (quit) Changed?.Invoke(new CaptureEvent(CaptureEventKind.SourceQuit, "The simulated source reached the end of its file."));
+        if (quit) Changed?.Invoke(new CaptureEvent(CaptureEventKind.SourceQuit, CoreText.Get("Capture.SimulatedEnded")));
         return floats;
     }
 

@@ -1,4 +1,5 @@
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Audio;
 
@@ -17,7 +18,7 @@ internal static class FfmpegTools
     public static string RequireFFmpeg(IToolLocator tools)
     {
         var ffmpeg = tools.FFmpeg;
-        if (ffmpeg.Path is null) throw new FfmpegNotFoundException(ffmpeg.Availability.Reason ?? "ffmpeg was not found.");
+        if (ffmpeg.Path is null) throw new FfmpegNotFoundException(ffmpeg.Availability.Reason ?? CoreText.Get("Doctor.FfmpegNotFound"));
         return ffmpeg.Path;
     }
 
@@ -33,7 +34,7 @@ internal static class FfmpegTools
             }
         }
         var probe = tools.FFprobe;
-        if (probe.Path is null) throw new FfmpegNotFoundException(probe.Availability.Reason ?? "ffprobe was not found.");
+        if (probe.Path is null) throw new FfmpegNotFoundException(probe.Availability.Reason ?? CoreText.Get("Tools.FfprobeNotFound"));
         return probe.Path;
     }
 

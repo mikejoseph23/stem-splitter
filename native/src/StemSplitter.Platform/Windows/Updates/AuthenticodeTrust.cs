@@ -3,6 +3,7 @@ using System.Runtime.Versioning;
 using System.Security.Cryptography.X509Certificates;
 using StemSplitter.Core.Platform;
 using StemSplitter.Core.Updates;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Platform.Windows.Updates;
 
@@ -14,7 +15,7 @@ namespace StemSplitter.Platform.Windows.Updates;
 public sealed class AuthenticodeTrust : IInstallerTrust
 {
     /// <summary>The sentence on every OS but Windows.</summary>
-    public const string NotWindowsReason = "Checking an installer's signature needs Windows.";
+    public static string NotWindowsReason => CoreText.Get("Updates.SignatureNeedsWindows");
 
     /// <inheritdoc />
     public Capability Availability => OperatingSystem.IsWindows() ? Capability.Yes : Capability.No(NotWindowsReason);
@@ -25,22 +26,22 @@ public sealed class AuthenticodeTrust : IInstallerTrust
         if (!OperatingSystem.IsWindows()) return NotWindowsReason;
         var (status, signer) = Verify(installerPath);
         if (status != 0) return Describe(status);
-        if (signer is null) return "The update's signature names no signer.";
+        if (signer is null) return CoreText.Get("Updates.NoSigner");
         return string.Equals(signer, publisher, StringComparison.Ordinal)
             ? null
-            : $"The update is signed by \"{signer}\", not by \"{publisher}\".";
+            : CoreText.Format("Updates.WrongSigner", signer, publisher);
     }
 
     /// <summary>The sentence for a <c>WinVerifyTrust</c> result.</summary>
     public static string Describe(int status) => unchecked((uint)status) switch
     {
-        0x800B0100 => "The update is not signed.",                                     // TRUST_E_NOSIGNATURE
-        0x80096010 => "The update's signature does not match its contents.",           // TRUST_E_BAD_DIGEST
-        0x800B0109 => "The update is signed by a certificate Windows does not trust.", // CERT_E_UNTRUSTEDROOT
-        0x800B010C => "The update's signing certificate has been revoked.",            // CERT_E_REVOKED
-        0x80092012 or 0x80092013 => "The update's signing certificate could not be checked for revocation; try again when online.",
-        0x800B0101 => "The update's signing certificate has expired and the signature has no timestamp.", // CERT_E_EXPIRED
-        _ => $"The update's signature is not valid (WinVerifyTrust 0x{status:X8}).",
+        0x800B0100 => CoreText.Get("Updates.Trust.NotSigned"),                                     // TRUST_E_NOSIGNATURE
+        0x80096010 => CoreText.Get("Updates.Trust.BadDigest"),           // TRUST_E_BAD_DIGEST
+        0x800B0109 => CoreText.Get("Updates.Trust.UntrustedRoot"), // CERT_E_UNTRUSTEDROOT
+        0x800B010C => CoreText.Get("Updates.Trust.Revoked"),            // CERT_E_REVOKED
+        0x80092012 or 0x80092013 => CoreText.Get("Updates.Trust.RevocationOffline"),
+        0x800B0101 => CoreText.Get("Updates.Trust.Expired"), // CERT_E_EXPIRED
+        _ => CoreText.Format("Updates.Trust.Invalid", status.ToString("X8", System.Globalization.CultureInfo.InvariantCulture)),
     };
 
     [SupportedOSPlatform("windows")]

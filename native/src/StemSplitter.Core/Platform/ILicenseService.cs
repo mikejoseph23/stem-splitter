@@ -1,3 +1,4 @@
+using StemSplitter.Core.Localization;
 namespace StemSplitter.Core.Platform;
 
 /// <summary>The licensing state of this install.</summary>
@@ -16,5 +17,5 @@ public interface ILicenseService
 public sealed class AlwaysLicensed : ILicenseService
 {
     /// <inheritdoc />
-    public LicenseStatus Current { get; } = new(true, "Owner build. No license check.");
+    public LicenseStatus Current { get; } = new(true, CoreText.Get("License.OwnerBuild"));
 }

@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Engine.Native;
 
@@ -64,7 +65,7 @@ internal static unsafe class CoreMLInterop
         int rc;
         fixed (byte* s = Utf8(package), d = Utf8(compiled), e = err)
             rc = scm_compile(s, d, e, err.Length);
-        if (rc != 0) throw new CoreMLException(Message(err, "Core ML could not compile the model."));
+        if (rc != 0) throw new CoreMLException(Message(err, CoreText.Get("Engine.CoreML.CompileFailed")));
     }
 
     /// <summary>Loads a compiled model and checks its tensor shapes. Throws <see cref="CoreMLException"/>.</summary>
@@ -74,7 +75,7 @@ internal static unsafe class CoreMLInterop
         IntPtr handle;
         fixed (byte* p = Utf8(compiled), e = err)
             handle = scm_load(p, (int)units, sources, seg, bins, frames, e, err.Length);
-        if (handle == IntPtr.Zero) throw new CoreMLException(Message(err, "Core ML could not load the model."));
+        if (handle == IntPtr.Zero) throw new CoreMLException(Message(err, CoreText.Get("Engine.CoreML.LoadFailed")));
         return new CoreMLModelHandle(handle);
     }
 
@@ -95,7 +96,7 @@ internal static unsafe class CoreMLInterop
         {
             if (added) handle.DangerousRelease();
         }
-        if (rc != 0) throw new CoreMLException(Message(err, $"Core ML prediction failed (code {rc})."));
+        if (rc != 0) throw new CoreMLException(Message(err, CoreText.Format("Engine.CoreML.PredictFailed", rc)));
     }
 
     /// <summary>The Accelerate spectral code for windows of <paramref name="seg"/> samples. Throws <see cref="CoreMLException"/>.</summary>

@@ -1,6 +1,7 @@
 using System.Globalization;
 using StemSplitter.Core.Platform;
 using StemSplitter.Core.Updates;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Platform.Linux.Updates;
 
@@ -14,10 +15,10 @@ namespace StemSplitter.Platform.Linux.Updates;
 public sealed class AppImageInstaller : IInstallerLauncher
 {
     /// <summary>The sentence when the program was not started from an AppImage (a dev build, an extracted image).</summary>
-    public const string NotAnAppImageReason = "Updates install into the AppImage, and this copy was not started from one.";
+    public static string NotAnAppImageReason => CoreText.Get("Updates.NotAppImage");
 
     /// <summary>The sentence on Windows, where there is no AppImage.</summary>
-    public const string WindowsReason = "Replacing an AppImage needs Linux.";
+    public static string WindowsReason => CoreText.Get("Updates.AppImageNeedsLinux");
 
     private readonly string? _target;
     private readonly Lazy<Capability> _availability;
@@ -81,14 +82,14 @@ public sealed class AppImageInstaller : IInstallerLauncher
                 output.Flush(flushToDisk: true);
             }
             if (new FileInfo(temp).Length != new FileInfo(source).Length)
-                throw new IOException("The copy of the update is incomplete.");
+                throw new IOException(CoreText.Get("Updates.CopyIncomplete"));
             File.SetUnixFileMode(temp, mode);
             File.Move(temp, target, overwrite: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             TryDelete(temp);
-            throw new IOException($"The AppImage could not be replaced with the update ({ex.Message}).", ex);
+            throw new IOException(CoreText.Format("Updates.AppImageReplaceFailed", ex.Message), ex);
         }
     }
 
@@ -112,7 +113,7 @@ public sealed class AppImageInstaller : IInstallerLauncher
 
     /// <summary>The sentence for an AppImage in a folder this user cannot write to (such as <c>/opt</c>).</summary>
     public static string ReadOnlyReason(string folder) =>
-        $"The AppImage is in a folder you cannot change ({folder}), so it cannot update itself: move it to a folder of your own, such as ~/Applications, or download the new version from the download page.";
+        CoreText.Format("Updates.AppImageReadOnly", folder);
 
     private static string? Resolve(string? path)
     {

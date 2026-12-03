@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Microsoft.ML.OnnxRuntime;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Engine.Onnx;
 
@@ -22,10 +23,10 @@ public sealed record OnnxRuntimeInfo(string? Problem, string? Version, bool HasD
         if (!NativeLibrary.TryLoad("onnxruntime", typeof(InferenceSession).Assembly, null, out _))
             return new OnnxRuntimeInfo(
                 OperatingSystem.IsWindows()
-                    ? "The ONNX Runtime library (onnxruntime.dll) is missing from this installation; reinstall the app."
+                    ? CoreText.Format("Engine.Onnx.LibraryMissing", "onnxruntime.dll")
                     : OperatingSystem.IsLinux()
-                        ? "The ONNX Runtime library (libonnxruntime.so) is missing from this installation; reinstall the app."
-                        : "This build of the app has no ONNX Runtime; the ONNX engine is part of the Windows and Linux builds.",
+                        ? CoreText.Format("Engine.Onnx.LibraryMissing", "libonnxruntime.so")
+                        : CoreText.Get("Engine.Onnx.NotInBuild"),
                 null, false);
         try
         {
@@ -35,7 +36,7 @@ public sealed record OnnxRuntimeInfo(string? Problem, string? Version, bool HasD
         }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or TypeInitializationException or OnnxRuntimeException or BadImageFormatException)
         {
-            return new OnnxRuntimeInfo($"ONNX Runtime could not start on this computer: {OnnxText.FirstLine(ex.Message)}", null, false);
+            return new OnnxRuntimeInfo(CoreText.Format("Engine.Onnx.StartFailed", OnnxText.FirstLine(ex.Message)), null, false);
         }
     }
 }
@@ -61,7 +62,7 @@ internal static class OnnxText
     /// The note for a computer with no graphics card DirectML can use (most virtual machines and many PCs). It is
     /// information, not a fault: the CPU gives the same result, only slower, and nothing needs fixing.
     /// </summary>
-    public const string NoUsableGraphicsCard = "This computer has no graphics card DirectML can use, so the CPU separates (same result, slower).";
+    public static string NoUsableGraphicsCard => CoreText.Get("Engine.Onnx.NoGraphicsCard");
 
     /// <summary>True for a DirectML failure that only means there is no usable graphics card (a virtual machine,
     /// DXGI_ERROR_INVALID_ADAPTER handle, C0262002).</summary>
@@ -72,5 +73,5 @@ internal static class OnnxText
     public static string DirectMLCouldNotStart(string message) =>
         IsNoUsableGraphicsCard(message)
             ? NoUsableGraphicsCard
-            : $"DirectML could not start on this computer ({FirstLine(message)}), so the CPU separates instead.";
+            : CoreText.Format("Engine.Onnx.DirectMLStartFailed", FirstLine(message));
 }

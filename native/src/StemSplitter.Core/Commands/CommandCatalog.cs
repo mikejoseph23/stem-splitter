@@ -1,4 +1,5 @@
 using StemSplitter.Core.Commands.Shapes;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Commands;
 
@@ -92,6 +93,5 @@ public static class CommandCatalog
         Find(name) ?? throw new KeyNotFoundException($"{name} is not in the command catalog.");
 
     /// <summary>The sentence a Remote command fails with when no app or host is running.</summary>
-    public const string NoHostSentence =
-        "This command needs the Stem Splitter app or a host to be running. Open the app, or start one with `stem-splitter host`, then try again.";
+    public static string NoHostSentence => CoreText.Get("Command.NoHost");
 }

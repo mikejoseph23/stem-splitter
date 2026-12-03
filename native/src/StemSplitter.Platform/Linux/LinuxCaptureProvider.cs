@@ -4,6 +4,7 @@ using StemSplitter.Core.Live;
 using StemSplitter.Core.Platform;
 using StemSplitter.Core.Settings;
 using StemSplitter.Platform.Capture;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Platform.Linux;
 
@@ -27,12 +28,10 @@ public sealed class LinuxCaptureProvider : ICaptureProvider, ICaptureMuting, ICa
     public const string MonitorSuffix = ".monitor";
 
     /// <summary>Why one app cannot be captured, as users and the commands read it.</summary>
-    public const string AppReason =
-        "Capturing a single app is not available on Linux. Capture the system's sound instead, or play the app to an output device of its own and capture that device's monitor (\"Monitor of …\") as an input device.";
+    public static string AppReason => CoreText.Get("Capture.Linux.NoApps");
 
     /// <summary>Why the system cannot be captured when the audio system has no monitor sources (ALSA without PulseAudio).</summary>
-    public const string NoMonitorReason =
-        "The system's sound cannot be captured here: it needs PulseAudio or PipeWire, whose monitor sources carry what each output device plays.";
+    public static string NoMonitorReason => CoreText.Get("Capture.Linux.NoMonitor");
 
     private readonly IAudioEngine _audio;
     private readonly Func<string?> _chosenOutput;
@@ -56,7 +55,7 @@ public sealed class LinuxCaptureProvider : ICaptureProvider, ICaptureMuting, ICa
 
     /// <summary>The sentence when the system's sound plays through the device Stem Splitter plays to.</summary>
     public static string FeedbackReason(string deviceName) =>
-        $"Stem Splitter plays through {deviceName}, the device whose sound it would capture, so it would capture its own separated sound again. Choose another output device for Stem Splitter in Settings, then capture the system again.";
+        CoreText.Format("Capture.Linux.Feedback", deviceName);
 
     /// <inheritdoc />
     public Capability Supports(CaptureKind kind) => kind switch
@@ -97,9 +96,9 @@ public sealed class LinuxCaptureProvider : ICaptureProvider, ICaptureMuting, ICa
         if (look.Output is { } output && IsMonitorOf(target.Id, output.Id))
             throw new InvalidOperationException(FeedbackReason(output.Name));
         bool monitor = target.Id.EndsWith(MonitorSuffix, StringComparison.Ordinal);
-        string name = target.Kind == CaptureKind.System ? "the system's sound" : target.DisplayName;
+        string name = target.Kind == CaptureKind.System ? CoreText.Get("Capture.Linux.SystemName") : target.DisplayName;
         string? silence = monitor
-            ? $"Only silence is arriving from {(target.Kind == CaptureKind.System ? look.SystemOutputName ?? "the output device" : target.DisplayName)}: nothing is playing there right now."
+            ? CoreText.Format("Capture.Linux.MonitorSilence", target.Kind == CaptureKind.System ? look.SystemOutputName ?? CoreText.Get("Capture.Linux.OutputDevice") : target.DisplayName)
             : null;
         _log.LogInformation("capturing {Target} through the audio engine's input {Id}", target.DisplayName, target.Id);
         return new EngineInputCaptureStream(_audio, name, log: _loggers.CreateLogger<EngineInputCaptureStream>(), silenceSentence: silence);
@@ -130,7 +129,7 @@ public sealed class LinuxCaptureProvider : ICaptureProvider, ICaptureMuting, ICa
         catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException or DllNotFoundException)
         {
             _log.LogWarning(ex, "the audio devices could not be listed");
-            return new Devices(null, null, null, [], Capability.No($"The audio devices could not be listed: {ex.Message}"));
+            return new Devices(null, null, null, [], Capability.No(CoreText.Format("Doctor.DevicesNotListed", ex.Message)));
         }
 
         var systemOutput = outputs.FirstOrDefault(d => d.IsDefault);

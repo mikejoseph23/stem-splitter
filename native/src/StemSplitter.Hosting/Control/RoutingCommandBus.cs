@@ -1,5 +1,6 @@
 using System.Text.Json;
 using StemSplitter.Core.Commands;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Hosting.Control;
 
@@ -42,7 +43,7 @@ public sealed class RoutingCommandBus : ICommandBus, IAsyncDisposable
     {
         var spec = CommandCatalog.Find(name);
         if (spec is null)
-            return CommandJson.Error($"There is no command named \"{name}\". Run `stem-splitter --help` to see the commands.");
+            return CommandJson.Error(CoreText.Format("Command.Unknown", name));
 
         var remote = await RemoteAsync(ct).ConfigureAwait(false);
         if (remote is not null)

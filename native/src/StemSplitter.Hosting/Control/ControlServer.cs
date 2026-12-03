@@ -7,6 +7,7 @@ using StemSplitter.Core.Commands.Shapes;
 using StemSplitter.Core.Platform;
 using StemSplitter.Core.Player;
 using StreamJsonRpc;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Hosting.Control;
 
@@ -67,7 +68,7 @@ public sealed class ControlServer : IControlStatus, IAsyncDisposable
     {
         using var probe = await ControlTransport.TryConnectAsync(_endpoint, ct).ConfigureAwait(false);
         if (probe is not null)
-            throw new ControlEndpointException($"Another Stem Splitter is already running and listening at {_endpoint}. Close it, or send commands to it instead.");
+            throw new ControlEndpointException(CoreText.Format("Control.AlreadyRunning", _endpoint));
     }
 
     /// <summary>Starts listening.</summary>
@@ -79,7 +80,7 @@ public sealed class ControlServer : IControlStatus, IAsyncDisposable
             if (_listener is not null) return;
         }
         if (!OperatingSystem.IsWindows() && Encoding.UTF8.GetByteCount(_endpoint) > MaxSocketPathBytes)
-            throw new ControlEndpointException($"The control socket path is too long for this system ({Encoding.UTF8.GetByteCount(_endpoint)} bytes, the limit is {MaxSocketPathBytes}): {_endpoint}");
+            throw new ControlEndpointException(CoreText.Format("Control.PathTooLong", Encoding.UTF8.GetByteCount(_endpoint), MaxSocketPathBytes, _endpoint));
 
         var listener = await ControlTransport.ListenAsync(_endpoint, ct).ConfigureAwait(false);
         var stop = new CancellationTokenSource();

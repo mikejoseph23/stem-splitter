@@ -1,5 +1,6 @@
 using StemSplitter.Core.Platform;
 using StemSplitter.Core.Updates;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Platform.Linux.Updates;
 
@@ -18,10 +19,10 @@ namespace StemSplitter.Platform.Linux.Updates;
 public sealed class Ed25519Trust : IInstallerTrust
 {
     /// <summary>The sentence for a feed entry with no signature.</summary>
-    public const string NoSignatureReason = "The update feed gives no signature for the download, so it cannot be trusted.";
+    public static string NoSignatureReason => CoreText.Get("Updates.NoSignature");
 
     /// <summary>The sentence for a signature that does not verify.</summary>
-    public const string BadSignatureReason = "The update's signature does not match the publisher's key.";
+    public static string BadSignatureReason => CoreText.Get("Updates.BadSignature");
 
     /// <inheritdoc />
     public Capability Availability => Capability.Yes;
@@ -33,10 +34,10 @@ public sealed class Ed25519Trust : IInstallerTrust
     public string? Check(string installerPath, string publisher, UpdateFeedItem release)
     {
         if (!TryDecode(publisher, Ed25519.PublicKeySize, out byte[] key))
-            return "This build's update key is not a base64 Ed25519 public key, so no update can be trusted.";
+            return CoreText.Get("Updates.BadKey");
         if (release.Signature is null) return NoSignatureReason;
         if (!TryDecode(release.Signature, Ed25519.SignatureSize, out byte[] signature))
-            return "The update feed's signature is not a base64 Ed25519 signature.";
+            return CoreText.Get("Updates.SignatureFormat");
         try
         {
             using var file = new FileStream(installerPath, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16);
@@ -44,7 +45,7 @@ public sealed class Ed25519Trust : IInstallerTrust
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return $"The downloaded update could not be read to check its signature ({ex.Message}).";
+            return CoreText.Format("Updates.SignatureUnreadable", ex.Message);
         }
     }
 

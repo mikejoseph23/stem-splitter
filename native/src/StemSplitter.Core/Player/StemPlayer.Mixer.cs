@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using StemSplitter.Core.Mixer;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Player;
 
@@ -71,8 +72,8 @@ public sealed partial class StemPlayer
             if (i < 0)
             {
                 throw new PlayerRefusedException(_info is null
-                    ? "Open a track first."
-                    : $"This track has no stem called '{name}'. Its stems are {string.Join(", ", _sources)}.");
+                    ? CoreText.Get("Player.OpenTrackFirst")
+                    : CoreText.Format("Player.NoSuchStem", name, string.Join(", ", _sources)));
             }
             _stems[i] = change(_stems[i]);
             MixerChangedLocked();

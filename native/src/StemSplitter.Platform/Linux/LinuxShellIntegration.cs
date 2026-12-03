@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Platform.Linux;
 
@@ -18,8 +19,7 @@ namespace StemSplitter.Platform.Linux;
 public sealed class LinuxShellIntegration : IShellIntegration
 {
     /// <summary>What the user reads when neither opener is installed.</summary>
-    public const string NoOpenerReason =
-        "Opening folders and links needs xdg-open (the xdg-utils package) or gio, and neither was found on this computer.";
+    public static string NoOpenerReason => CoreText.Get("Shell.Linux.NoOpener");
 
     private static readonly string[] StandardFolders = ["/usr/local/bin", "/usr/bin", "/bin"];
 
@@ -54,7 +54,7 @@ public sealed class LinuxShellIntegration : IShellIntegration
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         var full = Path.GetFullPath(path);
         bool isFile = File.Exists(full);
-        if (!isFile && !Directory.Exists(full)) throw new FileNotFoundException($"There is no file at {full}.", full);
+        if (!isFile && !Directory.Exists(full)) throw new FileNotFoundException(CoreText.Format("Command.NoFile", full), full);
 
         if (_findTool("gdbus") is { } gdbus)
         {
@@ -92,7 +92,7 @@ public sealed class LinuxShellIntegration : IShellIntegration
         var opener = Opener() ?? throw new NotSupportedException(NoOpenerReason);
         int? exit = await _launch(opener.Path, [.. opener.Prefix, target], ct).ConfigureAwait(false);
         if (exit is { } code and not 0)
-            throw new InvalidOperationException($"{Path.GetFileName(opener.Path)} could not open {target} (exit code {code}).");
+            throw new InvalidOperationException(CoreText.Format("Shell.Linux.OpenFailed", Path.GetFileName(opener.Path), target, code));
     }
 
     /// <summary>Starts <paramref name="program"/> with nothing redirected and waits up to <see cref="OpenerGrace"/> for it.</summary>

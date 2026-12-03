@@ -2,6 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:StemSplitter.ViewModels"
              xmlns:c="using:StemSplitter.App.Controls"
+             xmlns:models="using:StemSplitter.Core.Models"
+             xmlns:l="using:StemSplitter.App.Localization"
              x:Class="StemSplitter.App.Views.ModelSetupView"
              x:DataType="vm:ModelSetupViewModel">
   <!-- The model setup in the first-run and Settings sheet (D8): the consent step, progress through the four steps,
@@ -39,7 +41,7 @@
                 </Panel>
               </Grid>
               <StackPanel Spacing="2" Margin="0,0,8,0">
-                <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"
+                <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
                            Foreground="{StaticResource InkBrush}" Classes.muted="{Binding IsPending}" />
                 <TextBlock Text="{Binding Detail}" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Ink3Brush}" />
               </StackPanel>
@@ -101,15 +103,15 @@
           <Run Text="{Binding ConsentText}" Foreground="{StaticResource Ink3Brush}" />
         </TextBlock>
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-          <TextBlock Classes="label" Text="SOURCE" Margin="0,1,0,0" />
+          <TextBlock Classes="label" Text="{l:Tr ModelSetup.SourceLabel}" Margin="0,1,0,0" />
           <SelectableTextBlock Name="ModelSource" Grid.Column="1" Classes="mono" FontSize="11.5" Text="{Binding SourceUrl}" Foreground="{StaticResource Ink3Brush}" />
         </Grid>
         <Border IsVisible="{Binding RestartNeeded}" Background="#2A2416" BorderBrush="#5A4A22" BorderThickness="1" CornerRadius="8" Padding="12,8">
           <TextBlock Text="{Binding RestartText}" FontSize="13.5" TextWrapping="Wrap" Foreground="{StaticResource WarnBrush}" />
         </Border>
-        <Button Name="RebuildModel" Classes="link" HorizontalAlignment="Left" Content="Rebuild the model"
+        <Button Name="RebuildModel" Classes="link" HorizontalAlignment="Left" Content="{l:Tr ModelSetup.Rebuild}"
                 Command="{Binding RebuildCommand}" IsVisible="{Binding CanRebuild}"
-                ToolTip.Tip="Downloads the weights again and builds the model from scratch. The current model keeps working until the new one is ready." />
+                ToolTip.Tip="{l:Tr ModelSetup.RebuildTip}" />
       </StackPanel>
     </Grid>
 
@@ -125,10 +127,10 @@
         <TextBlock Text="{Binding WhatHappens}" FontSize="15" LineHeight="23" TextWrapping="Wrap" />
 
         <Border Classes="well" CornerRadius="10" Padding="14,12">
-          <Grid ColumnDefinitions="56,*" RowDefinitions="Auto,Auto" RowSpacing="8">
-            <TextBlock Classes="label" Text="FROM" />
+          <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" RowSpacing="8">
+            <TextBlock Classes="label" Text="{l:Tr ModelSetup.FromLabel}" MinWidth="56" Padding="0,0,8,0" />
             <SelectableTextBlock Grid.Column="1" Classes="mono" Text="{Binding SourceUrl}" />
-            <TextBlock Grid.Row="1" Classes="label" Text="SIZE" />
+            <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr ModelSetup.SizeLabel}" MinWidth="56" Padding="0,0,8,0" />
             <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SizeDetail}" FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource Ink2Brush}" />
           </Grid>
         </Border>
@@ -136,13 +138,13 @@
         <Grid ColumnDefinitions="3,*" ColumnSpacing="16" Margin="2,2,0,0">
           <Border Background="{StaticResource WarnBrush}" Opacity="0.7" CornerRadius="2" />
           <StackPanel Grid.Column="1" Spacing="8">
-            <TextBlock Text="On the weights, their author says:" FontSize="13" Foreground="{StaticResource Ink3Brush}" />
+            <TextBlock Text="{l:Tr ModelSetup.AuthorSays}" FontSize="13" Foreground="{StaticResource Ink3Brush}" />
             <TextBlock Name="AuthorStatement" Text="{Binding AuthorStatement}" FontSize="17" LineHeight="25" FontStyle="Italic" TextWrapping="Wrap" />
             <WrapPanel ItemSpacing="0" LineSpacing="2">
               <TextBlock Text="{Binding AuthorAttribution}" FontSize="13" Foreground="{StaticResource Ink2Brush}" VerticalAlignment="Center" />
               <TextBlock Text="  ·  " FontSize="13" Foreground="{StaticResource Ink4Brush}" VerticalAlignment="Center" />
               <Button Name="StatementLink" Classes="link" Content="{Binding StatementLinkText}" Command="{Binding OpenStatementCommand}" VerticalAlignment="Center"
-                      ToolTip.Tip="https://github.com/facebookresearch/demucs/issues/327" />
+                      ToolTip.Tip="{x:Static models:ModelSetupNotice.StatementUrl}" />
             </WrapPanel>
           </StackPanel>
         </Grid>
@@ -150,8 +152,8 @@
         <TextBlock Classes="body" Text="{Binding NotOurs}" />
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,4,0,0">
-          <Button Name="DeclineModel" Theme="{StaticResource GearButton}" Classes="quiet" Content="Not now" Command="{Binding DeclineCommand}" />
-          <Button Name="AcceptModel" Theme="{StaticResource GearButton}" Classes="primary" Content="Agree and download" Command="{Binding AcceptCommand}" />
+          <Button Name="DeclineModel" Theme="{StaticResource GearButton}" Classes="quiet" Content="{l:Tr ModelSetup.NotNow}" Command="{Binding DeclineCommand}" />
+          <Button Name="AcceptModel" Theme="{StaticResource GearButton}" Classes="primary" Content="{l:Tr ModelSetup.AgreeAndDownload}" Command="{Binding AcceptCommand}" />
         </StackPanel>
       </StackPanel>
     </Border>
@@ -161,8 +163,8 @@
       <StackPanel Spacing="18">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
           <TextBlock Classes="title" Text="{Binding WorkingHeading}" VerticalAlignment="Center" />
-          <Button Name="CancelModel" Grid.Column="1" Theme="{StaticResource GearButton}" Classes="quiet" Content="Cancel" Command="{Binding CancelCommand}"
-                  ToolTip.Tip="Stops here. What is downloaded stays, and the setup picks up from there next time." />
+          <Button Name="CancelModel" Grid.Column="1" Theme="{StaticResource GearButton}" Classes="quiet" Content="{l:Tr ModelSetup.Cancel}" Command="{Binding CancelCommand}"
+                  ToolTip.Tip="{l:Tr ModelSetup.CancelTip}" />
         </Grid>
         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ModelSteps}" />
         <StackPanel Spacing="8">
@@ -173,7 +175,7 @@
             <TextBlock Grid.Column="1" Classes="gear" Text="{Binding PercentText}" FontSize="14" Foreground="{StaticResource Ink3Brush}" />
           </Grid>
         </StackPanel>
-        <TextBlock Text="You can close this sheet; the setup carries on. Songs separate once it is done." FontSize="12.5" TextWrapping="Wrap"
+        <TextBlock Text="{l:Tr ModelSetup.CloseWhileWorking}" FontSize="12.5" TextWrapping="Wrap"
                    Foreground="{StaticResource Ink4Brush}" />
       </StackPanel>
     </Border>
@@ -193,8 +195,8 @@
           <SelectableTextBlock Classes="mono" Text="{Binding ErrorDetail}" FontSize="11.5" Foreground="{StaticResource Ink3Brush}" />
         </Border>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
-          <Button Theme="{StaticResource GearButton}" Classes="quiet" Content="Not now" Command="{Binding DeclineCommand}" />
-          <Button Name="RetryModel" Theme="{StaticResource GearButton}" Classes="primary" Content="Try again" Command="{Binding RetryCommand}" />
+          <Button Theme="{StaticResource GearButton}" Classes="quiet" Content="{l:Tr ModelSetup.NotNow}" Command="{Binding DeclineCommand}" />
+          <Button Name="RetryModel" Theme="{StaticResource GearButton}" Classes="primary" Content="{l:Tr ModelSetup.TryAgain}" Command="{Binding RetryCommand}" />
         </StackPanel>
       </StackPanel>
     </Border>
@@ -204,11 +206,11 @@
       <StackPanel Spacing="14">
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
           <Ellipse Classes="lamp amber" VerticalAlignment="Center" />
-          <TextBlock Grid.Column="1" Classes="title" Text="Setup paused" />
+          <TextBlock Grid.Column="1" Classes="title" Text="{l:Tr ModelSetup.Paused}" />
         </Grid>
         <TextBlock Classes="body" Text="{Binding PartialText}" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
-          <Button Theme="{StaticResource GearButton}" Classes="quiet" Content="Not now" Command="{Binding DeclineCommand}" />
+          <Button Theme="{StaticResource GearButton}" Classes="quiet" Content="{l:Tr ModelSetup.NotNow}" Command="{Binding DeclineCommand}" />
           <Button Name="ResumeModel" Theme="{StaticResource GearButton}" Classes="primary" Content="{Binding SetUpText}" Command="{Binding SetUpCommand}" />
         </StackPanel>
       </StackPanel>
@@ -219,7 +221,7 @@
       <StackPanel Spacing="14">
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
           <Ellipse Classes="lamp amber slow" VerticalAlignment="Center" />
-          <TextBlock Grid.Column="1" Classes="title" Text="The separation model is not set up yet" />
+          <TextBlock Grid.Column="1" Classes="title" Text="{l:Tr ModelSetup.NotSetUpTitle}" />
         </Grid>
         <TextBlock Classes="body" Text="{Binding ConsentText}" IsVisible="{Binding ConsentUtc, Converter={x:Static ObjectConverters.IsNotNull}}" />
         <Button Theme="{StaticResource GearButton}" Classes="primary" HorizontalAlignment="Right" Content="{Binding SetUpText}" Command="{Binding SetUpCommand}" />
@@ -233,10 +235,10 @@
         <c:StrokeIcon Data="{StaticResource IconWarning}" Width="16" Height="16" StrokeThickness="2" Foreground="{StaticResource WarnBrush}" />
       </Panel>
       <StackPanel Grid.Column="1" Spacing="6">
-        <TextBlock Text="No separation model yet." FontSize="15" Margin="0,3,0,0" />
+        <TextBlock Text="{l:Tr ModelSetup.NoModelYet}" FontSize="15" Margin="0,3,0,0" />
         <TextBlock FontSize="14" TextWrapping="Wrap" Foreground="{StaticResource Ink2Brush}"
-                   Text="Songs you have already separated still open and play. To separate a new song, set up the model here whenever you are ready." />
-        <Button Classes="link" Content="Set up the model" Command="{Binding ReconsiderCommand}" HorizontalAlignment="Left" FontSize="14" />
+                   Text="{l:Tr ModelSetup.NoModelBody}" />
+        <Button Classes="link" Content="{l:Tr ModelSetup.SetUp}" Command="{Binding ReconsiderCommand}" HorizontalAlignment="Left" FontSize="14" />
       </StackPanel>
     </Grid>
 

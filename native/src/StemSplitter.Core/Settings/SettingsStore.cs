@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using StemSplitter.Core.Hardware;
 using StemSplitter.Core.Mixer;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Settings;
 
@@ -32,7 +33,7 @@ public sealed record SettingsStoreOptions
 /// stay waiting and are logged).</para>
 /// <para>Keys: <c>mixer</c> (saved fader state by stem name, global and last used), <c>outputDevice</c>,
 /// <c>inputDevice</c> (an id; missing means the system default), <c>live.keepStems</c> (default false),
-/// <c>firstRunDone</c>, <c>models.manifestUrl</c>, <c>engine.python.path</c>, and <c>tierCalibration</c> (written by
+/// <c>firstRunDone</c>, <c>ui.language</c>, <c>models.manifestUrl</c>, <c>engine.python.path</c>, and <c>tierCalibration</c> (written by
 /// <see cref="TierCalibrationStore"/>).</para>
 /// </remarks>
 public sealed class SettingsStore : IDisposable
@@ -57,6 +58,9 @@ public sealed class SettingsStore : IDisposable
 
     /// <summary>The Python interpreter for the sidecar engine.</summary>
     public const string PythonPathKey = "engine.python.path";
+
+    /// <summary>The app's display language (a code from <see cref="Localization.UiLanguages"/>); missing means the system's.</summary>
+    public const string LanguageKey = "ui.language";
 
     private readonly string _path;
     private readonly SettingsStoreOptions _options;
@@ -193,7 +197,7 @@ public sealed class SettingsStore : IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new SettingsFileException($"The settings could not be saved to {_path}: {ex.Message}", ex);
+            throw new SettingsFileException(CoreText.Format("Settings.SaveFailed", _path, ex.Message), ex);
         }
         finally
         {
@@ -210,10 +214,10 @@ public sealed class SettingsStore : IDisposable
             string text = File.ReadAllText(_path);
             if (string.IsNullOrWhiteSpace(text)) return new JsonObject();
             return JsonNode.Parse(text) as JsonObject
-                ?? throw new SettingsFileException($"The settings file {_path} does not hold a JSON object, so it was left alone.");
+                ?? throw new SettingsFileException(CoreText.Format("Settings.NotObject", _path));
         }
-        catch (JsonException ex) { throw new SettingsFileException($"The settings file {_path} is not valid JSON, so it was left alone: {ex.Message}", ex); }
-        catch (IOException ex) { throw new SettingsFileException($"The settings file {_path} could not be read: {ex.Message}", ex); }
+        catch (JsonException ex) { throw new SettingsFileException(CoreText.Format("Settings.NotJson", _path, ex.Message), ex); }
+        catch (IOException ex) { throw new SettingsFileException(CoreText.Format("Settings.ReadFailed", _path, ex.Message), ex); }
     }
 
     private static JsonNode? Navigate(JsonObject root, string path)
@@ -273,6 +277,14 @@ public sealed class SettingsStore : IDisposable
     {
         get => GetBool(FirstRunDoneKey);
         set => SetNode(FirstRunDoneKey, JsonValue.Create(value));
+    }
+
+    /// <summary>The display language's code, or null to follow the system (the app reads it once, at launch).</summary>
+    public string? Language
+    {
+        get => GetString(LanguageKey);
+        set => SetNode(LanguageKey, string.IsNullOrEmpty(value) || string.Equals(value, Localization.UiLanguages.System, StringComparison.OrdinalIgnoreCase)
+            ? null : JsonValue.Create(value));
     }
 
     /// <summary>A model manifest URL (<c>https</c> or <c>file</c>), or null for the default.</summary>

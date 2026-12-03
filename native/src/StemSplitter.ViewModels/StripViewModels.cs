@@ -72,7 +72,7 @@ public sealed partial class StripViewModel : ObservableObject, IMeterSource
     public string GainText => Format.Db(GainDb);
 
     /// <summary>A short note in the scribble strip saying why this stem is silent, or empty.</summary>
-    public string Tag => IsMuted ? "Muted" : IsImplied ? "Off (solo)" : string.Empty;
+    public string Tag => IsMuted ? Localization.UiText.Get("Strip.Muted") : IsImplied ? Localization.UiText.Get("Strip.OffSolo") : string.Empty;
 
     /// <summary>True while a fader move is still on its way to the player (the player's gain is older than the fader's).</summary>
     public bool IsSendingGain => _gain.IsBusy;

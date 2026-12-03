@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Recording;
 
@@ -27,7 +28,7 @@ namespace StemSplitter.Core.Recording;
 public sealed class Recorder : IDisposable
 {
     /// <summary>The sentence for a lost device.</summary>
-    public const string DeviceLostSentence = "The audio device was disconnected, so the recording stopped. What was recorded up to then is saved.";
+    public static string DeviceLostSentence => CoreText.Get("Recording.DeviceLost");
 
     private const int SampleRate = 44100;
     private const double MaxShiftSeconds = 2;
@@ -97,14 +98,14 @@ public sealed class Recorder : IDisposable
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_session is { Done: false } running) throw new RecordingException($"Already recording to {running.Path}.");
+            if (_session is { Done: false } running) throw new RecordingException(CoreText.Format("Recording.Already", running.Path));
             if (_audio.Status == AudioEngineStatus.Lost) throw new RecordingException(_audio.Output.Reason ?? FakeAudioEngine.LostReason);
 
             string folder = _options.Folder;
             try { Directory.CreateDirectory(folder); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
             {
-                throw new RecordingException($"The recordings folder {folder} could not be made: {ex.Message}", ex);
+                throw new RecordingException(CoreText.Format("Recording.FolderFailed", folder, ex.Message), ex);
             }
             CheckFreeSpace(folder);
 
@@ -119,7 +120,7 @@ public sealed class Recorder : IDisposable
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                throw new RecordingException($"The recording file {path} could not be made: {ex.Message}", ex);
+                throw new RecordingException(CoreText.Format("Recording.FileFailed", path, ex.Message), ex);
             }
 
             session = new Session(path, writer, request, _options.BlockFrames);
@@ -178,7 +179,7 @@ public sealed class Recorder : IDisposable
             thread = _thread;
             _thread = null;
         }
-        if (session is null) return _last ?? throw new RecordingException("There is no recording to stop.");
+        if (session is null) return _last ?? throw new RecordingException(CoreText.Get("Recording.NothingToStop"));
         _stop = true;
         if (thread is not null && thread != Thread.CurrentThread) thread.Join(TimeSpan.FromSeconds(10));
         lock (session.Gate)
@@ -223,7 +224,7 @@ public sealed class Recorder : IDisposable
             catch (Exception ex)
             {
                 _log.LogError(ex, "the recorder failed");
-                lock (session.Gate) if (!session.Done) Finish(session, $"The recording stopped because of an unexpected error: {ex.Message}");
+                lock (session.Gate) if (!session.Done) Finish(session, CoreText.Format("Recording.UnexpectedError", ex.Message));
                 Notify(session);
                 break;
             }
@@ -253,7 +254,7 @@ public sealed class Recorder : IDisposable
             return;
         }
         if (s.Frames >= _options.MaxFrames - s.ShiftFrames - _options.BlockFrames && !final)
-            Finish(s, "The recording reached the size limit of a WAV file (about four hours) and was stopped. What was recorded is saved.");
+            Finish(s, CoreText.Get("Recording.SizeLimit"));
     }
 
     /// <summary>Reads the record tap (then, when aligning, as much of the input tap as those frames need) and writes the mix.</summary>
@@ -380,7 +381,7 @@ public sealed class Recorder : IDisposable
             string root = System.IO.Path.GetPathRoot(System.IO.Path.GetFullPath(folder)) ?? folder;
             long free = new DriveInfo(root).AvailableFreeSpace;
             if (free < _options.MinFreeBytes)
-                throw new RecordingException($"There is not enough free disk space to record ({free / (1024 * 1024)} MB left). Free some space and try again.");
+                throw new RecordingException(CoreText.Format("Recording.LowDisk", free / (1024 * 1024)));
         }
         catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException)
         {
@@ -395,8 +396,8 @@ public sealed class Recorder : IDisposable
         int code = ex.HResult & 0xFFFF;
         bool full = code is 112 or 39 or 28 || ex.Message.Contains("space", StringComparison.OrdinalIgnoreCase) || ex.Message.Contains("disk is full", StringComparison.OrdinalIgnoreCase);
         return full
-            ? "The disk is full, so the recording stopped. What was recorded up to then is saved."
-            : $"The recording could not be written ({ex.Message}), so it stopped. What was recorded up to then is saved.";
+            ? CoreText.Get("Recording.DiskFull")
+            : CoreText.Format("Recording.WriteFailed", ex.Message);
     }
 
     // ------------------------------------------------------------------------------------------ state
@@ -464,11 +465,11 @@ public sealed class Recorder : IDisposable
 
         private static string? NoteFor(LatencyReport latency, bool clamped)
         {
-            if (clamped) return "The reported latency was longer than two seconds, so the stems were shifted by two seconds only.";
+            if (clamped) return CoreText.Get("Recording.Latency.Clamped");
             if (latency.InputSeconds <= 0)
-                return "The audio system reported no input latency, so the stems were shifted by the output latency only. If your playing sits early or late against the stems, give the delay yourself (record start --latency-ms).";
+                return CoreText.Get("Recording.Latency.NoInput");
             if (!latency.SharedDevice)
-                return "Your input is on a different device than the output, so the recorded stems can hold a faint copy of your playing, and the shift counts the input buffer only, not the device's own latency.";
+                return CoreText.Get("Recording.Latency.OtherDevice");
             return null;
         }
     }

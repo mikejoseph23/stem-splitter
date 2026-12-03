@@ -1,4 +1,5 @@
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Platform;
 
@@ -54,7 +55,7 @@ public sealed class SystemToolLocator : IToolLocator
         {
             return File.Exists(overridden)
                 ? new ToolLocation(toolName, overridden, Capability.Yes)
-                : new ToolLocation(toolName, null, Capability.No($"{variable} is set to {overridden}, but there is no file there."));
+                : new ToolLocation(toolName, null, Capability.No(CoreText.Format("Tools.OverrideMissing", variable, overridden)));
         }
 
         // 2. ffprobe ships with ffmpeg, so it sits next to an overridden ffmpeg.
@@ -88,14 +89,11 @@ public sealed class SystemToolLocator : IToolLocator
 
     private string InstallHint(string tool)
     {
-        var what = tool == "ffmpeg" ? "ffmpeg" : $"{tool} (it comes with ffmpeg)";
         var variable = "STEM_" + tool.ToUpperInvariant();
-        return _os switch
-        {
-            PlatformKind.MacOS => $"{what} was not found. Install it with \"brew install ffmpeg\", or set {variable} to its path.",
-            PlatformKind.Windows => $"{what} was not found. Install it with \"winget install --id Gyan.FFmpeg -e\", add its folder to PATH, or set {variable} to its path.",
-            _ => $"{what} was not found. Install ffmpeg with your package manager (\"sudo apt install ffmpeg\" on Ubuntu or Debian, \"sudo dnf install ffmpeg\" on Fedora), or set {variable} to its path.",
-        };
+        string os = _os switch { PlatformKind.MacOS => "Mac", PlatformKind.Windows => "Windows", _ => "Linux" };
+        return tool == "ffmpeg"
+            ? CoreText.Format($"Tools.FfmpegMissing.{os}", variable)
+            : CoreText.Format($"Tools.CompanionMissing.{os}", tool, variable);
     }
 
     private static IReadOnlyList<string> DefaultFolders(PlatformKind os, string? path)

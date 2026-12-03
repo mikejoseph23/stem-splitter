@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Platform.Windows.Capture;
 
@@ -113,21 +114,21 @@ internal sealed class WindowsCaptureNative : IWindowsCaptureNative
 
     private static Capability Probe()
     {
-        if (!OperatingSystem.IsWindows()) return Capability.No("Capturing app and system audio this way works only on Windows.");
+        if (!OperatingSystem.IsWindows()) return Capability.No(CoreText.Get("Capture.Windows.OnlyWindows"));
         if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, FirstBuildWithProcessLoopback))
-            return Capability.No("Capturing app or system audio needs Windows 10 version 2004 or later; this computer runs an older Windows.");
+            return Capability.No(CoreText.Get("Capture.Windows.NeedsVersion"));
         try
         {
             int abi = scw_abi_version();
             if (abi != AbiVersion)
-                return Capability.No($"The capture library is version {abi}, but this build of Stem Splitter needs version {AbiVersion}. Install Stem Splitter again.");
+                return Capability.No(CoreText.Format("Capture.Windows.LibraryVersion", abi, AbiVersion));
             if (scw_stats_size() != Marshal.SizeOf<ScwStats>() || scw_session_size() != Marshal.SizeOf<ScwSession>())
-                return Capability.No("The capture library does not match this build of Stem Splitter. Install Stem Splitter again.");
+                return Capability.No(CoreText.Get("Capture.Windows.LibraryMismatch"));
             return Capability.Yes;
         }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
         {
-            return Capability.No("The capture library (stemcapturewin.dll) is missing from this copy of Stem Splitter. Install it again.");
+            return Capability.No(CoreText.Get("Capture.Windows.LibraryMissing"));
         }
     }
 
@@ -137,7 +138,7 @@ internal sealed class WindowsCaptureNative : IWindowsCaptureNative
         RequireAvailable();
         var buffer = new ScwSession[256];
         int n = scw_list_sessions(buffer, buffer.Length);
-        if (n < 0) throw new InvalidOperationException($"Windows did not list the audio sessions (error {n}).");
+        if (n < 0) throw new InvalidOperationException(CoreText.Format("Capture.Windows.SessionsNotListed", n));
         var list = new List<WinSession>(n);
         for (int i = 0; i < n; i++)
             list.Add(new WinSession(buffer[i].Pid, buffer[i].State == 1, buffer[i].SystemSounds != 0, buffer[i].Peak));
@@ -176,7 +177,7 @@ internal sealed class WindowsCaptureNative : IWindowsCaptureNative
     {
         RequireAvailable();
         int n = scw_app_volume(pid, Math.Clamp(level, 0f, 1f), out _);
-        if (n < 0) throw new InvalidOperationException($"Windows did not change the app's volume (error {n}).");
+        if (n < 0) throw new InvalidOperationException(CoreText.Format("Capture.Windows.VolumeFailed", n));
         return n;
     }
 
@@ -189,7 +190,7 @@ internal sealed class WindowsCaptureNative : IWindowsCaptureNative
     {
         int end = Array.IndexOf(buffer, (byte)0);
         var text = Encoding.UTF8.GetString(buffer, 0, end < 0 ? buffer.Length : end);
-        return text.Length > 0 ? text : "Windows refused the capture.";
+        return text.Length > 0 ? text : CoreText.Get("Capture.Windows.Refused");
     }
 
     private sealed class Loopback : IWinLoopback
@@ -204,7 +205,7 @@ internal sealed class WindowsCaptureNative : IWindowsCaptureNative
             lock (_gate)
             {
                 ObjectDisposedException.ThrowIf(_handle == IntPtr.Zero, this);
-                if (scw_start(_handle) != 0) throw new InvalidOperationException("Windows would not start the capture.");
+                if (scw_start(_handle) != 0) throw new InvalidOperationException(CoreText.Get("Capture.Windows.NotStarted"));
             }
         }
 

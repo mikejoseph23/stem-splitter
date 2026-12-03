@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Platform.Mac.Updates;
 
@@ -60,7 +61,7 @@ internal static class StemUpdaterNative
     [DllImport(Lib, EntryPoint = "ssu_set_automatic_downloads")] internal static extern void ssu_set_automatic_downloads(int on);
     [DllImport(Lib, EntryPoint = "ssu_get_automatic_downloads")] internal static extern int ssu_get_automatic_downloads();
 
-    internal const string NotMacReason = "Updates through Sparkle need macOS.";
+    internal static string NotMacReason => CoreText.Get("Updates.SparkleNeedsMac");
     internal const string NotBuiltReason = "The updater library is not built or Sparkle is missing. Run native/shim/stemupdater-mac/build.sh.";
 
     /// <summary>The reason given when the library on disk is an older or newer build than this assembly expects.</summary>

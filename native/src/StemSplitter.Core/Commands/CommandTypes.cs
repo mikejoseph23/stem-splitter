@@ -378,7 +378,11 @@ public sealed record DeviceInfo(string Id, string Name, bool IsDefault);
 public sealed record DevicesResult(IReadOnlyList<DeviceInfo> Devices);
 
 /// <summary><c>settings.get</c> result and the shape <c>settings.set</c> returns.</summary>
-public sealed record SettingsResult(bool KeepLiveStems, string? OutputDevice, string? InputDevice, bool FirstRunDone);
+public sealed record SettingsResult(bool KeepLiveStems, string? OutputDevice, string? InputDevice, bool FirstRunDone)
+{
+    /// <summary>The app's display language code, or null when it follows the system. Added in I1; left out when null.</summary>
+    public string? Language { get; init; }
+}
 
 /// <summary><c>settings.set</c>: only the fields given are changed.</summary>
 public sealed record SettingsSetArgs
@@ -394,6 +398,9 @@ public sealed record SettingsSetArgs
 
     [CommandArg("Whether the first-run sheet has been dismissed (true or false).")]
     public bool? FirstRunDone { get; init; }
+
+    [CommandArg("The app's display language (en, fr, de, es, ja, zh-Hans), or system to follow the computer; used from the next launch.")]
+    public string? Language { get; init; }
 }
 
 /// <summary><c>shell.reveal</c>.</summary>

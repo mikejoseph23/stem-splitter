@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Platform.Mac.Capture;
 
@@ -120,7 +121,7 @@ internal sealed class MacTapCaptureStream : ICaptureStream
     private IMacTap CreateTap(out IReadOnlyList<uint> processes)
     {
         processes = CurrentProcesses();
-        if (IsApp && processes.Count == 0) throw new InvalidOperationException($"{_target.DisplayName} is not playing audio right now.");
+        if (IsApp && processes.Count == 0) throw new InvalidOperationException(CoreText.Format("Capture.AppNotPlaying", _target.DisplayName));
         return _native.CreateTap(global: !IsApp, processes, _mute);
     }
 
@@ -333,14 +334,14 @@ internal sealed class MacTapCaptureStream : ICaptureStream
             if (!_quitRaised)
             {
                 _quitRaised = true;
-                Raise(CaptureEventKind.SourceQuit, $"{_target.DisplayName} quit. The capture carries on when it plays again; stop the capture to leave live mode.");
+                Raise(CaptureEventKind.SourceQuit, CoreText.Format("Capture.AppQuit", _target.DisplayName));
             }
             return;
         }
         if (_quitRaised)
         {
             _quitRaised = false;
-            Raise(CaptureEventKind.FormatChanged, $"{_target.DisplayName} is playing again; the capture carries on.");
+            Raise(CaptureEventKind.FormatChanged, CoreText.Format("Capture.AppPlayingAgain", _target.DisplayName));
         }
         if (wanted.SequenceEqual(_processes)) return;
         try
@@ -376,7 +377,7 @@ internal sealed class MacTapCaptureStream : ICaptureStream
             if (!_startFailureRaised)
             {
                 _startFailureRaised = true;
-                Raise(CaptureEventKind.SilenceSuspected, $"The capture could not follow the change ({ex.Message}). Trying again.");
+                Raise(CaptureEventKind.SilenceSuspected, CoreText.Format("Capture.CouldNotFollow", ex.Message));
             }
             return;
         }
@@ -412,10 +413,10 @@ internal sealed class MacTapCaptureStream : ICaptureStream
         {
             string device = _native.DefaultOutputName();
             Raise(CaptureEventKind.DeviceChanged, device.Length > 0
-                ? $"The output device changed to {device}; the capture carries on."
-                : "The output device changed; the capture carries on.");
+                ? CoreText.Format("Capture.OutputChangedTo", device)
+                : CoreText.Get("Capture.OutputChanged"));
         }
-        else Raise(CaptureEventKind.FormatChanged, "The audio format changed; the capture carries on.");
+        else Raise(CaptureEventKind.FormatChanged, CoreText.Get("Capture.FormatChanged"));
     }
 
     private void CheckHealth(IMacTap tap, long now)
@@ -428,7 +429,7 @@ internal sealed class MacTapCaptureStream : ICaptureStream
             if (!_startFailureRaised)
             {
                 _startFailureRaised = true;
-                Raise(CaptureEventKind.SilenceSuspected, faulted.Exception?.GetBaseException().Message ?? "The capture could not start.");
+                Raise(CaptureEventKind.SilenceSuspected, faulted.Exception?.GetBaseException().Message ?? CoreText.Get("Capture.CouldNotStart"));
             }
             return;
         }
@@ -437,7 +438,7 @@ internal sealed class MacTapCaptureStream : ICaptureStream
             if (!_pendingRaised && sinceStart >= _options.StartWait.TotalSeconds)
             {
                 _pendingRaised = true;
-                Raise(CaptureEventKind.SilenceSuspected, "Waiting for permission. Allow Stem Splitter to capture audio in the dialog macOS is showing; the capture starts when you do.");
+                Raise(CaptureEventKind.SilenceSuspected, CoreText.Get("Capture.Mac.WaitingForPermission"));
             }
             return;
         }
@@ -449,7 +450,7 @@ internal sealed class MacTapCaptureStream : ICaptureStream
             if (!_noCallbacksRaised && since >= _options.NoCallbacksAfter.TotalSeconds)
             {
                 _noCallbacksRaised = true;
-                Raise(CaptureEventKind.SilenceSuspected, "No audio is arriving. macOS may be waiting for, or refusing, permission to capture audio (System Settings, Privacy & Security, Screen & System Audio Recording).");
+                Raise(CaptureEventKind.SilenceSuspected, CoreText.Get("Capture.Mac.NoAudio"));
             }
             return;
         }
@@ -457,7 +458,7 @@ internal sealed class MacTapCaptureStream : ICaptureStream
         {
             _noCallbacksRaised = false;
             _pendingRaised = false;
-            Raise(CaptureEventKind.FormatChanged, "Audio is arriving; the capture is running.");
+            Raise(CaptureEventKind.FormatChanged, CoreText.Get("Capture.Running"));
         }
 
         double silent = stats.NowNs > stats.LastNonzeroNs ? (stats.NowNs - stats.LastNonzeroNs) / 1e9 : 0;
@@ -467,13 +468,13 @@ internal sealed class MacTapCaptureStream : ICaptureStream
             if (_silenceRaised || !SourceSaysPlaying(now)) return;
             _silenceRaised = true;
             Raise(CaptureEventKind.SilenceSuspected, IsApp
-                ? $"Only silence is arriving from {_target.DisplayName}. It may be paused, or macOS may be refusing the capture (System Settings, Privacy & Security, Screen & System Audio Recording)."
-                : "Nothing has played for a while. The system may be quiet, or macOS may be refusing the capture (System Settings, Privacy & Security, Screen & System Audio Recording).");
+                ? CoreText.Format("Capture.Mac.AppSilence", _target.DisplayName)
+                : CoreText.Get("Capture.Mac.SystemSilence"));
         }
         else if (_silenceRaised)
         {
             _silenceRaised = false;
-            Raise(CaptureEventKind.FormatChanged, "Audio is arriving again.");
+            Raise(CaptureEventKind.FormatChanged, CoreText.Get("Capture.ArrivingAgain"));
         }
     }
 

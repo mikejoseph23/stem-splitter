@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Updates;
 
@@ -45,7 +46,7 @@ public sealed record FeedUpdatesOptions
 public sealed class FeedUpdates : IUpdateService, IStartsWithUi, IDisposable
 {
     /// <summary>A dev build (no <c>update.json</c> beside the program) has no feed: the Mac's sentence.</summary>
-    public const string NoFeedReason = "This build has no update feed.";
+    public static string NoFeedReason => CoreText.Get("Updates.NoFeed");
 
     /// <summary>The folder under the data root that holds downloads, the install log and the settings.</summary>
     public const string FolderName = "updates";
@@ -154,7 +155,7 @@ public sealed class FeedUpdates : IUpdateService, IStartsWithUi, IDisposable
     /// <inheritdoc />
     public void CheckInteractively()
     {
-        if (!Running) throw new InvalidOperationException(Availability.Reason ?? "The updater has not started yet.");
+        if (!Running) throw new InvalidOperationException(Availability.Reason ?? CoreText.Get("Updates.NotStarted"));
         _ = StartCycle();
     }
 
@@ -270,7 +271,7 @@ public sealed class FeedUpdates : IUpdateService, IStartsWithUi, IDisposable
             if (_channel!.RequireSignature && _trust.Check(path, _channel.Publisher!, item) is { } distrust)
             {
                 TryDelete(path);
-                throw new InvalidOperationException($"{distrust} The download was deleted.");
+                throw new InvalidOperationException(CoreText.Format("Updates.Distrusted", distrust));
             }
             lock (_gate) _pending = new Pending(item, path);
             _logger.LogInformation("version {Version} (build {Build}) downloaded and verified; it installs when the app quits", item.Version, item.Build);
@@ -297,7 +298,7 @@ public sealed class FeedUpdates : IUpdateService, IStartsWithUi, IDisposable
         if (item.Build <= _channel!.Build) return "";
         var os = _options.OsVersion ?? Environment.OSVersion.Version;
         if (item.MinimumOsVersion is { } min && os < min)
-            return $"Version {item.Version} needs a newer operating system ({min} or later); this computer has {os}.";
+            return CoreText.Format("Updates.NeedsNewerOs", item.Version, min, os);
         return null;
     }
 
@@ -311,17 +312,17 @@ public sealed class FeedUpdates : IUpdateService, IStartsWithUi, IDisposable
             request.Headers.CacheControl = new System.Net.Http.Headers.CacheControlHeaderValue { NoCache = true };
             using var response = await _http.SendAsync(request, timeout.Token).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
-                throw new InvalidOperationException($"The update feed answered {(int)response.StatusCode} {response.ReasonPhrase}.");
+                throw new InvalidOperationException(CoreText.Format("Updates.FeedAnswered", (int)response.StatusCode, response.ReasonPhrase));
             string json = await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false);
             return UpdateFeedItem.Parse(json);
         }
         catch (HttpRequestException ex)
         {
-            throw new InvalidOperationException($"The update feed could not be reached ({ex.Message}).", ex);
+            throw new InvalidOperationException(CoreText.Format("Updates.FeedUnreachable", ex.Message), ex);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            throw new InvalidOperationException("The update feed did not answer in time.");
+            throw new InvalidOperationException(CoreText.Get("Updates.FeedTimeout"));
         }
     }
 
@@ -341,8 +342,8 @@ public sealed class FeedUpdates : IUpdateService, IStartsWithUi, IDisposable
             using var response = await _http.GetAsync(item.Url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
                 throw new InvalidOperationException(response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone or HttpStatusCode.Forbidden
-                    ? $"The update's download is gone from the server ({(int)response.StatusCode})."
-                    : $"The update's download answered {(int)response.StatusCode} {response.ReasonPhrase}.");
+                    ? CoreText.Format("Updates.DownloadGone", (int)response.StatusCode)
+                    : CoreText.Format("Updates.DownloadAnswered", (int)response.StatusCode, response.ReasonPhrase));
             await using var source = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
             await using (var target = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16, useAsync: true))
             {
@@ -351,22 +352,22 @@ public sealed class FeedUpdates : IUpdateService, IStartsWithUi, IDisposable
                 while ((read = await source.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
                 {
                     written += read;
-                    if (written > item.Size) throw new InvalidOperationException($"The update's download is larger than the {item.Size} bytes the feed gives.");
+                    if (written > item.Size) throw new InvalidOperationException(CoreText.Format("Updates.DownloadTooLarge", item.Size));
                     hash.AppendData(buffer, 0, read);
                     await target.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
                 }
             }
             if (written != item.Size)
-                throw new InvalidOperationException($"The update's download ended after {written} of {item.Size} bytes.");
+                throw new InvalidOperationException(CoreText.Format("Updates.DownloadShort", written, item.Size));
             if (Convert.ToHexStringLower(hash.GetHashAndReset()) != item.Sha256)
-                throw new InvalidOperationException("The update's download does not match the SHA-256 in the feed.");
+                throw new InvalidOperationException(CoreText.Get("Updates.DownloadHash"));
             File.Move(part, final, overwrite: true);
             return final;
         }
         catch (HttpRequestException ex)
         {
             TryDelete(part);
-            throw new InvalidOperationException($"The update could not be downloaded ({ex.Message}).", ex);
+            throw new InvalidOperationException(CoreText.Format("Updates.DownloadFailed", ex.Message), ex);
         }
         catch
         {

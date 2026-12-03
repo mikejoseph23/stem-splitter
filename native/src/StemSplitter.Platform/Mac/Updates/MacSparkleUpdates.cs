@@ -1,4 +1,5 @@
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Platform.Mac.Updates;
 
@@ -20,13 +21,13 @@ namespace StemSplitter.Platform.Mac.Updates;
 public sealed class MacSparkleUpdates : IUpdateService, IStartsWithUi
 {
     /// <summary>A dev build (no <c>STEM_RELEASE=1</c>) carries no feed.</summary>
-    public const string NoFeedReason = "This build has no update feed.";
+    public static string NoFeedReason => CoreText.Get("Updates.NoFeed");
 
     /// <summary>A feed that is not https (loopback test feeds excepted).</summary>
-    public const string InsecureFeedReason = "This build's update feed is not https, so it is not used.";
+    public static string InsecureFeedReason => CoreText.Get("Updates.InsecureFeed");
 
     /// <summary>A feed without the key that checks each update's signature.</summary>
-    public const string NoKeyReason = "This build has no key to check updates with.";
+    public static string NoKeyReason => CoreText.Get("Updates.NoKey");
 
     private const string StartFailurePrefix = "Sparkle could not start";
 
@@ -115,7 +116,7 @@ public sealed class MacSparkleUpdates : IUpdateService, IStartsWithUi
     /// <inheritdoc />
     public void CheckInteractively()
     {
-        if (!Running) throw new InvalidOperationException(Availability.Reason ?? "The updater has not started yet.");
+        if (!Running) throw new InvalidOperationException(Availability.Reason ?? CoreText.Get("Updates.NotStarted"));
         _shim.CheckForUpdates();
     }
 
@@ -154,7 +155,7 @@ public sealed class MacSparkleUpdates : IUpdateService, IStartsWithUi
             case StemUpdaterNative.EventKind.Aborted when _noUpdateThisCycle:
                 break; // the same "no update" again, not a failure
             case StemUpdaterNative.EventKind.Aborted:
-                Settle(p => p.TrySetException(new InvalidOperationException(text ?? "The update check failed.")));
+                Settle(p => p.TrySetException(new InvalidOperationException(text ?? CoreText.Get("Updates.CheckFailed"))));
                 Raise(new UpdateStatus(UpdateStatusKind.Failed, Message: text));
                 break;
             case StemUpdaterNative.EventKind.WillInstall:

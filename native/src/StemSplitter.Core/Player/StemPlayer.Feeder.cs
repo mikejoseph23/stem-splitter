@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using StemSplitter.Core.Library;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Player;
 
@@ -199,7 +200,7 @@ public sealed partial class StemPlayer
         catch (Exception ex) when (ex is IOException or InvalidDataException or TrackNotFoundException)
         {
             _log.LogError(ex, "could not read chunk {Chunk} of {Track}", index, id);
-            FailLocked($"The track could not be read from the library: {ex.Message}");
+            FailLocked(CoreText.Format("Player.ReadFailed", ex.Message));
             return false;
         }
     }

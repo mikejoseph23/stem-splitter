@@ -1,15 +1,16 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:StemSplitter.ViewModels"
+        xmlns:l="using:StemSplitter.App.Localization"
         x:Class="StemSplitter.App.Views.BenchmarkWindow"
         x:DataType="vm:BenchmarkViewModel"
-        Title="Run Benchmark"
+        Title="{l:Tr Benchmark.WindowTitle}"
         Width="560" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource DrawerBackground}">
   <!-- Help > Run Benchmark (M23): one sentence, Start, a progress bar, then the result in plain words and two ways to send it. -->
   <StackPanel Margin="28,24,28,22" Spacing="16">
-    <TextBlock Text="Benchmark" Classes="gear" FontSize="26" FontWeight="Bold" />
+    <TextBlock Text="{l:Tr Benchmark.Heading}" Classes="gear" FontSize="26" FontWeight="Bold" />
 
     <TextBlock Name="BenchMessage" Text="{Binding Message}" FontSize="15" LineHeight="22" TextWrapping="Wrap"
                Foreground="{StaticResource Ink2Brush}" />
@@ -34,17 +35,17 @@
                IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
     <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
-      <StackPanel Orientation="Horizontal" Spacing="10">
-        <Button Name="BenchEmail" Theme="{StaticResource GearButton}" Classes="primary" Content="Email Results"
+      <WrapPanel ItemSpacing="10" LineSpacing="10">
+        <Button Name="BenchEmail" Theme="{StaticResource GearButton}" Classes="primary" Content="{l:Tr Benchmark.Email}"
                 Command="{Binding EmailResultsCommand}" IsVisible="{Binding IsDone}" />
-        <Button Name="BenchCopy" Theme="{StaticResource GearButton}" Content="Copy Results"
+        <Button Name="BenchCopy" Theme="{StaticResource GearButton}" Content="{l:Tr Benchmark.Copy}"
                 Command="{Binding CopyResultsCommand}" IsVisible="{Binding IsDone}" />
-        <Button Name="BenchDownload" Theme="{StaticResource GearButton}" Classes="primary" Content="Download the model"
+        <Button Name="BenchDownload" Theme="{StaticResource GearButton}" Classes="primary" Content="{l:Tr Benchmark.DownloadModel}"
                 Command="{Binding DownloadModelCommand}" IsVisible="{Binding NeedsModel}" />
-        <Button Name="BenchStart" Theme="{StaticResource GearButton}" Classes="primary" Content="Start"
+        <Button Name="BenchStart" Theme="{StaticResource GearButton}" Classes="primary" Content="{l:Tr Benchmark.Start}"
                 Command="{Binding StartCommand}" IsVisible="{Binding CanStart}" />
-      </StackPanel>
-      <Button Name="BenchClose" Grid.Column="1" Theme="{StaticResource GearButton}" Content="Close" Click="OnClose" />
+      </WrapPanel>
+      <Button Name="BenchClose" Grid.Column="1" Theme="{StaticResource GearButton}" Content="{l:Tr Benchmark.Close}" Click="OnClose" VerticalAlignment="Bottom" Margin="10,0,0,0" />
     </Grid>
   </StackPanel>
 </Window>

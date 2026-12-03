@@ -4,6 +4,7 @@
              xmlns:cmd="using:StemSplitter.ViewModels.Commands"
              xmlns:c="using:StemSplitter.App.Controls"
              xmlns:v="using:StemSplitter.App.Views"
+             xmlns:l="using:StemSplitter.App.Localization"
              x:Class="StemSplitter.App.Views.SettingsSheet"
              x:DataType="vm:MainWindowViewModel">
   <UserControl.Resources>
@@ -35,7 +36,7 @@
       <Grid RowDefinitions="Auto,*,Auto">
         <Grid ColumnDefinitions="*,Auto" Margin="28,22,16,8">
           <TextBlock Text="{Binding Settings.Heading}" Classes="gear" FontSize="28" FontWeight="Bold" VerticalAlignment="Center" />
-          <Button Grid.Column="1" Theme="{StaticResource IconButton}" Command="{Binding Settings.CloseCommand}" AutomationProperties.Name="Close settings"
+          <Button Grid.Column="1" Theme="{StaticResource IconButton}" Command="{Binding Settings.CloseCommand}" AutomationProperties.Name="{l:Tr Settings.Close}"
                   IsVisible="{Binding !Settings.IsFirstRun}">
             <c:StrokeIcon Data="{StaticResource IconClose}" />
           </Button>
@@ -59,7 +60,7 @@
             </Border>
 
             <StackPanel Spacing="6">
-              <TextBlock Classes="section" Text="What Stem Splitter needs" />
+              <TextBlock Classes="section" Text="{l:Tr Settings.NeedsSection}" />
               <!-- Model (D8): the consent step, the setup's progress, or the installed model with its source and a rebuild. -->
               <v:ModelSetupView Name="ModelSetup" DataContext="{Binding Settings.ModelSetup}" Margin="0,0,0,14" />
               <ContentControl Content="{Binding Settings.Ffmpeg}" ContentTemplate="{StaticResource CheckRow}" />
@@ -67,43 +68,62 @@
             </StackPanel>
 
             <StackPanel Spacing="10">
-              <TextBlock Classes="section" Text="Live sessions" />
+              <TextBlock Classes="section" Text="{l:Tr Settings.LiveSection}" />
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Keep live stems" FontSize="15" FontWeight="SemiBold" />
+                  <TextBlock Text="{l:Tr Settings.KeepLiveStems}" FontSize="15" FontWeight="SemiBold" />
                   <TextBlock TextWrapping="Wrap" FontSize="14" Foreground="{StaticResource Ink3Brush}"
-                             Text="Save each live session's stems to the library, so you can rewind while it runs and replay it later. Off by default; kept sessions use disk space until you delete them." />
+                             Text="{l:Tr Settings.KeepLiveStemsBody}" />
                 </StackPanel>
                 <ToggleSwitch Name="KeepStemsSwitch" Grid.Column="1" IsChecked="{Binding Settings.KeepLiveStems}" OnContent="" OffContent=""
-                              VerticalAlignment="Center" AutomationProperties.Name="Keep live stems" />
+                              VerticalAlignment="Center" AutomationProperties.Name="{l:Tr Settings.KeepLiveStems}" />
               </Grid>
             </StackPanel>
 
             <StackPanel Spacing="10">
-              <TextBlock Classes="section" Text="Devices" />
-              <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto" RowSpacing="10" ColumnSpacing="12">
-                <TextBlock Text="Output" VerticalAlignment="Center" Foreground="{StaticResource Ink2Brush}" />
+              <TextBlock Classes="section" Text="{l:Tr Settings.DevicesSection}" />
+              <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" RowSpacing="10" ColumnSpacing="12">
+                <TextBlock Text="{l:Tr Settings.Output}" MinWidth="98" VerticalAlignment="Center" Foreground="{StaticResource Ink2Brush}" />
                 <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Settings.OutputDevices}" SelectedItem="{Binding Settings.OutputDevice}"
-                          AutomationProperties.Name="Output device" />
-                <TextBlock Grid.Row="1" Text="Input" VerticalAlignment="Center" Foreground="{StaticResource Ink2Brush}" />
+                          AutomationProperties.Name="{l:Tr Settings.OutputDevice}" />
+                <TextBlock Grid.Row="1" Text="{l:Tr Settings.Input}" MinWidth="98" VerticalAlignment="Center" Foreground="{StaticResource Ink2Brush}" />
                 <ComboBox Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Settings.InputDevices}" SelectedItem="{Binding Settings.InputDevice}"
-                          AutomationProperties.Name="Input device" />
+                          AutomationProperties.Name="{l:Tr Settings.InputDevice}" />
               </Grid>
               <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource Ink4Brush}"
-                         Text="The live delay and this computer's speed are measured, not set, so there is nothing to tune here." />
+                         Text="{l:Tr Settings.NothingToTune}" />
+            </StackPanel>
+
+            <!-- Language (I1): the Settings choice, else the system's; read once at launch. -->
+            <StackPanel Name="LanguageGroup" Spacing="10">
+              <TextBlock Classes="section" Text="{l:Tr Settings.LanguageSection}" />
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <TextBlock Text="{l:Tr Settings.LanguageLabel}" MinWidth="98" VerticalAlignment="Center" Foreground="{StaticResource Ink2Brush}" />
+                <ComboBox Name="LanguageCombo" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Settings.Languages}"
+                          SelectedItem="{Binding Settings.SelectedLanguage}" AutomationProperties.Name="{l:Tr Settings.LanguageName}">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:LanguageChoice">
+                      <TextBlock Text="{Binding Name}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </Grid>
+              <TextBlock Name="LanguageNote" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource Ink4Brush}" Text="{l:Tr Settings.LanguageNote}" />
+              <TextBlock Name="LanguageRestart" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource WarnBrush}" Text="{l:Tr Settings.LanguageRestart}"
+                         IsVisible="{Binding Settings.LanguageRestartNeeded}" />
             </StackPanel>
 
             <!-- Updates (D4): one switch over the platform's updater (Sparkle on macOS), whose own alert does the rest. -->
             <StackPanel Name="UpdatesGroup" Spacing="10">
-              <TextBlock Classes="section" Text="Updates" />
+              <TextBlock Classes="section" Text="{l:Tr Settings.UpdatesSection}" />
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Check for updates automatically" FontSize="15" FontWeight="SemiBold" />
+                  <TextBlock Text="{l:Tr Settings.AutoUpdate}" FontSize="15" FontWeight="SemiBold" />
                   <TextBlock TextWrapping="Wrap" FontSize="14" Foreground="{StaticResource Ink3Brush}"
-                             Text="Looks for a new version once a day and asks before installing it. Updates you let download on their own install when you quit, never during a session." />
+                             Text="{l:Tr Settings.AutoUpdateBody}" />
                 </StackPanel>
                 <ToggleSwitch Name="AutoUpdateSwitch" Grid.Column="1" IsChecked="{Binding Updates.AutomaticChecks}" IsEnabled="{Binding Updates.IsAvailable}"
-                              OnContent="" OffContent="" VerticalAlignment="Center" AutomationProperties.Name="Check for updates automatically" />
+                              OnContent="" OffContent="" VerticalAlignment="Center" AutomationProperties.Name="{l:Tr Settings.AutoUpdate}" />
               </Grid>
               <Grid Name="DownloadsWaitNote" ColumnDefinitions="Auto,*" ColumnSpacing="10" IsVisible="{Binding Updates.DownloadsWaitForChecks}">
                 <c:StrokeIcon Data="{StaticResource IconWarning}" Width="15" Height="15" StrokeThickness="2" Foreground="{StaticResource WarnBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />

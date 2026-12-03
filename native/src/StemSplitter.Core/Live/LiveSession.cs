@@ -7,6 +7,7 @@ using StemSplitter.Core.Engine;
 using StemSplitter.Core.Library;
 using StemSplitter.Core.Platform;
 using StemSplitter.Core.Player;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Live;
 
@@ -418,7 +419,7 @@ public sealed class LiveSession : ILiveFeed, IDisposable
 
     private void Fail(Exception ex)
     {
-        string message = ex is EngineException ? ex.Message : $"Live separation stopped: {ex.Message}";
+        string message = ex is EngineException ? ex.Message : CoreText.Format("Live.SeparationStopped", ex.Message);
         if (Interlocked.CompareExchange(ref _error, message, null) is not null) return;
         _log.LogError(ex, "live separation failed");
         try { Failed?.Invoke(message); }

@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Models;
 
@@ -202,7 +203,7 @@ public sealed class ModelStore : IDisposable
     /// <summary>The folder of one model.</summary>
     public string ModelDirectory(string id)
     {
-        if (!ModelManifestParser.IsSafeModelId(id)) throw new ModelStoreException($"\"{id}\" is not a valid model id.");
+        if (!ModelManifestParser.IsSafeModelId(id)) throw new ModelStoreException(CoreText.Format("Model.Store.InvalidId", id));
         return Path.Combine(_paths.ModelsRoot, id);
     }
 
@@ -276,17 +277,17 @@ public sealed class ModelStore : IDisposable
             return new ModelManifestResult(manifest, uri.ToString());
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (OperationCanceledException) { failure = $"{uri} did not answer in time"; }
-        catch (HttpRequestException ex) { failure = $"{uri} could not be read ({ex.Message})"; }
-        catch (ModelManifestException ex) { failure = $"the manifest at {uri} is not valid ({ex.Message})"; }
+        catch (OperationCanceledException) { failure = CoreText.Format("Model.Manifest.Timeout", uri); }
+        catch (HttpRequestException ex) { failure = CoreText.Format("Model.Manifest.Unreadable", uri, ex.Message); }
+        catch (ModelManifestException ex) { failure = CoreText.Format("Model.Manifest.Invalid", uri, ex.Message); }
 
         if (File.Exists(cache))
         {
             var saved = File.GetLastWriteTimeUtc(cache);
             return await ReadManifestFileAsync(cache, $"{uri} (saved copy)",
-                $"Using the saved copy of the model manifest from {saved:yyyy-MM-dd}, because {failure}.", ct).ConfigureAwait(false);
+                CoreText.Format("Model.Manifest.UsingSaved", saved, failure), ct).ConfigureAwait(false);
         }
-        throw new ModelStoreException($"The model manifest is unavailable and there is no saved copy: {failure}.");
+        throw new ModelStoreException(CoreText.Format("Model.Manifest.Unavailable", failure));
     }
 
     private static async Task<ModelManifestResult> ReadManifestFileAsync(string path, string source, string? warning, CancellationToken ct)
@@ -321,9 +322,9 @@ public sealed class ModelStore : IDisposable
             string part = (file.Build is { } b ? CheckpointPath(b) : path) + PartialSuffix;
             if (File.Exists(part)) partial += new FileInfo(part).Length;
             bool damaged = file.IsDirectory ? Directory.Exists(path) : File.Exists(path);
-            string reason = damaged ? $"{entry.Id}: {file.Name} is incomplete; install it again."
-                : file.IsBuilt ? $"{entry.Id} is not set up yet: it is built on this computer from its publisher's download."
-                : $"{entry.Id} is not downloaded yet.";
+            string reason = damaged ? CoreText.Format("Model.Status.Incomplete", entry.Id, file.Name)
+                : file.IsBuilt ? CoreText.Format("Model.Status.NotBuilt", entry.Id)
+                : CoreText.Format("Model.Status.NotDownloaded", entry.Id);
             return new ModelStatus(entry, false, reason, partial, builds);
         }
         return new ModelStatus(entry, true, null, 0, builds);
@@ -385,7 +386,7 @@ public sealed class ModelStore : IDisposable
             {
                 string host = Uri.TryCreate(pending.Checkpoint.Url, UriKind.Absolute, out var u) && u.Host.Length > 0 ? u.Host : pending.Checkpoint.Url;
                 throw new ModelStoreException(ModelStoreErrorKind.ConsentRequired,
-                    $"Setting up {entry.Id} downloads its weights from their publisher ({host}) and builds the model on this computer; that needs your agreement first, and none is recorded.");
+                    CoreText.Format("Model.Store.ConsentRequired", entry.Id, host));
             }
 
             Directory.CreateDirectory(dir);
@@ -453,7 +454,7 @@ public sealed class ModelStore : IDisposable
             string mappingPath = await ResolveInputAsync(entry, file, "mapping", build.Mapping, staging, ct).ConfigureAwait(false);
             TemplateMapping mapping;
             try { mapping = TemplateMapping.Parse(await File.ReadAllBytesAsync(mappingPath, ct).ConfigureAwait(false)); }
-            catch (InvalidDataException ex) { throw new ModelStoreException(ModelStoreErrorKind.BuildFailed, $"{entry.Id} was not set up: {ex.Message}", ex); }
+            catch (InvalidDataException ex) { throw new ModelStoreException(ModelStoreErrorKind.BuildFailed, CoreText.Format("Model.Store.NotSetUp", entry.Id, ex.Message), ex); }
             if (!string.Equals(mapping.Package, file.Name, StringComparison.Ordinal))
                 throw new ModelStoreException(ModelStoreErrorKind.BuildFailed, $"{entry.Id} was not set up: its mapping builds \"{mapping.Package}\", not \"{file.Name}\".");
 
@@ -467,14 +468,14 @@ public sealed class ModelStore : IDisposable
                     new InlineProgress<long>(b => progress?.Report(new ModelInstallProgress(entry.Id, file.Name, index, count, b, 0, false, ModelInstallStage.Building))), ct)
                     .ConfigureAwait(false);
             }
-            catch (InvalidDataException ex) { throw new ModelStoreException(ModelStoreErrorKind.BuildFailed, $"{entry.Id} was not set up: {ex.Message}", ex); }
+            catch (InvalidDataException ex) { throw new ModelStoreException(ModelStoreErrorKind.BuildFailed, CoreText.Format("Model.Store.NotSetUp", entry.Id, ex.Message), ex); }
 
             // 4. The tree hash the publisher pinned.
             progress?.Report(new ModelInstallProgress(entry.Id, file.Name, index, count, filled.Bytes, filled.Bytes, true, ModelInstallStage.Finishing));
             string tree = await TreeHash.ComputeAsync(filled.PackageDirectory, ct).ConfigureAwait(false);
             if (!string.Equals(tree, build.TreeSha256, StringComparison.OrdinalIgnoreCase))
                 throw new ModelStoreException(ModelStoreErrorKind.HashMismatch,
-                    $"{entry.Id} was not set up: the built model does not match its expected hash (expected {build.TreeSha256[..12]}..., got {tree[..12]}...). Nothing was installed.");
+                    CoreText.Format("Model.Store.TreeHashMismatch", entry.Id, build.TreeSha256[..12], tree[..12]));
 
             // 5. Into place; the hash file last, so a directory with its hash file is a finished install.
             if (File.Exists(hashFile)) File.Delete(hashFile);
@@ -486,7 +487,7 @@ public sealed class ModelStore : IDisposable
         }
         catch (Exception ex) when (ex is IOException io && IsDiskFull(io))
         {
-            throw new ModelStoreException(ModelStoreErrorKind.DiskFull, $"{entry.Id} was not set up: the disk is full. Free some space and try again.", ex);
+            throw new ModelStoreException(ModelStoreErrorKind.DiskFull, CoreText.Format("Model.Store.DiskFull", entry.Id), ex);
         }
         finally
         {
@@ -523,7 +524,7 @@ public sealed class ModelStore : IDisposable
             try { await FetchAsync(download, path, 0, _ => { }, ct).ConfigureAwait(false); }
             catch (Exception ex) when (ex is HttpRequestException or IOException or TimeoutException)
             {
-                throw new ModelStoreException(ModelStoreErrorKind.Network, $"The model {what} for {entry.Id} could not be downloaded: {ex.Message}", ex);
+                throw new ModelStoreException(ModelStoreErrorKind.Network, CoreText.Format("Model.Store.InputDownloadFailed", what, entry.Id, ex.Message), ex);
             }
         }
 
@@ -585,11 +586,11 @@ public sealed class ModelStore : IDisposable
                 catch (ModelStoreException) { throw; }
                 catch (IOException ex) when (IsDiskFull(ex))
                 {
-                    throw new ModelStoreException(ModelStoreErrorKind.DiskFull, $"Downloading {file.Name} for {entry.Id} stopped: the disk is full. Free some space and run the install again to continue where it left off.", ex);
+                    throw new ModelStoreException(ModelStoreErrorKind.DiskFull, CoreText.Format("Model.Store.DownloadDiskFull", file.Name, entry.Id), ex);
                 }
                 catch (Exception ex) when (ex is HttpRequestException or IOException or UnauthorizedAccessException or TimeoutException)
                 {
-                    throw new ModelStoreException(ModelStoreErrorKind.Network, $"Downloading {file.Name} for {entry.Id} stopped: {ex.Message} Run the install again to continue where it left off.", ex);
+                    throw new ModelStoreException(ModelStoreErrorKind.Network, CoreText.Format("Model.Store.DownloadStopped", file.Name, entry.Id, ex.Message), ex);
                 }
             }
 
@@ -597,12 +598,12 @@ public sealed class ModelStore : IDisposable
             progress?.Report(new ModelInstallProgress(entry.Id, file.Name, index, count, length, file.Size, true, ModelInstallStage.Verifying));
             string? problem = null;
             if (file.Size > 0 && length != file.Size)
-                problem = $"{file.Name} is {length} bytes but the manifest says {file.Size}";
+                problem = CoreText.Format("Model.Store.WrongSize", file.Name, length, file.Size);
             else
             {
                 string actual = await HashFileAsync(part, ct).ConfigureAwait(false);
                 if (!string.Equals(actual, file.Sha256, StringComparison.OrdinalIgnoreCase))
-                    problem = $"{file.Name} does not match its SHA-256 (expected {file.Sha256[..12]}..., got {actual[..12]}...)";
+                    problem = CoreText.Format("Model.Store.ShaMismatch", file.Name, file.Sha256[..12], actual[..12]);
             }
 
             if (problem is null)
@@ -625,7 +626,7 @@ public sealed class ModelStore : IDisposable
                 _logger.LogWarning("{Problem} after resuming; downloading it again from the start.", problem);
                 continue;
             }
-            throw new ModelStoreException(ModelStoreErrorKind.HashMismatch, $"{entry.Id} was not installed: {problem}. The download was discarded.");
+            throw new ModelStoreException(ModelStoreErrorKind.HashMismatch, CoreText.Format("Model.Store.Discarded", entry.Id, problem));
         }
     }
 
@@ -657,9 +658,9 @@ public sealed class ModelStore : IDisposable
         // round "check the connection" for ever.
         if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone or HttpStatusCode.Forbidden)
             throw new ModelStoreException(ModelStoreErrorKind.SourceGone,
-                $"{file.Name} is no longer at {uri.Host} (the server answered {(int)response.StatusCode}), so it cannot be downloaded from there.");
+                CoreText.Format("Model.Store.Gone", file.Name, uri.Host, (int)response.StatusCode));
         if (!response.IsSuccessStatusCode)
-            throw new ModelStoreException(ModelStoreErrorKind.Network, $"The server answered {(int)response.StatusCode} for {file.Name}.");
+            throw new ModelStoreException(ModelStoreErrorKind.Network, CoreText.Format("Model.Store.ServerAnswered", (int)response.StatusCode, file.Name));
 
         if (response.StatusCode != HttpStatusCode.PartialContent) have = 0; // the server ignored the range: start over
         await using var body = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
@@ -718,7 +719,7 @@ public sealed class ModelStore : IDisposable
                         || name.Split('/').Any(part => part == "..");
                     string dest = unsafeName ? "" : Path.GetFullPath(Path.Combine(root, name));
                     if (unsafeName || !(dest + Path.DirectorySeparatorChar).StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
-                        throw new ModelStoreException($"{file.Name} for the model was not installed: the archive contains \"{e.FullName}\", which would be written outside the model folder.");
+                        throw new ModelStoreException(CoreText.Format("Model.Archive.Outside", file.Name, e.FullName));
                     plan.Add((e, dest));
                 }
                 foreach (var (e, dest) in plan)
@@ -733,7 +734,7 @@ public sealed class ModelStore : IDisposable
             }
             catch (InvalidDataException ex)
             {
-                throw new ModelStoreException($"{file.Name} was not installed: the downloaded archive is not a valid zip file ({ex.Message}).", ex);
+                throw new ModelStoreException(CoreText.Format("Model.Archive.NotZip", file.Name, ex.Message), ex);
             }
 
             var top = Directory.GetFileSystemEntries(staging);
@@ -741,7 +742,7 @@ public sealed class ModelStore : IDisposable
                 ? top[0]
                 : staging;
             if (!Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories).Any())
-                throw new ModelStoreException($"{file.Name} was not installed: the archive holds no files.");
+                throw new ModelStoreException(CoreText.Format("Model.Archive.Empty", file.Name));
 
             if (Directory.Exists(target)) Directory.Delete(target, recursive: true);
             Directory.Move(source, target);
@@ -788,20 +789,20 @@ public sealed class ModelStore : IDisposable
             if (file.IsDirectory)
             {
                 string hashFile = Path.Combine(ModelDirectory(entry.Id), file.TreeHashFileName);
-                if (!Directory.Exists(path)) { problems.Add($"{file.Name} is missing."); continue; }
-                if (!File.Exists(hashFile)) { problems.Add($"{file.TreeHashFileName} is missing, so {file.Name} cannot be checked."); continue; }
+                if (!Directory.Exists(path)) { problems.Add(CoreText.Format("Model.Verify.Missing", file.Name)); continue; }
+                if (!File.Exists(hashFile)) { problems.Add(CoreText.Format("Model.Verify.HashFileMissing", file.TreeHashFileName, file.Name)); continue; }
                 string expected = (await File.ReadAllTextAsync(hashFile, ct).ConfigureAwait(false)).Trim();
                 string tree = await TreeHash.ComputeAsync(path, ct).ConfigureAwait(false);
-                if (!string.Equals(tree, expected, StringComparison.OrdinalIgnoreCase)) problems.Add($"{file.Name} has changed since it was installed (its files do not match the saved hash).");
+                if (!string.Equals(tree, expected, StringComparison.OrdinalIgnoreCase)) problems.Add(CoreText.Format("Model.Verify.Changed", file.Name));
                 else if (file.Build is { } build && !string.Equals(tree, build.TreeSha256, StringComparison.OrdinalIgnoreCase))
-                    problems.Add($"{file.Name} is not the model the manifest describes (its tree hash differs); set it up again.");
+                    problems.Add(CoreText.Format("Model.Verify.NotTheModel", file.Name));
                 continue;
             }
-            if (!File.Exists(path)) { problems.Add($"{file.Name} is missing."); continue; }
+            if (!File.Exists(path)) { problems.Add(CoreText.Format("Model.Verify.Missing", file.Name)); continue; }
             long length = new FileInfo(path).Length;
-            if (file.Size > 0 && length != file.Size) { problems.Add($"{file.Name} is {length} bytes, expected {file.Size}."); continue; }
+            if (file.Size > 0 && length != file.Size) { problems.Add(CoreText.Format("Model.Verify.WrongSize", file.Name, length, file.Size)); continue; }
             string actual = await HashFileAsync(path, ct).ConfigureAwait(false);
-            if (!string.Equals(actual, file.Sha256, StringComparison.OrdinalIgnoreCase)) problems.Add($"{file.Name} does not match its SHA-256.");
+            if (!string.Equals(actual, file.Sha256, StringComparison.OrdinalIgnoreCase)) problems.Add(CoreText.Format("Model.Verify.ShaMismatch", file.Name));
         }
         return new ModelVerifyResult(problems.Count == 0, problems);
     }
@@ -810,9 +811,9 @@ public sealed class ModelStore : IDisposable
 
     private async Task<ModelEntry> RequireEntryAsync(string id, CancellationToken ct)
     {
-        if (!ModelManifestParser.IsSafeModelId(id)) throw new ModelStoreException($"\"{id}\" is not a valid model id.");
+        if (!ModelManifestParser.IsSafeModelId(id)) throw new ModelStoreException(CoreText.Format("Model.Store.InvalidId", id));
         var manifest = (await LoadManifestAsync(ct).ConfigureAwait(false)).Manifest;
-        return manifest.Find(id) ?? throw new ModelStoreException($"The model manifest has no model called \"{id}\".");
+        return manifest.Find(id) ?? throw new ModelStoreException(CoreText.Format("Model.Store.NoSuchModel", id));
     }
 
     private static async Task<string> HashFileAsync(string path, CancellationToken ct)

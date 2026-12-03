@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using StemSplitter.Core.Dsp;
 using StemSplitter.Core.Engine;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Engine.Native;
 
@@ -122,13 +123,13 @@ public sealed class NativeWindowModel : IWindowModel, IDescribesCompute
         void Report(EngineLoadStage stage, string message) => progress?.Report(new EngineLoadProgress(descriptor.Id, descriptor.EngineKind, stage, message));
 
         if (descriptor.Channels != 2) throw new EngineException($"The Core ML engine runs stereo models only; {descriptor.Id} has {descriptor.Channels} channels.");
-        if (!Directory.Exists(cache.PackagePath)) throw new EngineException($"The Core ML model {cache.PackageName} is not installed in {cache.ModelDirectory}.");
+        if (!Directory.Exists(cache.PackagePath)) throw new EngineException(CoreText.Format("Engine.CoreML.NotInstalled", cache.PackageName, cache.ModelDirectory));
         string? probe = CoreMLInterop.Probe();
         if (probe is not null) throw new EngineException(probe);
 
         ISpectralPath spectral;
         try { spectral = SpectralPath.Create(options.Spectral, descriptor.SegmentSamples); }
-        catch (CoreMLException ex) { throw new EngineException($"The Core ML engine could not start {descriptor.Id}: {ex.Message}", ex); }
+        catch (CoreMLException ex) { throw new EngineException(CoreText.Format("Engine.CoreML.StartFailed", descriptor.Id, ex.Message), ex); }
         double compile = 0;
         var watch = Stopwatch.StartNew();
         CoreMLModelHandle handle;
@@ -140,8 +141,8 @@ public sealed class NativeWindowModel : IWindowModel, IDescribesCompute
         catch (Exception ex)
         {
             spectral.Dispose();
-            if (ex is CoreMLException) throw new EngineException($"The Core ML engine could not start {descriptor.Id}: {ex.Message}", ex);
-            if (ex is IOException or UnauthorizedAccessException) throw new EngineException($"The Core ML model cache in {cache.Root} could not be written: {ex.Message}", ex);
+            if (ex is CoreMLException) throw new EngineException(CoreText.Format("Engine.CoreML.StartFailed", descriptor.Id, ex.Message), ex);
+            if (ex is IOException or UnauthorizedAccessException) throw new EngineException(CoreText.Format("Engine.CoreML.CacheFailed", cache.Root, ex.Message), ex);
             throw;
         }
         double loaded = watch.Elapsed.TotalSeconds - compile;
@@ -149,11 +150,11 @@ public sealed class NativeWindowModel : IWindowModel, IDescribesCompute
         var model = new NativeWindowModel(handle, spectral, descriptor, options.Spectral, log, options.ComputeUnits) { CompileSeconds = compile, LoadSeconds = loaded };
         if (options.WarmUp)
         {
-            Report(EngineLoadStage.WarmingUp, "Warming up the separation engine.");
+            Report(EngineLoadStage.WarmingUp, CoreText.Get("Engine.Load.WarmingUp"));
             try { model.WarmUp(); }
             catch { model.Dispose(); throw; }
         }
-        progress?.Report(new EngineLoadProgress(descriptor.Id, descriptor.EngineKind, EngineLoadStage.Ready, "The separation engine is ready.")
+        progress?.Report(new EngineLoadProgress(descriptor.Id, descriptor.EngineKind, EngineLoadStage.Ready, CoreText.Get("Engine.Load.Ready"))
         {
             Compute = EngineCompute.Of(model),
         });
@@ -169,13 +170,13 @@ public sealed class NativeWindowModel : IWindowModel, IDescribesCompute
         {
             if (!cache.IsCompiled)
             {
-                report(EngineLoadStage.Compiling, "Preparing the separation model for this Mac (first run only).");
+                report(EngineLoadStage.Compiling, CoreText.Get("Engine.Load.CompilingMac"));
                 var w = Stopwatch.StartNew();
                 cache.EnsureCompiled(CoreMLInterop.Compile);
                 compileSeconds += w.Elapsed.TotalSeconds;
                 log.LogInformation("Compiled {Package} into {Compiled} in {Seconds:0.00}s.", cache.PackageName, cache.CompiledPath, w.Elapsed.TotalSeconds);
             }
-            report(EngineLoadStage.Loading, "Loading the separation model.");
+            report(EngineLoadStage.Loading, CoreText.Get("Engine.Load.Loading"));
             try
             {
                 return CoreMLInterop.Load(cache.CompiledPath, options.ComputeUnits, d.Sources.Count, d.SegmentSamples, spectral.Bins, spectral.Frames);
@@ -221,7 +222,7 @@ public sealed class NativeWindowModel : IWindowModel, IDescribesCompute
             _spectral.Spec(_mix, _spec);
             long t1 = Stopwatch.GetTimestamp();
             try { CoreMLInterop.Predict(_handle, _mix, _spec, _specOut, _waveOut); }
-            catch (CoreMLException ex) { throw new EngineException($"The Core ML engine failed on a window: {ex.Message}", ex); }
+            catch (CoreMLException ex) { throw new EngineException(CoreText.Format("Engine.CoreML.WindowFailed", ex.Message), ex); }
             long t2 = Stopwatch.GetTimestamp();
             _spectral.ISpecAdd(_specOut, Descriptor.Sources.Count, _waveOut, stems);
             long t3 = Stopwatch.GetTimestamp();

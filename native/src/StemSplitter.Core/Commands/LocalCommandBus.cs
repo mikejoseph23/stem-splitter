@@ -8,6 +8,7 @@ using StemSplitter.Core.Library;
 using StemSplitter.Core.Models;
 using StemSplitter.Core.Player;
 using StemSplitter.Core.Settings;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Commands;
 
@@ -41,7 +42,7 @@ public sealed class LocalCommandBus : ICommandBus
     public async Task<JsonElement> ExecuteAsync(string name, JsonElement args, IProgress<CommandProgress>? progress, CancellationToken ct)
     {
         if (!_handlers.TryGetValue(name, out var handler))
-            return CommandJson.Error($"There is no command named \"{name}\". Run `stem-splitter --help` to see the commands.");
+            return CommandJson.Error(CoreText.Format("Command.Unknown", name));
         try
         {
             ct.ThrowIfCancellationRequested();
@@ -75,7 +76,7 @@ public sealed class LocalCommandBus : ICommandBus
                 return ex.Message;
             default:
                 _log.LogError(ex, "{Command} failed unexpectedly", command);
-                return $"{command} failed unexpectedly: {ex.Message}";
+                return CoreText.Format("Command.FailedUnexpectedly", command, ex.Message);
         }
     }
 }

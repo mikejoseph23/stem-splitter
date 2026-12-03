@@ -3,6 +3,7 @@ using StemSplitter.Core.Library;
 using StemSplitter.Core.Live;
 using StemSplitter.Core.Platform;
 using StemSplitter.Core.Player;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Commands.Handlers;
 
@@ -42,7 +43,7 @@ public sealed class CaptureStartHandler : CommandHandler<CaptureStartArgs, Captu
     protected override async Task<CaptureStartResult> RunAsync(CaptureStartArgs args, CommandContext context)
     {
         var request = Parse(args);
-        context.Report(request.SimulatePath is not null ? "Starting the simulated capture" : "Starting the capture");
+        context.Report(CoreText.Get(request.SimulatePath is not null ? "Capture.StartingSimulated" : "Capture.Starting"));
         var started = await _capture.Value.StartAsync(request, context.Ct).ConfigureAwait(false);
         return new CaptureStartResult(started.Source, started.Kind, Math.Round(started.DelaySeconds, 3), started.KeepingStems, started.SourceMuted);
     }
@@ -51,8 +52,8 @@ public sealed class CaptureStartHandler : CommandHandler<CaptureStartArgs, Captu
     internal static CaptureRequest Parse(CaptureStartArgs a)
     {
         int given = new[] { a.App is not null, a.System, a.Input is not null, a.Simulate is not null, a.Kind is not null }.Count(x => x);
-        if (given == 0) throw new CommandException("Say what to capture: --app <name>, --system, --input <device> or --simulate <file>.");
-        if (given > 1) throw new CommandException("Capture one thing at a time: give only one of --app, --system, --input and --simulate.");
+        if (given == 0) throw new CommandException(CoreText.Get("Capture.SayWhat"));
+        if (given > 1) throw new CommandException(CoreText.Get("Capture.OneAtATime"));
 
         if (a.Simulate is { } file) return new CaptureRequest(null, SimulatePath: Path.GetFullPath(file), KeepStems: a.KeepStems);
         if (a.System) return new CaptureRequest(CaptureKind.System, KeepStems: a.KeepStems);
@@ -78,7 +79,7 @@ public sealed class CaptureStopHandler : CommandHandler<NoArgs, CaptureStopResul
 
     protected override async Task<CaptureStopResult> RunAsync(NoArgs args, CommandContext context)
     {
-        context.Report("Stopping the capture");
+        context.Report(CoreText.Get("Capture.Stopping"));
         var stopped = await _capture.Value.StopAsync(context.Ct).ConfigureAwait(false);
         return new CaptureStopResult(
             stopped.Source,
@@ -104,6 +105,6 @@ internal static class CaptureWire
         "app" => CaptureKind.App,
         "system" => CaptureKind.System,
         "input" => CaptureKind.InputDevice,
-        var other => throw new CommandException($"\"{other}\" is not a kind of source. Use app, system or input."),
+        var other => throw new CommandException(CoreText.Format("Capture.UnknownKind", other)),
     };
 }

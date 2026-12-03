@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Hardware;
 
@@ -132,15 +133,14 @@ public static class BenchmarkShare
     /// <summary>The result in plain words: the machine, the speed, the live delay and whether live mode keeps up.</summary>
     public static string Summary(BenchmarkShareReport r)
     {
-        var c = CultureInfo.InvariantCulture;
         var s = new StringBuilder();
         // No core count in the words: it is logical cores (an Intel i7-7700K has 4 cores and reports 8); the JSON has it.
-        s.Append(c, $"Stem Splitter {r.App} on {r.Chip} with {r.RamGb} GB, {r.Os}.\n");
-        s.Append(c, $"Speed: it separates music {r.Speed:0.0} times faster than it plays (a 10 second chunk takes {r.WarmChunkS:0.00} s).\n");
+        s.Append(CoreText.Format("Bench.Summary.Machine", r.App, r.Chip, r.RamGb, r.Os)).Append('\n');
+        s.Append(CoreText.Format("Bench.Summary.Speed", r.Speed, r.WarmChunkS)).Append('\n');
         if (r.LiveKeepsUp)
-            s.Append(c, $"Live mode will keep up, with a delay of {r.LiveDelayS:0.0} seconds.");
+            s.Append(CoreText.Format("Bench.Summary.LiveKeepsUp", r.LiveDelayS));
         else
-            s.Append(c, $"Live mode will not keep up on {PlatformWording.ThisComputer()}: tracks are split first and then played.");
+            s.Append(CoreText.Get(PlatformWording.Current == PlatformKind.MacOS ? "Bench.Summary.LiveTooSlow.Mac" : "Bench.Summary.LiveTooSlow.Other"));
         return s.ToString();
     }
 

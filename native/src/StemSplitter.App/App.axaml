@@ -1,5 +1,6 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:StemSplitter.App.Localization"
              x:Class="StemSplitter.App.App"
              Name="Stem Splitter"
              RequestedThemeVariant="Dark">
@@ -8,7 +9,7 @@
        on that first menu. ApplicationMenu wires the item to the view model. -->
   <NativeMenu.Menu>
     <NativeMenu>
-      <NativeMenuItem Header="Check for Updates…" />
+      <NativeMenuItem Header="{l:Tr Menu.CheckForUpdates}" />
     </NativeMenu>
   </NativeMenu.Menu>
   <Application.Resources>

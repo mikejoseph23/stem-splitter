@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.ML.OnnxRuntime;
 using StemSplitter.Core.Dsp;
 using StemSplitter.Core.Engine;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Engine.Onnx;
 
@@ -114,7 +115,7 @@ public sealed class OnnxWindowModel : IWindowModel, IDescribesCompute
 
         if (d.Channels != 2) throw new EngineException($"The ONNX engine runs stereo models only; {d.Id} has {d.Channels} channels.");
         if (c.Runtime.Problem is { } problem) throw new EngineException(problem);
-        if (!File.Exists(c.GraphPath)) throw new EngineException($"The ONNX model {Path.GetFileName(c.GraphPath)} is not installed in {Path.GetDirectoryName(c.GraphPath)}.");
+        if (!File.Exists(c.GraphPath)) throw new EngineException(CoreText.Format("Engine.Onnx.NotInstalled", Path.GetFileName(c.GraphPath), Path.GetDirectoryName(c.GraphPath)));
 
         bool wantGpu = c.Options.Provider != OnnxProviderChoice.Cpu;
         string? fallback = null;
@@ -122,7 +123,7 @@ public sealed class OnnxWindowModel : IWindowModel, IDescribesCompute
         {
             // Auto on a runtime without DirectML (the CPU-only build, tests on a Mac) is simply the CPU; asking for it is noted.
             if (c.Options.Provider == OnnxProviderChoice.DirectML)
-                fallback = "This build of ONNX Runtime has no DirectML, so the CPU separates instead.";
+                fallback = CoreText.Get("Engine.Onnx.NoDirectML");
             wantGpu = false;
         }
 
@@ -131,7 +132,7 @@ public sealed class OnnxWindowModel : IWindowModel, IDescribesCompute
         double? worst = null;
         if (wantGpu)
         {
-            Report(EngineLoadStage.Loading, "Loading the separation model.");
+            Report(EngineLoadStage.Loading, CoreText.Get("Engine.Load.Loading"));
             var (gpu, reason, refSeconds, chkSeconds, snr) = TryGraphicsCard(c, Report);
             model = gpu;
             fallback = reason;
@@ -142,7 +143,7 @@ public sealed class OnnxWindowModel : IWindowModel, IDescribesCompute
 
         if (model is null)
         {
-            if (!wantGpu) Report(EngineLoadStage.Loading, "Loading the separation model.");
+            if (!wantGpu) Report(EngineLoadStage.Loading, CoreText.Get("Engine.Load.Loading"));
             // No usable graphics card is the normal case on a virtual machine and many PCs: information, not a warning.
             if (fallback == OnnxText.NoUsableGraphicsCard) c.Logger.LogInformation("ONNX engine for {Model}: {Reason}", d.Id, fallback);
             else if (fallback is not null) c.Logger.LogWarning("ONNX engine for {Model}: {Reason}", d.Id, fallback);
@@ -165,7 +166,7 @@ public sealed class OnnxWindowModel : IWindowModel, IDescribesCompute
         }
 
         var compute = EngineCompute.Of(model);
-        Report(EngineLoadStage.Ready, "The separation engine is ready.", compute);
+        Report(EngineLoadStage.Ready, CoreText.Get("Engine.Load.Ready"), compute);
         c.Logger.LogInformation("ONNX engine for {Model} ready on {Provider} (ONNX Runtime {Version}): load {Load:0.00}s, reference {Reference:0.00}s, check {Check:0.00}s{Note}.",
             d.Id, model.ComputeUnits, c.Runtime.Version, model.LoadSeconds, referenceSeconds, checkSeconds, fallback is null ? "" : "; " + fallback);
         return model;
@@ -196,7 +197,7 @@ public sealed class OnnxWindowModel : IWindowModel, IDescribesCompute
         var reference = c.Cache.ReadReference(outLength);
         if (reference is null)
         {
-            report(EngineLoadStage.Compiling, "Checking the graphics card against the CPU (first run only).", null);
+            report(EngineLoadStage.Compiling, CoreText.Get("Engine.Load.CheckingGpu"), null);
             var watch = Stopwatch.StartNew();
             try
             {
@@ -217,7 +218,7 @@ public sealed class OnnxWindowModel : IWindowModel, IDescribesCompute
             }
         }
 
-        report(EngineLoadStage.WarmingUp, "Checking the separation engine on the graphics card.", null);
+        report(EngineLoadStage.WarmingUp, CoreText.Get("Engine.Load.WarmingUpGpu"), null);
         var check = Stopwatch.StartNew();
         var first = new float[outLength];
         var second = new float[outLength];
@@ -231,7 +232,7 @@ public sealed class OnnxWindowModel : IWindowModel, IDescribesCompute
         catch (EngineException ex)
         {
             verdict = new OnnxSelfCheck.Verdict(false, double.NaN,
-                $"DirectML failed on this graphics card's check window ({OnnxText.FirstLine(ex.InnerException?.Message ?? ex.Message)}), so the CPU separates instead.");
+                CoreText.Format("Engine.Onnx.Check.Failed", OnnxText.FirstLine(ex.InnerException?.Message ?? ex.Message)));
         }
         double checkSeconds = check.Elapsed.TotalSeconds;
         double? worst = double.IsNaN(verdict.WorstSnrDb) ? null : verdict.WorstSnrDb;
@@ -263,7 +264,7 @@ public sealed class OnnxWindowModel : IWindowModel, IDescribesCompute
         }
         catch (Exception ex) when (ex is OnnxRuntimeException or InvalidDataException or EntryPointNotFoundException or DllNotFoundException)
         {
-            throw new EngineException($"The ONNX engine could not open {d.Id} on the {OnnxProviderNames.Name(provider)} provider: {OnnxText.FirstLine(ex.Message)}.", ex);
+            throw new EngineException(CoreText.Format("Engine.Onnx.OpenFailed", d.Id, OnnxProviderNames.Name(provider), OnnxText.FirstLine(ex.Message)), ex);
         }
         seconds = watch.Elapsed.TotalSeconds;
         return new OnnxWindowModel(network, spectral, d, c.Logger);
@@ -286,7 +287,7 @@ public sealed class OnnxWindowModel : IWindowModel, IDescribesCompute
             try { _network.Run(); }
             catch (OnnxRuntimeException ex)
             {
-                throw new EngineException($"The ONNX engine failed on a window ({OnnxProviderNames.Name(Provider)}): {OnnxText.FirstLine(ex.Message)}.", ex);
+                throw new EngineException(CoreText.Format("Engine.Onnx.WindowFailed", OnnxProviderNames.Name(Provider), OnnxText.FirstLine(ex.Message)), ex);
             }
             long t2 = Stopwatch.GetTimestamp();
             _spectral.ISpec(_network.SpecOut, Descriptor.Sources.Count, _wave);

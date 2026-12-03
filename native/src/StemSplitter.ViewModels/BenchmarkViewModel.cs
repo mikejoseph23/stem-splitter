@@ -41,11 +41,9 @@ public enum BenchmarkStage
 public sealed partial class BenchmarkViewModel : ObservableObject
 {
     /// <summary>The sentence at the top: what it does and how long it takes.</summary>
-    public static readonly string Intro =
-        $"Measures how fast {PlatformWording.ThisComputer()} separates music, so the developer can see how Stem Splitter runs on it. " +
-        "It takes about a minute, plays no sound, and the report holds hardware and timing only.";
+    public static string Intro => Localization.UiText.Get(PlatformWording.Current == PlatformKind.MacOS ? "Benchmark.Intro.Mac" : "Benchmark.Intro.Other");
 
-    private static readonly string CheckingText = $"Checking {PlatformWording.ThisComputer()}";
+    private static string CheckingText => Localization.UiText.Get(PlatformWording.Current == PlatformKind.MacOS ? "Benchmark.Checking.Mac" : "Benchmark.Checking.Other");
 
     private readonly BusClient _bus;
     private readonly IUiDispatcher _dispatcher;
@@ -120,7 +118,7 @@ public sealed partial class BenchmarkViewModel : ObservableObject
             return;
         }
         Stage = BenchmarkStage.NeedsModel;
-        Message = $"The separation model is not installed yet ({doctor.Value.Model.Summary}) Download it first; the benchmark measures it.";
+        Message = Localization.UiText.Format("Benchmark.NeedsModel", doctor.Value.Model.Summary);
     }
 
     /// <summary>Downloads the model, then gets ready to start.</summary>
@@ -129,7 +127,7 @@ public sealed partial class BenchmarkViewModel : ObservableObject
     {
         Stage = BenchmarkStage.Installing;
         Progress = 0;
-        Message = "Downloading the model";
+        Message = Localization.UiText.Get("Benchmark.Downloading");
         var outcome = await _bus.RunAsync<System.Text.Json.JsonElement>(UiCommandNames.ModelsInstall, new { id = ModelId }, new ProgressSink(this));
         if (!outcome.Ok) { Fail(outcome.Error!); return; }
         await OpenAsync();
@@ -145,7 +143,7 @@ public sealed partial class BenchmarkViewModel : ObservableObject
         Stage = BenchmarkStage.Running;
         Progress = 0;
         Note = string.Empty;
-        Message = "Loading the model";
+        Message = Localization.UiText.Get("Main.LoadingModel");
         CommandOutcome<BenchShareResult> outcome;
         try
         {
@@ -153,16 +151,16 @@ public sealed partial class BenchmarkViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
-            Fail("The benchmark was stopped.");
+            Fail(Localization.UiText.Get("Benchmark.Stopped"));
             return;
         }
         if (!outcome.Ok) { Fail(outcome.Error!); return; }
-        if (outcome.Value?.Share is not { } share) { Fail("The benchmark finished but sent no report."); return; }
+        if (outcome.Value?.Share is not { } share) { Fail(Localization.UiText.Get("Benchmark.NoReport")); return; }
         Share = share;
-        ResultText = share.Summary;
+        ResultText = Localization.UiText.Core(share.Summary);
         Progress = 1;
         Stage = BenchmarkStage.Done;
-        Message = "Done. Send the result with Email Results (it opens your mail app with the message ready), or copy it.";
+        Message = Localization.UiText.Get("Benchmark.Done");
     }
 
     /// <summary>Opens the mail app with the message addressed and filled in.</summary>
@@ -174,12 +172,12 @@ public sealed partial class BenchmarkViewModel : ObservableObject
         {
             await OpenLink(Share.MailtoUrl);
             Note = string.IsNullOrEmpty(Share.Recipient)
-                ? "Your mail app has the message ready. Add the address you were given, then press Send."
-                : "Your mail app has the message ready. Press Send.";
+                ? Localization.UiText.Get("Benchmark.MailReadyNoAddress")
+                : Localization.UiText.Get("Benchmark.MailReady");
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or System.ComponentModel.Win32Exception)
         {
-            Note = $"No mail app opened ({ex.Message}). Use Copy Results and paste the text into an email instead.";
+            Note = Localization.UiText.Format("Benchmark.NoMailApp", ex.Message);
         }
     }
 
@@ -189,7 +187,7 @@ public sealed partial class BenchmarkViewModel : ObservableObject
     {
         if (Share is null || CopyText is null) return;
         await CopyText(Share.Body);
-        Note = "Copied. Paste it into an email or a message.";
+        Note = Localization.UiText.Get("Benchmark.Copied");
     }
 
     /// <summary>Stops a run when the window closes.</summary>

@@ -1,4 +1,5 @@
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Platform.Mac;
 
@@ -14,7 +15,7 @@ public sealed class MacShellIntegration : IShellIntegration
     /// <inheritdoc />
     public Capability Availability => File.Exists(OpenTool)
         ? Capability.Yes
-        : Capability.No("The macOS open command was not found.");
+        : Capability.No(CoreText.Get("Shell.Mac.NoOpen"));
 
     /// <inheritdoc />
     public Task RevealFileAsync(string path, CancellationToken ct = default) =>

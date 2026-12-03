@@ -1,3 +1,4 @@
+using StemSplitter.Core.Localization;
 namespace StemSplitter.Core.Platform;
 
 /// <summary>An available update.</summary>
@@ -83,7 +84,7 @@ public interface IUpdateService
 public class NoUpdates : IUpdateService
 {
     /// <summary>The reason for every head but the app.</summary>
-    public const string AppOnlyReason = "Updates come through the app.";
+    public static string AppOnlyReason => CoreText.Get("Updates.AppOnly");
 
     /// <summary>Updates come through the app.</summary>
     public NoUpdates() : this(AppOnlyReason) { }

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Platform.Windows.Capture;
 
@@ -86,7 +87,7 @@ internal sealed class WindowsLoopbackStream : ICaptureStream
         _ducker = options.MuteSource && target.Kind == CaptureKind.App ? ducker : null;
         _time = time ?? TimeProvider.System;
         _log = log ?? NullLogger.Instance;
-        _pid = IsApp ? FindApp()?.Root ?? throw new InvalidOperationException($"{_target.DisplayName} is not playing audio right now.")
+        _pid = IsApp ? FindApp()?.Root ?? throw new InvalidOperationException(CoreText.Format("Capture.AppNotPlaying", _target.DisplayName))
                      : (uint)_options.OwnPid;
         _loopback = _native.Open(_pid, exclude: !IsApp);
     }
@@ -121,7 +122,7 @@ internal sealed class WindowsLoopbackStream : ICaptureStream
         {
             _systemNoteRaised = true;
             Raise(CaptureEventKind.FormatChanged,
-                "Windows keeps playing the original sound while the whole system is captured. Capture one app instead to have Stem Splitter turn it down.");
+                CoreText.Get("Capture.Windows.SystemNotMuted"));
         }
         if (_options.RunMonitor) StartMonitor();
     }
@@ -250,7 +251,7 @@ internal sealed class WindowsLoopbackStream : ICaptureStream
 
         if ((loopback.PollEvents() & WinLoopbackEvents.Stopped) != 0)
         {
-            Reopen(_pid, "The output device changed; the capture carries on.", CaptureEventKind.DeviceChanged);
+            Reopen(_pid, CoreText.Get("Capture.OutputChanged"), CaptureEventKind.DeviceChanged);
             return;
         }
         if (IsApp && _time.GetElapsedTime(_lastAppCheck, now) >= _options.AppCheckEvery)
@@ -283,11 +284,11 @@ internal sealed class WindowsLoopbackStream : ICaptureStream
             if (!_quitRaised)
             {
                 _quitRaised = true;
-                Raise(CaptureEventKind.SourceQuit, $"{_target.DisplayName} quit. The capture carries on when it plays again; stop the capture to leave live mode.");
+                Raise(CaptureEventKind.SourceQuit, CoreText.Format("Capture.AppQuit", _target.DisplayName));
             }
             if (app is null) return;
             // It is back, as a new tree: point the capture at it.
-            if (Reopen(app.Root, $"{_target.DisplayName} is playing again; the capture carries on.", CaptureEventKind.FormatChanged))
+            if (Reopen(app.Root, CoreText.Format("Capture.AppPlayingAgain", _target.DisplayName), CaptureEventKind.FormatChanged))
                 _quitRaised = false;
             return;
         }
@@ -316,7 +317,7 @@ internal sealed class WindowsLoopbackStream : ICaptureStream
             if (!_reopenRaised)
             {
                 _reopenRaised = true;
-                Raise(CaptureEventKind.SilenceSuspected, $"The capture could not follow the change ({ex.Message}). Trying again.");
+                Raise(CaptureEventKind.SilenceSuspected, CoreText.Format("Capture.CouldNotFollow", ex.Message));
             }
             return false;
         }
@@ -357,14 +358,14 @@ internal sealed class WindowsLoopbackStream : ICaptureStream
             if (!_noCallbacksRaised && _time.GetElapsedTime(_startedAt, now) >= _options.NoCallbacksAfter)
             {
                 _noCallbacksRaised = true;
-                Raise(CaptureEventKind.SilenceSuspected, "No audio is arriving from Windows. Check that an output device is connected and working (Windows Settings, System, Sound).");
+                Raise(CaptureEventKind.SilenceSuspected, CoreText.Get("Capture.Windows.NoAudio"));
             }
             return;
         }
         if (_noCallbacksRaised && !_silenceRaised)
         {
             _noCallbacksRaised = false;
-            Raise(CaptureEventKind.FormatChanged, "Audio is arriving; the capture is running.");
+            Raise(CaptureEventKind.FormatChanged, CoreText.Get("Capture.Running"));
         }
 
         double silent = stats.LastNonzeroNs == 0
@@ -376,13 +377,13 @@ internal sealed class WindowsLoopbackStream : ICaptureStream
             if (_silenceRaised || !SourceSaysPlaying(now)) return;
             _silenceRaised = true;
             Raise(CaptureEventKind.SilenceSuspected, IsApp
-                ? $"Only silence is arriving from {_target.DisplayName}. It may be paused, or muted in the Windows volume mixer."
-                : "Nothing has played for a while. The computer may be quiet, or the sound may be muted in the Windows volume mixer.");
+                ? CoreText.Format("Capture.Windows.AppSilence", _target.DisplayName)
+                : CoreText.Get("Capture.Windows.SystemSilence"));
         }
         else if (_silenceRaised)
         {
             _silenceRaised = false;
-            Raise(CaptureEventKind.FormatChanged, "Audio is arriving again.");
+            Raise(CaptureEventKind.FormatChanged, CoreText.Get("Capture.ArrivingAgain"));
         }
     }
 

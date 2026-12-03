@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using StemSplitter.Core.Mixer;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Player;
 
@@ -12,7 +13,7 @@ public sealed partial class StemPlayer
     // With kept stems, Pause and Seek work inside the session; Seek to the live edge (or GoLive) follows it again.
 
     /// <summary>Sentence for a rewind without kept stems.</summary>
-    public const string RewindNeedsKeptStems = "Turn on \"keep live stems\" in Settings to rewind a live session.";
+    public static string RewindNeedsKeptStems => CoreText.Get("Live.RewindNeedsKeptStems");
 
     private volatile ILiveFeed? _liveFeed;
     private volatile LiveNote? _liveNote;
@@ -103,7 +104,7 @@ public sealed partial class StemPlayer
             StopRunLocked();
             _wantPlay = false;
             _rest = Rest.Paused;
-            _failure = string.IsNullOrWhiteSpace(message) ? "Live capture stopped working." : message;
+            _failure = string.IsNullOrWhiteSpace(message) ? CoreText.Get("Live.CaptureStopped") : message;
             published = PublishLocked();
         }
         Raise(published);
@@ -128,11 +129,11 @@ public sealed partial class StemPlayer
 
     private static string DefaultNotice(Platform.CaptureEventKind kind) => kind switch
     {
-        Platform.CaptureEventKind.FormatChanged => "The audio format of the source changed; the capture carries on.",
-        Platform.CaptureEventKind.DeviceChanged => "The audio device changed; the capture carries on.",
-        Platform.CaptureEventKind.SourceQuit => "The captured app quit. Nothing is captured until it plays again; stop the capture to leave live mode.",
-        Platform.CaptureEventKind.SilenceSuspected => "Only silence is arriving from the source. It may be paused, or the system may be refusing the capture.",
-        _ => "The capture reported a change.",
+        Platform.CaptureEventKind.FormatChanged => CoreText.Get("Live.Notice.FormatChanged"),
+        Platform.CaptureEventKind.DeviceChanged => CoreText.Get("Live.Notice.DeviceChanged"),
+        Platform.CaptureEventKind.SourceQuit => CoreText.Get("Live.Notice.SourceQuit"),
+        Platform.CaptureEventKind.SilenceSuspected => CoreText.Get("Live.Notice.Silence"),
+        _ => CoreText.Get("Live.Notice.Other"),
     };
 
     /// <summary>Jumps to the live edge and plays (live mode only).</summary>
@@ -144,7 +145,7 @@ public sealed partial class StemPlayer
         lock (_gate)
         {
             ThrowIfDisposed();
-            var feed = _liveFeed ?? throw new PlayerRefusedException("No live capture is running.");
+            var feed = _liveFeed ?? throw new PlayerRefusedException(CoreText.Get("Live.NotRunning"));
             if (_deviceError is not null) throw new PlayerRefusedException(_deviceError);
             _liveAtEdge = true;
             _wantPlay = true;

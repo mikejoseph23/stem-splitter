@@ -138,4 +138,7 @@ public sealed record UiSettings
 
     /// <summary>False until the first-run sheet has been dismissed once.</summary>
     [JsonPropertyName("firstRunDone")] public bool FirstRunDone { get; init; }
+
+    /// <summary>The display language code, or null when the app follows the system.</summary>
+    [JsonPropertyName("language")] public string? Language { get; init; }
 }

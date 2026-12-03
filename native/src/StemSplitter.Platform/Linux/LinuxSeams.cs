@@ -1,4 +1,5 @@
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Platform.Linux;
 
@@ -9,7 +10,7 @@ namespace StemSplitter.Platform.Linux;
 public sealed class LinuxUpdates : NoUpdates
 {
     /// <summary>What users and the menu see.</summary>
-    public const string Reason = "Updates are not available on Linux in this version.";
+    public static string Reason => CoreText.Get("Updates.LinuxUnavailable");
 
     /// <summary>Creates the stub.</summary>
     public LinuxUpdates() : base(Reason) { }

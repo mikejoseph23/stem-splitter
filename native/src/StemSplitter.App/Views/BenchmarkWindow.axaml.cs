@@ -22,7 +22,7 @@ public sealed partial class BenchmarkWindow : Window
         vm.OpenLink = async url =>
         {
             if (!await Launcher.LaunchUriAsync(new Uri(url)))
-                throw new InvalidOperationException("the system did not open the link");
+                throw new InvalidOperationException(Localization.ViewText.Get("Main.LinkNotOpened"));
         };
         vm.CopyText = async text =>
         {

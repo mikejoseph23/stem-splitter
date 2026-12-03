@@ -4,7 +4,10 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Platform.Storage;
+using StemSplitter.App.Localization;
+using StemSplitter.Core.Platform;
 using StemSplitter.ViewModels;
+using StemSplitter.ViewModels.Localization;
 
 namespace StemSplitter.App;
 
@@ -32,13 +35,13 @@ public sealed partial class MainWindow : Window
         AddHandler(DragDrop.DragLeaveEvent, OnDragLeave);
         AddHandler(DragDrop.DropEvent, OnDrop);
 
-        Waveform.SeekRequested += (_, seconds) => { if (Vm is { } vm) Observe(vm.SeekTo(seconds), "Seeking failed."); };
-        RewindBar.SeekRequested += (_, seconds) => { if (Vm is { } vm) Observe(vm.SeekTo(seconds), "Seeking failed."); };
+        Waveform.SeekRequested += (_, seconds) => { if (Vm is { } vm) Observe(vm.SeekTo(seconds), "Seeking failed.", "Main.SeekFailed"); };
+        RewindBar.SeekRequested += (_, seconds) => { if (Vm is { } vm) Observe(vm.SeekTo(seconds), "Seeking failed.", "Main.SeekFailed"); };
 
         // Help > Run Benchmark… (M23). On macOS the window's menu shows in the menu bar.
-        var benchmark = new NativeMenuItem("Run Benchmark…");
+        var benchmark = new NativeMenuItem(ViewText.Get("Menu.RunBenchmark"));
         benchmark.Click += (_, _) => ShowBenchmark();
-        NativeMenu.SetMenu(this, new NativeMenu { new NativeMenuItem("Help") { Menu = new NativeMenu { benchmark } } });
+        NativeMenu.SetMenu(this, new NativeMenu { new NativeMenuItem(ViewText.Get("Menu.Help")) { Menu = new NativeMenu { benchmark } } });
 
         if (OperatingSystem.IsMacOS())
         {
@@ -69,14 +72,18 @@ public sealed partial class MainWindow : Window
     /// </summary>
     public Action<string, Exception>? ReportFailure { get; set; }
 
-    /// <summary>Runs work the window starts and does not wait for, so a failure in it is shown and written down, not lost.</summary>
-    private void Observe(Task work, string what)
+    /// <summary>
+    /// Runs work the window starts and does not wait for, so a failure in it is shown and written down, not lost.
+    /// <paramref name="what"/> goes to the crash log (English); <paramref name="shownKey"/> is the alert's sentence in the
+    /// views' catalog, with the reason as <c>{0}</c>.
+    /// </summary>
+    private void Observe(Task work, string what, string shownKey)
     {
         work.ContinueWith(t =>
         {
             var ex = t.Exception!.GetBaseException();
             ReportFailure?.Invoke(what, ex);
-            Vm?.ShowError($"{what} ({ex.Message})");
+            Vm?.ShowError(ViewText.Format(shownKey, UiText.Core(ex.Message)));
         }, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.FromCurrentSynchronizationContext());
     }
 
@@ -186,16 +193,16 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            vm.ShowError($"That could not be opened here ({ex.Message}). Save it as a file first, then drop the file.");
+            vm.ShowError(ViewText.Format("Main.DropUnreadable", UiText.Core(ex.Message)));
             ReportFailure?.Invoke("Reading a drop failed.", ex);
             return;
         }
         if (paths.Count == 0)
         {
-            vm.ShowError($"Nothing in that drop is a file on this computer. Drop an audio file from {StemSplitter.Core.Platform.PlatformWording.FileManager(StemSplitter.Core.Platform.PlatformWording.Current)}.");
+            vm.ShowError(ViewText.Format("Main.DropNoFile", UiText.Core(PlatformWording.FileManager(PlatformWording.Current))));
             return;
         }
-        Observe(vm.OpenPaths(paths), "Opening a dropped file failed.");
+        Observe(vm.OpenPaths(paths), "Opening a dropped file failed.", "Main.DropFailed");
     }
 
     /// <summary>The local paths of the files in a drop; items with no local path are left out.</summary>
@@ -213,11 +220,11 @@ public sealed partial class MainWindow : Window
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Choose a song",
+            Title = ViewText.Get("Main.PickerTitle"),
             AllowMultiple = false,
             FileTypeFilter =
             [
-                new FilePickerFileType("Audio") { Patterns = MainWindowViewModel.AudioExtensions.Select(x => "*" + x).ToList() },
+                new FilePickerFileType(ViewText.Get("Main.PickerAudioFiles")) { Patterns = MainWindowViewModel.AudioExtensions.Select(x => "*" + x).ToList() },
                 FilePickerFileTypes.All,
             ],
         });

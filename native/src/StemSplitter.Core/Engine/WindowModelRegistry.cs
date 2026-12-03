@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using StemSplitter.Core.Models;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Engine;
 
@@ -159,7 +160,7 @@ public sealed class WindowModelRegistry
         {
             var manifest = (await _store.LoadManifestAsync(ct).ConfigureAwait(false)).Manifest;
             var entry = manifest.Find(modelId);
-            return entry is null ? (null, $"The model \"{modelId}\" is not in the model manifest.") : (entry, null);
+            return entry is null ? (null, CoreText.Format("Engine.NotInManifest", modelId)) : (entry, null);
         }
         catch (ModelStoreException ex) { return (null, ex.Message); }
     }
@@ -195,7 +196,7 @@ public sealed class WindowModelRegistry
         var fallbackEntry = AsFallback(entry, fallback);
         var check = await CheckEntryAsync(fallbackEntry, ct).ConfigureAwait(false);
         if (!check.Supported)
-            return new EngineChoice(entry, Capability.No($"{preferred.Reason} The {fallback} engine cannot run it either: {check.Reason}"));
+            return new EngineChoice(entry, Capability.No(CoreText.Format("Engine.FallbackFailed", preferred.Reason, fallback, check.Reason)));
         return new EngineChoice(fallbackEntry, check, preferred.Reason);
     }
 
@@ -214,7 +215,7 @@ public sealed class WindowModelRegistry
     {
         var choice = await ChooseAsync(modelId, ct).ConfigureAwait(false);
         if (choice.Entry is null || !choice.Capability.Supported)
-            throw new EngineException(choice.Capability.Reason ?? $"{modelId} cannot run here.");
+            throw new EngineException(choice.Capability.Reason ?? CoreText.Format("Engine.CannotRun", modelId));
 
         var entry = choice.Entry;
         if (choice.FallbackReason is not null)
@@ -236,10 +237,10 @@ public sealed class WindowModelRegistry
     private async Task<Capability> CheckEntryAsync(ModelEntry entry, CancellationToken ct)
     {
         if (!_factories.TryGetValue(entry.Engine, out var factory))
-            return Capability.No($"This build has no \"{entry.Engine}\" engine, so {entry.Id} cannot run here.");
+            return Capability.No(CoreText.Format("Engine.NotInBuild", entry.Engine, entry.Id));
 
         var status = _store.Status(entry);
-        if (!status.Installed) return Capability.No(status.Reason ?? $"{entry.Id} is not installed.");
+        if (!status.Installed) return Capability.No(status.Reason ?? CoreText.Format("Engine.NotInstalled", entry.Id));
 
         return await factory.CheckAsync(entry, _store.ModelDirectory(entry.Id), ct).ConfigureAwait(false);
     }

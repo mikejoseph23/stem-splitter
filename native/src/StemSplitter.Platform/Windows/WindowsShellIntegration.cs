@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Platform.Windows;
 
@@ -18,7 +19,7 @@ public sealed class WindowsShellIntegration : IShellIntegration
     /// <inheritdoc />
     public Capability Availability => OperatingSystem.IsWindows()
         ? Capability.Yes
-        : Capability.No("File Explorer is only available on Windows.");
+        : Capability.No(CoreText.Get("Shell.Windows.OnlyWindows"));
 
     /// <inheritdoc />
     public Task RevealFileAsync(string path, CancellationToken ct = default)
@@ -26,7 +27,7 @@ public sealed class WindowsShellIntegration : IShellIntegration
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         if (!OperatingSystem.IsWindows()) throw new NotSupportedException(Availability.Reason);
         var full = Path.GetFullPath(path);
-        if (!File.Exists(full) && !Directory.Exists(full)) throw new FileNotFoundException($"There is no file at {full}.", full);
+        if (!File.Exists(full) && !Directory.Exists(full)) throw new FileNotFoundException(CoreText.Format("Command.NoFile", full), full);
         return RunOnStaThread(full, ct);
     }
 
@@ -45,12 +46,12 @@ public sealed class WindowsShellIntegration : IShellIntegration
     private static void Reveal(string full)
     {
         int hr = SHParseDisplayName(full, IntPtr.Zero, out var item, 0, out _);
-        if (hr < 0) throw new InvalidOperationException($"File Explorer could not find {full} (0x{hr:X8}).");
+        if (hr < 0) throw new InvalidOperationException(CoreText.Format("Shell.Windows.NotFound", full, hr.ToString("X8", System.Globalization.CultureInfo.InvariantCulture)));
         try
         {
             // No children given: the item itself is selected inside its parent folder.
             hr = SHOpenFolderAndSelectItems(item, 0, IntPtr.Zero, 0);
-            if (hr < 0) throw new InvalidOperationException($"File Explorer could not show {full} (0x{hr:X8}).");
+            if (hr < 0) throw new InvalidOperationException(CoreText.Format("Shell.Windows.NotShown", full, hr.ToString("X8", System.Globalization.CultureInfo.InvariantCulture)));
         }
         finally
         {

@@ -156,7 +156,7 @@ public sealed partial class RecorderViewModel : ObservableObject
     public string? LastFileName => LastFile is null ? null : Path.GetFileName(LastFile);
 
     /// <summary>The reveal link's words, named after the OS's file manager.</summary>
-    public string RevealLabel { get; } = OperatingSystem.IsMacOS() ? "Show in Finder" : OperatingSystem.IsWindows() ? "Show in File Explorer" : "Show in folder";
+    public string RevealLabel { get; } = Localization.UiText.Get(OperatingSystem.IsMacOS() ? "Recorder.RevealMac" : OperatingSystem.IsWindows() ? "Recorder.RevealWindows" : "Recorder.RevealOther");
 
     /// <summary>Starts or stops recording.</summary>
     [RelayCommand]
@@ -181,6 +181,6 @@ public sealed partial class RecorderViewModel : ObservableObject
         IsRecording = r.Active;
         ElapsedText = Format.Elapsed(r.Seconds);
         LastFile = r.Active ? null : r.Path;
-        Problem = r.Error;
+        Problem = Localization.UiText.CoreOrNull(r.Error);
     }
 }

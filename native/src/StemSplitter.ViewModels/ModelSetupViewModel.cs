@@ -6,6 +6,8 @@ using StemSplitter.Core.Commands;
 using StemSplitter.Core.Models;
 using StemSplitter.Core.Platform;
 using StemSplitter.ViewModels.Commands;
+using StemSplitter.ViewModels.Display;
+using StemSplitter.ViewModels.Localization;
 
 namespace StemSplitter.ViewModels;
 
@@ -107,14 +109,14 @@ public sealed partial class ModelSetupViewModel : ObservableObject
         _isVisible = isVisible;
         Steps =
         [
-            new(ModelSetupStages.Download, "Download", "From Meta's server"),
-            new(ModelSetupStages.Check, "Check", "Its SHA-256 fingerprint"),
-            new(ModelSetupStages.Build, "Build", PlatformWording.Current == PlatformKind.MacOS ? "On this Mac" : "On this computer"),
+            new(ModelSetupStages.Download, UiText.Get("ModelSetup.StepDownload"), UiText.Get("ModelSetup.StepDownloadDetail")),
+            new(ModelSetupStages.Check, UiText.Get("ModelSetup.StepCheck"), UiText.Get("ModelSetup.StepCheckDetail")),
+            new(ModelSetupStages.Build, UiText.Get("ModelSetup.StepBuild"), UiText.Get(PlatformWording.Current == PlatformKind.MacOS ? "ModelSetup.StepBuildDetail.Mac" : "ModelSetup.StepBuildDetail.Other")),
             // Core ML compiles the model for the Mac's chip; ONNX Runtime has no compile step, but the first load prepares the
             // graphics card (or the CPU) and measures the machine, which is the same stage.
             PlatformWording.Current == PlatformKind.MacOS
-                ? new(ModelSetupStages.Compile, "Compile", "For this Mac's chip", isLast: true)
-                : new(ModelSetupStages.Compile, "Prepare", "For this computer", isLast: true),
+                ? new(ModelSetupStages.Compile, UiText.Get("ModelSetup.StepCompile"), UiText.Get("ModelSetup.StepCompileDetail"), isLast: true)
+                : new(ModelSetupStages.Compile, UiText.Get("ModelSetup.StepPrepare"), UiText.Get("ModelSetup.StepPrepareDetail"), isLast: true),
         ];
     }
 
@@ -164,28 +166,28 @@ public sealed partial class ModelSetupViewModel : ObservableObject
     private long _downloadBytes = DefaultManifest.HtdemucsCheckpoint.Size;
 
     /// <summary>"Meta's server".</summary>
-    public string ServerName => ModelSetupNotice.ServerName(SourceUrl);
+    public string ServerName => UiText.Core(ModelSetupNotice.ServerName(SourceUrl));
 
     /// <summary>"about 84 MB".</summary>
-    public string SizeText => ModelSetupNotice.Size(DownloadBytes);
+    public string SizeText => UiText.Core(ModelSetupNotice.Size(DownloadBytes));
 
     /// <summary>"84.1 MB, checked against its SHA-256 before use".</summary>
-    public string SizeDetail => $"{ModelSetupNotice.Megabytes(DownloadBytes)} MB, checked against its SHA-256 before use";
+    public string SizeDetail => UiText.Format("ModelSetup.SizeDetail", DownloadBytes / 1e6);
 
-    public string Heading => "Set up the separation model";
+    public string Heading => UiText.Get("ModelSetup.Heading");
 
-    public string WhatHappens => ModelSetupNotice.WhatHappens(DownloadBytes);
+    public string WhatHappens => UiText.Core(ModelSetupNotice.WhatHappens(DownloadBytes));
 
-    public string AuthorStatement => $"“{ModelSetupNotice.AuthorStatement}”";
+    public string AuthorStatement => UiText.Format("ModelSetup.Quoted", UiText.Core(ModelSetupNotice.AuthorStatement));
 
-    public string AuthorAttribution => ModelSetupNotice.AuthorAttribution;
+    public string AuthorAttribution => UiText.Core(ModelSetupNotice.AuthorAttribution);
 
-    public string StatementCitation => ModelSetupNotice.StatementCitation;
+    public string StatementCitation => UiText.Core(ModelSetupNotice.StatementCitation);
 
     /// <summary>The link to the statement, naming where it is ("GitHub issue #327, May 2022").</summary>
-    public string StatementLinkText => "GitHub issue #327, May 2022";
+    public string StatementLinkText => UiText.Get("ModelSetup.StatementLink");
 
-    public string NotOurs => ModelSetupNotice.NotOurs;
+    public string NotOurs => UiText.Core(ModelSetupNotice.NotOurs);
 
     /// <summary>When the yes was recorded, or null.</summary>
     [ObservableProperty]
@@ -193,7 +195,7 @@ public sealed partial class ModelSetupViewModel : ObservableObject
     private DateTimeOffset? _consentUtc;
 
     /// <summary>"You agreed to download it on 2 Dec 2026 at 22:41." or empty.</summary>
-    public string ConsentText => ConsentUtc is { } at ? $"You agreed to the download from {ServerName} on {Day(at)} at {Clock(at)}." : string.Empty;
+    public string ConsentText => ConsentUtc is { } at ? UiText.Format("ModelSetup.Consented", ServerName, Format.Day(at), Format.Clock(at)) : string.Empty;
 
     // ---------------------------------------------------------------- progress
 
@@ -202,7 +204,7 @@ public sealed partial class ModelSetupViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(PercentText))]
     private double _progress;
 
-    public string PercentText => $"{Math.Round(Progress * 100).ToString("0", CultureInfo.InvariantCulture)}%";
+    public string PercentText => UiText.Format("ModelSetup.Percent", Math.Round(Progress * 100));
 
     /// <summary>What is happening now, in a sentence ("Downloading from Meta's server: 41.2 of 84.1 MB").</summary>
     [ObservableProperty]
@@ -210,7 +212,7 @@ public sealed partial class ModelSetupViewModel : ObservableObject
 
     /// <summary>The heading over the steps: "Setting up the model", or "Building the model again".</summary>
     [ObservableProperty]
-    private string _workingHeading = "Setting up the model";
+    private string _workingHeading = UiText.Get("ModelSetup.SettingUp");
 
     /// <summary>Bytes of a download waiting to resume.</summary>
     [ObservableProperty]
@@ -219,11 +221,11 @@ public sealed partial class ModelSetupViewModel : ObservableObject
 
     /// <summary>"41.2 of 84.1 MB are downloaded; setup picks up where it stopped."</summary>
     public string PartialText => PartialBytes > 0
-        ? $"{ModelSetupNotice.Megabytes(PartialBytes)} of {ModelSetupNotice.Megabytes(DownloadBytes)} MB are downloaded; setup picks up where it stopped."
-        : "Nothing was downloaded yet.";
+        ? UiText.Format("ModelSetup.Partial", PartialBytes / 1e6, DownloadBytes / 1e6)
+        : UiText.Get("ModelSetup.NothingYet");
 
     /// <summary>The set-up button: "Resume" when part of the download is here.</summary>
-    public string SetUpText => PartialBytes > 0 ? "Resume" : "Set up the model";
+    public string SetUpText => PartialBytes > 0 ? UiText.Get("ModelSetup.Resume") : UiText.Get("ModelSetup.SetUp");
 
     // ---------------------------------------------------------------- failure
 
@@ -258,7 +260,7 @@ public sealed partial class ModelSetupViewModel : ObservableObject
     [ObservableProperty]
     private bool _restartNeeded;
 
-    public string RestartText => "Quit and reopen Stem Splitter to start using it. Until then, this session keeps the engine it started with.";
+    public string RestartText => UiText.Get("ModelSetup.Restart");
 
     /// <summary>True when the installed model was built from a publisher's download (and so can be rebuilt).</summary>
     [ObservableProperty]
@@ -309,7 +311,7 @@ public sealed partial class ModelSetupViewModel : ObservableObject
         PartialBytes = model.PartialBytes;
         CanRebuild = model.BuildsFromCheckpoint;
         FallbackNote = !model.Installed && doctorModel is { Ok: true } && engine is { Length: > 0 } && engine != model.Engine
-            ? $"Until then, songs separate on the slower {EngineName(engine)} engine."
+            ? UiText.Format("ModelSetup.Fallback", EngineName(engine))
             : string.Empty;
 
         if (model.Installed)
@@ -317,11 +319,13 @@ public sealed partial class ModelSetupViewModel : ObservableObject
             // RestartNeeded comes only from an install in this session and holds until the app restarts: the doctor names
             // the engine it would choose now, not the one this session has loaded.
             ReadySummary = !RestartNeeded && doctorModel is { Ok: true } && engine == model.Engine
-                ? $"The {model.Id} model is ready and runs on {EngineName(model.Engine)}."
-                : $"The {model.Id} model is set up.";
+                ? UiText.Format("ModelSetup.Ready", model.Id, EngineName(model.Engine))
+                : UiText.Format("ModelSetup.IsSetUp", model.Id);
             BuiltText = model.BuildsFromCheckpoint
-                ? $"Built on {PlatformWording.ThisComputer()}{(model.InstalledUtc is { } at ? $" on {Day(at)}" : "")} from the weights downloaded from {ServerName}."
-                : model.InstalledUtc is { } at2 ? $"Installed on {Day(at2)}." : "Installed.";
+                ? model.InstalledUtc is { } at
+                    ? UiText.Format(PlatformWording.Current == PlatformKind.MacOS ? "ModelSetup.BuiltOn.Mac" : "ModelSetup.BuiltOn.Other", Format.Day(at), ServerName)
+                    : UiText.Format(PlatformWording.Current == PlatformKind.MacOS ? "ModelSetup.Built.Mac" : "ModelSetup.Built.Other", ServerName)
+                : model.InstalledUtc is { } at2 ? UiText.Format("ModelSetup.InstalledOn", Format.Day(at2)) : UiText.Get("ModelSetup.Installed");
             State = ModelSetupState.Installed;
             return;
         }
@@ -385,7 +389,7 @@ public sealed partial class ModelSetupViewModel : ObservableObject
     {
         if (OpenLink is null) return;
         try { await OpenLink(ModelSetupNotice.StatementUrl); }
-        catch (Exception ex) { _onError($"The page could not be opened ({ex.Message}). It is at {ModelSetupNotice.StatementUrl}"); }
+        catch (Exception ex) { _onError(UiText.Format("ModelSetup.LinkFailed", ex.Message, ModelSetupNotice.StatementUrl)); }
     }
 
     private bool CanStart() => !IsWorking;
@@ -397,10 +401,10 @@ public sealed partial class ModelSetupViewModel : ObservableObject
         _cts = cts;
         int run = ++_run;
         foreach (var step in Steps) step.State = ModelSetupStepState.Pending;
-        Steps[0].Detail = $"{ModelSetupNotice.Megabytes(DownloadBytes)} MB from {ServerName}";
+        Steps[0].Detail = UiText.Format("ModelSetup.DownloadFrom", DownloadBytes / 1e6, ServerName);
         Progress = 0;
-        ProgressText = PartialBytes > 0 ? "Resuming the download" : $"Connecting to {ServerName}";
-        WorkingHeading = rebuild ? "Building the model again" : "Setting up the model";
+        ProgressText = PartialBytes > 0 ? UiText.Get("ModelSetup.Resuming") : UiText.Format("ModelSetup.Connecting", ServerName);
+        WorkingHeading = rebuild ? UiText.Get("ModelSetup.Rebuilding") : UiText.Get("ModelSetup.SettingUp");
         ErrorKind = ModelStoreErrorKind.Other;
         ErrorTitle = ErrorMessage = ErrorDetail = string.Empty;
         State = ModelSetupState.Working;
@@ -439,7 +443,7 @@ public sealed partial class ModelSetupViewModel : ObservableObject
             var failed = Steps.FirstOrDefault(s => s.IsActive);
             if (failed is not null) failed.State = ModelSetupStepState.Failed;
             Fail(kind, outcome.Error!, outcome.ErrorDetail);
-            if (!_isVisible()) _onError($"{ErrorTitle}. {ErrorMessage}");
+            if (!_isVisible()) _onError(UiText.Format("ModelSetup.FailedAlert", ErrorTitle, ErrorMessage));
             await RefreshPartial();
             return;
         }
@@ -466,7 +470,7 @@ public sealed partial class ModelSetupViewModel : ObservableObject
     private void Fail(ModelStoreErrorKind kind, string message, string? detail)
     {
         ErrorKind = kind;
-        ErrorTitle = ModelSetupNotice.ErrorTitle(kind);
+        ErrorTitle = UiText.Core(ModelSetupNotice.ErrorTitle(kind));
         ErrorMessage = message;
         ErrorDetail = detail ?? string.Empty;
         State = ModelSetupState.Failed;
@@ -510,7 +514,5 @@ public sealed partial class ModelSetupViewModel : ObservableObject
         _ => engine,
     };
 
-    private static string Day(DateTimeOffset at) => at.ToLocalTime().ToString("d MMM yyyy", CultureInfo.InvariantCulture);
 
-    private static string Clock(DateTimeOffset at) => at.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture);
 }

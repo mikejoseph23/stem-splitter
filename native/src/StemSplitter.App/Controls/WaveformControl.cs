@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using StemSplitter.App.Localization;
 using StemSplitter.ViewModels.Commands;
 using StemSplitter.ViewModels.Display;
 
@@ -291,7 +292,7 @@ public sealed class WaveformControl : Control
         var face = new Typeface(this.TryFindResource("GearFont", out var f) && f is FontFamily ff ? ff : FontFamily.Default, FontStyle.Normal, FontWeight.Medium);
         var text = new FormattedText(Format.Time(t), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, face, 13, Played);
         FormattedText? note = separated ? null
-            : new FormattedText("not separated yet", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, face, 13, Warn);
+            : new FormattedText(ViewText.Get("Main.NotSeparatedYet"), CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, face, 13, Warn);
         var width = text.Width + (note is null ? 0 : note.Width + 8) + 16;
         var x = Math.Clamp(t / Duration * w - width / 2, 4, Math.Max(4, w - width - 4)); // a bar narrower than the readout: it starts at the left
         var box = new Rect(x, 7, width, text.Height + 8);

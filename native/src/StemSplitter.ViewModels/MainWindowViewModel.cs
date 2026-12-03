@@ -5,6 +5,7 @@ using StemSplitter.Core.Commands;
 using StemSplitter.Core.Platform;
 using StemSplitter.ViewModels.Commands;
 using StemSplitter.ViewModels.Display;
+using StemSplitter.ViewModels.Localization;
 using StemSplitter.ViewModels.Mock;
 using StemSplitter.ViewModels.State;
 
@@ -34,7 +35,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private string? _shownError;
     private float[] _levels = new float[8];
     private Task _ready = Task.CompletedTask;
-    private string _startupText = "Loading the model";
+    private string _startupText = UiText.Get("Main.LoadingModel");
     private readonly TimeSpan? _gainInterval;
 
     /// <remarks>
@@ -114,7 +115,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(WindowTitle))]
-    private string _title = "No song open";
+    private string _title = UiText.Get("Main.NoSong");
 
     /// <summary>A short second line under the title.</summary>
     [ObservableProperty]
@@ -145,7 +146,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     public bool IsOpening => OpeningName is not null;
 
-    public string WindowTitle => _trackId is null && !IsLiveView ? "Stem Splitter" : $"{Title} — Stem Splitter";
+    public string WindowTitle => _trackId is null && !IsLiveView ? UiText.Get("Main.AppName") : UiText.Format("Main.WindowTitle", Title);
 
     /// <summary>A drawer or sheet is open (the scrim shows, Esc closes it).</summary>
     public bool IsOverlayOpen => Library.IsOpen || Live.IsPickerOpen || Settings.IsOpen;
@@ -162,7 +163,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     public string PositionText => Format.Time(Position);
 
-    public string DurationText => "of " + Format.Time(Duration);
+    public string DurationText => UiText.Format("Main.OfDuration", Format.Time(Duration));
 
     /// <summary>Per-chunk separated flags for the seek bar's overlay.</summary>
     [ObservableProperty]
@@ -244,11 +245,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             if (!ready.IsCompleted)
             {
                 IsStarting = true;
-                Status.ApplyStarting("Starting up", _startupText);
+                Status.ApplyStarting(UiText.Get("Main.StartingUp"), _startupText);
                 if (firstRun) Settings.BeginFirstRun(_startupText);
             }
             try { await ready; }
-            catch (Exception ex) { ShowError(ex.Message); }
+            catch (Exception ex) { ShowError(UiText.Core(ex.Message)); }
             finally
             {
                 IsStarting = false;
@@ -263,11 +264,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// <summary>Says what the host is doing while it starts. Safe from any thread; ignored once the host is ready.</summary>
     public void ReportStartup(string text)
     {
+        text = UiText.Core(text);
         void Show()
         {
             _startupText = text;
             if (!IsStarting) return;
-            Status.ApplyStarting("Starting up", text);
+            Status.ApplyStarting(UiText.Get("Main.StartingUp"), text);
             Settings.CheckingText = text;
         }
         if (_dispatcher.CheckAccess()) Show();
@@ -313,7 +315,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (IsLiveView)
         {
             // Only a kept session can be rewound; the end of the bar follows the live edge again.
-            if (!Live.CanRewind) { ShowError(StemSplitter.Core.Player.StemPlayer.RewindNeedsKeptStems); return; }
+            if (!Live.CanRewind) { ShowError(UiText.Core(StemSplitter.Core.Player.StemPlayer.RewindNeedsKeptStems)); return; }
             var edge = _feed.Current.Duration;
             if (seconds >= edge - 0.25) await Live.BackToLive();
             else if (await _bus.RunAsync(UiCommandNames.Seek, new { seconds = Math.Max(0, seconds) }) is { } liveError) ShowError(liveError);
@@ -544,19 +546,19 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
         if (live)
         {
-            Title = $"Live: {s.Live!.Source}";
-            Meta = $"{names.Count} stems, separated as it plays";
+            Title = UiText.Format("Main.LiveTitle", s.Live!.Source);
+            Meta = UiText.Plural("Main.LiveMeta", names.Count);
         }
         else if (track is not null)
         {
             Title = track.Title;
             Meta = track.IsCapture
-                ? $"Recorded live session, {Format.Time(track.Duration)}"
-                : $"{track.Sources.Count} stems, separated by {track.Model}";
+                ? UiText.Format("Main.RecordedMeta", Format.Time(track.Duration))
+                : UiText.Plural("Main.TrackMeta", track.Sources.Count, track.Model);
         }
         else
         {
-            Title = "No song open";
+            Title = UiText.Get("Main.NoSong");
             Meta = string.Empty;
         }
 
@@ -572,13 +574,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         IsWaiting = s.Status == PlayerStatus.Buffering || (s.Status == PlayerStatus.Loading && _playIntent);
         CanPlay = (track is not null || (live && Live.CanRewind)) && s.Status != PlayerStatus.Error;
         PlayBlockedReason = s.Status == PlayerStatus.Splitting
-            ? $"{PlatformWording.ThisComputerCapitalized()} splits the whole song before it plays. Playback starts when splitting finishes."
+            ? UiText.Get(PlatformWording.Current == PlatformKind.MacOS ? "Main.SplitsFirst.Mac" : "Main.SplitsFirst.Other")
             : null;
 
         if (s.Status == PlayerStatus.Error && s.Error is { } error && error != _shownError)
         {
             _shownError = error;
-            AlertText = error;
+            AlertText = UiText.Core(error);
             AlertOffersFile = s.Mode == PlayerMode.File;
         }
     }

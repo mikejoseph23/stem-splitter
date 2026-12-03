@@ -1,7 +1,10 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using StemSplitter.Core.Localization;
 using StemSplitter.ViewModels.Commands;
+using StemSplitter.ViewModels.Localization;
 using StemSplitter.ViewModels.State;
 
 namespace StemSplitter.ViewModels;
@@ -49,7 +52,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private string _checkingText = DefaultCheckingText;
 
     /// <summary>The sentence shown while the checks run.</summary>
-    public const string DefaultCheckingText = "Checking this computer";
+    public static string DefaultCheckingText => UiText.Get("Settings.Checking");
 
     private HardwareTier _tier;
 
@@ -107,9 +110,48 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private string? _inputDevice;
 
-    public string Heading => IsFirstRun ? "Welcome to Stem Splitter" : "Settings";
+    public string Heading => IsFirstRun ? UiText.Get("Settings.Welcome") : UiText.Get("Settings.Heading");
 
-    public string DoneText => IsFirstRun ? "Start" : "Done";
+    public string DoneText => IsFirstRun ? UiText.Get("Settings.Start") : UiText.Get("Settings.Done");
+
+    // ---------------------------------------------------------------- language
+
+    /// <summary>
+    /// The language menu: following the system, then each language by its own name; the pseudo-locale only for developers
+    /// (<c>STEM_DEVELOPER=1</c>, or when it is already chosen or in use).
+    /// </summary>
+    public IReadOnlyList<LanguageChoice> Languages { get; } = BuildLanguages();
+
+    /// <summary>The language chosen in Settings. Saved at once; the window uses it from the next launch.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LanguageRestartNeeded))]
+    private LanguageChoice? _selectedLanguage;
+
+    /// <summary>The choice differs from the language this launch shows, so the sheet asks for a restart.</summary>
+    public bool LanguageRestartNeeded => SelectedLanguage is { } chosen && _languageAtStart is not null && chosen.Code != _languageAtStart;
+
+    private string? _languageAtStart;
+
+    private static IReadOnlyList<LanguageChoice> BuildLanguages()
+    {
+        var list = new List<LanguageChoice> { new(UiLanguages.System, UiText.Get("Settings.LanguageSystem")) };
+        list.AddRange(UiLanguages.All.Select(l => new LanguageChoice(l.Code, l.NativeName)));
+        if (Environment.GetEnvironmentVariable("STEM_DEVELOPER") == "1" || PseudoLocale.Is(CultureInfo.CurrentUICulture))
+            list.Add(new LanguageChoice(UiLanguages.Pseudo.Code, UiLanguages.Pseudo.NativeName));
+        return list;
+    }
+
+    private LanguageChoice ChoiceFor(string? code)
+    {
+        var found = Languages.FirstOrDefault(l => string.Equals(l.Code, code, StringComparison.OrdinalIgnoreCase));
+        if (found is not null) return found;
+        return Languages[0];
+    }
+
+    partial void OnSelectedLanguageChanged(LanguageChoice? value)
+    {
+        if (!_applying && value is not null) _ = Save(new { language = value.Code });
+    }
 
     /// <summary>True when every check passed.</summary>
     public bool AllGood => Model?.Ok == true && Ffmpeg?.Ok == true;
@@ -181,6 +223,12 @@ public sealed partial class SettingsViewModel : ObservableObject
             try
             {
                 if (settings.Ok) KeepLiveStems = settings.Value!.KeepLiveStems;
+                if (settings.Ok)
+                {
+                    var language = ChoiceFor(settings.Value!.Language ?? UiLanguages.System);
+                    _languageAtStart ??= language.Code;
+                    SelectedLanguage = language;
+                }
                 Fill(OutputDevices, outputs.Value?.Devices);
                 Fill(InputDevices, inputs.Value?.Devices);
                 OutputDevice = settings.Value?.OutputDevice ?? outputs.Value?.Devices.FirstOrDefault(x => x.IsDefault)?.Name;
@@ -219,4 +267,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         target.Clear();
         foreach (var d in devices ?? []) target.Add(d.Name);
     }
+}
+
+/// <summary>One entry in the Settings language menu.</summary>
+/// <param name="Code">The setting's value: a language code, <c>system</c>, or the pseudo-locale.</param>
+/// <param name="Name">What the menu shows: the language's own name.</param>
+public sealed record LanguageChoice(string Code, string Name)
+{
+    public override string ToString() => Name;
 }

@@ -8,6 +8,7 @@ using StemSplitter.Core.Library;
 using StemSplitter.Core.Platform;
 using StemSplitter.Core.Player;
 using StemSplitter.Core.Settings;
+using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Live;
 
@@ -73,7 +74,7 @@ public sealed class LiveSessionFactory
     {
         var policy = _tier.Current;
         if (!policy.LiveCapture)
-            throw new PlayerRefusedException(policy.LiveCaptureReason ?? "Live capture is not available on this machine.");
+            throw new PlayerRefusedException(policy.LiveCaptureReason ?? CoreText.Get("Live.Unavailable"));
         return _model().Descriptor;
     }
 
@@ -89,7 +90,7 @@ public sealed class LiveSessionFactory
         if (!policy.LiveCapture)
         {
             stream.Dispose();
-            throw new PlayerRefusedException(policy.LiveCaptureReason ?? "Live capture is not available on this machine.");
+            throw new PlayerRefusedException(policy.LiveCaptureReason ?? CoreText.Get("Live.Unavailable"));
         }
 
         IWindowModel model;

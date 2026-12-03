@@ -1,4 +1,5 @@
 using Avalonia;
+using StemSplitter.App.Localization;
 using StemSplitter.Core.Platform;
 using StemSplitter.Hosting;
 
@@ -15,7 +16,11 @@ internal static class Program
         using var crashLog = new CrashLog(app.Host.Get<IAppPaths>().LogsRoot).StartWatching();
         try
         {
-            return BuildAvaloniaApp(app, AppLaunchOptions.Parse(args), crashLog).StartWithClassicDesktopLifetime(args);
+            // The display language is set before anything is built, so every view and view model reads its words in it.
+            var culture = DisplayLanguage.Apply(app.Settings.Language);
+            return BuildAvaloniaApp(app, AppLaunchOptions.Parse(args), crashLog)
+                .With(DisplayLanguage.Fonts(culture))
+                .StartWithClassicDesktopLifetime(args);
         }
         catch (Exception ex)
         {
