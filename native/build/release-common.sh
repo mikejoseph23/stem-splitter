@@ -32,6 +32,8 @@ props_get()   { sed -n "s:.*<$1>\(.*\)</$1>.*:\1:p" "$PROPS" | head -n 1; }
 app_version() { props_get Version; }
 app_build()   { props_get StemBuildNumber; }
 MIN_MACOS="14.2"
+# The Windows feed's minimumOsVersion: Windows 10 2004 (process-loopback capture needs it). The page says so too.
+MIN_WINDOWS="10.0.19041"
 
 # Release file name. Versioned and never reused: the download host caches installer files for 30 days.
 dmg_filename() { echo "$FILE_STEM-$1-$(arch_label "$2").dmg"; }   # <version> <rid>
@@ -63,6 +65,7 @@ SPARKLE_ACCOUNT="stem-splitter"   # the EdDSA key's keychain account; never the 
 # refuse every update). make-app.sh writes it into Info.plist as SUPublicEDKey. Created by the owner step below.
 SPARKLE_PUBLIC_KEY_FILE="$BUILD_DIR/sparkle-public-ed-key.txt"
 APPCAST_PY="$BUILD_DIR/appcast.py"
+STAGING_PY="$BUILD_DIR/release_staging.py"   # the staged folder's checks, the Windows feed, the page stamp
 
 sparkle_dir() { "$BUILD_DIR/fetch-sparkle.sh"; }
 pinned_public_key() { if [[ -s "$SPARKLE_PUBLIC_KEY_FILE" ]]; then tr -d ' \n\r' < "$SPARKLE_PUBLIC_KEY_FILE"; fi; }

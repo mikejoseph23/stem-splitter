@@ -6,13 +6,16 @@
 #   release  lymedeploy create-release --project stem-splitter-downloads
 #   deploy   lymedeploy deploy --environment Production --wait, then verify-published.sh
 #
-# Adapted from MikeDirStat's scripts/pack-for-lymedeploy.sh, for two DMGs (arm64 and x64) and their two update feeds.
+# Adapted from MikeDirStat's scripts/pack-for-lymedeploy.sh, for two DMGs (arm64 and x64) and their two update feeds,
+# plus the Windows MSI and its feed (latest-win-x64.json).
 # The project (deploy/deploy.yaml) runs publish-files into C:\WebApps\Downloads\stem-splitter on IADEV-2025: adds
-# and replaces, never prunes (older DMGs stay for rollback), the appcasts and then index.html strictly last (they
-# point at the DMGs), web.config protected, ACLs reset, then a smoke test for the page and each feed.
+# and replaces, never prunes (older installers stay for rollback), the three feeds and then index.html strictly last
+# (they point at the installers), web.config protected, ACLs reset, then a smoke test for the page and each feed.
 #
-# The pack checks each feed's newest item against its staged DMG (public URL, length, an EdDSA signature that verifies
-# the DMG). A real publish also needs that signature to verify under the PINNED key (native/build/sparkle-public-ed-key.txt):
+# The pack checks the staged folder again (release_staging.py check-staged: exactly the expected files, the page's
+# links, sizes and SHA-256s), the Windows feed against the MSI (URL, size, SHA-256, version, build) and each appcast's
+# newest item against its staged DMG (public URL, length, an EdDSA signature that verifies the DMG). A real publish
+# also needs that signature to verify under the PINNED key (native/build/sparkle-public-ed-key.txt):
 # a build or feed made with a throwaway STEM_SPARKLE_TEST_KEY is packed and checked by --dry-run but never published.
 # After a successful publish the published feeds are copied to deploy/ (the earlier items of the next release):
 # commit them.
@@ -26,12 +29,14 @@
 #   --out DIR            Where the .nupkg goes (default: native/artifacts/release)
 #   --project SLUG       LymeDeploy project (default: stem-splitter-downloads)
 #   --environment ENV    Environment (default: Production)
-#   --package-version P  Package version (default: <v>). To republish the page or
-#                        its images for an already published app version, use
-#                        <v>-site.<N>: the feed never takes a changed package
-#                        under a version it already has.
+#   --package-version P  Package version (default: <v>). To republish an already
+#                        published app version with new content (the Windows
+#                        build added, the page or its images changed), use
+#                        <v>.<N> (1.1.0.1, then 1.1.0.2): the feed never takes a
+#                        changed package under a version it already has, and
+#                        <v>.<N> sorts after <v> (<v>-<suffix> would sort before).
 #   --release-version V  LymeDeploy release version (default: the package version). Use e.g.
-#                        0.1.0-r2 to cut a new release of the same package, the
+#                        1.1.0.1-r2 to cut a new release of the same package, the
 #                        only way a deployment picks up variables added later.
 #   --from-pack | --from-push | --from-release | --from-deploy
 #                        Resume a publish that stopped partway.
@@ -45,8 +50,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=release-common.sh
-source "$SCRIPT_DIR/release-common.sh"
+# shellcheck source=windows/windows-common.sh
+source "$SCRIPT_DIR/windows/windows-common.sh"   # release-common.sh plus the Windows names
 DIST_DIR="$RELEASE_DIR"
 
 VERSION=""; UPLOAD=""; OUT_DIR=""; PROJECT="$LYMEDEPLOY_PROJECT"; ENVIRONMENT="Production"
@@ -76,11 +81,13 @@ done
 [[ -z "$UPLOAD" ]] && UPLOAD="$UPLOAD_DIR"
 [[ -z "$OUT_DIR" ]] && OUT_DIR="$DIST_DIR"
 [[ -z "$PKG_VERSION" ]] && PKG_VERSION="$VERSION"
-[[ "$PKG_VERSION" =~ ^${VERSION//./\\.}(-[0-9A-Za-z.]+)?$ ]] || die "package version '$PKG_VERSION' must be $VERSION or $VERSION-<suffix> (e.g. $VERSION-site.1)."
+[[ "$PKG_VERSION" =~ ^${VERSION//./\\.}(\.[0-9]+|-[0-9A-Za-z.]+)?$ ]] || die "package version '$PKG_VERSION' must be $VERSION, $VERSION.<N> (e.g. $VERSION.1) or $VERSION-<suffix>."
 [[ -z "$RELEASE_VERSION" ]] && RELEASE_VERSION="$PKG_VERSION"
 NUPKG="$OUT_DIR/$PACKAGE_ID.$PKG_VERSION.nupkg"
 ARM64_FILE="$(dmg_filename "$VERSION" osx-arm64)"
 X64_FILE="$(dmg_filename "$VERSION" osx-x64)"
+MSI_FILE="$(msi_filename "$VERSION")"
+WIN_FEED="$(win_feed_filename)"
 
 step_index() { case "$1" in pack) echo 1 ;; push) echo 2 ;; release) echo 3 ;; deploy) echo 4 ;; esac; }
 should_run() { [[ "$(step_index "$1")" -ge "$(step_index "$START_AT")" ]]; }
@@ -162,43 +169,31 @@ if should_run pack; then
             || { echo "ERROR: $feed_name does not match $dmg_name under the update key; re-run stage-release.sh." >&2; resume_hint pack; exit 1; }
         say "feed       $feed_name: newest item is $dmg_name (URL, length, signature verified)"
     done
+    for f in "$MSI_FILE" "$WIN_FEED"; do
+        [[ -f "$UPLOAD/$f" ]] || { echo "ERROR: $UPLOAD/$f is missing. Run stage-release.sh." >&2; resume_hint pack; exit 1; }
+    done
+    python3 -I "$STAGING_PY" check-win-feed "$UPLOAD/$WIN_FEED" --msi "$UPLOAD/$MSI_FILE" --base-url "$PUBLIC_BASE_URL" \
+        --version "$VERSION" --build "$(app_build)" \
+        || { echo "ERROR: $WIN_FEED does not match $MSI_FILE; re-run stage-release.sh." >&2; resume_hint pack; exit 1; }
+    say "feed       $WIN_FEED: names $MSI_FILE (URL, size, SHA-256, version, build verified)"
+    python3 -I "$STAGING_PY" check-staged "$UPLOAD" --version "$VERSION" \
+        --download "arm64=$ARM64_FILE" --download "x64=$X64_FILE" --download "win-x64=$MSI_FILE" \
+        --feed "$(feed_filename osx-arm64)" --feed "$(feed_filename osx-x64)" --feed "$WIN_FEED" \
+        || { echo "ERROR: the staged folder is not right; re-run stage-release.sh." >&2; resume_hint pack; exit 1; }
+    say "page       links, sizes and SHA-256s match the DMGs and the MSI; the folder holds exactly the release"
     # A .nupkg is a zip with a .nuspec; LymeDeploy reads the identity from the
     # .nuspec and publishes the archive root into the target folder. Stored, not
-    # deflated: the DMG is already compressed.
+    # deflated: the DMG and the MSI are already compressed.
     PACKAGE_ID="$PACKAGE_ID" VERSION="$VERSION" PKG_VERSION="$PKG_VERSION" SRC="$UPLOAD" NUPKG="$NUPKG" \
-    ARM64_FILE="$ARM64_FILE" X64_FILE="$X64_FILE" BASE_URL="$PUBLIC_BASE_URL" python3 -I - <<'PYEOF' || { resume_hint pack; exit 1; }
+    INSTALLERS="$ARM64_FILE $X64_FILE $MSI_FILE" FEEDS="$(feed_filename osx-arm64) $(feed_filename osx-x64) $WIN_FEED" \
+    BASE_URL="$PUBLIC_BASE_URL" python3 -I - <<'PYEOF' || { resume_hint pack; exit 1; }
 import hashlib, os, re, sys, zipfile
 e = os.environ
 pid, ver, src, out = e['PACKAGE_ID'], e['VERSION'], e['SRC'], e['NUPKG']
 pkgver = e['PKG_VERSION']
-dmgs = [e['ARM64_FILE'], e['X64_FILE']]
-
-# The staged folder must be complete and flat: both DMGs, both update feeds, the page, its two images and web.config,
-# nothing else.
-names = sorted(n for n in os.listdir(src) if n != '.DS_Store')
-for n in names:
-    if os.path.isdir(os.path.join(src, n)):
-        raise SystemExit(f'ERROR: {src} has subfolder {n}; the staged folder is flat.')
-feeds = ['appcast-osx-arm64.xml', 'appcast-osx-x64.xml']
-required = set(dmgs) | set(feeds) | {'index.html', 'web.config', 'screenshot.png', 'icon.png'}
-if not required <= set(names):
-    raise SystemExit(f'ERROR: {src} is missing {sorted(required - set(names))}. Run stage-release.sh.')
-if set(names) - required:
-    raise SystemExit(f'ERROR: unexpected files in {src}: {sorted(set(names) - required)}.')
-page = open(os.path.join(src, 'index.html'), encoding='utf-8').read()
-for img in ('screenshot.png', 'icon.png'):
-    if f'src="{img}"' not in page:
-        raise SystemExit(f'ERROR: index.html does not show {img}; re-run stage-release.sh.')
-shas = {}
-for dmg in dmgs:
-    if f'href="{dmg}"' not in page:
-        raise SystemExit(f'ERROR: index.html does not link {dmg}; re-run stage-release.sh.')
-    size = os.path.getsize(os.path.join(src, dmg))
-    if f'data-bytes="{size}"' not in page:
-        raise SystemExit(f'ERROR: index.html size for {dmg} does not match the staged DMG; re-run stage-release.sh.')
-    shas[dmg] = hashlib.sha256(open(os.path.join(src, dmg), 'rb').read()).hexdigest()
-    if shas[dmg] not in page:
-        raise SystemExit(f'ERROR: index.html SHA-256 for {dmg} does not match the staged DMG; re-run stage-release.sh.')
+installers, feeds = e['INSTALLERS'].split(), e['FEEDS'].split()
+names = sorted(n for n in os.listdir(src) if n != '.DS_Store')   # check-staged has vouched for the folder
+shas = {n: hashlib.sha256(open(os.path.join(src, n), 'rb').read()).hexdigest() for n in installers}
 
 nuspec = f'''<?xml version="1.0" encoding="utf-8"?>
 <package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
@@ -206,7 +201,7 @@ nuspec = f'''<?xml version="1.0" encoding="utf-8"?>
     <id>{pid}</id>
     <version>{pkgver}</version>
     <authors>Interapp Development, Inc.</authors>
-    <description>Stem Splitter {ver} (arm64 and x64 DMGs and their update feeds), published to {e['BASE_URL']} by LymeDeploy.</description>
+    <description>Stem Splitter {ver} (arm64 and x64 DMGs, the x64 Windows MSI and their update feeds), published to {e['BASE_URL']} by LymeDeploy.</description>
   </metadata>
 </package>
 '''
@@ -214,6 +209,8 @@ content_types = '''<?xml version="1.0" encoding="utf-8"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension="nuspec" ContentType="application/octet" />
   <Default Extension="dmg" ContentType="application/octet-stream" />
+  <Default Extension="msi" ContentType="application/octet-stream" />
+  <Default Extension="json" ContentType="application/json" />
   <Default Extension="html" ContentType="text/html" />
   <Default Extension="config" ContentType="application/xml" />
   <Default Extension="xml" ContentType="application/xml" />
@@ -234,9 +231,9 @@ with zipfile.ZipFile(out) as z:
     want = {n: os.path.getsize(os.path.join(src, n)) for n in names}
     if {k: v.file_size for k, v in infos.items()} != want:
         raise SystemExit(f'ERROR: package contents differ from {src}.')
-    for dmg in dmgs:
-        if hashlib.sha256(z.read(dmg)).hexdigest() != shas[dmg]:
-            raise SystemExit(f'ERROR: {dmg} inside the package differs from the staged DMG.')
+    for n in installers:
+        if hashlib.sha256(z.read(n)).hexdigest() != shas[n]:
+            raise SystemExit(f'ERROR: {n} inside the package differs from the staged file.')
     for feed in feeds:
         if z.read(feed) != open(os.path.join(src, feed), 'rb').read():
             raise SystemExit(f'ERROR: {feed} inside the package differs from the staged feed.')
@@ -320,7 +317,12 @@ fi
 
 if [[ "$DRY_RUN" == 1 ]]; then
     step "Dry run complete: package built and verified, nothing pushed or deployed"
-    using_test_key && say "The feeds are signed with a THROWAWAY test key: this package can never be published."
+    if using_test_key; then
+        say "The feeds are signed with a THROWAWAY test key: this package can never be published."
+    else
+        say "To publish (owner's go only; re-apply deploy/deploy.yaml first if it changed):"
+        say "  $0 --version $VERSION --package-version $PKG_VERSION --release-version $RELEASE_VERSION"
+    fi
     exit 0
 fi
 step "Published $PRODUCT $VERSION"
@@ -329,4 +331,4 @@ for rid in "${RIDS[@]}"; do cp "$UPLOAD/$(feed_filename "$rid")" "$DEPLOY_DIR/$(
 say "Copied the published feeds to deploy/ ($(feed_filename osx-arm64), $(feed_filename osx-x64)): commit them,"
 say "so the next release keeps these items."
 say "Still yours: tag v$VERSION and push; if the Cloudflare purge step is still disabled in"
-say "$PROJECT, purge the page and both feeds by hand (apex and www): Sparkle must never read a stale feed."
+say "$PROJECT, purge the page and the three feeds by hand (apex and www): no installed copy may read a stale feed."

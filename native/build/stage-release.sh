@@ -2,8 +2,10 @@
 # Stages the complete download folder in native/artifacts/release/upload/ (never a delta):
 #   StemSplitter-<version>-arm64.dmg   the notarized, stapled Apple Silicon DMG
 #   StemSplitter-<version>-x64.dmg     the notarized, stapled Intel DMG
+#   StemSplitter-<version>-x64.msi     the signed Windows installer (per user), from native/build/windows/build-msi.sh
 #   appcast-osx-arm64.xml              the Apple Silicon update feed: every earlier item plus this release's, newest first
 #   appcast-osx-x64.xml                the Intel update feed, the same way
+#   latest-win-x64.json                the Windows update feed: this release's MSI, its URL, SHA-256 and size
 #   index.html                         deploy/index.html with the version, file names, sizes and SHA-256s stamped in
 #   screenshot.png, icon.png           deploy/screenshot.png and deploy/icon.png, unchanged (the page's images)
 #   web.config                         deploy/web.config, unchanged
@@ -14,55 +16,83 @@
 # The new item: CFBundleVersion compared (always rising), the version shown, minimumSystemVersion, the versioned DMG
 # as the enclosure with its length and sparkle:edSignature. The staged copy is written; deploy/ is never touched here.
 #
-# Then verifies the staged folder: each download link points at its staged DMG, and the sizes and SHA-256s on the
-# page match the DMGs' bytes; each feed's newest item has the DMG's public URL, its size as the length, sign_update's
-# signature, and that signature verifies the DMG's bytes under the SUPublicEDKey the app inside it carries (Sparkle's
+# The MSI: the Authenticode signature cannot be verified on this Mac (no tool for it), so the check is build-msi.sh's
+# record beside the MSI (<msi>.build.json, written only after BEAST found the signature Valid by the pinned publisher,
+# ProductVersion <version>.<build> and a per-user package), tied to these bytes by SHA-256 and size, for this version,
+# build and the public feed, and not NOT-SHIPPABLE. The MSI is taken as it is when this runs (it may have been rebuilt),
+# never by a hash written down earlier. latest-win-x64.json is written in the shape the app reads (UpdateFeedItem;
+# msi_support.py feed) and checked against the staged MSI.
+#
+# Then verifies the staged folder: exactly these files; each download link points at its staged file, and the sizes
+# and SHA-256s on the page match its bytes; each appcast's newest item has the DMG's public URL, its size as the
+# length, an EdDSA signature that verifies the DMG's bytes under the SUPublicEDKey the app inside it carries (Sparkle's
 # own check), whose SUFeedURL is that feed. Refuses a DMG that is not signed, notarized and stapled, holds the wrong
 # version or build, or the wrong architecture (so a --skip-notarize build can never be staged).
 #
-# Usage: native/build/stage-release.sh [--notes FILE]
-#   --notes FILE   An HTML fragment shown as the release notes in Sparkle's update alert (both feeds). Optional.
-# Takes both DMGs for the version in native/Directory.Build.props from native/artifacts/release/.
+# Usage: native/build/stage-release.sh [--notes FILE] [--mac-published] [--dmg-dir DIR] [--msi FILE]
+#   --notes FILE      An HTML fragment shown as the release notes in Sparkle's update alert (both feeds). Optional.
+#   --mac-published   Restage the Mac release that is already live, unchanged, beside a new Windows build or page:
+#                     the DMGs as they are and the appcasts byte for byte from deploy/ (the published copies). Their
+#                     newest item must already be this version and build, and its signature must verify the DMG under
+#                     the pinned key. Nothing is signed (no keychain prompt, no Sparkle tools). Not with --notes.
+#   --dmg-dir DIR     Where the DMGs are (default native/artifacts/release/).
+#   --msi FILE        The Windows installer, with FILE.build.json beside it (default
+#                     native/artifacts/release/windows/StemSplitter-<version>-x64.msi).
+# Version and build come from native/Directory.Build.props. Every release ships the two DMGs and the MSI.
 # STEM_SPARKLE_TEST_KEY (a throwaway key file) signs instead of the keychain key, for a dry run (package.sh's notes).
 # Without the real key and without a test key it stops and prints the one-time owner step.
 # Nothing here contacts any server. Next: native/build/pack-for-lymedeploy.sh --dry-run
 set -euo pipefail
 
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/release-common.sh"
-NOTES=""
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/windows/windows-common.sh"
+NOTES=""; MAC_PUBLISHED=0; DMG_DIR="$RELEASE_DIR"; MSI=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -h|--help) usage "$0"; exit 0 ;;
     --notes) NOTES="$2"; [[ -f "$NOTES" ]] || die "--notes: $NOTES not found."; shift 2 ;;
+    --mac-published) MAC_PUBLISHED=1; shift ;;
+    --dmg-dir) DMG_DIR="$(cd "$2" && pwd)" || die "--dmg-dir: $2 is not a folder."; shift 2 ;;
+    --msi) MSI="$2"; shift 2 ;;
     *) echo "Unknown arg: $1 (see --help)" >&2; exit 2 ;;
   esac
 done
+[[ "$MAC_PUBLISHED" == 1 && -n "$NOTES" ]] && die "--notes changes the appcasts; --mac-published keeps them as published."
+
+VERSION="$(app_version)"
+BUILD="$(app_build)"
+MSI="${MSI:-$WIN_RELEASE_DIR/$(msi_filename "$VERSION")}"
+MSI_NAME="$(basename "$MSI")"
+WIN_FEED="$(win_feed_filename)"
 
 # ---- the update key: the keychain's stem-splitter key (pinned), or a throwaway test key ----
-SIGN_UPDATE="$(sparkle_dir)/bin/sign_update"
-if using_test_key; then
+if [[ "$MAC_PUBLISHED" == 1 ]]; then
+  using_test_key && die "--mac-published restages feeds signed with the pinned key; unset STEM_SPARKLE_TEST_KEY."
+  SU_KEY="$(pinned_public_key)"
+  [[ -n "$SU_KEY" ]] || die "no pinned update key (${SPARKLE_PUBLIC_KEY_FILE#"$REPO_ROOT/"}) to check the published feeds with."
+elif using_test_key; then
+  SIGN_UPDATE="$(sparkle_dir)/bin/sign_update"
   SU_KEY="$(release_public_key)" || die "could not read STEM_SPARKLE_TEST_KEY."
   SIGN_ARGS=(--ed-key-file "$STEM_SPARKLE_TEST_KEY")
 else
+  SIGN_UPDATE="$(sparkle_dir)/bin/sign_update"
   require_real_key
   SU_KEY="$(pinned_public_key)"
   SIGN_ARGS=(--account "$SPARKLE_ACCOUNT")
 fi
 
-VERSION="$(app_version)"
-BUILD="$(app_build)"
 [[ -f "$DEPLOY_DIR/index.html" ]] || die "deploy/index.html not found."
 [[ -f "$DEPLOY_DIR/web.config" ]] || die "deploy/web.config not found."
 for img in screenshot.png icon.png; do [[ -f "$DEPLOY_DIR/$img" ]] || die "deploy/$img not found (the page shows it)."; done
 
 step "Staging $PRODUCT $VERSION (build $BUILD) into ${UPLOAD_DIR#"$REPO_ROOT/"}/"
+[[ "$MAC_PUBLISHED" == 1 ]] && say "Mac: the published release, unchanged (DMGs from $DMG_DIR, appcasts from deploy/)"
 
 # ---- each DMG must be what package.sh promised ----
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 for rid in "${RIDS[@]}"; do
   f="$(dmg_filename "$VERSION" "$rid")"
-  src="$RELEASE_DIR/$f"
+  src="$DMG_DIR/$f"
   [[ -f "$src" ]] || die "$src not found. Run native/build/package.sh first."
   codesign --verify --strict "$src" || die "$f is not validly signed."
   xcrun stapler validate -q "$src" || die "$f has no valid stapled notarization ticket."
@@ -86,17 +116,41 @@ for rid in "${RIDS[@]}"; do
   say "$f: signed, notarized, stapled (DMG and app), $got_arch, $VERSION (build $BUILD), feed $(feed_filename "$rid")"
 done
 
+# ---- the MSI must be what build-msi.sh accepted ----
+python3 -I "$STAGING_PY" check-msi "$MSI" --version "$VERSION" --build "$BUILD" --publisher "$WIN_PUBLISHER" \
+  --feed-url "$(win_feed_url)" || die "$MSI_NAME cannot be staged (see above)."
+[[ "$MSI_NAME" == "$(msi_filename "$VERSION")" ]] || die "$MSI_NAME is not named $(msi_filename "$VERSION")."
+record_field() { python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))[sys.argv[2]])' "$MSI.build.json" "$1"; }
+MSI_SHA="$(record_field sha256)"
+say "$MSI_NAME: Authenticode Valid by $WIN_PUBLISHER, ProductVersion $VERSION.$BUILD, per user (checked on BEAST by build-msi.sh; its record matches these bytes), commit $(record_field commit | cut -c1-10), SHA-256 ${MSI_SHA:0:12}…"
+
 # ---- stage ----
 rm -rf "$UPLOAD_DIR"
 mkdir -p "$UPLOAD_DIR"
-for rid in "${RIDS[@]}"; do cp "$RELEASE_DIR/$(dmg_filename "$VERSION" "$rid")" "$UPLOAD_DIR/"; done
+for rid in "${RIDS[@]}"; do cp "$DMG_DIR/$(dmg_filename "$VERSION" "$rid")" "$UPLOAD_DIR/"; done
+cp "$MSI" "$UPLOAD_DIR/$MSI_NAME"
+chmod 644 "$UPLOAD_DIR/$MSI_NAME"
 cp "$DEPLOY_DIR/web.config" "$UPLOAD_DIR/web.config"
 cp "$DEPLOY_DIR/screenshot.png" "$DEPLOY_DIR/icon.png" "$UPLOAD_DIR/"
+# The copy must be the bytes the record vouches for (the source may be rebuilt while this runs).
+[[ "$(sha256_of "$UPLOAD_DIR/$MSI_NAME")" == "$MSI_SHA" ]] \
+  || die "the staged $MSI_NAME differs from the one its record vouches for (rebuilt while staging?). Run again."
 
-# ---- appcasts: sign each staged DMG, add its item to the feed, check the item against the DMG ----
+# ---- appcasts ----
 for rid in "${RIDS[@]}"; do
   f="$(dmg_filename "$VERSION" "$rid")"; dmg="$UPLOAD_DIR/$f"
   feed_name="$(feed_filename "$rid")"; feed="$UPLOAD_DIR/$feed_name"
+  if [[ "$MAC_PUBLISHED" == 1 ]]; then
+    # The published feed, byte for byte: its newest item is already this DMG.
+    [[ -f "$DEPLOY_DIR/$feed_name" ]] || die "deploy/$feed_name not found: nothing is published for --mac-published to keep."
+    cp "$DEPLOY_DIR/$feed_name" "$feed"
+    python3 -I "$APPCAST_PY" check --feed "$feed" --dmg "$dmg" --url "$PUBLIC_BASE_URL$f" --public-key "$SU_KEY" \
+      --version "$VERSION" --build "$BUILD" --min-macos "$MIN_MACOS" \
+      || die "deploy/$feed_name's newest item is not $f (build $BUILD) under the pinned key; --mac-published needs the published release."
+    say "$feed_name: deploy/$feed_name unchanged ($(grep -c '<item>' "$feed") item(s)); newest is $f, length and signature verified"
+    continue
+  fi
+  # Sign each staged DMG, add its item to the feed, check the item against the DMG.
   sig="$("$SIGN_UPDATE" "${SIGN_ARGS[@]}" -p "$dmg")" || die "sign_update could not sign $f$(using_test_key || echo " with the keychain key (account $SPARKLE_ACCOUNT); was the keychain prompt declined?")."
   [[ -n "$sig" ]] || die "sign_update printed no signature for $f."
   if [[ -f "$DEPLOY_DIR/$feed_name" ]]; then
@@ -115,82 +169,24 @@ for rid in "${RIDS[@]}"; do
   say "$feed_name: $earlier + build $BUILD; URL, length $(size_of "$dmg"), signature checked against $f and the app's key"
 done
 
-TEMPLATE="$DEPLOY_DIR/index.html" OUT="$UPLOAD_DIR/index.html" VERSION="$VERSION" BUILD="$BUILD" MIN_MACOS="$MIN_MACOS" \
-ARM64_FILE="$(dmg_filename "$VERSION" osx-arm64)" X64_FILE="$(dmg_filename "$VERSION" osx-x64)" UPLOAD="$UPLOAD_DIR" \
-python3 -I - <<'PYEOF'
-import hashlib, os
-e = os.environ
-html = open(e['TEMPLATE'], encoding='utf-8').read()
-subs = {'{{VERSION}}': e['VERSION'], '{{VERSION_SHORT}}': '.'.join(e['VERSION'].split('.')[:2]), '{{BUILD}}': e['BUILD'], '{{MIN_MACOS}}': e['MIN_MACOS']}
-for key in ('ARM64', 'X64'):
-    name = e[key + '_FILE']
-    path = os.path.join(e['UPLOAD'], name)
-    size = os.path.getsize(path)
-    subs.update({
-        '{{%s_FILE}}' % key: name,
-        '{{%s_BYTES}}' % key: str(size),
-        '{{%s_SIZE}}' % key: '%.0f MB' % (size / 1e6),
-        '{{%s_SHA}}' % key: hashlib.sha256(open(path, 'rb').read()).hexdigest(),
-    })
-for k, v in subs.items():
-    html = html.replace(k, v)
-if '{{' in html:
-    raise SystemExit('ERROR: unreplaced placeholder left in index.html')
-open(e['OUT'], 'w', encoding='utf-8').write(html)
-PYEOF
+# ---- the Windows feed ----
+python3 -I "$STAGING_PY" win-feed "$UPLOAD_DIR/$WIN_FEED" --msi "$UPLOAD_DIR/$MSI_NAME" --base-url "$PUBLIC_BASE_URL" \
+  --version "$VERSION" --build "$BUILD" --minimum-os "$MIN_WINDOWS" || die "could not write $WIN_FEED."
+python3 -I "$STAGING_PY" check-win-feed "$UPLOAD_DIR/$WIN_FEED" --msi "$UPLOAD_DIR/$MSI_NAME" --base-url "$PUBLIC_BASE_URL" \
+  --version "$VERSION" --build "$BUILD" || die "$WIN_FEED does not match $MSI_NAME (see above)."
+say "$WIN_FEED: $VERSION (build $BUILD), $PUBLIC_BASE_URL$MSI_NAME, size $(size_of "$UPLOAD_DIR/$MSI_NAME"), SHA-256 checked, Windows $MIN_WINDOWS or later"
+
+# ---- the page ----
+DOWNLOADS=(--download "arm64=$(dmg_filename "$VERSION" osx-arm64)" --download "x64=$(dmg_filename "$VERSION" osx-x64)"
+           --download "win-x64=$MSI_NAME")
+python3 -I "$STAGING_PY" stamp-page "$DEPLOY_DIR/index.html" "$UPLOAD_DIR/index.html" --upload "$UPLOAD_DIR" \
+  --version "$VERSION" --build "$BUILD" --min-macos "$MIN_MACOS" "${DOWNLOADS[@]}" || die "could not stamp index.html."
 
 # ---- verify the staged folder ----
-UPLOAD="$UPLOAD_DIR" VERSION="$VERSION" ARM64_FILE="$(dmg_filename "$VERSION" osx-arm64)" X64_FILE="$(dmg_filename "$VERSION" osx-x64)" \
-python3 -I - <<'PYEOF'
-import hashlib, os, sys
-import xml.etree.ElementTree as ET
-from html.parser import HTMLParser
-
-e = os.environ
-up, version = e['UPLOAD'], e['VERSION']
-dmgs = {'arm64': e['ARM64_FILE'], 'x64': e['X64_FILE']}
-fail = lambda m: sys.exit('ERROR: ' + m)
-
-IMAGES = {'screenshot.png', 'icon.png'}
-FEEDS = {'appcast-osx-arm64.xml', 'appcast-osx-x64.xml'}
-ALLOWED = set(dmgs.values()) | {'index.html', 'web.config'} | IMAGES | FEEDS
-names = set(os.listdir(up))
-if names != ALLOWED:
-    fail(f'staged folder has {sorted(names)}; expected {sorted(ALLOWED)}')
-
-class P(HTMLParser):
-    def __init__(self):
-        super().__init__(); self.links = {}; self.shas = {}; self._sha = None
-    def handle_starttag(self, tag, attrs):
-        a = dict(attrs); i = a.get('id') or ''
-        if tag == 'a' and i.startswith('download-'): self.links[i[9:]] = (a.get('href'), a.get('data-bytes'))
-        if tag == 'code' and i.startswith('sha256-'): self._sha = i[7:]
-    def handle_data(self, d):
-        if self._sha: self.shas[self._sha] = d.strip(); self._sha = None
-text = open(os.path.join(up, 'index.html'), encoding='utf-8').read()
-p = P(); p.feed(text)
-for arch, name in dmgs.items():
-    path = os.path.join(up, name)
-    size = os.path.getsize(path)
-    sha = hashlib.sha256(open(path, 'rb').read()).hexdigest()
-    href, nbytes = p.links.get(arch, (None, None))
-    if href != name: fail(f'{arch} link is {href!r}, expected {name!r}')
-    if nbytes != str(size): fail(f'{arch} link says {nbytes} bytes, the DMG is {size}')
-    if p.shas.get(arch) != sha: fail(f'{arch} SHA-256 on the page differs from the DMG')
-    print(f'  page {arch}: link, size ({size} bytes) and SHA-256 match {name}')
-if text.count(version) < 2: fail('page does not show the version')
-for img in sorted(IMAGES):
-    if f'src="{img}"' not in text: fail(f'page does not show {img}')
-    if os.path.getsize(os.path.join(up, img)) < 1000: fail(f'{img} is empty or tiny')
-    if open(os.path.join(up, img), 'rb').read(8) != b'\x89PNG\r\n\x1a\n': fail(f'{img} is not a PNG')
-print('  page images present: ' + ', '.join(sorted(IMAGES)))
-
-raw = open(os.path.join(up, 'web.config'), encoding='utf-8').read()
-if '<!--' in raw: fail('web.config must not contain comments')
-if 'mimeMap' in raw: fail('web.config must not contain mimeMap (.dmg is mapped at the site level)')
-ET.fromstring(raw)
-print('  web.config is well-formed, comment-free, no mimeMap')
-PYEOF
+FEEDS=(--feed "$(feed_filename osx-arm64)" --feed "$(feed_filename osx-x64)" --feed "$WIN_FEED")
+python3 -I "$STAGING_PY" check-staged "$UPLOAD_DIR" --version "$VERSION" "${DOWNLOADS[@]}" "${FEEDS[@]}" \
+  || die "the staged folder is not right (see above)."
+say "page: each download's link, size and SHA-256 match its file; images present; web.config comment-free, no mimeMap"
 
 step "Staged"
 ls -l "$UPLOAD_DIR" | awk 'NR>1 {printf "  %-40s %s bytes\n", $9, $5}'

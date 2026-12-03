@@ -26,20 +26,29 @@
 #   If the folder goes anywhere else, change PublishRoot below (one value).
 #
 # web.config (deploy/web.config): comment-free on purpose (iadev-2025 has 500ed a whole folder over a web.config with
-# comments plus mimeMap entries), and no mimeMap at all: .dmg is already mapped at the site level, and a second map
-# for an already-mapped extension is a duplicate-entry 500 for the whole folder.
+# comments plus mimeMap entries), and no mimeMap at all: .dmg, .msi and .json are already mapped at the server level
+# (estate fact iadev2025-webconfig-comment-mimemap-500; /lymescribe/ serves .msi and .json without one), and a second
+# map for an already-mapped extension is a duplicate-entry 500 for the whole folder.
 #
 # Auto-update (Sparkle): one feed per architecture, appcast-osx-arm64.xml and appcast-osx-x64.xml, written by
 # native/build/stage-release.sh. Their URLs are baked into every installed copy (SUFeedURL), so they never move. They
 # point at the DMGs, so they go out after them (publishLast, ahead of index.html), each has a smoke test, and both are
 # in the purge list: Sparkle must never read a stale feed.
+#
+# Windows: StemSplitter-<version>-x64.msi and its update feed latest-win-x64.json (the URL is baked into every
+# installed copy's update.json, so it never moves either). The feed is a manifest like the appcasts: publishLast,
+# a smoke test, the purge list.
+#
+# Package and release versions: <app version> for a new release; <app version>.<N> (1.1.0.1, 1.1.0.2) to republish an
+# app version that is already live with new content (1.1.0.1 added the Windows build). See native/README.md
+# "Releasing".
 
 schema: 1
 
 project:
   slug: stem-splitter-downloads
   name: Stem Splitter Downloads
-  description: 'Publishes the Stem Splitter macOS DMGs (Apple Silicon and Intel) and their download page to iadev.net/stem-splitter/ on IADEV-2025. Packed on the Mac by native/build/pack-for-lymedeploy.sh; a notarized DMG cannot be built on a Windows agent.'
+  description: 'Publishes the Stem Splitter macOS DMGs (Apple Silicon and Intel), the Windows MSI, their update feeds and the download page to iadev.net/stem-splitter/ on IADEV-2025. Packed on the Mac by native/build/pack-for-lymedeploy.sh; a notarized DMG cannot be built on a Windows agent.'
   group: Software Updates
   enabled: true
   active: true
@@ -68,17 +77,18 @@ steps:
     config:
       packageId: StemSplitter.Downloads
       targetPath: '#{PublishRoot}'
-      # Adds and replaces; publish-files never prunes, so every older version's DMGs stay published
-      # (rollback = put the previous index.html back).
+      # Adds and replaces; publish-files never prunes, so every older version's DMGs and MSIs stay published
+      # (rollback = put the previous index.html and feeds back).
       skipIfHashMatches: true
       resetAcls: true            # a %TEMP%-inherited ACL makes IIS serve 401
       # screenshot.png and icon.png travel in the same package (the whole staged folder is published), so they are
-      # replaced with it. The two update feeds and index.html point at the DMGs, so they are manifests: they go live
-      # last, in this order (publishLast keeps the listed order), and no installed copy or visitor can reach for a DMG
-      # before it exists.
+      # replaced with it. The three update feeds and index.html point at the DMGs and the MSI, so they are manifests:
+      # they go live last, in this order (publishLast keeps the listed order), and no installed copy or visitor can
+      # reach for an installer before it exists.
       publishLast:
         - appcast-osx-arm64.xml
         - appcast-osx-x64.xml
+        - latest-win-x64.json
         - index.html
       protectedFiles:
         - web.config             # a differing live copy fails the deploy before any write
@@ -139,19 +149,35 @@ steps:
       retryDelaySeconds: 5
       requestTimeoutSeconds: 30
 
+  - name: Verify the Windows update feed is served
+    type: smoke-test
+    sortOrder: 6
+    enabled: true
+    targetRole: webserver
+    config:
+      url: https://www.iadev.net/stem-splitter/latest-win-x64.json
+      expectedStatus: 200
+      cacheBust: true
+      followRedirects: true
+      retries: 3
+      retryDelaySeconds: 5
+      requestTimeoutSeconds: 30
+
   # Not needed unless Cloudflare caches /stem-splitter/. To tell, after a publish:
   #   curl -sI "https://www.iadev.net/stem-splitter/" | grep -i -E 'cf-cache-status|cache-control'
   # DYNAMIC (or no cf-cache-status) with no-cache means nothing to purge. HIT, or a page that still shows the old
   # version after the deploy, means a cache rule applies: enable this step. Check a feed the same way
-  # (curl -sI .../appcast-osx-arm64.xml): Cloudflare caches some extensions by default, and a stale feed hides an
-  # update from every installed copy. The DMGs have new URLs every release and
-  # never need a purge.
+  # (curl -sI .../appcast-osx-arm64.xml, .../latest-win-x64.json): Cloudflare caches some extensions by default, and a
+  # stale feed hides an update from every installed copy. Installers have new URLs every release; the zone's
+  # "Cache installer artifacts" rule keeps .dmg and .msi at the edge for 30 days, so a name is never reused once
+  # published. The first MSI (1.1.0) is listed too, in case it has to be rebuilt under its name while it is still
+  # with the first testers; later MSIs have new URLs and need no entry.
   # To turn it on: add the Sensitive variable CloudflareToken in the LymeDeploy UI (tick Sensitive BEFORE pasting; the
   # name must be exactly CloudflareToken), set `enabled: true`, apply, then cut a NEW release (variables are
   # snapshotted at release creation: pack-for-lymedeploy.sh --release-version <v>-r2 --from-release).
   - name: Purge Cloudflare cache for the download page
     type: http-request
-    sortOrder: 6
+    sortOrder: 7
     enabled: false
     targetRole: webserver
     config:
@@ -160,7 +186,7 @@ steps:
       headers:
         - 'Authorization: Bearer #{CloudflareToken}'
       contentType: application/json
-      body: '{"files": ["https://www.iadev.net/stem-splitter/", "https://www.iadev.net/stem-splitter/index.html", "https://www.iadev.net/stem-splitter/screenshot.png", "https://www.iadev.net/stem-splitter/icon.png", "https://www.iadev.net/stem-splitter/appcast-osx-arm64.xml", "https://www.iadev.net/stem-splitter/appcast-osx-x64.xml", "https://iadev.net/stem-splitter/", "https://iadev.net/stem-splitter/index.html", "https://iadev.net/stem-splitter/screenshot.png", "https://iadev.net/stem-splitter/icon.png", "https://iadev.net/stem-splitter/appcast-osx-arm64.xml", "https://iadev.net/stem-splitter/appcast-osx-x64.xml"]}'
+      body: '{"files": ["https://www.iadev.net/stem-splitter/", "https://www.iadev.net/stem-splitter/index.html", "https://www.iadev.net/stem-splitter/screenshot.png", "https://www.iadev.net/stem-splitter/icon.png", "https://www.iadev.net/stem-splitter/appcast-osx-arm64.xml", "https://www.iadev.net/stem-splitter/appcast-osx-x64.xml", "https://www.iadev.net/stem-splitter/latest-win-x64.json", "https://www.iadev.net/stem-splitter/StemSplitter-1.1.0-x64.msi", "https://iadev.net/stem-splitter/", "https://iadev.net/stem-splitter/index.html", "https://iadev.net/stem-splitter/screenshot.png", "https://iadev.net/stem-splitter/icon.png", "https://iadev.net/stem-splitter/appcast-osx-arm64.xml", "https://iadev.net/stem-splitter/appcast-osx-x64.xml", "https://iadev.net/stem-splitter/latest-win-x64.json", "https://iadev.net/stem-splitter/StemSplitter-1.1.0-x64.msi"]}'
       expectedStatus: 200
       successBodyContains: '"success":true'
       retries: 1

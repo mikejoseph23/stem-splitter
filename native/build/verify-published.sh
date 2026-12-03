@@ -7,13 +7,15 @@
 # Through the www form (redirects followed, cache-busted) it checks:
 #   - the page answers 200 and is byte-identical to the staged index.html;
 #   - the page's images (screenshot.png, icon.png) answer 200 with the staged bytes;
-#   - each DMG (arm64, x64) answers 200 with a Content-Length equal to the staged size, and the downloaded bytes have
-#     the staged SHA-256;
+#   - each installer (the arm64 and x64 DMGs, the x64 MSI) answers 200 with a Content-Length equal to the staged size,
+#     and the downloaded bytes have the staged SHA-256;
 #   - each update feed (appcast-osx-arm64.xml, appcast-osx-x64.xml) answers 200, is byte-identical to the staged feed,
 #     and its newest item names that architecture's DMG at the public URL, with the staged DMG's size as its length and
 #     an EdDSA signature that verifies the staged DMG under the update key (the pinned key, or STEM_SPARKLE_TEST_KEY's
 #     for a local test). A feed that is not there (404: the site predates the updater, or the feeds were not
-#     published) fails with that said plainly.
+#     published) fails with that said plainly;
+#   - the Windows feed (latest-win-x64.json) answers 200, is byte-identical to the staged feed, and names the MSI at its
+#     public URL with the staged MSI's size and SHA-256, this version and build (a 404 is said plainly, as above).
 # Then the apex form (iadev.net 301s to www) must serve the same page. Exits non-zero on any failure.
 #
 # --upload DIR   staged folder to compare with (default: native/artifacts/release/upload)
@@ -21,7 +23,7 @@
 #                is skipped then. The feed items always name the public URL, so they are compared with that.
 set -euo pipefail
 
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/release-common.sh"
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/windows/windows-common.sh"   # release-common.sh plus the Windows names
 
 case "${1:-}" in
   -h|--help) usage "$0"; exit 0 ;;
@@ -70,8 +72,11 @@ for img in screenshot.png icon.png; do
   else bad "$img: 200 but differs from the staged file (stale edge cache?)"; fi
 done
 
-for rid in "${RIDS[@]}"; do
-  f="$(dmg_filename "$VERSION" "$rid")"
+MSI_FILE="$(msi_filename "$VERSION")"; WIN_FEED="$(win_feed_filename)"
+INSTALLERS=()
+for rid in "${RIDS[@]}"; do INSTALLERS+=("$(dmg_filename "$VERSION" "$rid")"); done
+INSTALLERS+=("$MSI_FILE")
+for f in "${INSTALLERS[@]}"; do
   [[ -f "$UPLOAD/$f" ]] || { bad "staged $f not found in $UPLOAD"; continue; }
   want_size="$(size_of "$UPLOAD/$f")"; want_sha="$(sha256_of "$UPLOAD/$f")"
   head_out="$("${CURL[@]}" -I "$BASE$f?$CB" 2>"$TMP/err" || true)"
@@ -80,10 +85,11 @@ for rid in "${RIDS[@]}"; do
   if [[ "$head_code" != 200 ]]; then bad "$f HEAD: HTTP ${head_code:-none} $(cat "$TMP/err")"
   elif [[ "$head_len" != "$want_size" ]]; then bad "$f Content-Length $head_len, staged $want_size"
   else ok "$f HEAD: 200, Content-Length $head_len"; fi
-  code="$("${CURL[@]}" -o "$TMP/dl.dmg" -w '%{http_code}' "$BASE$f?$CB" 2>"$TMP/err" || true)"
+  code="$("${CURL[@]}" -o "$TMP/dl.bin" -w '%{http_code}' "$BASE$f?$CB" 2>"$TMP/err" || true)"
   if [[ "$code" != 200 ]]; then bad "$f download: HTTP $code $(cat "$TMP/err")"
-  elif [[ "$(sha256_of "$TMP/dl.dmg")" == "$want_sha" ]]; then ok "$f download: SHA-256 matches the staged DMG"
-  else bad "$f download: $(size_of "$TMP/dl.dmg") bytes, SHA-256 differs from the staged DMG"; fi
+  elif [[ "$(sha256_of "$TMP/dl.bin")" == "$want_sha" ]]; then ok "$f download: SHA-256 matches the staged file"
+  else bad "$f download: $(size_of "$TMP/dl.bin") bytes, SHA-256 differs from the staged file (a stale edge copy of a reused name?)"; fi
+  rm -f "$TMP/dl.bin"
 done
 
 # ---- update feeds: what every installed copy reads ----
@@ -109,6 +115,31 @@ for rid in "${RIDS[@]}"; do
     bad "$feed_name newest item: $(tr '\n' ' ' <<<"$out")"
   fi
 done
+
+# ---- the Windows update feed: what every installed Windows copy reads ----
+# The build number is the staged feed's (the props may have moved on since this version was staged).
+staged_win_build() { python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["build"])' "$UPLOAD/$WIN_FEED"; }
+if [[ ! -f "$UPLOAD/$WIN_FEED" ]]; then
+  bad "staged $WIN_FEED not found in $UPLOAD (stage-release.sh writes it)"
+else
+  code="$("${CURL[@]}" -o "$TMP/win.json" -w '%{http_code}' "$BASE$WIN_FEED?$CB" 2>"$TMP/err" || true)"
+  if [[ "$code" == 404 ]]; then
+    bad "$WIN_FEED: HTTP 404, no Windows update feed is published at $BASE$WIN_FEED; installed Windows copies find no updates"
+  elif [[ "$code" != 200 ]]; then
+    bad "$WIN_FEED: HTTP $code $(cat "$TMP/err")"
+  else
+    if [[ "$(sha256_of "$TMP/win.json")" == "$(sha256_of "$UPLOAD/$WIN_FEED")" ]]; then ok "$WIN_FEED: 200, identical to the staged feed"
+    else bad "$WIN_FEED: 200 but differs from the staged feed (stale edge cache? purge it: the Windows app reads this file)"; fi
+    if [[ -f "$UPLOAD/$MSI_FILE" ]]; then
+      if out="$(python3 -I "$STAGING_PY" check-win-feed "$TMP/win.json" --msi "$UPLOAD/$MSI_FILE" --base-url "$PUBLIC_BASE_URL" \
+                  --version "$VERSION" --build "$(staged_win_build)" 2>&1)"; then
+        ok "$WIN_FEED: names $MSI_FILE at its public URL, with the staged MSI's size and SHA-256"
+      else
+        bad "$WIN_FEED: $(tr '\n' ' ' <<<"$out")"
+      fi
+    fi
+  fi
+fi
 
 [[ "$DO_APEX" == 1 ]] && check_page apex "$APEX"
 

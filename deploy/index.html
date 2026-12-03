@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Stem Splitter {{VERSION}} for Mac</title>
+<title>Stem Splitter {{VERSION}} for Mac and Windows</title>
 <link rel="icon" href="icon.png">
 <style>
   :root {
@@ -28,9 +28,13 @@
   .shot img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); }
   .shot figcaption { color: var(--ink3); font-size: 0.85rem; text-align: center; margin-top: 10px; }
   h2 { font-size: 1.2rem; margin: 48px 0 14px; letter-spacing: -0.005em; }
-  .downloads { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .downloads { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
   .card h3 { margin: 0 0 4px; font-size: 1.05rem; }
+  .card .os { display: block; color: var(--ink3); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 6px; }
+  .card .yours { display: none; margin-left: 8px; color: var(--other); letter-spacing: 0.02em; text-transform: none; }
+  .card.this { border-color: var(--ink2); box-shadow: 0 0 0 1px var(--ink2); }
+  .card.this .yours { display: inline; }
   .card p { margin: 0 0 14px; color: var(--ink2); font-size: 0.93rem; }
   .btn { display: inline-block; background: var(--ink); color: #1e2125; text-decoration: none; padding: 10px 16px; border-radius: 9px; font-weight: 600; }
   .btn:hover { background: #fff; }
@@ -54,7 +58,7 @@
     <h1>Stem Splitter {{VERSION_SHORT}}</h1>
     <div class="bars" aria-hidden="true"><i style="background:var(--drums)"></i><i style="background:var(--bass)"></i><i style="background:var(--other)"></i><i style="background:var(--vocals)"></i></div>
     <p class="pitch">Practise along with any song by splitting it into drums, bass, vocals and other.</p>
-    <p class="ver">Version {{VERSION}} (build {{BUILD}}) for Mac. Needs macOS {{MIN_MACOS}} or later.</p>
+    <p class="ver">Version {{VERSION}} (build {{BUILD}}) for Mac and Windows. Needs macOS {{MIN_MACOS}} or later, or 64-bit Windows 10 or 11.</p>
   </header>
 
   <figure class="shot">
@@ -64,17 +68,26 @@
 
   <h2>Download</h2>
   <div class="downloads">
-    <div class="card">
+    <div class="card" id="card-arm64">
+      <span class="os">Mac<span class="yours">· your computer</span></span>
       <h3>Apple Silicon</h3>
       <p>Macs with an M1, M2, M3, M4 or later chip.</p>
       <a class="btn" id="download-arm64" href="{{ARM64_FILE}}" data-bytes="{{ARM64_BYTES}}">Download ({{ARM64_SIZE}})</a>
       <div class="meta">{{ARM64_FILE}}<br>SHA-256 <code id="sha256-arm64">{{ARM64_SHA}}</code></div>
     </div>
-    <div class="card">
+    <div class="card" id="card-x64">
+      <span class="os">Mac<span class="yours">· your computer</span></span>
       <h3>Intel</h3>
       <p>Older Macs with an Intel processor.</p>
       <a class="btn" id="download-x64" href="{{X64_FILE}}" data-bytes="{{X64_BYTES}}">Download ({{X64_SIZE}})</a>
       <div class="meta">{{X64_FILE}}<br>SHA-256 <code id="sha256-x64">{{X64_SHA}}</code></div>
+    </div>
+    <div class="card" id="card-win-x64">
+      <span class="os">Windows<span class="yours">· your computer</span></span>
+      <h3>Windows 10 or 11</h3>
+      <p>64-bit PCs. Installs for your user only.</p>
+      <a class="btn" id="download-win-x64" href="{{WIN_X64_FILE}}" data-bytes="{{WIN_X64_BYTES}}">Download ({{WIN_X64_SIZE}})</a>
+      <div class="meta">{{WIN_X64_FILE}}<br>SHA-256 <code id="sha256-win-x64">{{WIN_X64_SHA}}</code></div>
     </div>
   </div>
 
@@ -83,33 +96,65 @@
 
   <h2>What it does</h2>
   <ul class="features">
-    <li style="--c:var(--drums)"><strong>Plays while it splits</strong><span>Open a song and press play. On a fast enough Mac the stems play while the rest of the song is still being separated.</span></li>
+    <li style="--c:var(--drums)"><strong>Plays while it splits</strong><span>Open a song and press play. On a fast enough computer the stems play while the rest of the song is still being separated.</span></li>
     <li style="--c:var(--bass)"><strong>A mixer for every stem</strong><span>A fader, mute and solo for drums, bass, vocals and other, plus a master. Keyboard shortcuts for all of it.</span></li>
     <li style="--c:var(--other)"><strong>Listen live</strong><span>Capture an app, the system sound or an input, and hear it split a few seconds later. Monitor your own instrument or voice alongside, and record the result.</span></li>
-    <li style="--c:var(--vocals)"><strong>A local library</strong><span>Every song you split is kept on your Mac and opens again at once. Nothing is uploaded anywhere.</span></li>
-    <li style="--c:var(--drums)"><strong>Fast on Apple Silicon</strong><span>The separation runs through Core ML on the GPU, without Python. An M-series Mac splits many times faster than real time.</span></li>
-    <li style="--c:var(--bass)"><strong>Built-in benchmark</strong><span>Help, Run Benchmark measures your Mac and writes a short report you can email.</span></li>
+    <li style="--c:var(--vocals)"><strong>A local library</strong><span>Every song you split is kept on your computer and opens again at once. Nothing is uploaded anywhere.</span></li>
+    <li style="--c:var(--drums)"><strong>Fast on the GPU</strong><span>The separation runs on the graphics chip, without Python: Core ML on a Mac, DirectML on Windows. An M-series Mac or a gaming PC splits many times faster than real time.</span></li>
+    <li style="--c:var(--bass)"><strong>Built-in benchmark</strong><span>Help, Run Benchmark measures your computer and writes a short report you can email.</span></li>
   </ul>
 
   <h2>Requirements</h2>
   <ul class="plain">
-    <li>macOS {{MIN_MACOS}} or later, on an Apple Silicon or an Intel Mac.</li>
-    <li><strong>ffmpeg</strong>, a free tool that reads your song files. With <a href="https://brew.sh">Homebrew</a>: <code>brew install ffmpeg</code>.</li>
+    <li><strong>Mac:</strong> macOS {{MIN_MACOS}} or later, on an Apple Silicon or an Intel Mac.</li>
+    <li><strong>Windows:</strong> Windows 10 (version 2004 or later) or Windows 11, 64-bit. A graphics card makes it much faster; without one the processor does the work, more slowly.</li>
+    <li><strong>ffmpeg</strong>, a free tool that reads your song files. On a Mac, with <a href="https://brew.sh">Homebrew</a>: <code>brew install ffmpeg</code>. On Windows, in a terminal: <code>winget install --id Gyan.FFmpeg -e</code>.</li>
   </ul>
 
-  <h2>Install</h2>
+  <h2>Install on a Mac</h2>
   <ol>
     <li>Open the downloaded file and drag <strong>Stem Splitter</strong> onto the Applications folder.</li>
     <li>Start it from Applications. The first time, macOS asks whether to open an app downloaded from the internet; choose Open.</li>
     <li>Install ffmpeg as above if you have not.</li>
   </ol>
 
-  <p class="note"><strong>About the model.</strong> On first run the app asks to download Meta's Demucs research model and builds it on your Mac. The model isn't ours and isn't covered by this app's licence.</p>
+  <h2>Install on Windows</h2>
+  <ol>
+    <li>Open the downloaded <strong>.msi</strong> file. It installs for your user only, so Windows does not ask for an administrator.</li>
+    <li>Windows may show <strong>Windows protected your PC</strong>, because the app is new and few people have downloaded it yet. Choose <strong>More info</strong>, check that the publisher is Interapp Development, Inc., then choose <strong>Run anyway</strong>.</li>
+    <li>Start <strong>Stem Splitter</strong> from the Start menu.</li>
+    <li>Install ffmpeg as above if you have not.</li>
+  </ol>
+
+  <p class="note"><strong>About the model.</strong> On first run the app asks to download Meta's Demucs research model and builds it on your computer. The model isn't ours and isn't covered by this app's licence.</p>
 
   <h2>Source code</h2>
   <p>Stem Splitter is open source under the MIT licence: <a href="https://github.com/mikejoseph23/stem-splitter">github.com/mikejoseph23/stem-splitter</a>. Report problems or ideas there.</p>
 
   <footer>Interapp Development, Inc. · <a href="https://github.com/mikejoseph23/stem-splitter">Source on GitHub</a></footer>
 </main>
+<script>
+  // Marks the download that fits this computer. Every download stays listed and works without this.
+  (function () {
+    var ua = navigator.userAgent || "", platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
+    var ids = [];
+    if (/Win/i.test(platform) || /Windows NT/.test(ua)) {
+      ids = ["win-x64"];
+    } else if (/Mac/i.test(platform) && !/iPhone|iPad/.test(ua) && !(navigator.maxTouchPoints > 1)) {
+      ids = ["arm64", "x64"];
+      try {
+        var gl = document.createElement("canvas").getContext("webgl");
+        var info = gl && gl.getExtension("WEBGL_debug_renderer_info");
+        var gpu = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
+        if (/Apple M\d/.test(gpu)) ids = ["arm64"];
+        else if (/Intel|AMD|Radeon|NVIDIA/i.test(gpu)) ids = ["x64"];
+      } catch (e) { /* keep both Mac downloads marked */ }
+    }
+    ids.forEach(function (id) {
+      var card = document.getElementById("card-" + id);
+      if (card) card.className += " this";
+    });
+  })();
+</script>
 </body>
 </html>
