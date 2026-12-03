@@ -60,7 +60,7 @@
 | W2 ONNX model template | Opus | ✅ Complete | 33 | `0e401e4`; tree `55662470…`, template 397 KB; manifest format 3 (owner to confirm) |
 | W3 Windows audio output | Sonnet | ✅ Complete | 21 | `cda1566`; MSVC on BEAST via `build-win.sh`; 0 dropouts, -6 ppm |
 | W4 Windows seams and capture | Opus | 🔄 In Progress | — | Named pipe, paths, WASAPI loopback |
-| W5 Windows installer, signing, updates | Opus | ✅ Complete (signing pending owner) | 25 | `f46061e`; own `latest.json` updater; unsigned MSI installs and updates on DevBox1 |
+| W5 Windows installer, signing, updates | Opus | ✅ Complete | 25 | `f46061e`; own `latest.json` updater; unsigned MSI installs and updates on DevBox1 |
 | W6 Windows testing | Sonnet | ⬜ Not Started | — | Windows lane, DevBox1 clean install |
 | W7 Windows tester release | Opus (owner pauses) | ⬜ Not Started | — | One link, both platforms |
 
@@ -412,7 +412,7 @@ Decided 2026-12-03 from [D12](#d12-windows-and-linux-engine-spike) (`onnx-engine
 
 **Model:** Opus. **Depends on:** W1. **Files:** `native/build/windows/`, `Platform/Windows/Updates`.
 
-- [ ] **Built; signing waits on the owner step (register `StemSplitterRemoteMsiBuild` on BEAST).** MSI built on BEAST from an exact commit, the LymeScribe shape (`~/git/LymeScribe/deploy/remote-build-msi.sh`, a scheduled task for the signing logon), signed with Azure Artifact Signing (`sign-artifact.ps1`); the returned MSI is verified signed before it is accepted.
+- [x] MSI built on BEAST from an exact commit, the LymeScribe shape (`~/git/LymeScribe/deploy/remote-build-msi.sh`, a scheduled task for the signing logon), signed with Azure Artifact Signing (`sign-artifact.ps1`); the returned MSI is verified signed before it is accepted.
 - [x] `IUpdateService` for Windows against a signed `latest.json` feed (or Velopack if simpler; worker recommends with reasons before building).
 - [x] Templates bundled, no weights; per-user install, no admin prompt.
 
@@ -490,6 +490,8 @@ Questions not settled yet. The plan is written on the defaults.
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
 
 **2026-12-03 03:00** - D12 complete (`onnx-engine-spike.md`, harness in `native/spikes/onnx/`). **Windows: go** on DirectML with the CPU provider as fallback. On BEAST's RTX 4070 Ti Super, DirectML passes the M1 gate: 52.4x whole file, warm chunk 0.33 s, load plus first chunk 1.5 s, worst stem 106.9 dB, 0 of 300 repeated windows differ under GPU contention. It needs `ep.dml.disable_graph_fusion=1`: with defaults DirectML gives wrong (but repeatable) output at −98.7 dB. CPU provider: 6.1x to 6.4x on BEAST, about 3.1x on DevBox1 (4 vCPU), worst stem 69.3 dB, repeatable; peak memory 6 to 8 GB unless the CPU arena is off (3.8 GB). **Linux: not now**: CPU only, 6.2x under WSL on BEAST, no GPU provider tried. **Option 3 carries over**: 533 of 533 tensors in 537 regions, filled weights byte-identical, template 0.4 MB zipped; `TemplateMapping` needs one rule for strided gathers without multipliers. Only one GPU tested. **Owner decisions:** accept `DirectML.dll`'s Microsoft license (redistributable, not permissive) or ship CPU only; DirectML is in sustained engineering (last package 1.24.4); Linux skip or CPU only. Remote work folders deleted.
+
+**2026-12-03 14:40** - Owner registered `StemSplitterRemoteMsiBuild` on BEAST and copied the signing metadata. First signed build: `StemSplitter-1.1.0-x64.msi` (71 MB, ProductVersion 1.1.0.3, Authenticode Valid by Interapp Development, Inc., per-user, SHA-256 `03c6017a…`). Built before W4 merged, so it is a signing proof, not the tester build; SmartScreen still unchecked (W6).
 
 **2026-12-03 14:10** - W5 complete except signing (`f46061e`, cherry-picked; fast gate GREEN in 31 s). `native/build/windows/build-msi.sh` (Mac driver) builds from a clean tree at an exact commit: `stemaudio.dll` with MSVC on BEAST, the app published for win-x64 on the Mac, WiX 5.0.2 on BEAST; per-user MSI to `%LOCALAPPDATA%\Programs\Stem Splitter`, one Start menu shortcut, uninstall keeps the library. **Updater:** own `latest.json` (not Velopack: Velopack wants its own Setup.exe and an unsigned feed); trust is HTTPS plus SHA-256 and size from the feed plus Authenticode with the signer name pinned (Artifact Signing certificates rotate daily); no new key. Unsigned NOT-SHIPPABLE MSIs installed on DevBox1 and an N to N+1 update through a local feed completed with no prompt. **Signing not run:** BEAST has the env vars, the Artifact Signing dlib and signtool, but the `StemSplitterRemoteMsiBuild` scheduled task is not registered (owner step: RDP to BEAST, `schtasks /create ... /rp *`, copy `sign-metadata.json`); `build-msi.sh` stops with exit 10 and prints it. `AuthenticodeTrust` accepts LymeScribe's signed MSI and refuses ours. Not checked: SmartScreen (needs a signed MSI), a non-elevated first install (SSH installs elevated; W6 from an interactive session). Notices: ONNX template provenance and the WiX build-tool table. `doctor`'s no-GPU note is now informational. The old `WindowsUpdates` stub in `WindowsSeams.cs` is unused (W4's file).
 
