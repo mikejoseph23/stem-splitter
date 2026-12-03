@@ -6,6 +6,7 @@ using StemSplitter.Core.Models;
 using StemSplitter.Core.Platform;
 using StemSplitter.Core.Settings;
 using StemSplitter.Engine.Native;
+using StemSplitter.Engine.Onnx;
 using StemSplitter.Engine.Python;
 
 namespace StemSplitter.Hosting;
@@ -77,6 +78,19 @@ public sealed partial class StemSplitterHost
         services.AddSingleton(new NativeWindowModelOptions());
         services.AddSingleton<IWindowModelFactory>(sp => new NativeWindowModelFactory(
             sp.GetRequiredService<NativeWindowModelOptions>(), sp.GetRequiredService<ILoggerFactory>()));
+
+        // The ONNX engine (W1): DirectML with a load self-check, the CPU provider as the fallback. Registered where its
+        // native runtime ships, the Windows build; on macOS the Core ML engine stays the only native engine and the app's
+        // behavior does not change. STEM_ONNX_PROVIDER=cpu|directml|auto forces a provider (auto by default).
+        if (os == PlatformKind.Windows || options.OnnxEngineOnEveryOS)
+        {
+            services.AddSingleton(new OnnxWindowModelOptions
+            {
+                Provider = OnnxProviderNames.ParseChoice(Environment.GetEnvironmentVariable(OnnxProviderNames.EnvironmentVariable)),
+            });
+            services.AddSingleton<IWindowModelFactory>(sp => new OnnxWindowModelFactory(
+                sp.GetRequiredService<OnnxWindowModelOptions>(), sp.GetRequiredService<ILoggerFactory>()));
+        }
 
         // The app's model: the default model on whichever engine the registry picks. Built the first time something
         // resolves it (the job manager does), not at host startup. Loading takes a fraction of a second for Core ML

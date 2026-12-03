@@ -153,7 +153,10 @@ public sealed class NativeWindowModel : IWindowModel, IDescribesCompute
             try { model.WarmUp(); }
             catch { model.Dispose(); throw; }
         }
-        Report(EngineLoadStage.Ready, "The separation engine is ready.");
+        progress?.Report(new EngineLoadProgress(descriptor.Id, descriptor.EngineKind, EngineLoadStage.Ready, "The separation engine is ready.")
+        {
+            Compute = EngineCompute.Of(model),
+        });
         log.LogInformation("Core ML engine for {Model} ready: compile {Compile:0.00}s, load {Load:0.00}s, warm-up {Warm:0.00}s, units {Units}, spectral {Spectral}.",
             descriptor.Id, compile, loaded, model.WarmUpSeconds, options.ComputeUnits, options.Spectral);
         return model;

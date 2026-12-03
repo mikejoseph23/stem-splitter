@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\StemSplitter.Engine.Onnx\StemSplitter.Engine.Onnx.csproj" />
+    <!-- The production host picks the engine (slow tests, doctor and status) and registers it per OS (fast). -->
+    <ProjectReference Include="..\..\src\StemSplitter.Hosting\StemSplitter.Hosting.csproj" />
+    <!-- One reader for the golden files, shared with the Core tests. -->
+    <Compile Include="..\StemSplitter.Core.Tests\Engine\GoldenFiles.cs" Link="Shared\GoldenFiles.cs" />
+  </ItemGroup>
+
+  <!-- The Windows lane (native/build/windows-lane.sh) publishes this project for win-x64, where the DirectML package's
+       onnxruntime.dll and DirectML.dll come with the engine. On the Mac the engine ships no native runtime, so the tests
+       take the CPU-only package's library for this Mac's architecture (and nothing else from that package: its Windows
+       onnxruntime.dll would collide with the DirectML one). -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" ExcludeAssets="all" GeneratePathProperty="true" />
+  </ItemGroup>
+  <PropertyGroup>
+    <StemOnnxTestMacRid Condition="'$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('OSX'))">osx-$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant())</StemOnnxTestMacRid>
+    <StemOnnxTestMacRid Condition="$(RuntimeIdentifier.StartsWith('osx'))">$(RuntimeIdentifier)</StemOnnxTestMacRid>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(StemOnnxTestMacRid)' != ''">
+    <None Include="$(PkgMicrosoft_ML_OnnxRuntime)/runtimes/$(StemOnnxTestMacRid)/native/libonnxruntime.dylib" Condition="Exists('$(PkgMicrosoft_ML_OnnxRuntime)/runtimes/$(StemOnnxTestMacRid)/native/libonnxruntime.dylib')">
+      <Link>libonnxruntime.dylib</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <!-- On win-x64 (the Windows lane) the committed engine golden files are checked here too: the chunk plan, window grid,
+       normalization, blend and spectral vectors, the same test code the Core tests run on every merge. On the Mac they run
+       in the Core tests only, so they are not compiled in twice. -->
+  <ItemGroup Condition="$(RuntimeIdentifier.StartsWith('win'))">
+    <Compile Include="..\StemSplitter.Core.Tests\Engine\ChunkPlanGoldenTests.cs" Link="Golden\ChunkPlanGoldenTests.cs" />
+    <Compile Include="..\StemSplitter.Core.Tests\Engine\WindowGridTests.cs" Link="Golden\WindowGridTests.cs" />
+    <Compile Include="..\StemSplitter.Core.Tests\Engine\BlendGoldenTests.cs" Link="Golden\BlendGoldenTests.cs" />
+    <Compile Include="..\StemSplitter.Core.Tests\Engine\GridSeparatorTests.cs" Link="Golden\GridSeparatorTests.cs" />
+    <Compile Include="..\StemSplitter.Core.Tests\Engine\PositionalFakeModel.cs" Link="Golden\PositionalFakeModel.cs" />
+    <Compile Include="..\StemSplitter.Core.Tests\Audio\NormalizationTests.cs" Link="Golden\NormalizationTests.cs" />
+    <Compile Include="..\StemSplitter.Core.Tests\Dsp\SpectralGoldenTests.cs" Link="Golden\SpectralGoldenTests.cs" />
+  </ItemGroup>
+</Project>

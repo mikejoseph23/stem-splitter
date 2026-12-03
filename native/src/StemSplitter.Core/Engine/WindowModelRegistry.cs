@@ -28,6 +28,13 @@ public interface IWindowModelFactory
     /// <paramref name="progress"/>. Engines with nothing worth reporting keep this default.
     /// </summary>
     IWindowModel Create(ModelEntry entry, string modelDirectory, IProgress<EngineLoadProgress>? progress) => Create(entry, modelDirectory);
+
+    /// <summary>
+    /// Where this engine computed the last time it loaded the model on this machine, without loading it (for
+    /// <c>doctor</c> in a process that has not loaded the model). Null when the engine keeps no such record or has not
+    /// loaded the model yet.
+    /// </summary>
+    EngineCompute? LastCompute(ModelEntry entry, string modelDirectory) => null;
 }
 
 /// <summary>A step of loading an engine.</summary>
@@ -51,7 +58,11 @@ public enum EngineLoadStage
 /// <param name="EngineKind">Its engine kind.</param>
 /// <param name="Stage">The step that is starting (or <see cref="EngineLoadStage.Ready"/>).</param>
 /// <param name="Message">One sentence for a status line.</param>
-public sealed record EngineLoadProgress(string ModelId, string EngineKind, EngineLoadStage Stage, string Message);
+public sealed record EngineLoadProgress(string ModelId, string EngineKind, EngineLoadStage Stage, string Message)
+{
+    /// <summary>With <see cref="EngineLoadStage.Ready"/>: where the loaded engine computes, when it says (see <see cref="IDescribesCompute"/>).</summary>
+    public EngineCompute? Compute { get; init; }
+}
 
 /// <summary>
 /// The latest <see cref="EngineLoadProgress"/> of the engine the app runs, for a status line or a splash. One instance
@@ -209,6 +220,17 @@ public sealed class WindowModelRegistry
         if (choice.FallbackReason is not null)
             _logger.LogInformation("Running {Model} on the {Engine} engine: {Reason}", entry.Id, entry.Engine, choice.FallbackReason);
         return _factories[entry.Engine].Create(entry, _store.ModelDirectory(entry.Id), progress);
+    }
+
+    /// <summary>
+    /// Where the chosen engine computed the last time it loaded this model on this machine (<see cref="IWindowModelFactory.LastCompute"/>),
+    /// or null when it keeps no record, has not loaded it, or nothing can run it.
+    /// </summary>
+    public EngineCompute? LastCompute(EngineChoice choice)
+    {
+        if (choice.Entry is not { } entry || !choice.Capability.Supported || !_factories.TryGetValue(entry.Engine, out var factory)) return null;
+        try { return factory.LastCompute(entry, _store.ModelDirectory(entry.Id)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
     private async Task<Capability> CheckEntryAsync(ModelEntry entry, CancellationToken ct)

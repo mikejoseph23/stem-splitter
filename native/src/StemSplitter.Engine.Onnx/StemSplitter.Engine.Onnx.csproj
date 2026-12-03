@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The ONNX Runtime engine (engine kind "onnx"): the htdemucs network on DirectML (Windows) or the CPU provider, the
+       spectral steps, normalization and window grid in Core. W1 of distribution-plan.md; measured in onnx-engine-spike.md. -->
+  <ItemGroup>
+    <ProjectReference Include="..\StemSplitter.Core\StemSplitter.Core.csproj" />
+  </ItemGroup>
+
+  <!-- ONNX Runtime (MIT) with its DirectML provider. The package's native onnxruntime.dll (CPU and DirectML providers) is
+       for win-x64 and win-arm64 only, so a macOS or Linux build carries the managed assembly and no native runtime: there
+       the factory says so in one sentence and is not registered by default. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.DirectML" />
+    <PackageReference Include="Microsoft.AI.DirectML" GeneratePathProperty="true" />
+  </ItemGroup>
+
+  <!-- DirectML.dll (Microsoft.AI.DirectML, Microsoft's own redistributable licence: the owner-approved exception to the
+       permissive-only rule, Windows build only). Its package copies the DLL by the project's PlatformTarget, which a
+       library built without a RID does not have, and which for an osx-arm64 head would match the ARM64 Windows DLL. So
+       the package's own copy is off and the DLL is copied here for a Windows RID only (StemNativeRid, set by the head
+       being built; see native/Directory.Build.props), where it flows to every project that references this one. -->
+  <PropertyGroup>
+    <Microsoft_AI_DirectML_SkipLibraryCopy>true</Microsoft_AI_DirectML_SkipLibraryCopy>
+    <Microsoft_AI_DirectML_SkipDebugLayerCopy>true</Microsoft_AI_DirectML_SkipDebugLayerCopy>
+    <Microsoft_AI_DirectML_SkipLink>true</Microsoft_AI_DirectML_SkipLink>
+    <StemOnnxRid Condition="'$(StemOnnxRid)' == ''">$(StemNativeRid)</StemOnnxRid>
+    <StemOnnxRid Condition="'$(StemOnnxRid)' == ''">$(RuntimeIdentifier)</StemOnnxRid>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(StemOnnxRid)' == 'win-x64'">
+    <None Include="$(PkgMicrosoft_AI_DirectML)\bin\x64-win\DirectML.dll" Pack="false">
+      <Link>DirectML.dll</Link>
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+  <ItemGroup Condition="'$(StemOnnxRid)' == 'win-arm64'">
+    <None Include="$(PkgMicrosoft_AI_DirectML)\bin\arm64-win\DirectML.dll" Pack="false">
+      <Link>DirectML.dll</Link>
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+</Project>

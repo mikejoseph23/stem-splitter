@@ -1,4 +1,5 @@
 using StemSplitter.Core.Audio;
+using StemSplitter.Core.Engine;
 using StemSplitter.Core.Commands.Shapes;
 using StemSplitter.Core.Platform;
 using StemSplitter.Core.Player;
@@ -12,11 +13,21 @@ namespace StemSplitter.Core.Commands.Handlers;
 public sealed class StatusHandler : CommandHandler<NoArgs, PlayerSnapshotWire>
 {
     private readonly Lazy<IPlayer> _player;
+    private readonly EngineLoadMonitor? _engine;
 
-    public StatusHandler(Lazy<IPlayer> player) : base(CommandNames.Status) => _player = player;
+    public StatusHandler(Lazy<IPlayer> player, EngineLoadMonitor? engine = null) : base(CommandNames.Status)
+    {
+        _player = player;
+        _engine = engine;
+    }
 
-    protected override Task<PlayerSnapshotWire> RunAsync(NoArgs args, CommandContext context) =>
-        Task.FromResult(CommandWire.Snapshot(_player.Value.Current));
+    protected override Task<PlayerSnapshotWire> RunAsync(NoArgs args, CommandContext context)
+    {
+        var snapshot = CommandWire.Snapshot(_player.Value.Current);
+        if (_engine?.Latest is { } e)
+            snapshot = snapshot with { Engine = new EngineStatusWire(e.ModelId, e.EngineKind, e.Stage, e.Message, e.Compute?.Units, e.Compute?.Note) };
+        return Task.FromResult(snapshot);
+    }
 }
 
 /// <summary><c>levels</c>. Each reading resets the peaks, so one reader at a time makes sense.</summary>

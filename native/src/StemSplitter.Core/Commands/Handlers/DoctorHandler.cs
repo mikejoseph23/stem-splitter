@@ -25,10 +25,13 @@ public sealed class DoctorHandler : CommandHandler<NoArgs, DoctorResult>
     private readonly StemLibrary _library;
     private readonly Lazy<IControlStatus> _control;
     private readonly Lazy<IPlayer> _player;
+    private readonly EngineLoadMonitor? _engine;
 
     public DoctorHandler(IToolLocator tools, WindowModelRegistry registry, ModelStore store, ITierPolicySource tier,
-        TierCalibrator calibrator, Lazy<IAudioEngine> audio, IAppPaths paths, StemLibrary library, Lazy<IControlStatus> control, Lazy<IPlayer> player) : base(CommandNames.Doctor)
+        TierCalibrator calibrator, Lazy<IAudioEngine> audio, IAppPaths paths, StemLibrary library, Lazy<IControlStatus> control, Lazy<IPlayer> player,
+        EngineLoadMonitor? engine = null) : base(CommandNames.Doctor)
     {
+        _engine = engine;
         _tools = tools;
         _registry = registry;
         _store = store;
@@ -45,7 +48,8 @@ public sealed class DoctorHandler : CommandHandler<NoArgs, DoctorResult>
     {
         const string modelId = DefaultManifest.DefaultModelId;
         var choice = await _registry.ChooseAsync(modelId, context.Ct).ConfigureAwait(false);
-        var (model, engine) = await ModelCheckAsync(modelId, choice, context.Ct).ConfigureAwait(false);
+        var compute = ComputeOf(modelId, choice);
+        var (model, engine) = await ModelCheckAsync(modelId, choice, compute, context.Ct).ConfigureAwait(false);
         var policy = _tier.Current;
         if (policy.Tier is null && choice is { Entry: { } entry, Capability.Supported: true })
         {
@@ -64,14 +68,28 @@ public sealed class DoctorHandler : CommandHandler<NoArgs, DoctorResult>
             LibraryCheck(),
             SocketCheck(),
             // A process that has not built the player (a batch-only run) has played nothing; asking would load the model.
-            _player.IsValueCreated ? _player.Value.Current.Underruns : 0);
+            _player.IsValueCreated ? _player.Value.Current.Underruns : 0,
+            compute?.Units,
+            compute?.Note);
     }
 
-    private async Task<(DoctorCheck Check, string Engine)> ModelCheckAsync(string modelId, EngineChoice choice, CancellationToken ct)
+    /// <summary>
+    /// Where the engine computes: the model loaded in this process when it is the one chosen, else the engine's note of
+    /// its last load on this machine (nothing here loads the model).
+    /// </summary>
+    private EngineCompute? ComputeOf(string modelId, EngineChoice choice)
+    {
+        if (_engine?.Latest is { Stage: EngineLoadStage.Ready, Compute: { } loaded } latest
+            && latest.ModelId == modelId && latest.EngineKind == choice.Entry?.Engine)
+            return loaded;
+        return _registry.LastCompute(choice);
+    }
+
+    private async Task<(DoctorCheck Check, string Engine)> ModelCheckAsync(string modelId, EngineChoice choice, EngineCompute? compute, CancellationToken ct)
     {
         string engine = choice.Entry?.Engine ?? "none";
         if (choice.Capability.Supported)
-            return (new DoctorCheck(true, $"The {modelId} model is ready and runs on the {engine} engine."), engine);
+            return (new DoctorCheck(true, $"The {modelId} model is ready and runs on the {engine} engine{ComputeText(compute)}"), engine);
 
         string reason = choice.Capability.Reason ?? $"The {modelId} model cannot run here.";
         var statuses = await _store.ListAsync(ct).ConfigureAwait(false);
@@ -131,6 +149,10 @@ public sealed class DoctorHandler : CommandHandler<NoArgs, DoctorResult>
             ? new DoctorCheck(true, $"This process is listening for commands at {control.Endpoint}.")
             : new DoctorCheck(true, $"Commands can reach a running app or host through {control.Endpoint}. None is running in this process.");
     }
+
+    /// <summary>" (directml).", or " (cpu)." and the note when there is one, or "." for the model sentence.</summary>
+    private static string ComputeText(EngineCompute? compute) =>
+        compute is null ? "." : compute.Note is null ? $" ({compute.Units})." : $" ({compute.Units}). {compute.Note}";
 
     /// <summary>The tier in one sentence a user can read.</summary>
     public static string TierSentence(TierPolicy policy) => policy.Tier switch

@@ -33,6 +33,13 @@ public sealed record HostOptions
     /// </summary>
     public bool FakeAudioDevice { get; init; }
 
+    /// <summary>
+    /// Without <see cref="UseFakes"/>: register the ONNX engine on every OS, not only on Windows. For tests that run its CPU
+    /// provider on a Mac (the test project adds a native ONNX Runtime; the app does not ship one there). Ignored with
+    /// <see cref="UseFakes"/>.
+    /// </summary>
+    public bool OnnxEngineOnEveryOS { get; init; }
+
     /// <summary>Overrides the OS detection (tests of the per-OS choices).</summary>
     public PlatformKind? Platform { get; init; }
 

@@ -90,7 +90,19 @@ public sealed record PlayerSnapshotWire
 
     /// <summary>Audio dropouts since the player started (the device ran out of audio).</summary>
     public long Underruns { get; init; }
+
+    /// <summary>The separation engine of this process: loading, ready and where it computes; null before anything loads it (W1).</summary>
+    public EngineStatusWire? Engine { get; init; }
 }
+
+/// <summary>The separation engine in <c>status</c>.</summary>
+/// <param name="Model">The model id.</param>
+/// <param name="Kind">The engine kind: <c>coreml</c>, <c>onnx</c>, <c>python</c>.</param>
+/// <param name="Stage">The last load step: <c>compiling</c>, <c>loading</c>, <c>warmingUp</c> or <c>ready</c>.</param>
+/// <param name="Message">That step as a sentence.</param>
+/// <param name="Compute">Once ready, where it computes (<c>cpuAndGPU</c>, <c>directml</c>, <c>cpu</c>), when the engine says.</param>
+/// <param name="ComputeNote">Why it computes there when that is not where it normally would, or null.</param>
+public sealed record EngineStatusWire(string Model, string Kind, Engine.EngineLoadStage Stage, string Message, string? Compute, string? ComputeNote);
 
 // ---------------------------------------------------------------------------------------------------- batch
 
@@ -270,6 +282,11 @@ public sealed record DoctorCheck(bool Ok, string Summary, string? Fix = null, st
 /// <param name="Library">The library folder.</param>
 /// <param name="Socket">The control socket.</param>
 /// <param name="Underruns">Audio dropouts since the running player started; 0 when this process has no player.</param>
+/// <param name="Compute">
+/// Where the engine computes, such as <c>cpuAndGPU</c> (Core ML), <c>directml</c> or <c>cpu</c> (ONNX): from the model
+/// loaded in this process, else from the engine's record of its last load on this machine; null when unknown (W1).
+/// </param>
+/// <param name="ComputeNote">Why the engine computes there when it is not where it normally would (a failed DirectML check), or null.</param>
 public sealed record DoctorResult(
     HardwareTier Tier,
     string TierSentence,
@@ -280,7 +297,9 @@ public sealed record DoctorResult(
     DoctorCheck Audio,
     DoctorCheck Library,
     DoctorCheck Socket,
-    long Underruns = 0);
+    long Underruns = 0,
+    string? Compute = null,
+    string? ComputeNote = null);
 
 // --------------------------------------------------------------------------------------------------- remote
 

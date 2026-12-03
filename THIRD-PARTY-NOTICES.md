@@ -56,6 +56,17 @@ Nothing else is vendored. The player UI in `stem_splitter/web/` is hand-written 
 
 `libstemmodel` (Swift) links Apple's Core ML, `libstemcapture` (Objective-C) links Core Audio and AudioToolbox, and `libstemaudio` (C) uses Core Audio through miniaudio on macOS and WASAPI on Windows (`stemaudio.dll`, built with MSVC, the C runtime linked statically so it needs no redistributable). These are operating system frameworks that ship with the OS and are not redistributed. The three shims' own source is this project's, under the project license (MIT); built shim binaries are never committed.
 
+## ONNX Runtime and DirectML (the Windows engine)
+
+| Package | Version | License | Used by |
+|---|---|---|---|
+| Microsoft.ML.OnnxRuntime.DirectML | 1.24.4 | MIT | `StemSplitter.Engine.Onnx` (engine kind `onnx`); its native `onnxruntime.dll` (CPU and DirectML providers) ships in the win-x64 build only. 1.24.4 is the last DirectML build: DirectML is in sustained engineering (`onnx-engine-spike.md`) |
+| Microsoft.ML.OnnxRuntime.Managed | 1.24.4 | MIT | transitive (the C# API); the only part of ONNX Runtime a macOS or Linux build carries |
+| Microsoft.AI.DirectML | 1.15.4 | **Microsoft Software License Terms (DirectML), not an open-source licence** | `DirectML.dll`, copied into win-x64 and win-arm64 builds only |
+| Microsoft.ML.OnnxRuntime | 1.24.4 | MIT | the ONNX engine's tests only, for a native runtime on the Mac (its `libonnxruntime.dylib`); no head references it |
+
+**DirectML is the one exception to the permissive-only rule, approved by the owner on 2026-12-03 for the Windows build only** (D12, `distribution-plan.md`). Its terms allow copying and distributing the DLL inside an application that runs on Windows (section 1a); they are not MIT, BSD or Apache. The macOS app and the CLI on macOS carry neither `DirectML.dll` nor `onnxruntime.dll`. A Windows build without DirectML (CPU provider only, MIT) remains possible by swapping the package for `Microsoft.ML.OnnxRuntime`.
+
 ## Sparkle (the app's updater)
 
 | Component | Version | License | Used by |
@@ -92,7 +103,7 @@ Model export and the template release step only (the `export` extra, in its own 
 
 ## Spikes (outside the solution, not shipped)
 
-`native/spikes/engine/Harness` references `Microsoft.ML.OnnxRuntime` 1.32.0 (MIT) to measure the ONNX Runtime routes. It has its own package file, is not built by the gate and is not part of the app or the CLI. ONNX Runtime stays only as a possible portable CPU tier.
+`native/spikes/engine/Harness` references `Microsoft.ML.OnnxRuntime` 1.32.0 (MIT) to measure the ONNX Runtime routes. It has its own package file, is not built by the gate and is not part of the app or the CLI. `native/spikes/onnx/Harness` (D12) does the same for DirectML 1.24.4 and the CPU package 1.32.0. The product's ONNX engine is listed above.
 
 ## Bundled model templates (weightless)
 

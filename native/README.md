@@ -24,6 +24,7 @@ native/
   src/StemSplitter.Core/            engine grid, library, jobs, player, commands, platform interfaces
   src/StemSplitter.Engine.Python/   IWindowModel over the Python sidecar (M4)
   src/StemSplitter.Engine.Native/   IWindowModel on the route the engine spike picks (M6)
+  src/StemSplitter.Engine.Onnx/     IWindowModel on ONNX Runtime: DirectML with a load self-check, CPU fallback (W1; registered on Windows)
   src/StemSplitter.Platform/        per-OS seam implementations (macOS real; Windows: audio output real, the rest stubs until W4; Linux stubs)
   src/StemSplitter.Hosting/         the composition root (StemSplitterHost), the AppHost that starts and stops the app, and the control server (Control/)
   src/StemSplitter.ViewModels/      CommunityToolkit.Mvvm view models, no Avalonia
@@ -118,6 +119,8 @@ native/gate.sh hardware   # needs an audio device, a granted permission or a per
 - Plain `Assert`, no assertion libraries.
 
 Logs of the Python and JS lane are in `native/artifacts/gate/`.
+
+**The Windows lane** (W1, until W6 folds it into the gate): `native/build/windows-lane.sh beast` (DirectML) or `devbox1` (CPU) publishes the ONNX engine's tests for win-x64, runs the fast and slow tests over SSH in `%USERPROFILE%\stem-w1` on that machine, and copies the logs back to `native/artifacts/windows-lane/`. The slow tests need the gitignored `htdemucs.net.onnx` and `golden/generated/`; the script header says where it looks. `--clean` removes the remote folder.
 
 ## Releasing
 

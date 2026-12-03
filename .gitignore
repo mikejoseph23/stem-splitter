@@ -18,6 +18,8 @@ native/golden/generated/
 native/artifacts/
 *.onnx
 *.onnx.data
+# "*.onnx" also matches the ONNX engine's project folder on a case-insensitive file system (W1)
+!native/src/StemSplitter.Engine.Onnx/
 *.mlpackage
 *.mlmodelc
 *.safetensors

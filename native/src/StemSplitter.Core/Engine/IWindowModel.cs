@@ -23,6 +23,22 @@ public interface IWindowModel : IDisposable
 /// </summary>
 public interface IDescribesCompute
 {
-    /// <summary>A short name such as <c>cpuAndGPU</c>.</summary>
+    /// <summary>A short name such as <c>cpuAndGPU</c>, <c>directml</c> or <c>cpu</c>.</summary>
     string ComputeUnits { get; }
+
+    /// <summary>
+    /// Why the engine computes there when it is not where it would normally (the ONNX engine's DirectML self-check failed
+    /// and the CPU runs instead), as one sentence a user can read; null otherwise.
+    /// </summary>
+    string? ComputeNote => null;
+}
+
+/// <summary>Where an engine computes, for <c>doctor</c> and <c>status</c>.</summary>
+/// <param name="Units">As <see cref="IDescribesCompute.ComputeUnits"/>: <c>cpuAndGPU</c>, <c>directml</c>, <c>cpu</c>.</param>
+/// <param name="Note">As <see cref="IDescribesCompute.ComputeNote"/>, or null.</param>
+public sealed record EngineCompute(string Units, string? Note = null)
+{
+    /// <summary>What a model says about itself, or null when it does not describe its compute.</summary>
+    public static EngineCompute? Of(IWindowModel model) =>
+        model is IDescribesCompute d ? new EngineCompute(d.ComputeUnits, d.ComputeNote) : null;
 }
