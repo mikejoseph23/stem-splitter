@@ -298,6 +298,100 @@ public class ModelBuildStoreTests : IDisposable
         Assert.Contains("no longer at 127.0.0.1", ex.Message);
     }
 
+    // D9: the delivery failure paths over a real loopback server (the fast lane needs no outside network).
+
+    private void AssertNothingInstalled()
+    {
+        Assert.False(Directory.Exists(Path.Combine(ModelDir, Package)));
+        Assert.False(File.Exists(Path.Combine(ModelDir, Package + ".tree.sha256")));
+        Assert.Empty(Directory.GetDirectories(ModelDir, ".build-*"));
+        Assert.False(File.Exists(Path.Combine(Archives, "checkpoint.th")));
+    }
+
+    [Fact]
+    public async Task A_download_cut_twice_resumes_each_time_from_what_arrived_and_the_built_model_is_right()
+    {
+        await Consent.RecordAsync("test");
+        using var server = new HttpBlobServer(_checkpoint) { CutAfterBytes = 300 };
+        Manifest(server.Url);
+        using var store = Store();
+
+        Assert.Equal(ModelStoreErrorKind.Network, (await Assert.ThrowsAsync<ModelStoreException>(() => store.InstallAsync(Id))).Kind);
+        long afterFirst = Assert.Single(await store.ListAsync()).PartialBytes;
+        server.CutAfterBytes = 300;
+        Assert.Equal(ModelStoreErrorKind.Network, (await Assert.ThrowsAsync<ModelStoreException>(() => store.InstallAsync(Id))).Kind);
+        long afterSecond = Assert.Single(await store.ListAsync()).PartialBytes;
+        Assert.True(afterSecond > afterFirst, $"the second run kept going: {afterFirst} then {afterSecond} bytes");
+        AssertNothingInstalled();
+
+        await store.InstallAsync(Id);
+
+        Assert.Equal($"bytes={afterSecond}-", server.RangesSeen[^1]);
+        Assert.Equal(_tree, await TreeHash.ComputeAsync(Path.Combine(ModelDir, Package)));
+        Assert.True((await store.VerifyAsync(Id)).Ok);
+    }
+
+    [Fact]
+    public async Task A_server_that_stops_honouring_ranges_after_a_cut_costs_a_fresh_download_not_a_failure()
+    {
+        await Consent.RecordAsync("test");
+        using var server = new HttpBlobServer(_checkpoint) { CutAfterBytes = 300 };
+        Manifest(server.Url);
+        using var store = Store();
+        await Assert.ThrowsAsync<ModelStoreException>(() => store.InstallAsync(Id));
+        server.IgnoreRange = true;
+
+        await store.InstallAsync(Id);
+
+        Assert.Equal(_tree, await TreeHash.ComputeAsync(Path.Combine(ModelDir, Package)));
+    }
+
+    [Fact]
+    public async Task A_wrong_checkpoint_over_http_is_thrown_away_fails_safely_and_a_good_one_then_installs()
+    {
+        await Consent.RecordAsync("test");
+        byte[] wrong = (byte[])_checkpoint.Clone();
+        wrong[100] ^= 0xFF;
+        using var server = new HttpBlobServer(wrong);
+        Manifest(server.Url);
+        using var store = Store();
+
+        var ex = await Assert.ThrowsAsync<ModelStoreException>(() => store.InstallAsync(Id));
+
+        Assert.Equal(ModelStoreErrorKind.HashMismatch, ex.Kind);
+        Assert.Contains("does not match its SHA-256", ex.Message);
+        Assert.Empty(Directory.EnumerateFiles(Archives)); // no .part and no checkpoint left to be trusted next time
+        AssertNothingInstalled();
+        var status = Assert.Single(await store.ListAsync());
+        Assert.False(status.Installed);
+        Assert.Equal(0, status.PartialBytes);
+
+        // The same Mac, a good server: the earlier failure left nothing behind that gets in the way.
+        using var good = new HttpBlobServer(_checkpoint);
+        Manifest(good.Url);
+        await store.InstallAsync(Id);
+        Assert.True(Assert.Single(await store.ListAsync()).Installed);
+    }
+
+    [Theory]
+    [InlineData(404)]
+    [InlineData(403)] // Meta's server answers 403 for a file it does not have
+    [InlineData(410)]
+    public async Task A_checkpoint_the_server_no_longer_has_says_source_gone_and_installs_nothing(int status)
+    {
+        await Consent.RecordAsync("test");
+        using var server = new HttpBlobServer(_checkpoint) { NotFound = true, NotFoundStatus = status };
+        Manifest(server.Url);
+        using var store = Store();
+
+        var ex = await Assert.ThrowsAsync<ModelStoreException>(() => store.InstallAsync(Id));
+
+        Assert.Equal(ModelStoreErrorKind.SourceGone, ex.Kind);
+        Assert.Contains("no longer at 127.0.0.1", ex.Message);
+        AssertNothingInstalled();
+        Assert.Equal(0, Assert.Single(await store.ListAsync()).PartialBytes);
+    }
+
     [Fact]
     public async Task A_built_model_with_another_tree_hash_is_not_installed()
     {
