@@ -63,6 +63,10 @@
 | W5 Windows installer, signing, updates | Opus | ✅ Complete | 25 | `f46061e`; own `latest.json` updater; unsigned MSI installs and updates on DevBox1 |
 | W6 Windows testing | Sonnet | ✅ Complete | — | Windows lane, DevBox1 clean install |
 | W7 Windows tester release | Opus (owner pauses) | ✅ Complete | — | One link, both platforms |
+| L1 Linux seams and audio | Opus | 🔄 In Progress | — | XDG paths, PulseAudio, ONNX CPU |
+| L2 AppImage and updates | Opus | 🔄 In Progress | — | `latest-linux-x64.json` |
+| L3 Linux testing | Sonnet | ⬜ Not Started | — | WSL on BEAST |
+| L4 Linux release | Opus (owner go) | ⬜ Not Started | — | |
 
 **Estimates (agent days):** updater (D3 to D6 plus its share of D2) 4 to 5; model delivery (D7 to D9) 3 to 4.
 
@@ -86,6 +90,7 @@
 - [G1 Customer Release Gate (Licence)](#g1-customer-release-gate-licence)
 - [D12 Windows and Linux Engine Spike](#d12-windows-and-linux-engine-spike)
 - [Windows Build (W1 to W7)](#windows-build-w1-to-w7)
+- [Linux Build (L1 to L4)](#linux-build-l1-to-l4)
 - [Parallel Development Recommendations](#parallel-development-recommendations)
 - [Sources](#sources)
 - [Follow Ups](#follow-ups)
@@ -439,6 +444,53 @@ Decided 2026-12-03 from [D12](#d12-windows-and-linux-engine-spike) (`onnx-engine
 
 [Return to Top](#top)
 
+## Linux Build (L1 to L4)
+
+Decided 2026-12-03: a CPU-only Linux x64 build, tested under WSL on BEAST (Ubuntu 24.04, WSLg gives a desktop and a PulseAudio server) plus tester reports; no real Linux desktop is available. The ONNX engine (W1) and its template (W2) carry over unchanged (CPU provider measured 6.2x in D12). No `sudo` in the WSL distro: any `apt install` is an owner step. Docker on the Mac Studio can also run headless linux/amd64 tests.
+
+### L1 Linux Platform Seams and Audio
+
+**Model:** Opus. **Depends on:** W1, W2. **Files:** `Platform/Linux/`, `native/shim/stemaudio/` (Linux build), Hosting engine registration for Linux, `DefaultManifest.cs` (a `linux` entry), Core and ViewModels strings.
+
+- [ ] Paths (XDG data, cache and config dirs), the control socket (Unix socket as on macOS), `ffmpeg` located without assuming the shell's PATH, shell integration (`xdg-open`).
+- [ ] `libstemaudio.so` (miniaudio over PulseAudio, ALSA fallback) built for linux-x64 reproducibly; `LinuxAudioEngine` on the shared miniaudio engine.
+- [ ] The ONNX engine on Linux, CPU provider; the manifest gains a `linux` entry for the same ONNX template; consent and model build work.
+- [ ] Capture: system capture from the PulseAudio/PipeWire monitor source and input devices; app capture returns `Capability(false, ...)` unless it is cheap and reliable.
+- [ ] CLI and MCP work on Linux.
+
+**Done when:** under WSL on BEAST the app starts in WSLg, builds the model from Meta's checkpoint, and a track plays while it separates (silently) with no dropouts.
+
+### L2 AppImage and Updates
+
+**Model:** Opus. **Depends on:** W5. **Files:** `native/build/linux/`, `Platform/Linux/Updates/`, `Hosting/StemSplitterHost.Updates.cs`, `THIRD-PARTY-NOTICES.md`.
+
+- [ ] An x86_64 AppImage built reproducibly (on the Mac in Docker or under WSL), bundling the app, `libstemaudio.so`, the ONNX template and mapping; no weights.
+- [ ] `IUpdateService` for Linux against `latest-linux-x64.json`: HTTPS, SHA-256 and size from the feed, plus a signature the app checks (the worker recommends; no long-lived key created by a worker).
+- [ ] Desktop integration: icon and `.desktop` file on first run or by a documented step.
+
+**Done when:** the AppImage starts under WSLg and an N to N+1 update works through a local feed.
+
+### L3 Linux Testing
+
+**Model:** Sonnet. **Depends on:** L1, L2. **Files:** tests, `native/gate.sh`.
+
+- [ ] `gate.sh linux` runs the tests that apply (WSL on BEAST, or Docker on the Mac for headless ones).
+- [ ] Clean walk under WSLg: download the AppImage, run, consent, model build, open a track, play, update check, remove.
+
+**Done when:** the lane is green and the walk is recorded.
+
+### L4 Linux Release
+
+**Model:** Opus (owner go before publishing). **Depends on:** L3. **Files:** `deploy/`, release scripts, `README.md`.
+
+- [ ] The download page and README offer the AppImage beside the Mac and Windows downloads.
+- [ ] `stage-release.sh`, `pack-for-lymedeploy.sh` and `verify-published.sh` cover the AppImage and the Linux feed.
+- [ ] **Owner go**, then publish; `verify-published.sh` passes.
+
+**Done when:** a Linux tester runs the AppImage and the model builds on their machine.
+
+[Return to Top](#top)
+
 ## Parallel Development Recommendations
 
 **Sequential blockers:** D3 blocks D4 and D5; D7 blocks D8; D2, D5 and D8 block D10 (D6 skipped); D10 pauses for the owner before every publish; D11 runs last. G1 blocks any sale.
@@ -490,6 +542,8 @@ Questions not settled yet. The plan is written on the defaults.
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
 
 **2026-12-03 03:00** - D12 complete (`onnx-engine-spike.md`, harness in `native/spikes/onnx/`). **Windows: go** on DirectML with the CPU provider as fallback. On BEAST's RTX 4070 Ti Super, DirectML passes the M1 gate: 52.4x whole file, warm chunk 0.33 s, load plus first chunk 1.5 s, worst stem 106.9 dB, 0 of 300 repeated windows differ under GPU contention. It needs `ep.dml.disable_graph_fusion=1`: with defaults DirectML gives wrong (but repeatable) output at −98.7 dB. CPU provider: 6.1x to 6.4x on BEAST, about 3.1x on DevBox1 (4 vCPU), worst stem 69.3 dB, repeatable; peak memory 6 to 8 GB unless the CPU arena is off (3.8 GB). **Linux: not now**: CPU only, 6.2x under WSL on BEAST, no GPU provider tried. **Option 3 carries over**: 533 of 533 tensors in 537 regions, filled weights byte-identical, template 0.4 MB zipped; `TemplateMapping` needs one rule for strided gathers without multipliers. Only one GPU tested. **Owner decisions:** accept `DirectML.dll`'s Microsoft license (redistributable, not permissive) or ship CPU only; DirectML is in sustained engineering (last package 1.24.4); Linux skip or CPU only. Remote work folders deleted.
+
+**2026-12-03 16:20** - Owner decision: build Linux now, CPU only, tested under WSL on BEAST plus tester reports (no Linux desktop available). Planned as L1 to L4; L1 and L2 started.
 
 **2026-12-03 16:05** - **Windows is live.** Owner's go ("as soon as it's ready"); `deploy.yaml` re-applied, `stage-release.sh --mac-published`, `pack-for-lymedeploy.sh` release and package `1.1.0.1`: https://www.iadev.net/stem-splitter/ serves both Mac DMGs (unchanged), the signed MSI (`6143266c…`) and `latest-win-x64.json`; `verify-published.sh` passed all checks. Code, README and the page's GitHub link pushed to the public repo. Cloudflare purge by hand (no `CloudflareToken` on the server yet). Left: a Windows tester installs and the model builds on their machine (W7's done-when); the owner's real-download SmartScreen check.
 
