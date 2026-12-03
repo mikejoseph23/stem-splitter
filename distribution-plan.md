@@ -51,7 +51,7 @@
 | D6 Testing: updater | Sonnet | ⬜ Not Started | — | Includes a real Intel update on the iMac |
 | D7 Model build from template | Opus (byte-exact numerics, contract change) | ✅ Complete | 34 | `2d40aa5`; tree hashes re-pinned (`833d36cc…` 15, `8d9ec45f…` 14) |
 | D8 Model consent and setup UI | Opus (UI design) | ✅ Complete | 36 | `0c58e67`; UI and CLI walks against Meta's real checkpoint |
-| D9 Testing: model delivery | Sonnet | 🔄 In Progress | — | Slow lane against Meta's real checkpoint |
+| D9 Testing: model delivery | Sonnet | 🟡 Owner hands-on pending | 43 | `8fbc91d`, fix `973f94d`; slow lane green |
 | D10 First tester release | Opus (owner pauses, live publish) | ⬜ Not Started | — | Owner says go before any publish |
 | D11 Docs and wrap-up | Sonnet | ⬜ Not Started | — | |
 | G1 Customer release gate (licence) | Owner | ⬜ Open | — | Blocks any sale or customer release |
@@ -294,10 +294,10 @@ A first-run step that sets up the model. Apply real design craft: spacing, hiera
 
 Workers must complete ALL items.
 
-- [ ] Slow lane: end to end against Meta's real checkpoint into a temp data root; tree hash equals the manifest's; the model separates a golden clip within the existing quality bar.
-- [ ] Slow lane: the macOS 14 entry builds and matches its tree hash.
-- [ ] Failure paths with a fake server: truncated download resumes, wrong hash fails safely, 404 gives the "source gone" message.
-- [ ] Peak memory and disk during the fill recorded in the Progress Log.
+- [x] Slow lane: end to end against Meta's real checkpoint into a temp data root; tree hash equals the manifest's; the model separates a golden clip within the existing quality bar.
+- [x] Slow lane: the macOS 14 entry builds and matches its tree hash.
+- [x] Failure paths with a fake server: truncated download resumes, wrong hash fails safely, 404 gives the "source gone" message.
+- [x] Peak memory and disk during the fill recorded in the Progress Log.
 - [ ] **Owner hands-on.** Start: `native/build/make-app.sh`, then `open -n --env STEM_DATA_DIR=<temp> --env STEM_CACHE_DIR=<temp> "native/artifacts/Stem Splitter.app"` from the repo root (the worker creates the temp folders and hands over the exact command). Check: the consent wording reads right, declining leaves the app usable with a clear "no model" state, accepting builds the model and a dropped track plays.
 
 **Done when:** the slow tests pass and the owner signs off the consent flow.
@@ -414,6 +414,8 @@ Questions not settled yet. The plan is written on the defaults.
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-03 00:30** - D9 work complete, owner hands-on pending (`8fbc91d`; fix `973f94d`). Fast gate GREEN (31 s on develop); slow gate GREEN in 17 min (75 tests, 3 new). New `[Slow]` `ModelDeliverySlowTests`: Meta's real checkpoint into a temp root matches its pinned size and SHA-256, the tree hash equals `833d36cc…` (macOS 15) and `8d9ec45f…` (macOS 14), and the delivered model separates the golden clips at 91.6 dB or better per stem against the 40 dB bar. Fast tests over a loopback server: a download cut twice resumes, a server that drops range support gives a clean fresh download, a wrong checkpoint fails with nothing left behind, and 403, 404 and 410 give source gone. **Peak memory and disk:** download, check and fill 142 MB RSS, 294 MB on disk; the full `models install` with the Core ML compile 790 MB RSS (1.57 GB footprint), 419 MB on disk afterwards. **Bug found and fixed (`973f94d`):** consent was recorded in the worker's walk app without a click. Cause: when `<data>/ctl.sock` exceeds 100 bytes, every data root fell back to one fixed socket per user, so a CLI run with a different `STEM_DATA_DIR` executed in whichever app held it (reproduced: `models list` on root Y printed root X's manifest), and a `models install --accept` elsewhere consented in the running app's root. The fallback is now `$TMPDIR/stem-splitter-<uid>/ctl-<12 hex of SHA-256 of the data root>.sock`; `AppPathsTests` cover it; after the fix a fresh app left untouched for 60 s recorded no consent. **Contract change, made by the worker, for the owner to confirm:** the control-socket row in `stem-splitter-native-plan.md` (Windows' named pipe is still one per user). D9's measurements republished `native/artifacts/cli/`, so `~/.local/bin/stem-splitter` runs the current build.
 
 **2026-12-03 00:45** - D5 complete (`0f85a38`, cherry-picked; fast gate GREEN in 31 s, with 20 new tests for `native/build/appcast.py`). Release `make-app.sh` embeds `Sparkle.framework` (no XPC services) and the shim, sets `SUFeedURL` per RID and `SUPublicEDKey`, signs inside out; `package.sh` checks Sparkle's helpers, no `XPCServices/`, feed per RID; `stage-release.sh` signs each DMG and writes the appcast from `deploy/appcast-osx-<arch>.xml` (earlier items) into `upload/`, checking hash, signature and size; `deploy.yaml` publishes both feeds before `index.html` with smoke tests and purge entries; `verify-published.sh` checks the newest item of each live feed. **Dry run, both RIDs:** both DMGs built and notarized (4 accepted submissions), both appcasts written and verified with Sparkle's `sign_update --verify`, `.nupkg` passes the pack checks; nothing published. **Key:** the `stem-splitter` EdDSA key does not exist yet, so the dry run used a throwaway key (deleted); `pack-for-lymedeploy.sh` refuses anything signed with it. `package.sh` and `stage-release.sh` stop with the owner step: `generate_keys --account stem-splitter`, back up with `-x`, and pin the public key in `native/build/sparkle-public-ed-key.txt` (new: committed so a build cannot switch keys silently). **DMG `.app` extension:** the worker found Finder already marks it hidden; the owner's account shows `.app` only because "Show all filename extensions" is on (Safari and Calculator show it too), and no `.DS_Store` setting overrides that. `make-dmg.sh` now only reports the value. Item left open for the owner to close. **For D10:** re-apply `deploy/deploy.yaml` before the first release with feeds; purge both feeds after (Cloudflare purge still off); after a real publish, `pack-for-lymedeploy.sh` copies the live feeds into `deploy/` for the owner to commit. The release app was not launched (it would write Sparkle defaults into the owner's real preferences); D6 runs it first.
 
