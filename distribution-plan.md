@@ -48,10 +48,10 @@
 | D3 Sparkle shim and fetch | Opus | ✅ Complete | 37 | `fe1dcaf`; Sparkle 2.10.1 pinned; ABI 1 |
 | D4 Update service, menu and settings | Opus (seam reshape plus UI) | ✅ Complete | 23 | `fa76495`; local-feed Sparkle alert and install-on-quit verified |
 | D5 Release pipeline with appcasts | Opus | ✅ Complete | 22 | `0f85a38`; dry run with a throwaway key; real `stem-splitter` key is an owner step |
-| D6 Testing: updater | Sonnet | ⬜ Not Started | — | Includes a real Intel update on the iMac |
+| D6 Testing: updater | Sonnet | ⏭️ Skipped (owner) | — | Dogfooding instead; D10's real N to N+1 update is the check |
 | D7 Model build from template | Opus (byte-exact numerics, contract change) | ✅ Complete | 34 | `2d40aa5`; tree hashes re-pinned (`833d36cc…` 15, `8d9ec45f…` 14) |
 | D8 Model consent and setup UI | Opus (UI design) | ✅ Complete | 36 | `0c58e67`; UI and CLI walks against Meta's real checkpoint |
-| D9 Testing: model delivery | Sonnet | 🟡 Owner hands-on pending | 43 | `8fbc91d`, fix `973f94d`; slow lane green |
+| D9 Testing: model delivery | Sonnet | ✅ Complete (hands-on skipped) | 43 | `8fbc91d`, fix `973f94d`; slow lane green |
 | D10 First tester release | Opus (owner pauses, live publish) | ⬜ Not Started | — | Owner says go before any publish |
 | D11 Docs and wrap-up | Sonnet | ⬜ Not Started | — | |
 | G1 Customer release gate (licence) | Owner | ⬜ Open | — | Blocks any sale or customer release |
@@ -298,7 +298,7 @@ Workers must complete ALL items.
 - [x] Slow lane: the macOS 14 entry builds and matches its tree hash.
 - [x] Failure paths with a fake server: truncated download resumes, wrong hash fails safely, 404 gives the "source gone" message.
 - [x] Peak memory and disk during the fill recorded in the Progress Log.
-- [ ] **Owner hands-on.** Start: `native/build/make-app.sh`, then `open -n --env STEM_DATA_DIR=<temp> --env STEM_CACHE_DIR=<temp> "native/artifacts/Stem Splitter.app"` from the repo root (the worker creates the temp folders and hands over the exact command). Check: the consent wording reads right, declining leaves the app usable with a clear "no model" state, accepting builds the model and a dropped track plays.
+- [ ] **Skipped by the owner 2026-12-03 (dogfooding instead).** **Owner hands-on.** Start: `native/build/make-app.sh`, then `open -n --env STEM_DATA_DIR=<temp> --env STEM_CACHE_DIR=<temp> "native/artifacts/Stem Splitter.app"` from the repo root (the worker creates the temp folders and hands over the exact command). Check: the consent wording reads right, declining leaves the app usable with a clear "no model" state, accepting builds the model and a dropped track plays.
 
 **Done when:** the slow tests pass and the owner signs off the consent flow.
 
@@ -306,7 +306,7 @@ Workers must complete ALL items.
 
 ## D10 First Tester Release
 
-**Model:** Opus (owner pauses, live publish). **Depends on:** D1 owner steps, D2, D6, D9. **Files:** `native/Directory.Build.props` (version, build number, `BenchmarkReportEmail`), `deploy/index.html`.
+**Model:** Opus (owner pauses, live publish). **Depends on:** D1 owner steps, D2, D5, D8 (D6 and D9's hands-on skipped by the owner). **Files:** `native/Directory.Build.props` (version, build number, `BenchmarkReportEmail`), `deploy/index.html`.
 
 Workers must complete ALL items. Every publishing step waits for the owner's go.
 
@@ -369,7 +369,7 @@ Detailed into milestones only after D12. Sketch:
 
 ## Parallel Development Recommendations
 
-**Sequential blockers:** D3 blocks D4 and D5; D7 blocks D8; D2, D6 and D9 block D10; D10 pauses for the owner before every publish; D11 runs last. G1 blocks any sale.
+**Sequential blockers:** D3 blocks D4 and D5; D7 blocks D8; D2, D5 and D8 block D10 (D6 skipped); D10 pauses for the owner before every publish; D11 runs last. G1 blocks any sale.
 
 | Group | Milestones | Starts after | Notes |
 |---|---|---|---|
@@ -377,7 +377,7 @@ Detailed into milestones only after D12. Sketch:
 | B | D4, D8 | D4: D3. D8: D7 | Both touch `SettingsSheet` and Hosting registration; keep changes in separate regions and merge in order. |
 | C | D5 | D3, D4 | Release scripts and `deploy/`. |
 | D | D6, D9 | D6: D2, D4, D5. D9: D8 | Both run the slow lane; run serially (one slow lane at a time, output muted). |
-| E | D10, then D11 | D10: D1 owner steps, D6, D9 | Owner pauses. |
+| E | D10, then D11 | D10: D1 owner steps, D5, D8 | Owner pauses. |
 | Later | D12 | any time | `native/spikes/onnx/` only. |
 
 Shared files to watch: `native/build/make-app.sh` (D2, D4, D5, D7), `THIRD-PARTY-NOTICES.md`, `Directory.Packages.props`, Hosting registration.
@@ -414,6 +414,8 @@ Questions not settled yet. The plan is written on the defaults.
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-03 01:00** - Owner decision: skip the remaining testing (open-source pet project; the owner and users report issues while dogfooding). D6 skipped entirely; D9's owner hands-on skipped and D9 closed on its automated results. D10 now depends on D5 and D8; its own real N to N+1 update through the hosted feed is the one updater check left before testers rely on auto-update.
 
 **2026-12-03 00:30** - D9 work complete, owner hands-on pending (`8fbc91d`; fix `973f94d`). Fast gate GREEN (31 s on develop); slow gate GREEN in 17 min (75 tests, 3 new). New `[Slow]` `ModelDeliverySlowTests`: Meta's real checkpoint into a temp root matches its pinned size and SHA-256, the tree hash equals `833d36cc…` (macOS 15) and `8d9ec45f…` (macOS 14), and the delivered model separates the golden clips at 91.6 dB or better per stem against the 40 dB bar. Fast tests over a loopback server: a download cut twice resumes, a server that drops range support gives a clean fresh download, a wrong checkpoint fails with nothing left behind, and 403, 404 and 410 give source gone. **Peak memory and disk:** download, check and fill 142 MB RSS, 294 MB on disk; the full `models install` with the Core ML compile 790 MB RSS (1.57 GB footprint), 419 MB on disk afterwards. **Bug found and fixed (`973f94d`):** consent was recorded in the worker's walk app without a click. Cause: when `<data>/ctl.sock` exceeds 100 bytes, every data root fell back to one fixed socket per user, so a CLI run with a different `STEM_DATA_DIR` executed in whichever app held it (reproduced: `models list` on root Y printed root X's manifest), and a `models install --accept` elsewhere consented in the running app's root. The fallback is now `$TMPDIR/stem-splitter-<uid>/ctl-<12 hex of SHA-256 of the data root>.sock`; `AppPathsTests` cover it; after the fix a fresh app left untouched for 60 s recorded no consent. **Contract change, made by the worker, for the owner to confirm:** the control-socket row in `stem-splitter-native-plan.md` (Windows' named pipe is still one per user). D9's measurements republished `native/artifacts/cli/`, so `~/.local/bin/stem-splitter` runs the current build.
 
