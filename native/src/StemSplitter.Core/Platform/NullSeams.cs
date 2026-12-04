@@ -45,6 +45,15 @@ public class UnsupportedAudioEngine : IAudioEngine
     public PlaybackClock Clock => default;
 
     /// <inheritdoc />
+    public Capability TimeStretch => Capability.No(_reason);
+
+    /// <inheritdoc />
+    public void SetSpeed(double speed)
+    {
+        if (speed != 1) throw new NotSupportedException(_reason);
+    }
+
+    /// <inheritdoc />
     public AudioEngineStatus Status => AudioEngineStatus.Closed;
 
     /// <inheritdoc />

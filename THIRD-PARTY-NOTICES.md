@@ -49,12 +49,14 @@ This project is MIT licensed (`LICENSE`). The native solution (`native/`) uses t
 | File | Version | License | Notes |
 |---|---|---|---|
 | `native/shim/stemaudio/miniaudio.h` | 0.11.26 | public domain or MIT-0 (the author's choice) | Vendored unmodified, compiled into `libstemaudio`. `stemaudio.c` is this project's own and replaces miniaudio's default resampler through its custom-resampler hook. |
+| `native/shim/stemaudio/signalsmith/signalsmith-stretch.h` | Signalsmith Stretch 1.4.0 (commit `88061fd`) | MIT, Copyright (c) 2022 Geraint Luff / Signalsmith Audio Ltd (`signalsmith/LICENSE-stretch.txt`) | Vendored unmodified, compiled into `libstemaudio` through `stretch.cpp` (this project's own): the playback speed control (slower or faster without changing the pitch). |
+| `native/shim/stemaudio/signalsmith/signalsmith-linear/stft.h`, `fft.h` | Signalsmith Linear 0.6.6 (the version Stretch 1.4.0 pins) | MIT, Copyright (c) 2025 Signalsmith Audio (`signalsmith/LICENSE-linear.txt`) | Vendored unmodified (only the two headers Stretch includes), with Stretch. Its portable FFT is used; no Accelerate, IPP or other back end. |
 
 Nothing else is vendored. The player UI in `stem_splitter/web/` is hand-written vanilla JavaScript with no libraries and no fonts. The native app's font is Inter, delivered by the `Avalonia.Fonts.Inter` package above (SIL OFL 1.1).
 
 ## Native shims and system frameworks
 
-`libstemmodel` (Swift) links Apple's Core ML, `libstemcapture` (Objective-C) links Core Audio and AudioToolbox, and `libstemaudio` (C) uses Core Audio through miniaudio on macOS and WASAPI on Windows (`stemaudio.dll`, built with MSVC, the C runtime linked statically so it needs no redistributable). These are operating system frameworks that ship with the OS and are not redistributed. The three shims' own source is this project's, under the project license (MIT); built shim binaries are never committed.
+`libstemmodel` (Swift) links Apple's Core ML, `libstemcapture` (Objective-C) links Core Audio and AudioToolbox, and `libstemaudio` (C, plus one C++ file over Signalsmith Stretch) uses Core Audio through miniaudio on macOS and WASAPI on Windows (`stemaudio.dll`, built with MSVC, the C and C++ runtimes linked statically so it needs no redistributable). On macOS it links the system's `libc++`. These are operating system frameworks that ship with the OS and are not redistributed. The three shims' own source is this project's, under the project license (MIT); built shim binaries are never committed.
 
 ## ONNX Runtime and DirectML (the Windows engine)
 
@@ -72,7 +74,7 @@ Nothing else is vendored. The player UI in `stem_splitter/web/` is hand-written 
 | Package or library | Version | License | Used by |
 |---|---|---|---|
 | Microsoft.ML.OnnxRuntime | 1.24.4 | MIT | `StemSplitter.Engine.Onnx` on Linux: only its `runtimes/linux-x64/native/libonnxruntime.so` (CPU provider) is copied into a linux-x64 build; nothing else of the package flows to any project (its Windows `onnxruntime.dll` would collide with the DirectML one). Same version as the DirectML package, so the managed API is the same |
-| `libpulse` (PulseAudio client), `libasound` (ALSA) | the system's | LGPL-2.1-or-later | Not linked and not bundled: miniaudio inside `libstemaudio.so` loads the copies the user's system has with `dlopen()` at run time. `libstemaudio.so` itself links only glibc (`libc`, `libm`) and is built with the build box's C compiler by `native/shim/stemaudio/build-linux.sh` (not committed) |
+| `libpulse` (PulseAudio client), `libasound` (ALSA) | the system's | LGPL-2.1-or-later | Not linked and not bundled: miniaudio inside `libstemaudio.so` loads the copies the user's system has with `dlopen()` at run time. `libstemaudio.so` itself links only glibc (`libc`, `libm`), with GCC's C++ runtime (`libstdc++`, `libgcc`, GPL-3.0 with the GCC Runtime Library Exception, which permits this) linked in statically for `stretch.cpp`, and is built with the build box's C compiler by `native/shim/stemaudio/build-linux.sh` (not committed) |
 
 The Linux build carries the same weightless ONNX template and mapping as the Windows build (`templates/htdemucs.net.onnxpackage.zip` beside the program), described below; the model is built on the user's computer from Meta's checkpoint after consent, as everywhere.
 

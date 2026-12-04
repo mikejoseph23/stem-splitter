@@ -6,6 +6,9 @@ namespace StemSplitter.Core.Platform;
 /// <see cref="ManualClock"/>: whatever time the test advances is converted to frames and drained from the queue, with
 /// the stem and master gains applied and levels, the record tap and the playback clock updated. There are no threads and
 /// no real time, so tests are deterministic. Gain changes apply immediately (the real engine ramps over about 15 ms).
+/// At a speed other than 1 each output frame takes <c>speed</c> stem frames on average (the mix of the last one taken
+/// is what is "heard"); nothing is held back, so <see cref="PlaybackClock.HeldFrames"/> is
+/// <see cref="SimulatedHeldFrames"/>.
 /// </summary>
 public sealed class FakeAudioEngine : IAudioEngine
 {
@@ -37,6 +40,10 @@ public sealed class FakeAudioEngine : IAudioEngine
     private long _framesPlayed;
     private long _underruns;
     private uint _generation;
+    private double _speed = 1;
+    private double _speedAcc;
+    private double _heldFrames;
+    private float _lastLeft, _lastRight;
 
     /// <summary>Builds a fake driven by <paramref name="clock"/>. The queue holds <paramref name="capacityFrames"/> frames (default 2 s).</summary>
     public FakeAudioEngine(ManualClock clock, int capacityFrames = 88200)
@@ -99,6 +106,27 @@ public sealed class FakeAudioEngine : IAudioEngine
 
     /// <inheritdoc />
     public Capability Monitoring { get; } = Capability.Yes;
+
+    /// <inheritdoc />
+    public Capability TimeStretch { get; set; } = Capability.Yes;
+
+    /// <summary>The speed last set (1 at first).</summary>
+    public double Speed { get { lock (_gate) { return _speed; } } }
+
+    /// <summary>What the clock reports as held by the stretcher while the speed is not 1 (default 0). For tests.</summary>
+    public double SimulatedHeldFrames
+    {
+        get { lock (_gate) { return _heldFrames; } }
+        set { lock (_gate) { _heldFrames = value; } }
+    }
+
+    /// <inheritdoc />
+    public void SetSpeed(double speed)
+    {
+        if (!double.IsFinite(speed) || speed < 0.25 || speed > 2) throw new ArgumentOutOfRangeException(nameof(speed), speed, "The speed must be between 0.25 and 2.");
+        if (speed != 1 && !TimeStretch.Supported) throw new NotSupportedException(TimeStretch.Reason);
+        lock (_gate) { Pump(); _speed = speed; }
+    }
 
     /// <summary>What the engine was last opened with (the devices, the stem count), or null when closed. For tests.</summary>
     public AudioEngineConfig? OpenConfig { get { lock (_gate) { return _config; } } }
@@ -307,7 +335,7 @@ public sealed class FakeAudioEngine : IAudioEngine
             lock (_gate)
             {
                 Pump();
-                return new PlaybackClock(_framesPlayed, _generation, _underruns, _latencySeconds);
+                return new PlaybackClock(_framesPlayed, _generation, _underruns, _latencySeconds, _speed != 1 ? _heldFrames : 0, _speed);
             }
         }
     }
@@ -369,7 +397,19 @@ public sealed class FakeAudioEngine : IAudioEngine
             // One input frame per output frame, as the device callback gets them; it sounds only while monitoring is on.
             float inL = 0, inR = 0;
             if (_monitorFeed.Count >= 2) { inL = _monitorFeed.Dequeue(); inR = _monitorFeed.Dequeue(); }
-            if (_queue.Count < width)
+            _speedAcc += _speed;
+            int take = (int)_speedAcc;
+            _speedAcc -= take;
+            if (take == 0)
+            {
+                // Slower than 1: this output frame still sounds the last stem frame taken.
+                float l0 = _lastLeft, r0 = _lastRight;
+                if (_monitorOn) { l0 += inL * _monitorGain; r0 += inR * _monitorGain; }
+                _recordTap.Enqueue(l0 * _master);
+                _recordTap.Enqueue(r0 * _master);
+                continue;
+            }
+            if (_queue.Count < width * take)
             {
                 _underruns++;
                 if (_monitorOn)
@@ -381,14 +421,22 @@ public sealed class FakeAudioEngine : IAudioEngine
                 continue;
             }
             float left = 0, right = 0;
-            for (int s = 0; s < stems; s++)
+            for (int t = 0; t < take; t++)
             {
-                float l = _queue.Dequeue() * _stemGain[s];
-                float r = _queue.Dequeue() * _stemGain[s];
-                _stemPeak[s] = Math.Max(_stemPeak[s], Math.Max(Math.Abs(l), Math.Abs(r)));
-                left += l;
-                right += r;
+                left = 0;
+                right = 0;
+                for (int s = 0; s < stems; s++)
+                {
+                    float l = _queue.Dequeue() * _stemGain[s];
+                    float r = _queue.Dequeue() * _stemGain[s];
+                    _stemPeak[s] = Math.Max(_stemPeak[s], Math.Max(Math.Abs(l), Math.Abs(r)));
+                    left += l;
+                    right += r;
+                }
             }
+            _lastLeft = left;
+            _lastRight = right;
+            _framesPlayed += take - 1;
             if (_monitorOn)
             {
                 left += inL * _monitorGain;

@@ -29,11 +29,22 @@ public sealed record AudioEngineConfig(
     int SampleRate = 44100);
 
 /// <summary>A snapshot of what the output device has actually played.</summary>
-/// <param name="FramesPlayed">Stem frames played since the last <see cref="IAudioEngine.Flush"/> or Open.</param>
+/// <param name="FramesPlayed">Stem frames taken from the ring since the last <see cref="IAudioEngine.Flush"/> or Open.</param>
 /// <param name="Generation">The generation of the audio currently being played.</param>
 /// <param name="Underruns">How many times the device wanted audio and the ring was empty.</param>
-/// <param name="OutputLatencySeconds">Time between a frame leaving the ring and sounding.</param>
-public readonly record struct PlaybackClock(long FramesPlayed, uint Generation, long Underruns, double OutputLatencySeconds);
+/// <param name="OutputLatencySeconds">Time between a frame leaving the engine's mix and sounding (the device's latency, in seconds of output).</param>
+/// <param name="HeldFrames">
+/// Stem frames taken from the ring that the time stretcher holds and has not played yet (0 at speed 1). The frame being
+/// heard is <c>FramesPlayed - HeldFrames - OutputLatencySeconds * rate * Speed</c> (<see cref="Player.PlaybackSpeed.Heard"/>).
+/// </param>
+/// <param name="Speed">The playback speed being played (1 is normal).</param>
+public readonly record struct PlaybackClock(
+    long FramesPlayed,
+    uint Generation,
+    long Underruns,
+    double OutputLatencySeconds,
+    double HeldFrames = 0,
+    double Speed = 1);
 
 /// <summary>Where the audio device stands.</summary>
 public enum AudioEngineStatus
@@ -102,6 +113,17 @@ public interface IAudioEngine : IAsyncDisposable
 
     /// <summary>Sets the master gain (linear).</summary>
     void SetMasterGain(float linear);
+
+    /// <summary>Whether <see cref="SetSpeed"/> can play at a speed other than 1 here.</summary>
+    Capability TimeStretch { get; }
+
+    /// <summary>
+    /// Plays the stem mix slower or faster without changing its pitch (1 is normal, 0.5 half speed). Applies within a few
+    /// milliseconds; queued audio is not dropped. <see cref="Clock"/> stays in stem frames. Throws
+    /// <see cref="NotSupportedException"/> with <see cref="TimeStretch"/>'s reason for a speed other than 1 when it is
+    /// unsupported, and <see cref="ArgumentOutOfRangeException"/> outside 0.25 to 2.
+    /// </summary>
+    void SetSpeed(double speed);
 
     /// <summary>Turns input monitoring on or off and sets its gain (linear). Monitoring is a direct path with no stream delay.</summary>
     void SetMonitor(bool on, float linear);

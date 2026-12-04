@@ -358,6 +358,35 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
     }
 
     /// <inheritdoc />
+    public Capability TimeStretch
+    {
+        get
+        {
+            lock (_gate)
+            {
+                if (_handle is null || _disposed) return _available.Supported ? Capability.No(CoreText.Get("Player.SpeedUnavailable")) : _available;
+                return StemAudioNative.sa_has_stretch(_handle) != 0 ? Capability.Yes : Capability.No(CoreText.Get("Player.SpeedUnavailable"));
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// The shim stretches the summed stem mix with Signalsmith Stretch in the device callback, bypassing it at 1. The speed
+    /// is kept across <see cref="Open"/> and <see cref="Close"/>.
+    /// </remarks>
+    public void SetSpeed(double speed)
+    {
+        if (!double.IsFinite(speed) || speed < 0.25 || speed > 2) throw new ArgumentOutOfRangeException(nameof(speed), speed, "The speed must be between 0.25 and 2.");
+        lock (_gate)
+        {
+            var h = RequireLibrary();
+            int rc = StemAudioNative.sa_set_speed(h, (float)speed);
+            if (rc != StemAudioNative.Ok) throw new NotSupportedException(CoreText.Get("Player.SpeedUnavailable"));
+        }
+    }
+
+    /// <inheritdoc />
     public void SetMonitor(bool on, float linear)
     {
         lock (_gate)
@@ -397,8 +426,8 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
             lock (_gate)
             {
                 if (_handle is null || _disposed) return default;
-                StemAudioNative.sa_get_clock(_handle, out long frames, out uint generation, out long underruns, out double latency);
-                return new PlaybackClock(frames, generation, underruns, latency);
+                StemAudioNative.sa_get_clock(_handle, out long frames, out uint generation, out long underruns, out double latency, out double held, out double speed);
+                return new PlaybackClock(frames, generation, underruns, latency, held, speed);
             }
         }
     }

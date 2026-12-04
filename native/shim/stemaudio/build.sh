@@ -5,7 +5,8 @@
 #   native/shim/stemaudio/build.sh osx-arm64
 #   native/shim/stemaudio/build.sh --force     # rebuild even when the library is newer than its sources
 #
-# Incremental: nothing happens when the library is newer than stemaudio.c, miniaudio.h and this script, so
+# Incremental: nothing happens when the library is newer than its sources (stemaudio.c, miniaudio.h, stretch.cpp, the
+# vendored Signalsmith headers in signalsmith/) and this script, so
 # native/gate.sh can call it on every run for free. A full build takes a few seconds (miniaudio is one large header).
 # No admin rights, no install step. The output is gitignored: a built binary is per architecture and is never committed.
 #
@@ -27,6 +28,15 @@ platform="$(cd "$here/../../src/StemSplitter.Platform" 2>/dev/null && pwd || ech
 
 force=0
 rid=""
+
+# The sources the library is built from; it is up to date when it is newer than every one of them.
+sources=("$here/stemaudio.c" "$here/miniaudio.h" "$here/stretch.cpp" "$here/build.sh"
+         "$here/signalsmith/signalsmith-stretch.h" "$here/signalsmith/signalsmith-linear/stft.h" "$here/signalsmith/signalsmith-linear/fft.h")
+up_to_date() {
+  [[ -f "$1" ]] || return 1
+  local src
+  for src in "${sources[@]}"; do [[ "$1" -nt "$src" ]] || return 1; done
+}
 for arg in "$@"; do
   case "$arg" in
     --force) force=1 ;;
@@ -56,21 +66,30 @@ case "$rid" in
     fi
     out_dir="${STEM_AUDIO_OUT_DIR:-$platform/runtimes/$rid/native}"
     out="$out_dir/libstemaudio.so"
-    if [[ $force -eq 0 && -f "$out" && "$out" -nt "$here/stemaudio.c" && "$out" -nt "$here/miniaudio.h" && "$out" -nt "$here/build.sh" ]]; then
+    if [[ $force -eq 0 ]] && up_to_date "$out"; then
       echo "libstemaudio ($rid) is up to date"
       exit 0
     fi
     mkdir -p "$out_dir"
     cc="${CC:-cc}"
+    cxx="${CXX:-c++}"
     tmp="$out.tmp.$$"
-    # -O2 -fPIC -shared as on the Mac; -fvisibility=hidden exports only sa_*. -ffile-prefix-map keeps the build folder out
-    # of the binary and --build-id=none drops the one value that differs between builds, so the same compiler gives the
-    # same bytes. -Wl,-z,noexecstack and -z,relro,-z,now are the distributions' usual hardening.
-    "$cc" -std=c11 -O2 -fPIC -shared -pthread \
+    objs="$(mktemp -d)"
+    trap 'rm -rf "$objs"' EXIT
+    # -O2 -fPIC as on the Mac; -fvisibility=hidden exports only sa_*. -ffile-prefix-map keeps the build folder out of the
+    # binary and --build-id=none drops the one value that differs between builds, so the same compiler gives the same
+    # bytes. -Wl,-z,noexecstack and -z,relro,-z,now are the distributions' usual hardening. The C++ runtime is linked in
+    # statically (stretch.cpp), so the library needs no particular libstdc++ on the machine that runs it.
+    "$cc" -std=c11 -O2 -fPIC -pthread \
       -fvisibility=hidden -Wall -Wextra -Wno-unused-function -Wno-unused-parameter \
       -ffile-prefix-map="$here"=stemaudio \
+      -c -o "$objs/stemaudio.o" "$here/stemaudio.c"
+    "$cxx" -std=c++17 -O2 -fPIC -pthread -fvisibility=hidden -I"$here/signalsmith" \
+      -ffile-prefix-map="$here"=stemaudio \
+      -c -o "$objs/stretch.o" "$here/stretch.cpp"
+    "$cxx" -shared -pthread -static-libstdc++ -static-libgcc \
       -Wl,-soname,libstemaudio.so -Wl,--build-id=none -Wl,-z,noexecstack -Wl,-z,relro,-z,now \
-      -o "$tmp" "$here/stemaudio.c" -ldl -lm
+      -o "$tmp" "$objs/stemaudio.o" "$objs/stretch.o" -ldl -lm
     mv -f "$tmp" "$out"
     echo "built $out"
     exit 0 ;;
@@ -85,21 +104,29 @@ fi
 out_dir="$platform/runtimes/$rid/native"
 out="$out_dir/libstemaudio.dylib"
 
-if [[ $force -eq 0 && -f "$out" && "$out" -nt "$here/stemaudio.c" && "$out" -nt "$here/miniaudio.h" && "$out" -nt "$here/build.sh" ]]; then
+if [[ $force -eq 0 ]] && up_to_date "$out"; then
   echo "libstemaudio ($rid) is up to date"
   exit 0
 fi
 
 mkdir -p "$out_dir"
 cc="${CC:-clang}"
+cxx="${CXX:-clang++}"
 # -O2: miniaudio is a large single header; -O3 costs compile time for nothing measurable here.
 # -fvisibility=hidden: only the SA_API (sa_*) functions are exported.
 # -mmacosx-version-min=14.0: the app's floor (process taps need 14.2; playback alone would run lower).
+# stretch.cpp is C++17 over the vendored Signalsmith Stretch; the system's libc++ comes with macOS.
 tmp="$out.tmp.$$"
-"$cc" -std=c11 -O2 -fPIC -shared -arch "$arch" -mmacosx-version-min=14.0 \
+objs="$(mktemp -d)"
+trap 'rm -rf "$objs"' EXIT
+"$cc" -std=c11 -O2 -fPIC -arch "$arch" -mmacosx-version-min=14.0 \
   -fvisibility=hidden -Wall -Wextra -Wno-unused-function -Wno-unused-parameter \
+  -c -o "$objs/stemaudio.o" "$here/stemaudio.c"
+"$cxx" -std=c++17 -O2 -fPIC -arch "$arch" -mmacosx-version-min=14.0 -fvisibility=hidden -I"$here/signalsmith" \
+  -c -o "$objs/stretch.o" "$here/stretch.cpp"
+"$cxx" -shared -arch "$arch" -mmacosx-version-min=14.0 \
   -install_name @rpath/libstemaudio.dylib \
-  -o "$tmp" "$here/stemaudio.c" \
+  -o "$tmp" "$objs/stemaudio.o" "$objs/stretch.o" \
   -framework CoreFoundation -framework CoreAudio -framework AudioToolbox
 mv -f "$tmp" "$out"
 echo "built $out"

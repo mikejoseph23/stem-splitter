@@ -7,7 +7,9 @@ The realtime audio shim: one C file over vendored [miniaudio](https://miniaud.io
 | File | What it is |
 |---|---|
 | `miniaudio.h` | miniaudio 0.11.26 (2026-10-31), public domain or MIT-0. Vendored unmodified. |
-| `stemaudio.c` | The shim. Its header comment explains the threads, the rings and the generations. |
+| `stemaudio.c` | The shim. Its header comment explains the threads, the rings, the generations and the speed. |
+| `stretch.cpp` | A C face on Signalsmith Stretch for `stemaudio.c` (C++17): create, latencies, prime, process. |
+| `signalsmith/` | Signalsmith Stretch 1.4.0 and the two headers of Signalsmith Linear 0.6.6 it needs (MIT, licences beside them). Vendored unmodified. |
 | `build.sh` | Builds `libstemaudio.dylib` into `native/src/StemSplitter.Platform/runtimes/<rid>/native/` (gitignored). `build.sh win-x64` hands over to `build-win.sh`. |
 | `build-win.sh` | On a Mac: copies the sources to a Windows machine over SSH, builds `stemaudio.dll` there with `build.ps1`, copies it back into `runtimes/win-x64/native/` (gitignored). |
 | `build.ps1` | On Windows: MSVC (`cl`) builds `stemaudio.dll`, the C runtime linked statically. |
@@ -21,7 +23,7 @@ native/shim/stemaudio/build.sh            # this machine (osx-arm64 on the Mac S
 native/shim/stemaudio/build.sh --force    # rebuild even if up to date
 ```
 
-`clang` only, no admin rights. The script is incremental: it does nothing when the library is newer than its sources, so `native/gate.sh` runs it on every lane for free. The Platform project copies the library for the RID being built next to its assembly, where `DllImport("stemaudio")` finds it; a build with no library still compiles, and the engine then reports `Capability(false, "audio library not built; run native/shim/stemaudio/build.sh")`.
+`clang` and `clang++` only, no admin rights. The script is incremental: it does nothing when the library is newer than its sources, so `native/gate.sh` runs it on every lane for free. The Platform project copies the library for the RID being built next to its assembly, where `DllImport("stemaudio")` finds it; a build with no library still compiles, and the engine then reports `Capability(false, "audio library not built; run native/shim/stemaudio/build.sh")`.
 
 `osx-arm64` and `osx-x64` build on the Mac. **`win-x64`** is built by MSVC on a Windows machine (no cross compiler exists on the Mac, and the Windows SDK headers do not travel): `build.sh win-x64` (or `build-win.sh`) copies the three sources to the build box named by `STEM_WIN_BUILD_HOST` (default BEAST, `michaeljoseph@192.168.50.39`; a folder `STEM_WIN_BUILD_DIR` under that account's home, default `stem-audio-build`), runs `build.ps1` there and fetches `stemaudio.dll`. It needs Visual Studio or the Build Tools with the C++ workload and nothing else; it is incremental the same way. On a Windows machine itself, run `powershell -File build.ps1`. `dotnet publish -r win-x64` then copies the DLL next to the program (`StemAudioRid`).
 
@@ -36,7 +38,7 @@ native/shim/stemaudio/build.sh --force    # rebuild even if up to date
 
 ## ABI
 
-`sa_abi_version()` must equal `StemAudioNative.AbiVersion` in `Platform/Audio/StemAudioNative.cs`; bump both together whenever a function signature, a constant or a record changes. The managed side also checks `sa_stats_size()` (184 bytes: 8 doubles, then 15 int64s) and `sa_device_rec_size()` (520 bytes: `char id[256]; char name[256]; int32 is_default; int32 reserved;`), and refuses a library that differs with `Capability(false, "audio library is out of date; ...")` rather than reading records at the wrong offsets.
+`sa_abi_version()` must equal `StemAudioNative.AbiVersion` in `Platform/Audio/StemAudioNative.cs`; bump both together whenever a function signature, a constant or a record changes. It is 2 since the speed control (`sa_get_clock` gained `held` and `speed`; `sa_set_speed` and `sa_has_stretch` are new). The managed side also checks `sa_stats_size()` (184 bytes: 8 doubles, then 15 int64s) and `sa_device_rec_size()` (520 bytes: `char id[256]; char name[256]; int32 is_default; int32 reserved;`), and refuses a library that differs with `Capability(false, "audio library is out of date; ...")` rather than reading records at the wrong offsets.
 
 ## How it works
 
@@ -50,6 +52,16 @@ native/shim/stemaudio/build.sh --force    # rebuild even if up to date
 - **Input, different devices:** a second capture device writes a monitor ring. The output callback reads it through a fractional (linearly interpolated) reader whose rate follows a PI controller on the ring's fill level, smoothed over 1 s (natural frequency 0.1 rad/s, critically damped, rate limited to 1 %). The fill target is at least 20 ms and grows to 1.5 times both devices' callback sizes. The controller's integral is the measured drift (`AudioEngineStats.DriftPpm`). Offline, 500 ppm and -300 ppm of drift are absorbed with no underrun, no overrun and the estimate within 25 ppm (`InputAndDeviceTests`).
 - **Taps.** The raw input tap and the post-master record tap are separate stereo 44.1 kHz rings (4 s each) read by managed threads. `ResetTaps()` drops what they hold; a reader that falls behind loses the newest frames and they are counted.
 - **Devices.** Ids are the backend's stable id strings (the device UID on Core Audio). Opening with no output id follows the system default, including when it changes (miniaudio reroutes; counted in `Reroutes`). A device that disappears (a stop nobody asked for, or `kAudioDevicePropertyDeviceIsAlive` going false) puts the engine in `Lost`: `Status` says so, `Output` becomes `Capability(false, "The audio device was disconnected. Choose another output device.")` and `Start` throws with that sentence. A separate input device that disappears only sets `AudioEngineStats.InputLost`: the monitor and the input tap go quiet and the output keeps playing.
+
+## Speed (time stretch)
+
+`sa_set_speed(e, speed)` (0.25 to 2; the player allows 0.5 to 1.25) plays the stem mix slower or faster without changing its pitch.
+
+- **Engine.** [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch) (MIT), the licence-safe choice: SoundTouch (LGPL) and Rubber Band (GPL) are ruled out. Default preset (120 ms blocks, 30 ms interval) with split computation, so each block's work is spread over the callbacks of one interval rather than landing in one.
+- **Where.** In the device callback, on the summed stereo mix after the stem faders and before the monitor input and the master: one stretcher whatever the stem count, faders and mutes still act at once, the monitor is never delayed, and the meters stay post-fader. It allocates nothing while processing. A future transpose reuses the same instance (`sas_set_transpose` is there, unused).
+- **Speed 1 is a bypass**, bit for bit the old mix. Entering or leaving the stretcher fades out and in over 128 frames (3 ms); a change between two other speeds only changes the ratio. Entering primes the stretcher with `outputSeek` on the frames about to play, so its output starts exactly there; leaving rewinds the stem ring by what the stretcher held, so nothing is skipped. The ring keeps 16384 played frames behind its read index for that (`SA_HISTORY`; the ring is allocated that much larger, so the queue the feeder sees is unchanged).
+- **Clock.** `sa_get_clock` still counts stem frames taken from the ring, and also returns `held` (frames taken that the stretcher has not played: its input latency plus its output side, which follows a change of speed over its own length rather than jumping) and the speed. The frame being heard is `frames - held - latency * 44100 * speed` (`PlaybackSpeed.Heard` in Core). At the end of a track the ring runs dry and silence pushes the held audio out; `held` falls to 0 and the player ends the track then. A flush (seek) resets the stretcher and primes it on the new generation.
+- **Cost** (Mac Studio M3 Ultra, offline, 4 stems): about 0.7 % of one core at any speed other than 1, worst 10 ms callback 0.7 ms; 0.03 % at 1. `SpeedRenderTests` check that a stretched 440 Hz tone stays within 1 Hz and 1.5 dB at 50, 75 and 125 %, that the source heard is the output length times the speed, and that the heard position never jumps through changes of speed.
 
 ## Sample rate conversion on Core Audio
 
@@ -101,6 +113,6 @@ The same C file and the same `MiniAudioEngine`; `LinuxAudioEngine` is that engin
 
 ## Smoke check after a change
 
-1. `native/gate.sh fast`: the offline mix tests (`MixerRenderTests`, `InputAndDeviceTests`, `ResamplerTests`) run the callback's own code through `sa_test_render`, `sa_test_push_input` and `sa_test_resample`.
+1. `native/gate.sh fast`: the offline mix tests (`MixerRenderTests`, `InputAndDeviceTests`, `ResamplerTests`, `SpeedRenderTests`) run the callback's own code through `sa_test_render`, `sa_test_push_input` and `sa_test_resample`.
 2. `native/gate.sh hardware`: enumeration, start and stop, and the 60 s playback. Tones are -30 dBFS or lower. On Windows publish the test host (`native/dotnet.sh publish native/tests/StemSplitter.Platform.Tests -r win-x64 --self-contained`) and run its exe there with `-trait "Lane=Hardware"`; the tests are silent on Windows (`STEM_SILENT_AUDIO=1` makes them silent on a Mac).
 3. Input and monitoring on a real device need the microphone permission, which belongs to the app bundle; they are exercised through the bundle in M15, M18 and M20, never from a test process in a terminal.

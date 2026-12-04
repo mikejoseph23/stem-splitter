@@ -19,7 +19,7 @@ namespace StemSplitter.Platform.Audio;
 internal static class StemAudioNative
 {
     internal const string Lib = "stemaudio";
-    internal const int AbiVersion = 1;
+    internal const int AbiVersion = 2;
 
     internal const int Ok = 0;
     internal const int ErrorLost = -8;
@@ -75,13 +75,15 @@ internal static class StemAudioNative
 
     [DllImport(Lib, EntryPoint = "sa_set_stem_gain")] internal static extern void sa_set_stem_gain(StemAudioHandle e, int stem, float linear);
     [DllImport(Lib, EntryPoint = "sa_set_master_gain")] internal static extern void sa_set_master_gain(StemAudioHandle e, float linear);
+    [DllImport(Lib, EntryPoint = "sa_set_speed")] internal static extern int sa_set_speed(StemAudioHandle e, float speed);
+    [DllImport(Lib, EntryPoint = "sa_has_stretch")] internal static extern int sa_has_stretch(StemAudioHandle e);
     [DllImport(Lib, EntryPoint = "sa_set_monitor")] internal static extern void sa_set_monitor(StemAudioHandle e, int on, float linear);
 
     [DllImport(Lib, EntryPoint = "sa_read_levels")]
     internal static extern void sa_read_levels(StemAudioHandle e, ref float stemPeaks, int count, out float monitorPeak, out float masterPeak);
 
     [DllImport(Lib, EntryPoint = "sa_get_clock")]
-    internal static extern void sa_get_clock(StemAudioHandle e, out long frames, out uint generation, out long underruns, out double latency);
+    internal static extern void sa_get_clock(StemAudioHandle e, out long frames, out uint generation, out long underruns, out double latency, out double held, out double speed);
 
     [DllImport(Lib, EntryPoint = "sa_enable_tap")] internal static extern void sa_enable_tap(StemAudioHandle e, int which, int on);
     [DllImport(Lib, EntryPoint = "sa_read_record")] internal static extern int sa_read_record(StemAudioHandle e, ref float output, int maxFrames);

@@ -11,6 +11,7 @@
 # /MT links the C runtime statically, so the DLL needs nothing but the system (no Visual C++ redistributable on the
 # machine that runs it). WASAPI, ole32 and user32 are loaded by miniaudio at run time; nothing else is linked.
 # /experimental:c11atomics: stemaudio.c uses C11 <stdatomic.h>, which MSVC supports from Visual Studio 2022 17.5.
+# stretch.cpp (C++17, /EHsc) wraps the vendored Signalsmith Stretch headers in signalsmith\; /MT links its C++ runtime in too.
 [CmdletBinding()]
 param(
     [switch]$Force,
@@ -26,7 +27,8 @@ New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $OutDir = (Resolve-Path $OutDir).Path
 $dll = Join-Path $OutDir 'stemaudio.dll'
 
-$sources = 'stemaudio.c', 'miniaudio.h', 'build.ps1' | ForEach-Object { Get-Item (Join-Path $here $_) }
+$sources = 'stemaudio.c', 'miniaudio.h', 'stretch.cpp', 'build.ps1', 'signalsmith\signalsmith-stretch.h',
+           'signalsmith\signalsmith-linear\stft.h', 'signalsmith\signalsmith-linear\fft.h' | ForEach-Object { Get-Item (Join-Path $here $_) }
 if (-not $Force -and (Test-Path $dll)) {
     $built = (Get-Item $dll).LastWriteTimeUtc
     if (-not ($sources | Where-Object { $_.LastWriteTimeUtc -gt $built })) {
@@ -45,8 +47,10 @@ $tmp = Join-Path $env:TEMP ("stemaudio-build-" + [guid]::NewGuid().ToString('N')
 New-Item -ItemType Directory -Path $tmp | Out-Null
 try {
     # cl writes its objects to the current directory, so build in a scratch folder and move the DLL when it is whole.
-    $cmd = "`"$vcvars`" >nul && cl /nologo /std:c11 /experimental:c11atomics /O2 /MT /utf-8 /D_CRT_SECURE_NO_WARNINGS /W3 /wd4244 /wd4267 /wd4090 /LD " +
-           "/Fe:stemaudio.dll `"$here\stemaudio.c`" /link /INCREMENTAL:NO"
+    $cmd = "`"$vcvars`" >nul && " +
+           "cl /nologo /c /std:c11 /experimental:c11atomics /O2 /MT /utf-8 /D_CRT_SECURE_NO_WARNINGS /W3 /wd4244 /wd4267 /wd4090 `"$here\stemaudio.c`" && " +
+           "cl /nologo /c /std:c++17 /EHsc /O2 /MT /utf-8 /W3 /wd4244 /wd4267 /I`"$here\signalsmith`" `"$here\stretch.cpp`" && " +
+           "cl /nologo /LD /MT /Fe:stemaudio.dll stemaudio.obj stretch.obj /link /INCREMENTAL:NO"
     Push-Location $tmp
     try { cmd.exe /c $cmd; $rc = $LASTEXITCODE } finally { Pop-Location }
     if ($rc -ne 0 -or -not (Test-Path (Join-Path $tmp 'stemaudio.dll'))) { throw "cl failed with exit code $rc" }

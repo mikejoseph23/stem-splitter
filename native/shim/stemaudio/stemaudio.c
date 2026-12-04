@@ -28,6 +28,17 @@
  * before a flush is ever played after it, and the clock never mixes two generations. While no callback can run (the
  * device is stopped or not open) the flush is applied at once.
  *
+ * Speed
+ * -----
+ * sa_set_speed slows the stem mix down (or speeds it up) without changing its pitch: one Signalsmith Stretch instance
+ * (stretch.cpp) on the summed stereo mix, after the stem faders and before the monitor input and the master. At speed
+ * 1 the stretcher is bypassed and the mix is bit for bit what it was. Moving between 1 and any other speed fades the
+ * old path out and the new one in over 128 frames (3 ms); moving between two speeds other than 1 just changes the ratio.
+ * The clock stays in source frames: frames_played counts stem frames taken from the ring, as at speed 1, and the clock
+ * also reports how many of those the stretcher holds and has not played yet (held) and the speed, so the managed side
+ * computes the frame being heard as frames_played - held - output latency * speed. Leaving the stretcher rewinds the
+ * ring by what it held, so nothing is skipped; the ring keeps SA_HISTORY frames behind its read index for that.
+ *
  * Input
  * -----
  * Input and output on the same device: one duplex miniaudio device, the input frames arrive in the same callback and
@@ -75,7 +86,7 @@
 #define M_PI 3.14159265358979323846
 #endif
 
-#define SA_ABI_VERSION 1
+#define SA_ABI_VERSION 2
 
 #define SA_OK            0
 #define SA_E_FAIL       -1
@@ -110,6 +121,25 @@
 #define SA_NAME_MAX    256
 
 #define SA_TAP_FRAMES      (SA_RATE * 4)   /* record and input taps: 4 s */
+
+/* Speed (time stretch). */
+#define SA_SPEED_MIN     0.25f
+#define SA_SPEED_MAX     2.0f
+#define SA_FADE_FRAMES   128             /* fade out and in when entering or leaving the stretcher */
+#define SA_HISTORY       16384           /* played frames the stem ring keeps for a rewind; more than the stretcher holds at SA_SPEED_MAX */
+#define SA_PRIME_WAIT    2048            /* output frames to wait for a full priming of the stretcher before priming with what there is */
+#define SA_MODE_BYPASS   0
+#define SA_MODE_STRETCH  1
+
+/* stretch.cpp */
+typedef struct sa_stretch sa_stretch;
+sa_stretch* sas_create(int channels, int rate);
+void sas_destroy(sa_stretch* st);
+int sas_input_latency(const sa_stretch* st);
+int sas_output_latency(const sa_stretch* st);
+int sas_seek_length(const sa_stretch* st, float speed);
+void sas_output_seek(sa_stretch* st, const float* in, int frames);
+void sas_process(sa_stretch* st, const float* in, int in_frames, float* out, int out_frames);
 #define SA_MONITOR_FRAMES  (SA_RATE / 2)   /* monitor ring between two devices: 0.5 s */
 
 /* Drift controller (separate input device). Units are seconds of fill and a dimensionless rate ratio.
@@ -128,6 +158,7 @@ typedef struct {
     float* buf;
     uint32_t channels;
     uint64_t cap;                    /* frames */
+    uint64_t guard;                  /* frames behind the read index the producer leaves alone (the stem ring's history) */
     _Atomic uint64_t w;              /* frames ever written; owned by the producer */
     _Atomic uint64_t r;              /* frames ever read; owned by the consumer */
 } sa_ring;
@@ -152,7 +183,8 @@ static uint32_t ring_write(sa_ring* rb, const float* src, uint32_t n)
     if (rb->cap == 0) return 0;
     uint64_t w = atomic_load_explicit(&rb->w, memory_order_relaxed);
     uint64_t r = atomic_load_explicit(&rb->r, memory_order_acquire);
-    uint64_t space = rb->cap - (w - r);
+    uint64_t used = w - r + rb->guard;
+    uint64_t space = used < rb->cap ? rb->cap - used : 0;
     uint32_t todo = (uint32_t)(n < space ? n : space);
     uint64_t at = w % rb->cap;
     uint64_t first = rb->cap - at;
@@ -314,6 +346,24 @@ typedef struct sa_engine {
     _Atomic uint32_t clock_seq;
     _Atomic int64_t clock_frames;
     _Atomic uint32_t clock_gen;
+    _Atomic uint64_t clock_held_bits;   /* double: source frames the stretcher holds and has not played */
+    _Atomic uint32_t clock_speed_bits;  /* float: the speed being played */
+
+    /* speed: the target from any thread, the rest on the audio thread (or the control thread while none runs) */
+    sa_stretch* st;                  /* NULL when it could not be made: speed stays 1 */
+    _Atomic uint32_t speed_bits;     /* float */
+    int st_mode;                     /* SA_MODE_* */
+    int st_primed;                   /* stretching, and the stretcher was started on audio of this generation */
+    int st_wait;                     /* output frames spent waiting for enough audio to prime */
+    int st_fade_out;                 /* frames left of the fade before switching mode */
+    int st_fade_in;                  /* frames left of the fade after it */
+    int st_in_lat, st_out_lat;
+    float st_speed;                  /* speed of the running stretch */
+    double st_acc;                   /* fractional input frames carried to the next block */
+    double st_dry;                   /* source frames of silence fed since the ring ran dry */
+    double st_out_held;              /* source frames in the stretcher's output side (its output latency, at the speeds it was made) */
+    float* st_in;                    /* mixed stereo input for the stretcher */
+    uint32_t st_in_cap;              /* frames */
 
     /* counters */
     _Atomic int64_t underruns, underrun_frames;
@@ -356,6 +406,33 @@ static void set_error(sa_engine* e, const char* msg)
     e->last_error[sizeof(e->last_error) - 1] = 0;
 }
 
+static float speed_target(sa_engine* e)
+{
+    if (e->st == NULL) return 1.0f;
+    return u2f(atomic_load_explicit(&e->speed_bits, memory_order_relaxed));
+}
+
+/* Source frames taken from the ring that the stretcher has not played yet: its input latency plus what its output side
+ * holds, less the silence fed in since the ring ran dry (that pushes the held audio out). The output side holds
+ * st_out_lat output frames; after a change of speed the frames made at the old speed leave it over that many frames, so
+ * st_out_held follows the new speed gradually rather than jumping (a jump would move the playhead). */
+static double stretch_held(const sa_engine* e)
+{
+    if (e->st_mode != SA_MODE_STRETCH || !e->st_primed) return 0;
+    double held = e->st_in_lat + e->st_out_held - e->st_dry;
+    return held > 0 ? held : 0;
+}
+
+/* Picks the mode for the target speed at once, with no fade and nothing held: after a flush, or before a start. */
+static void stretch_snap(sa_engine* e)
+{
+    e->st_mode = speed_target(e) != 1.0f ? SA_MODE_STRETCH : SA_MODE_BYPASS;
+    e->st_speed = speed_target(e);
+    e->st_primed = 0; e->st_wait = 0;
+    e->st_fade_out = 0; e->st_fade_in = 0;
+    e->st_acc = 0; e->st_dry = 0;
+}
+
 /* Seqlock writer: only the side that currently owns the consumer calls this (the audio thread while a callback can
  * run, the control thread otherwise). */
 static void publish_clock(sa_engine* e)
@@ -365,6 +442,8 @@ static void publish_clock(sa_engine* e)
     atomic_thread_fence(memory_order_release);
     atomic_store_explicit(&e->clock_frames, e->frames_played, memory_order_relaxed);
     atomic_store_explicit(&e->clock_gen, e->play_gen, memory_order_relaxed);
+    atomic_store_explicit(&e->clock_held_bits, d2u(stretch_held(e)), memory_order_relaxed);
+    atomic_store_explicit(&e->clock_speed_bits, f2u(e->st_mode == SA_MODE_STRETCH ? e->st_speed : 1.0f), memory_order_relaxed);
     atomic_store_explicit(&e->clock_seq, s + 2, memory_order_release);
 }
 
@@ -380,6 +459,7 @@ static void apply_flush(sa_engine* e)
     e->frames_played = 0;
     e->armed = 0;
     e->starved = 0;
+    stretch_snap(e);
     publish_clock(e);
 }
 
@@ -454,6 +534,153 @@ static void monitor_pull(sa_engine* e, float* dst, uint32_t n)
 
 /* ---------------------------------------------------------------- the mix */
 
+/* Takes up to count stem frames from the ring, applies the ramped stem gains and sums them to stereo in dst (count
+ * frames; what the ring did not have is silence). Updates the stem peaks, the played-frame clock and the underrun
+ * counters (unless count_underrun is 0). Returns the frames taken. */
+static uint32_t mix_from_ring(sa_engine* e, float* dst, uint32_t count, float* speak, int count_underrun)
+{
+    int stems = e->stems;
+    sa_ring* rb = &e->main;
+    uint64_t r = atomic_load_explicit(&rb->r, memory_order_relaxed);
+    uint64_t w = atomic_load_explicit(&rb->w, memory_order_acquire);
+    uint64_t avail = w - r;
+    uint32_t take = (uint32_t)(count < avail ? count : avail);
+    uint64_t at = rb->cap ? r % rb->cap : 0;
+    uint32_t width = (uint32_t)stems * 2;
+
+    for (uint32_t i = 0; i < count; i++) {
+        float L = 0, R = 0;
+        if (i < take) {
+            const float* f = rb->buf + at * width;
+            if (++at == rb->cap) at = 0;
+            for (int s = 0; s < stems; s++) {
+                float g = ramp_next(&e->stem_gain[s]);
+                float l = f[2 * s] * g, rr = f[2 * s + 1] * g;
+                float p = fabsf(l) > fabsf(rr) ? fabsf(l) : fabsf(rr);
+                if (p > speak[s]) speak[s] = p;
+                L += l; R += rr;
+            }
+        } else {
+            for (int s = 0; s < stems; s++) (void)ramp_next(&e->stem_gain[s]);
+        }
+        dst[2 * i] = L;
+        dst[2 * i + 1] = R;
+    }
+
+    if (take > 0) {
+        atomic_store_explicit(&rb->r, r + take, memory_order_release);
+        e->armed = 1;
+    }
+    if (take < count) {
+        if (e->armed && count_underrun) {
+            atomic_fetch_add_explicit(&e->underrun_frames, count - take, memory_order_relaxed);
+            if (!e->starved) {
+                e->starved = 1;
+                atomic_fetch_add_explicit(&e->underruns, 1, memory_order_relaxed);
+            }
+        }
+    } else {
+        e->starved = 0;
+    }
+    e->frames_played += take;
+    return take;
+}
+
+/* n output frames of the stretched mix. Until the stretcher is primed on this generation's audio it plays silence and
+ * takes nothing (nothing is heard yet, so the clock reports nothing held). */
+static void render_stretch(sa_engine* e, float* out, uint32_t n, float speed, float* speak)
+{
+    if (!e->st_primed) {
+        uint64_t avail = atomic_load_explicit(&e->main.w, memory_order_acquire) - atomic_load_explicit(&e->main.r, memory_order_relaxed);
+        uint32_t need = (uint32_t)sas_seek_length(e->st, speed);
+        if (need > e->st_in_cap) need = e->st_in_cap;
+        if (avail < need && (avail == 0 || e->st_wait < SA_PRIME_WAIT)) {
+            /* Wait for the feeder to queue enough (right after a flush that is the next callback); near the end of a
+             * track there may never be enough, so after a short wait it starts with what there is. */
+            memset(out, 0, (size_t)n * 2 * sizeof(float));
+            e->st_wait += (int)n;
+            return;
+        }
+        uint32_t took = mix_from_ring(e, e->st_in, need, speak, 0);
+        sas_output_seek(e->st, e->st_in, (int)need);
+        e->st_primed = 1;
+        e->st_wait = 0;
+        e->st_speed = speed;
+        e->st_acc = 0;
+        e->st_dry = (double)(need - took);
+        e->st_out_held = (double)e->st_out_lat * speed;
+        e->st_fade_in = SA_FADE_FRAMES;
+    }
+    e->st_speed = speed;
+    double want = e->st_acc + (double)n * speed;
+    uint32_t in_n = (uint32_t)want;
+    if (in_n > e->st_in_cap) in_n = e->st_in_cap;
+    e->st_acc = want - (double)in_n;
+    uint32_t took = mix_from_ring(e, e->st_in, in_n, speak, 1);
+    if (took < in_n) e->st_dry += (double)(in_n - took);
+    else if (in_n > 0) e->st_dry = 0;
+    sas_process(e->st, e->st_in, (int)in_n, out, (int)n);
+    double a = e->st_out_lat > 0 ? (double)n / e->st_out_lat : 1;
+    if (a > 1) a = 1;
+    e->st_out_held += ((double)e->st_out_lat * speed - e->st_out_held) * a;
+}
+
+/* Changes mode once the old one has faded out. Leaving the stretcher rewinds the ring by what it held, so playback at
+ * speed 1 picks up at the frame that was being heard. */
+static void switch_mode(sa_engine* e, int mode)
+{
+    if (mode == e->st_mode) return;
+    if (e->st_mode == SA_MODE_STRETCH && e->st_primed) {
+        double held = stretch_held(e);
+        uint64_t back = (uint64_t)(held + 0.5);
+        if (back > e->main.guard) back = e->main.guard;
+        if ((int64_t)back > e->frames_played) back = (uint64_t)e->frames_played;
+        if (back > 0) {
+            uint64_t r = atomic_load_explicit(&e->main.r, memory_order_relaxed);
+            atomic_store_explicit(&e->main.r, r - back, memory_order_release);
+            e->frames_played -= (int64_t)back;
+        }
+    }
+    e->st_mode = mode;
+    e->st_primed = 0; e->st_wait = 0; e->st_acc = 0; e->st_dry = 0;
+    e->st_speed = speed_target(e);
+}
+
+/* n frames of the stem mix (stereo, before the monitor and the master) into out: straight from the ring at speed 1,
+ * through the stretcher otherwise, with a short fade wherever it moves between the two. */
+static void render_music(sa_engine* e, float* out, uint32_t n, float* speak)
+{
+    uint32_t done = 0;
+    while (done < n) {
+        float speed = speed_target(e);
+        int want = speed != 1.0f ? SA_MODE_STRETCH : SA_MODE_BYPASS;
+        if (want != e->st_mode && e->st_fade_out == 0) e->st_fade_out = SA_FADE_FRAMES;
+
+        uint32_t k = n - done;
+        if (e->st_fade_out > 0 && k > (uint32_t)e->st_fade_out) k = (uint32_t)e->st_fade_out;
+        float* o = out + 2 * done;
+        if (e->st_mode == SA_MODE_STRETCH) render_stretch(e, o, k, speed, speak);
+        else (void)mix_from_ring(e, o, k, speak, 1);
+
+        int fading_out = e->st_fade_out > 0;
+        if (fading_out || e->st_fade_in > 0) {
+            for (uint32_t i = 0; i < k; i++) {
+                float g = 1.0f;
+                if (e->st_fade_out > 0) g = (float)(e->st_fade_out--) / SA_FADE_FRAMES;
+                else if (e->st_fade_in > 0) g = (float)(SA_FADE_FRAMES - --e->st_fade_in) / SA_FADE_FRAMES;
+                o[2 * i] *= g;
+                o[2 * i + 1] *= g;
+            }
+            if (fading_out && e->st_fade_out == 0) {
+                /* Faded out: switch (unless the speed went back meanwhile) and fade the new path in. */
+                switch_mode(e, want);
+                e->st_fade_in = SA_FADE_FRAMES;
+            }
+        }
+        done += k;
+    }
+}
+
 static void process_block(sa_engine* e, float* out, uint32_t n, const float* duplex_in)
 {
     int stems = e->stems;
@@ -471,29 +698,10 @@ static void process_block(sa_engine* e, float* out, uint32_t n, const float* dup
         mon = e->scratch_monitor;
     }
 
-    sa_ring* rb = &e->main;
-    uint64_t r = atomic_load_explicit(&rb->r, memory_order_relaxed);
-    uint64_t w = atomic_load_explicit(&rb->w, memory_order_acquire);
-    uint64_t avail = w - r;
-    uint32_t take = (uint32_t)(n < avail ? n : avail);
-    uint64_t at = rb->cap ? r % rb->cap : 0;
-    uint32_t width = (uint32_t)stems * 2;
+    render_music(e, out, n, speak);
 
     for (uint32_t i = 0; i < n; i++) {
-        float L = 0, R = 0;
-        if (i < take) {
-            const float* f = rb->buf + at * width;
-            if (++at == rb->cap) at = 0;
-            for (int s = 0; s < stems; s++) {
-                float g = ramp_next(&e->stem_gain[s]);
-                float l = f[2 * s] * g, rr = f[2 * s + 1] * g;
-                float p = fabsf(l) > fabsf(rr) ? fabsf(l) : fabsf(rr);
-                if (p > speak[s]) speak[s] = p;
-                L += l; R += rr;
-            }
-        } else {
-            for (int s = 0; s < stems; s++) (void)ramp_next(&e->stem_gain[s]);
-        }
+        float L = out[2 * i], R = out[2 * i + 1];
 
         float mg = ramp_next(&e->monitor_gain);
         if (mon != NULL) {
@@ -510,23 +718,6 @@ static void process_block(sa_engine* e, float* out, uint32_t n, const float* dup
         out[2 * i] = L;
         out[2 * i + 1] = R;
     }
-
-    if (take > 0) {
-        atomic_store_explicit(&rb->r, r + take, memory_order_release);
-        e->armed = 1;
-    }
-    if (take < n) {
-        if (e->armed) {
-            atomic_fetch_add_explicit(&e->underrun_frames, n - take, memory_order_relaxed);
-            if (!e->starved) {
-                e->starved = 1;
-                atomic_fetch_add_explicit(&e->underruns, 1, memory_order_relaxed);
-            }
-        }
-    } else {
-        e->starved = 0;
-    }
-    e->frames_played += take;
 
     for (int s = 0; s < stems; s++) peak_raise(&e->stem_peak[s], speak[s]);
     peak_raise(&e->monitor_peak, mpeak);
@@ -769,12 +960,26 @@ static void reset_mixer(sa_engine* e)
     atomic_store(&e->mon_in_max, 0);
     atomic_store(&e->drift_ppm_bits, d2u(0)); atomic_store(&e->mon_fill_bits, d2u(0)); atomic_store(&e->mon_target_bits, d2u(0.02));
     e->test_running = 0;
+    stretch_snap(e);
+    publish_clock(e);
 }
 
 SA_API sa_engine* sa_create(void)
 {
     sa_engine* e = (sa_engine*)calloc(1, sizeof(sa_engine));
     if (e == NULL) return NULL;
+    atomic_store(&e->speed_bits, f2u(1.0f));
+    /* The stretcher is optional: without it (out of memory) the speed stays 1 and sa_set_speed says so. */
+    e->st = sas_create(2, SA_RATE);
+    if (e->st != NULL) {
+        e->st_in_lat = sas_input_latency(e->st);
+        e->st_out_lat = sas_output_latency(e->st);
+        uint32_t seek = (uint32_t)sas_seek_length(e->st, SA_SPEED_MAX);
+        uint32_t block = (uint32_t)(SA_BLOCK * SA_SPEED_MAX) + 2;
+        e->st_in_cap = seek > block ? seek : block;
+        e->st_in = (float*)calloc((size_t)e->st_in_cap * 2, sizeof(float));
+        if (e->st_in == NULL) { sas_destroy(e->st); e->st = NULL; e->st_in_cap = 0; }
+    }
     reset_mixer(e);
     return e;
 }
@@ -787,6 +992,8 @@ SA_API void sa_destroy(sa_engine* e)
     sa_close(e);
     if (e->ctx_ok) ma_context_uninit(&e->ctx);
     ring_free(&e->main); ring_free(&e->record); ring_free(&e->input); ring_free(&e->monitor);
+    if (e->st != NULL) sas_destroy(e->st);
+    free(e->st_in);
     free(e);
 }
 
@@ -799,13 +1006,15 @@ SA_API int sa_configure(sa_engine* e, int stems, int ring_frames)
     if (e == NULL || stems <= 0 || stems > SA_MAX_STEMS || ring_frames <= 0) return SA_E_BAD_ARG;
     if (e->out_ok || e->in_ok) { set_error(e, "Close the audio device before reconfiguring it."); return SA_E_STATE; }
     e->stems = stems;
-    if (ring_alloc(&e->main, (uint32_t)stems * 2, (uint64_t)ring_frames) != SA_OK
+    /* The stem ring holds ring_frames queued plus SA_HISTORY already played, which leaving the stretcher may replay. */
+    if (ring_alloc(&e->main, (uint32_t)stems * 2, (uint64_t)ring_frames + SA_HISTORY) != SA_OK
         || ring_alloc(&e->record, 2, SA_TAP_FRAMES) != SA_OK
         || ring_alloc(&e->input, 2, SA_TAP_FRAMES) != SA_OK
         || ring_alloc(&e->monitor, 2, SA_MONITOR_FRAMES) != SA_OK) {
         set_error(e, "Out of memory for the audio buffers.");
         return SA_E_OOM;
     }
+    e->main.guard = SA_HISTORY;
     reset_mixer(e);
     return SA_OK;
 }
@@ -1188,6 +1397,9 @@ SA_API int sa_start(sa_engine* e)
         for (int s = 0; s < SA_MAX_STEMS; s++) ramp_snap(&e->stem_gain[s]);
         ramp_snap(&e->master_gain);
         ramp_snap(&e->monitor_gain);
+        /* Likewise the speed: no fade from whatever it was when nothing was playing. */
+        stretch_snap(e);
+        publish_clock(e);
     }
     atomic_store(&e->want_running, 1);
     atomic_store(&e->device_running, 1);
@@ -1273,6 +1485,19 @@ SA_API void sa_set_master_gain(sa_engine* e, float linear)
     atomic_store_explicit(&e->master_gain.target_bits, f2u(linear), memory_order_relaxed);
 }
 
+/* Playback speed of the stem mix, pitch unchanged: 1 is normal, 0.5 half speed. SA_E_BAD_ARG outside
+ * SA_SPEED_MIN..SA_SPEED_MAX; SA_E_FAIL when the stretcher could not be made (only 1 is accepted then). */
+SA_API int sa_set_speed(sa_engine* e, float speed)
+{
+    if (e == NULL || !(speed >= SA_SPEED_MIN && speed <= SA_SPEED_MAX)) return SA_E_BAD_ARG;
+    if (e->st == NULL && speed != 1.0f) { set_error(e, "The time stretcher is not available."); return SA_E_FAIL; }
+    atomic_store_explicit(&e->speed_bits, f2u(speed), memory_order_relaxed);
+    if (!atomic_load(&e->device_running) && !e->test_running) { stretch_snap(e); publish_clock(e); }
+    return SA_OK;
+}
+
+SA_API int sa_has_stretch(sa_engine* e) { return e != NULL && e->st != NULL; }
+
 SA_API void sa_set_monitor(sa_engine* e, int on, float linear)
 {
     if (e == NULL || !(linear >= 0)) return;
@@ -1289,21 +1514,28 @@ SA_API void sa_read_levels(sa_engine* e, float* stem_peaks, int n, float* monito
     if (master_peak) *master_peak = u2f(atomic_exchange_explicit(&e->master_peak, 0, memory_order_relaxed));
 }
 
-SA_API void sa_get_clock(sa_engine* e, int64_t* frames, uint32_t* gen, int64_t* underruns, double* latency)
+/* frames: stem frames taken from the ring in this generation; held: how many of those the stretcher has not played yet
+ * (0 at speed 1); speed: the speed being played. The frame being heard is frames - held - latency * 44100 * speed. */
+SA_API void sa_get_clock(sa_engine* e, int64_t* frames, uint32_t* gen, int64_t* underruns, double* latency, double* held, double* speed)
 {
     if (e == NULL) return;
     uint32_t s1, s2, g;
     int64_t f;
+    double h, sp;
     do {
         s1 = atomic_load_explicit(&e->clock_seq, memory_order_acquire);
         f = atomic_load_explicit(&e->clock_frames, memory_order_relaxed);
         g = atomic_load_explicit(&e->clock_gen, memory_order_relaxed);
+        h = u2d(atomic_load_explicit(&e->clock_held_bits, memory_order_relaxed));
+        sp = u2f(atomic_load_explicit(&e->clock_speed_bits, memory_order_relaxed));
         atomic_thread_fence(memory_order_acquire);
         s2 = atomic_load_explicit(&e->clock_seq, memory_order_relaxed);
     } while (s1 != s2 || (s1 & 1));
     uint32_t pending = atomic_load_explicit(&e->pending_gen, memory_order_acquire);
-    if (pending != g) { f = 0; g = pending; }   /* flushed; nothing of the new generation has played yet */
+    if (pending != g) { f = 0; g = pending; h = 0; }   /* flushed; nothing of the new generation has played yet */
     if (frames) *frames = f;
+    if (held) *held = h;
+    if (speed) *speed = sp;
     if (gen) *gen = g;
     if (underruns) *underruns = atomic_load_explicit(&e->underruns, memory_order_relaxed);
     if (latency) {
@@ -1357,7 +1589,7 @@ SA_API int sa_get_stats(sa_engine* e, sa_stats* s)
         s->device_rate_in = e->in_dev.capture.internalSampleRate;
         s->period_frames_in = e->in_dev.capture.internalPeriodSizeInFrames;
     }
-    sa_get_clock(e, NULL, NULL, NULL, &s->output_latency_s);
+    sa_get_clock(e, NULL, NULL, NULL, &s->output_latency_s, NULL, NULL);
     s->drift_ppm = u2d(atomic_load(&e->drift_ppm_bits));
     s->monitor_fill_s = u2d(atomic_load(&e->mon_fill_bits));
     s->monitor_target_s = u2d(atomic_load(&e->mon_target_bits));
