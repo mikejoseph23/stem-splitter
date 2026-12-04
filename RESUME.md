@@ -20,13 +20,10 @@ The model is built on the user's machine from a weightless template ("option 3")
 **1.1.0 is live for Mac and Windows. Linux is built and tested but not published. The app and the page are translated into five languages as drafts, awaiting your decisions.**
 
 - **Live:** https://www.iadev.net/stem-splitter/ (LymeDeploy `stem-splitter-downloads`, release 1.1.0.1). Testers only; the URL isn't published anywhere.
-- **GitHub:** `origin/develop` is at `4d00c8f`. About 20 later commits are local only:
-  - modes section, Practice spelling
-  - L1 to L3, I1, I2, plan records
-  - push on the owner's say-so
-- **Decided (2026-12-03): Spanish is Latin American (es-419) with usted, in every product.** Stem Splitter's Spanish is still Spain's with tú and must be redrafted (step 2 of What's Next).
-- **In flight:** a Sonnet worker is updating `/iadev:localize` in `~/git/claude-shared-settings` with lessons from the three runs: a scope guard on `L update`, per-agent scratch folders, punctuation-only keys, the SwiftPM `xcstringstool sync` recipe, `extra_files`, a pseudo-locale clash warning, shared register defaults. Check `git log` there for its commits.
-- **Sibling repos:** MikeDown and MikeDirStat were localized the same way today, committed locally and not pushed. See their `RESUME.md`.
+- **Spanish is Latin American (es-419) with usted in every product** (decided 2026-12-03, set in `~/.claude/localization-defaults.json`). Stem Splitter's Spanish was redrafted (`204be04`).
+- **`/iadev:localize`** gained the lessons from three runs (`8586e06`, `c87dcc8` in `~/git/claude-shared-settings`, 69 tests, not pushed).
+- **Sibling repos:** MikeDown (`aea0b66`) and MikeDirStat (`5b700a5`, Finder is 访达 in Chinese) are localized and moved to es-419. Both are committed locally and not pushed; see their `RESUME.md`.
+- **GitHub:** `develop` is pushed. `main` is still at `4d00c8f`, until the next publish.
 - **Waiting on the owner:**
   1. Push and release for each product. MikeDown needs a new minor npm version (0.5.0) and a new minor extension version for the new core API; MikeDirStat ships the languages in 1.0.1.
   2. **I3, the localized release:** ship the unreviewed drafts now, or wait for native review? (Recommended: ship.)
@@ -71,24 +68,14 @@ The model is built on the user's machine from a weightless template ("option 3")
 
 ## What's Next
 
-1. **Shared register defaults.** Once the skill worker has committed, write `~/.claude/localization-defaults.json` in the format its README documents: es-419, usted, French vous, German Sie, Japanese です・ます, Chinese 你.
-2. **Redraft Stem Splitter's Spanish** to es-419 with usted:
-   - update the `## Terms (es)` table in `localization-glossary.md` (computador or equipo, not ordenador; Configuración, not Ajustes; en vivo, not en directo) and reload it with `L terms es`
-   - a Sonnet subagent per surface runs `L apply --lang es --redraft`
-   - `L check`, `L review export es`, `native/gate.sh fast`, commit
-3. **Check the siblings' Spanish** for Spain-only words (ordenador, vale, vosotros forms, Ajustes) and fix them with `--redraft`:
-   - MikeDown is already usted
-   - MikeDirStat's register is unknown
-   - commit locally in each repo
-4. **MikeDirStat Chinese:** use 访达 for Finder, as Stem Splitter does (take Finder off its never-translate list).
-5. **I3 and L4** as one LymeDeploy publish (`1.1.0.2`) on the owner's go:
+1. **I3 and L4** as one LymeDeploy publish (`1.1.0.2`) on the owner's go:
    - rebuild the AppImage from the release commit with the real key
    - re-apply `deploy/deploy.yaml` (it may need the `<lang>/index.html` folders)
    - run `verify-published.sh`
    - the owner purges Cloudflare
-6. **Look at the mixer, live view and library per language** with a song open. Ask before playing sound and keep the output muted.
-7. **Review loop:** native speakers edit `localization/review/<locale>.csv`. Then `L review import <locale>` (dry run), `--write`, re-export, commit.
-8. **Push to GitHub** when the owner says so.
+2. **Look at the mixer, live view and library per language** with a song open. Also check that the Spanish "behind live" hover label fits. Ask before playing sound and keep the output muted.
+3. **Review loop:** native speakers edit `localization/review/<locale>.csv`. Then `L review import <locale>` (dry run), `--write`, re-export, commit.
+4. **Push `main`** with the publish, and the sibling repos and `claude-shared-settings` when the owner says so.
 
 To resume orchestration: `/iadev:orchestrator distribution-plan.md`.
 
@@ -122,14 +109,14 @@ native/gate.sh                        fast | slow | hardware | windows | linux
 ## Recent Git Log
 
 ```text
+2b11883 Update the resume prompt: Spanish redraft and push state
+204be04 Redraft the Spanish in Latin American Spanish with usted
+14bc50a Switch the Spanish glossary to Latin American Spanish with usted
+c642f8a Update the resume prompt: Spanish decision and next steps
+06583a0 Update the resume prompt
 1545d61 Record I2: drafts in five languages, awaiting review
 6e9cadb Shorten translations that did not fit and size the drawing labels for French and Japanese
 fbf8653 Translate the app and the download page into French, German, Spanish, Japanese and Simplified Chinese
-f11a806 Set up the localization manifest and glossary for five languages
-d1a0142 Record I1: resx catalogs, language setting and the page template
-7a00884 Take every string the app shows from resx catalogs, English only
-e6f784e Render the download page from a template and an English strings file
-975112a Record L3: the Linux lane and a shippable AppImage
 ```
 
 ## Any Other Notes
