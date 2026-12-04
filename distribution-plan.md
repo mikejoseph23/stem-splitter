@@ -69,7 +69,7 @@
 | L4 Linux release | Opus (owner go) | ✅ Complete | — | |
 | I1 Internationalization plumbing | Opus | ✅ Complete | 32 | `e6f784e`, `7a00884`; 695 resx keys in 3 catalogs, page JSON |
 | I2 Translations | Fable fan-out | ✅ Complete | — | `f11a806`, `fbf8653`, `6e9cadb`; drafts, needs review |
-| I3 Localized release | Opus (owner go) | 🔄 Ready to publish | 16 | `81c444f`, `ec51034`, `3373d93`; 1.2.0 build 4, drafts unreviewed; dry run green, owner go pending |
+| I3 Localized release | Opus (owner go) | 🔄 Ready to publish | 40 | 1.2.0 build 4 built from `67a5631`; localized screenshots `caaaebe`; drafts unreviewed; dry run green, owner go pending |
 
 **Estimates (agent days):** updater (D3 to D6 plus its share of D2) 4 to 5; model delivery (D7 to D9) 3 to 4.
 
@@ -569,6 +569,8 @@ Questions not settled yet. The plan is written on the defaults.
 [Return to Top](#top)
 
 ## Progress Log / Notes
+
+**2026-12-04 01:20** - Owner: fix the clipped Input header before publishing. Strip names now sit in a down-only `Viewbox` (`67a5631`): "Eingang", "Entrée", "Entrada" whole, English unchanged; the same fix covers es "Batería" and ja "ボーカル" at the minimum window size; new `StripLabelFitTests` (7 cultures, 2 sizes). Still cut, not changed: the device list placeholder "Choose a device" in every language. Rebuilt 1.2.0 build 4 on all three platforms from `67a5631` (DMGs notarized, MSI signed, AppImage feed signed; appcasts hold 1.1.0 build 3 plus the new build 4 only), full `stage-release.sh` with six languages, screenshots retaken (`caaaebe`). Fast 40 s, windows 50 s, linux 36 s, release tests 103 passed; dry run and local verify green. `deploy.yaml` (changed in `3373d93` and `a5ffcb4`) has not been applied yet.
 
 **2026-12-04 01:00** - I3 follow-up (owner request): the download page shows a screenshot of the app in each page's language (`a5ffcb4`). Six 2400x1500 captures from the 1.2.0 arm64 app, isolated copy, owner's library entry cloned into temp roots, nothing played; `screenshot.png` stays English, `screenshot-<lang>.png` beside it; staging, `deploy.yaml` (5 smoke tests, 10 more purge URLs) and `verify-published.sh` cover them. Re-staged page only (installers and feeds byte-identical); dry run green, 35 local checks ok. **Found:** the Input strip header clips in de, fr, es ("Eing…", "Entr…"); not fixed.
 
