@@ -6,6 +6,22 @@
     <description>Stem Splitter updates</description>
     <language>en</language>
     <item>
+      <title>Version 1.2.0</title>
+      <pubDate>Fri, 04 Dec 2026 06:14:04 GMT</pubDate>
+      <sparkle:version>4</sparkle:version>
+      <sparkle:shortVersionString>1.2.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+      <description>&lt;h3&gt;Stem Splitter 1.2&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;Speaks French, German, Spanish, Japanese and Simplified Chinese. It follows your Mac's language; pick another in Settings &amp;gt; Language. The translations are new and have not been reviewed by native speakers yet: tell us what reads wrong.&lt;/li&gt;
+  &lt;li&gt;A Check for updates now button in Settings &amp;gt; Updates, beside the automatic checks.&lt;/li&gt;
+  &lt;li&gt;Fixed: stopping a live capture that keeps its stems could fail right after the app started.&lt;/li&gt;
+  &lt;li&gt;Stem Splitter now also runs on Windows and Linux. The download page lists every build and is available in all six languages.&lt;/li&gt;
+&lt;/ul&gt;
+</description>
+      <enclosure url="https://www.iadev.net/stem-splitter/StemSplitter-1.2.0-arm64.dmg" length="37024988" type="application/octet-stream" sparkle:edSignature="eRPKW4jne2Ndg55PeY8Fc2uCnluMaibX2b9V6meTVFEh/MzV65bdlsJz7DIi6yJkeaaQugVQaipS+CQRDdwCBA==" />
+    </item>
+    <item>
       <title>Version 1.1.0</title>
       <pubDate>Thu, 03 Dec 2026 05:54:01 GMT</pubDate>
       <sparkle:version>3</sparkle:version>
