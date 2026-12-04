@@ -193,11 +193,13 @@ Fragments. `Model.ServerName.*` are masculine nouns without an article (`Meta-Se
 
 ## Terms (es)
 
-Spanish. Spain's Spanish as the base (ordenador, en directo, este Mac, Ajustes), kept as neutral as that allows; a Latin American variant would be a separate locale later.
+Spanish. **Latin American Spanish (es-419), neutral across countries**, as Apple and Microsoft write it for Latin America (computadora, en vivo, esta Mac, Configuración). The locale code stays `es`. Decided 2026-12-03 for every product by the same owner (`~/.claude/localization-defaults.json`).
 
-Typography and register: tú (never usted, never vosotros: address one person); infinitive on buttons and menu items («Abrir canción»), sentence case (only the first word capitalised); opening ¿ and ¡; «comillas angulares» with no space inside, never straight quotes; no space before : ; ! ?; a no-break space (U+00A0, `\u00a0` in a draft file) between a number and % (`{0}\u00a0%`), a plain space before other units; decimal comma comes from the app's number formatting; MB, GB, dB and s stay; bytes stay bytes.
+Register: formal. Address the user as usted (never tú, never vosotros); possessives su/sus («su biblioteca»), imperatives in the usted form in sentences («Elija otra salida», «Abra Configuración del Sistema»). Buttons and menu items use the infinitive («Abrir canción»). Avoid Spain-only words: ordenador, vale, coger, móvil, fichero, en directo, Ajustes, monitorizar.
 
-Fragments. `Model.ServerName.*` are masculine nouns without an article (`servidor de Meta`, `distribuidor`, `servidor`) and every sentence that takes one supplies the article or contraction: `Conectando al {0}`, `desde el {0}`, `El {0} indica que…`, `no ha podido conectar con el {0}`. `Platform.ThisComputer.*` is `este Mac` / `este ordenador`. `Platform.SoundSettings.*` and `Capture.MicrophoneSettings.*` are names that follow «en» without an article (`Ajustes del Sistema`, `Configuración de Windows (Sistema, Sonido)`, `los ajustes de sonido del sistema`). `Platform.FileManager.*` follows «desde» with its own article: `el Finder`, `el Explorador de archivos`, `el gestor de archivos` (the sentence says `desde {0}`). `Model.Manifest.*` reasons follow «porque» and take no capital.
+Typography: sentence case (only the first word capitalized); opening ¿ and ¡; “comillas” curly double quotes (‘simples’ inside), never «angulares» and never straight quotes; no space before : ; ! ?; percent with no space (`{0}%`); a plain space before other units; decimal separator comes from the app's number formatting; MB, GB, dB and s stay; bytes stay bytes.
+
+Fragments. `Model.ServerName.*` are masculine nouns without an article (`servidor de Meta`, `distribuidor`, `servidor`) and every sentence that takes one supplies the article or contraction: `Conectando al {0}`, `desde el {0}`, `El {0} indica que…`, `no se pudo conectar con el {0}`. `Platform.ThisComputer.*` is `esta Mac` / `esta computadora` (both feminine: agree adjectives). `Platform.SoundSettings.*` and `Capture.MicrophoneSettings.*` are names that follow «en» without an article (`Configuración del Sistema`, `Configuración de Windows (Sistema, Sonido)`, `la configuración de sonido del sistema`). `Platform.FileManager.*` follows «desde» with its own article where Spanish wants one: `Finder` (no article, Apple's usage), `el Explorador de archivos`, `el administrador de archivos`. `Model.Manifest.*` reasons follow «porque» and take no capital.
 
 | English | Spanish | Notes |
 | --- | --- | --- |
@@ -209,14 +211,14 @@ Fragments. `Model.ServerName.*` are masculine nouns without an article (`servido
 | track | canción | The same thing as a song in this app; never «pista». |
 | library | biblioteca | Top bar button and drawer: Biblioteca. |
 | Open song | Abrir canción | Button; the page quotes it. |
-| Listen live | Escuchar en directo | Button, picker title and the mode's name; the page quotes it. |
-| live | en directo | Noun «el directo». «Live session»: sesión en directo. «LIVE» cap: DIRECTO. «Live» (one word sign): En directo. |
-| Back to live | Volver al directo | Button; quoted in another sentence. |
-| Keep live stems | Conservar los stems del directo | Switch in Ajustes; quoted in an error. |
+| Listen live | Escuchar en vivo | Button, picker title and the mode's name; the page quotes it. |
+| live | en vivo | «Live session»: sesión en vivo. «LIVE» cap: EN VIVO. «Live» (one word sign): En vivo. |
+| Back to live | Volver a en vivo | Button; quoted in another sentence. |
+| Keep live stems | Conservar los stems en vivo | Switch in Configuración; quoted in an error. |
 | capture | capturar, captura | Not «grabar» (that is record). |
 | record, recording | grabar, grabación | Short labels: «Record» Grabar, «Recording» Grabando. |
 | source | fuente | What is captured live. |
-| delay | retraso | «8,6 segundos de retraso»; «behind live»: por detrás del directo. |
+| delay | retraso | «8.6 segundos de retraso»; «behind live»: detrás de la transmisión en vivo. |
 | replay | volver a escuchar, repetición | Of a kept live session. |
 | rewind | retroceder | |
 | fader | fader | Masculine. |
@@ -225,28 +227,28 @@ Fragments. `Model.ServerName.*` are masculine nouns without an article (`servido
 | Solo | Solo | Verb: poner en solo. «Off (solo)» (10 characters): Off (solo). |
 | Clear | Limpiar | Master strip button: turns every mute and solo off. |
 | Master | Master | |
-| Input | Entrada | Strip name and Settings label. |
+| Input | Entrada | Strip name and settings label. |
 | Output | Salida | |
 | input device | dispositivo de entrada | |
 | output device | dispositivo de salida | |
-| Monitor | Monitor | Button (8 characters); «Monitor the input»: Monitorizar la entrada. |
+| Monitor | Monitor | Button (8 characters); «Monitor the input»: Monitorear la entrada. |
 | Vocals | Voz | Stem names: 8 characters at most. |
 | Drums | Batería | |
 | Bass | Bajo | |
 | Other | Otros | |
 | Guitar | Guitarra | |
 | Piano | Piano | |
-| Settings | Ajustes | The app's own settings (macOS wording). |
+| Settings | Configuración | The app's own settings (Apple es-419 wording). |
 | Library | Biblioteca | |
 | Help | Ayuda | Menu. |
-| Run Benchmark… | Ejecutar prueba de rendimiento… | Help menu item and window title; the page quotes «Ayuda, Ejecutar prueba de rendimiento». |
+| Run Benchmark… | Ejecutar prueba de rendimiento… | Help menu item and window title; the page quotes “Ayuda, Ejecutar prueba de rendimiento”. |
 | benchmark | prueba de rendimiento | |
 | Email Results | Enviar por correo | Button; quoted in another sentence. |
 | Copy Results | Copiar resultados | Button; quoted in another sentence. |
-| Check for Updates… | Buscar actualizaciones… | macOS wording. |
+| Check for Updates… | Buscar actualizaciones… | |
 | update | actualización | «update feed»: canal de actualizaciones. |
 | set up | configurar | Noun: configuración. «Set up the model»: Configurar el modelo. |
-| build | generar | The model is built on the computer: «generado en este ordenador». Step title «Build»: Generar. «this build» (of the app): esta versión. |
+| build | generar | The model is built on the computer: «generado en esta computadora». Step title «Build»: Generar. «this build» (of the app): esta versión. |
 | compile | compilar | |
 | engine | motor | «separation engine»: motor de separación. |
 | fingerprint | huella | «huella (SHA-256)». |
@@ -255,16 +257,16 @@ Fragments. `Model.ServerName.*` are masculine nouns without an article (`servido
 | playhead | cursor de reproducción | |
 | play, playback | reproducir, reproducción | |
 | graphics card | tarjeta gráfica | «chip» (Mac): chip. |
-| computer | ordenador | «this machine»: este ordenador. |
+| computer | computadora | «this machine»: esta computadora. Never ordenador. |
 | permission | permiso | |
-| Space | Espacio | Key cap. Esc: Esc. Shift: Mayús. |
+| Space | Espacio | Key cap. Esc: Esc. Shift: Mayúsculas (Mayús where space is short). |
 | download | descargar, descarga | |
-| System Settings | Ajustes del Sistema | macOS. «Privacy & Security»: Privacidad y seguridad; «Microphone»: Micrófono; «Screen & System Audio Recording»: Grabación de pantalla y audio del sistema; «System Audio Recording»: Grabación de audio del sistema. |
-| About This Mac | Acerca de este Mac | «Chip»: Chip; «Processor»: Procesador; Applications folder: Aplicaciones; «Open» (Gatekeeper dialog): Abrir; Apple menu: menú Apple. |
-| Show in Finder | Mostrar en el Finder | |
+| System Settings | Configuración del Sistema | macOS es-419. «Privacy & Security»: Privacidad y seguridad; «Microphone»: Micrófono; «Screen & System Audio Recording»: Grabación de pantalla y audio del sistema; «System Audio Recording»: Grabación de audio del sistema. |
+| About This Mac | Acerca de esta Mac | «Chip»: Chip; «Processor»: Procesador; Applications folder: Aplicaciones; «Open» (Gatekeeper dialog): Abrir; Apple menu: menú Apple. |
+| Show in Finder | Mostrar en Finder | |
 | Windows Settings | Configuración de Windows | «Privacy & security»: Privacidad y seguridad; «Microphone access»: Acceso al micrófono; «Let desktop apps access your microphone»: Permitir que las aplicaciones de escritorio accedan al micrófono; «System, Sound»: Sistema, Sonido; volume mixer: mezclador de volumen. |
 | File Explorer | Explorador de archivos | «Show in File Explorer»: Mostrar en el Explorador de archivos. |
-| Windows protected your PC | Windows protegió su PC | SmartScreen (Windows' own wording, which uses usted). «More info»: Más información; «Run anyway»: Ejecutar de todas formas; Start menu: menú Inicio. |
+| Windows protected your PC | Windows protegió su PC | SmartScreen. «More info»: Más información; «Run anyway»: Ejecutar de todas formas; Start menu: menú Inicio. |
 
 ## Terms (ja)
 
