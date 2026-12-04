@@ -852,6 +852,18 @@
     <value>这台电脑无法播放音频。</value>
     <comment>Player error.</comment>
   </data>
+  <data name="Player.SpeedNotLive" xml:space="preserve">
+    <value>实时音频始终以正常速度播放。</value>
+    <comment>Player error when someone tries to change the playback speed during a live capture.</comment>
+  </data>
+  <data name="Player.SpeedRange" xml:space="preserve">
+    <value>请选择 {0}% 到 {1}% 之间的速度，以 {2}% 为步长。</value>
+    <comment>Player error for a playback speed out of range. {0} slowest percent, {1} fastest percent, {2} step in percent.</comment>
+  </data>
+  <data name="Player.SpeedUnavailable" xml:space="preserve">
+    <value>此电脑无法更改播放速度。</value>
+    <comment>Player error when the time stretcher could not be loaded.</comment>
+  </data>
   <data name="Player.NoSuchStem" xml:space="preserve">
     <value>此曲目没有名为“{0}”的分轨。它的分轨为 {1}。</value>
     <comment>Player error. {0} the stem asked for; {1} a list of stem names (vocals, drums, bass, other), kept as is.</comment>

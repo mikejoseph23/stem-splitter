@@ -224,6 +224,22 @@
     <value>5秒移動</value>
     <comment>Keyboard legend: what the left and right arrow keys do (jump back or forward 5 seconds). Short.</comment>
   </data>
+  <data name="Shortcut.Speed" xml:space="preserve">
+    <value>速度</value>
+    <comment>Keyboard legend: the minus and plus keys make playback slower or faster without changing the pitch. Short.</comment>
+  </data>
+  <data name="Main.SpeedValue" xml:space="preserve">
+    <value>{0}%</value>
+    <comment>The playback speed readout next to the transport. {0} is a whole percentage (50 to 125); 100 is normal speed.</comment>
+  </data>
+  <data name="Main.SpeedTip" xml:space="preserve">
+    <value>速度：音程を変えずに遅く、または速くします。数字をクリックすると通常の速度に戻ります。</value>
+    <comment>Tooltip of the playback speed control next to the transport.</comment>
+  </data>
+  <data name="Main.SpeedNotLive" xml:space="preserve">
+    <value>ライブ音声は常に通常の速度で再生されます。</value>
+    <comment>Why the playback speed cannot be changed during a live capture.</comment>
+  </data>
   <data name="Shortcut.Mute" xml:space="preserve">
     <value>ストリップをミュート</value>
     <comment>Keyboard legend: keys 1 to 9 mute a mixer strip. Short.</comment>

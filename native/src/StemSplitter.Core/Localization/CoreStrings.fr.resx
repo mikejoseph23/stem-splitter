@@ -852,6 +852,18 @@ Pour accepter et configurer, exécutez : stem-splitter models install {0} --ac
     <value>La lecture audio n'est pas disponible sur cet ordinateur.</value>
     <comment>Player error.</comment>
   </data>
+  <data name="Player.SpeedNotLive" xml:space="preserve">
+    <value>L'audio en direct est toujours lu à vitesse normale.</value>
+    <comment>Player error when someone tries to change the playback speed during a live capture.</comment>
+  </data>
+  <data name="Player.SpeedRange" xml:space="preserve">
+    <value>Choisissez une vitesse de {0} % à {1} % par pas de {2} %.</value>
+    <comment>Player error for a playback speed out of range. {0} slowest percent, {1} fastest percent, {2} step in percent.</comment>
+  </data>
+  <data name="Player.SpeedUnavailable" xml:space="preserve">
+    <value>Le changement de vitesse n'est pas disponible sur cet ordinateur.</value>
+    <comment>Player error when the time stretcher could not be loaded.</comment>
+  </data>
   <data name="Player.NoSuchStem" xml:space="preserve">
     <value>Ce morceau n'a pas de stem nommé « {0} ». Ses stems sont {1}.</value>
     <comment>Player error. {0} the stem asked for; {1} a list of stem names (vocals, drums, bass, other), kept as is.</comment>

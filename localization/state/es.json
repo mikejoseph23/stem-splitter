@@ -1168,6 +1168,18 @@
       "source": "Separation stopped unexpectedly.",
       "state": "needs_review"
     },
+    "Player.SpeedNotLive": {
+      "source": "Live audio always plays at normal speed.",
+      "state": "needs_review"
+    },
+    "Player.SpeedRange": {
+      "source": "Choose a speed from {0} % to {1} % in steps of {2} %.",
+      "state": "needs_review"
+    },
+    "Player.SpeedUnavailable": {
+      "source": "Changing the speed is not available on this machine.",
+      "state": "needs_review"
+    },
     "Player.StillOpening": {
       "source": "The track is still opening.",
       "state": "needs_review"
@@ -1794,6 +1806,18 @@
       "source": "Recorded live session, {0}",
       "state": "needs_review"
     },
+    "Main.SpeedNotLive": {
+      "source": "Live audio always plays at normal speed.",
+      "state": "needs_review"
+    },
+    "Main.SpeedTip": {
+      "source": "Speed: slower or faster without changing the pitch. Click the number for normal speed.",
+      "state": "needs_review"
+    },
+    "Main.SpeedValue": {
+      "source": "{0} %",
+      "state": "needs_review"
+    },
     "Main.SplitsFirst.Mac": {
       "source": "This Mac splits the whole song before it plays. Playback starts when splitting finishes.",
       "state": "needs_review"
@@ -2056,6 +2080,10 @@
     },
     "Shortcut.SpaceKey": {
       "source": "Space",
+      "state": "needs_review"
+    },
+    "Shortcut.Speed": {
+      "source": "Speed",
       "state": "needs_review"
     },
     "Shortcut.To": {
@@ -2468,6 +2496,10 @@
       "source": "Double-click a fader to reset it to 0 dB",
       "state": "needs_review"
     },
+    "Main.Faster": {
+      "source": "Faster",
+      "state": "needs_review"
+    },
     "Main.Forward5": {
       "source": "Forward 5 seconds",
       "state": "needs_review"
@@ -2582,6 +2614,18 @@
     },
     "Main.SettingsTip": {
       "source": "Settings: checks, devices, live stems",
+      "state": "needs_review"
+    },
+    "Main.Slower": {
+      "source": "Slower",
+      "state": "needs_review"
+    },
+    "Main.SpeedLabel": {
+      "source": "Speed",
+      "state": "needs_review"
+    },
+    "Main.SpeedNormal": {
+      "source": "Normal speed",
       "state": "needs_review"
     },
     "Main.StepKeys": {

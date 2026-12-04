@@ -224,6 +224,22 @@
     <value>跳转 5 秒</value>
     <comment>Keyboard legend: what the left and right arrow keys do (jump back or forward 5 seconds). Short.</comment>
   </data>
+  <data name="Shortcut.Speed" xml:space="preserve">
+    <value>速度</value>
+    <comment>Keyboard legend: the minus and plus keys make playback slower or faster without changing the pitch. Short.</comment>
+  </data>
+  <data name="Main.SpeedValue" xml:space="preserve">
+    <value>{0}%</value>
+    <comment>The playback speed readout next to the transport. {0} is a whole percentage (50 to 125); 100 is normal speed.</comment>
+  </data>
+  <data name="Main.SpeedTip" xml:space="preserve">
+    <value>速度：变慢或变快而不改变音高。点击数字恢复正常速度。</value>
+    <comment>Tooltip of the playback speed control next to the transport.</comment>
+  </data>
+  <data name="Main.SpeedNotLive" xml:space="preserve">
+    <value>实时音频始终以正常速度播放。</value>
+    <comment>Why the playback speed cannot be changed during a live capture.</comment>
+  </data>
   <data name="Shortcut.Mute" xml:space="preserve">
     <value>静音通道条</value>
     <comment>Keyboard legend: keys 1 to 9 mute a mixer strip. Short.</comment>
