@@ -12,7 +12,7 @@
   },
   "screenshot": {
     "alt": "The Stem Splitter window: a song loaded with a fader, mute and solo for drums, bass, other and vocals, plus an input strip and a master fader.",
-    "@alt": "Alternative text for the screenshot (read by screen readers). The screenshot itself stays in English.",
+    "@alt": "Alternative text for the screenshot (read by screen readers). Each language's page shows the app in that language (screenshot-<lang>.png); the text describes the window, not its words.",
     "caption": "One fader, mute and solo for each stem, and a master. Turn the part you play down, and play it yourself."
   },
   "modes": {

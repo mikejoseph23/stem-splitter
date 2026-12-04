@@ -13,6 +13,7 @@
 #   <lang>/index.html                  the same page in each further language in deploy/i18n/languages.json (or in
 #                                      --languages)
 #   screenshot.png, icon.png           deploy/screenshot.png and deploy/icon.png, unchanged (the page's images)
+#   screenshot-<lang>.png              the app in each further rendered language (deploy/), shown by <lang>/index.html
 #   web.config                         deploy/web.config, unchanged
 #
 # Appcasts (Sparkle): each DMG is signed with `sign_update --account stem-splitter` (the EdDSA key in the login
@@ -116,7 +117,13 @@ fi
 python3 -I "$STAGING_PY" check-i18n --i18n "$DEPLOY_DIR/i18n" --template "$DEPLOY_DIR/index.html" "${LANG_ARGS[@]+"${LANG_ARGS[@]}"}" \
   || die "the page's catalogs in deploy/i18n are not right (see above)."
 [[ -f "$DEPLOY_DIR/web.config" ]] || die "deploy/web.config not found."
-for img in screenshot.png icon.png; do [[ -f "$DEPLOY_DIR/$img" ]] || die "deploy/$img not found (the page shows it)."; done
+# The page's images: icon.png and one screenshot per rendered language (screenshot.png for English,
+# screenshot-<lang>.png for the others), all at the folder root.
+IMAGES=()
+while IFS= read -r img; do [[ -n "$img" ]] && IMAGES+=("$img"); done \
+  < <(python3 -I "$STAGING_PY" images --i18n "$DEPLOY_DIR/i18n" "${LANG_ARGS[@]+"${LANG_ARGS[@]}"}")
+[[ ${#IMAGES[@]} -gt 1 ]] || die "could not list the page's images (release_staging.py images)."
+for img in "${IMAGES[@]}"; do [[ -f "$DEPLOY_DIR/$img" ]] || die "deploy/$img not found (the page shows it)."; done
 
 step "Staging $PRODUCT $VERSION (build $BUILD) into ${UPLOAD_DIR#"$REPO_ROOT/"}/"
 [[ "$MAC_PUBLISHED" == 1 ]] && say "Mac: the published release, unchanged (DMGs from $DMG_DIR, appcasts from deploy/)"
@@ -180,7 +187,7 @@ chmod 644 "$UPLOAD_DIR/$MSI_NAME"
 cp "$APPIMAGE" "$UPLOAD_DIR/$APPIMAGE_NAME"
 chmod 644 "$UPLOAD_DIR/$APPIMAGE_NAME"   # a download; the user's chmod +x makes it runnable
 cp "$DEPLOY_DIR/web.config" "$UPLOAD_DIR/web.config"
-cp "$DEPLOY_DIR/screenshot.png" "$DEPLOY_DIR/icon.png" "$UPLOAD_DIR/"
+for img in "${IMAGES[@]}"; do cp "$DEPLOY_DIR/$img" "$UPLOAD_DIR/$img"; done
 # The copy must be the bytes the record vouches for (the source may be rebuilt while this runs).
 [[ "$(sha256_of "$UPLOAD_DIR/$MSI_NAME")" == "$MSI_SHA" ]] \
   || die "the staged $MSI_NAME differs from the one its record vouches for (rebuilt while staging?). Run again."

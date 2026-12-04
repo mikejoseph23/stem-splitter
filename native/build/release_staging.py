@@ -30,6 +30,9 @@ Subcommands:
                   the staged folder holds exactly the downloads, the feeds, the page (and one folder per extra
                   language holding only its page), its images and web.config, and every page links each download with
                   its true size and SHA-256
+  images          [--i18n DIR] [--languages en,fr]
+                  the images the rendered pages show, one per line: icon.png and each language's screenshot
+                  (stage-release.sh copies them from deploy/)
   check-page      PAGE --upload DIR [--path fr] --version V --download ID=FILE ... [--i18n DIR]
                   a page as the site serves it at /<path>/ (verify-published.sh): the right <html lang>, hreflang links
                   and switcher for every language staged in DIR, and each download's link, size and SHA-256 equal to the
@@ -53,6 +56,8 @@ The page's copy (deploy/i18n, languages.json lists the languages):
                                <tspan x="204" dy="14">
   {{i18n:lang}}                the language code (<html lang>)
   {{i18n:root}}                "" on the root page, "../" on a language folder's page (images and downloads)
+  {{i18n:screenshot}}          the page's screenshot of the app in its language: screenshot.png for the default,
+                               screenshot-<path>.png for every other one (deploy/, staged at the folder root)
   {{i18n:alternates}}          <link rel="alternate" hreflang> for every language plus x-default (needs --base-url);
                                nothing while there is only one language
   {{i18n:switcher}}            a plain list of links to the other languages, no script; nothing with only one language
@@ -74,7 +79,7 @@ import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
 
-IMAGES = ("screenshot.png", "icon.png")
+IMAGES = ("screenshot.png", "icon.png")  # the default language's page; every other language has its own screenshot
 REPO_ROOT = Path(__file__).resolve().parents[2]
 I18N_DIR = REPO_ROOT / "deploy" / "i18n"
 CFB_MAGIC = bytes.fromhex("d0cf11e0a1b11ae1")  # an MSI is an OLE compound file
@@ -225,6 +230,17 @@ class Language:
     def __repr__(self):
         return f"Language({self.code!r})"
 
+    @property
+    def screenshot(self) -> str:
+        """The page's screenshot of the app in this language: screenshot.png for the default, screenshot-<path>.png
+        (beside it at the folder root) for every other language."""
+        return f"screenshot-{self.path}.png" if self.path else "screenshot.png"
+
+
+def page_images(languages: list[Language]) -> list[str]:
+    """The images the pages of these languages show, all at the folder root: the icon and one screenshot each."""
+    return ["icon.png"] + [lang.screenshot for lang in languages]
+
 
 def parse_languages(text: str | None) -> list[str] | None:
     """--languages: "en,fr" as a list, or None (every language) for an empty value."""
@@ -350,7 +366,8 @@ def render_language(template: str, catalog: dict[str, str], *, lang: Language, l
                 items.append(f'<a href="{_page_href(lang, o)}" hreflang="{o.code}" lang="{o.code}">{o.name}</a>')
         label = catalog.get("languages.label", "Language").replace('"', "&quot;")
         switcher = f'  <nav class="langs" aria-label="{label}">{"".join(items)}</nav>\n'
-    values = {"lang": lang.code, "root": root, "alternates": alternates, "switcher": switcher}
+    values = {"lang": lang.code, "root": root, "alternates": alternates, "switcher": switcher,
+              "screenshot": lang.screenshot}
 
     def marker(m: re.Match) -> str:
         if m.group(1) not in values:
@@ -524,7 +541,7 @@ def _check_page(upload: Path, rel: str, *, lang: Language, languages: list[Langu
         problems.append(f"{rel} does not show the version {version}")
     if "{{" in text:
         problems.append(f"{rel} has an unreplaced placeholder")
-    for img in IMAGES:
+    for img in ("icon.png", lang.screenshot):
         if f'src="{root}{img}"' not in text:
             problems.append(f"{rel} does not show {img}")
     if page.lang != lang.code:
@@ -557,7 +574,8 @@ def check_staged(upload: Path, *, version: str, downloads: dict[str, str], feeds
             inside = {m for m in os.listdir(upload / n) if m != ".DS_Store"}
             if inside != {"index.html"}:
                 problems.append(f"{n}/ must hold only index.html, holds {', '.join(sorted(inside)) or 'nothing'}")
-    expected = set(downloads.values()) | set(feeds) | {"index.html", "web.config"} | set(IMAGES) | folders
+    images = page_images(languages)
+    expected = set(downloads.values()) | set(feeds) | {"index.html", "web.config"} | set(images) | folders
     if names - expected:
         problems.append(f"unexpected file(s): {', '.join(sorted(names - expected))}")
     if expected - names:
@@ -570,7 +588,7 @@ def check_staged(upload: Path, *, version: str, downloads: dict[str, str], feeds
     for lang in languages:
         rel = f"{lang.path}/index.html" if lang.path else "index.html"
         problems += _check_page(upload, rel, lang=lang, languages=languages, version=version, downloads=downloads)
-    for img in IMAGES:
+    for img in images:
         data = (upload / img).read_bytes()
         if len(data) < 1000 or data[:8] != b"\x89PNG\r\n\x1a\n":
             problems.append(f"{img} is not a real PNG")
@@ -676,6 +694,9 @@ def main(argv: list[str]) -> int:
     a.add_argument("--feed", action="append", default=[])
     a.add_argument("--i18n", type=Path, default=I18N_DIR)
     a.add_argument("--languages")
+    a = sub.add_parser("images")
+    a.add_argument("--i18n", type=Path, default=I18N_DIR)
+    a.add_argument("--languages")
     a = sub.add_parser("check-page")
     a.add_argument("page", type=Path)
     a.add_argument("--upload", type=Path, required=True)
@@ -737,6 +758,13 @@ def main(argv: list[str]) -> int:
         return _report(str(args.upload), check_staged(args.upload, version=args.version,
                                                       downloads=_downloads(args.download), feeds=args.feed,
                                                       i18n=args.i18n, only=parse_languages(args.languages)))
+    if args.cmd == "images":
+        try:
+            _, languages = load_languages(args.i18n, parse_languages(args.languages))
+        except (OSError, ValueError, KeyError) as ex:
+            return _report(str(args.i18n), [str(ex)])
+        print("\n".join(page_images(languages)))
+        return 0
     if args.cmd == "check-page":
         return _report(f"/{args.path + '/' if args.path else ''}", check_served_page(
             args.page, args.upload, path=args.path, version=args.version, downloads=_downloads(args.download),

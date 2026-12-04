@@ -9,7 +9,8 @@
 #     (<lang>/, from the staged <lang>/index.html); each served page also says its own language (<html lang>), carries
 #     the hreflang links and the switcher for every staged language, and links each installer with the staged file's
 #     size and SHA-256 (release_staging.py check-page);
-#   - the page's images (screenshot.png, icon.png) answer 200 with the staged bytes;
+#   - the page's images (icon.png, screenshot.png and each language's screenshot-<lang>.png) answer 200 with the
+#     staged bytes;
 #   - each installer (the arm64 and x64 DMGs, the x64 MSI, the x86_64 AppImage) answers 200 with a Content-Length equal
 #     to the staged size,
 #     and the downloaded bytes have the staged SHA-256;
@@ -89,7 +90,10 @@ for lang_page in "$UPLOAD"/*/index.html; do
   check_page "www $lang_dir/" "$BASE$lang_dir/" "$lang_page" "$lang_dir"
 done
 
-for img in screenshot.png icon.png; do
+# icon.png and every staged screenshot (screenshot.png, and screenshot-<lang>.png for each further language).
+IMGS=(icon.png); for img in "$UPLOAD"/screenshot*.png; do [[ -f "$img" ]] && IMGS+=("$(basename "$img")"); done
+[[ -f "$UPLOAD/screenshot.png" ]] || IMGS+=(screenshot.png)
+for img in "${IMGS[@]}"; do
   if [[ ! -f "$UPLOAD/$img" ]]; then bad "staged $img not found in $UPLOAD"; continue; fi
   code="$("${CURL[@]}" -o "$TMP/img.bin" -w '%{http_code}' "$BASE$img?$CB" 2>"$TMP/err" || true)"
   if [[ "$code" != 200 ]]; then bad "$img: HTTP $code $(cat "$TMP/err")"

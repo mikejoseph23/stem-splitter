@@ -218,7 +218,7 @@ def staged(tmp_path):
         (up / name).write_bytes(bytes([i]) * (1000 + i))
     for name in FEEDS:
         (up / name).write_text("feed", encoding="utf-8")
-    for img in rs.IMAGES:
+    for img in rs.page_images(rs.load_languages(rs.I18N_DIR)[1]):
         shutil.copy(REPO / "deploy" / img, up / img)
     shutil.copy(REPO / "deploy" / "web.config", up / "web.config")
     stamp_into(up, rs.I18N_DIR, SHIPPED)
@@ -327,6 +327,10 @@ def restamp(staged: Path, i18n: Path) -> None:
     """Stamps the staged folder again for another language list, without the real list's language folders."""
     for sub in [d for d in staged.iterdir() if d.is_dir()]:
         shutil.rmtree(sub)
+    keep = set(rs.page_images(rs.load_languages(i18n)[1]))
+    for png in staged.glob("screenshot*.png"):
+        if png.name not in keep:
+            png.unlink()  # a screenshot only the real list's languages show
     stamp_into(staged, i18n)
 
 
@@ -348,7 +352,7 @@ def test_a_second_language_gets_its_own_folder_with_lang_hreflang_a_switcher_and
         assert f'<link rel="alternate" hreflang="x-default" href="{BASE}">' in page
     assert '<a href="zh-hans/" hreflang="zh-Hans" lang="zh-Hans">中文</a>' in root
     assert '<a href="../" hreflang="en" lang="en">English</a>' in zh and 'aria-current="page">中文</strong>' in zh
-    assert 'src="../screenshot.png"' in zh and 'href="../icon.png"' in zh and f'href="../{MSI_NAME}"' in zh
+    assert 'src="../screenshot-zh-hans.png"' in zh and 'href="../icon.png"' in zh and f'href="../{MSI_NAME}"' in zh
     assert rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS, i18n=i18n) == []
     # With an English-only list a language folder is not part of the release.
     english_only = write_i18n(tmp_path / "en-only", [{"code": "en", "name": "English"}], {"en": english_tree()})
@@ -492,3 +496,33 @@ def test_a_served_page_is_checked_against_the_languages_actually_staged(staged, 
                                 downloads=DOWNLOADS) != []  # this French page still links German
     assert any("no staged language" in p for p in rs.check_served_page(
         served(staged, tmp_path, "fr/index.html"), staged, path="de", version="1.1.0", downloads=DOWNLOADS))
+
+
+def test_each_language_page_shows_the_app_in_its_own_language(staged):
+    languages = rs.load_languages(rs.I18N_DIR)[1]
+    assert rs.page_images(languages) == ["icon.png", "screenshot.png", "screenshot-fr.png", "screenshot-de.png",
+                                         "screenshot-es.png", "screenshot-ja.png", "screenshot-zh-hans.png"]
+    for lang in languages:
+        rel = f"{lang.path}/index.html" if lang.path else "index.html"
+        html = (staged / rel).read_text(encoding="utf-8")
+        root = "../" if lang.path else ""
+        assert f'<img src="{root}{lang.screenshot}"' in html
+        png = REPO / "deploy" / lang.screenshot
+        assert png.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n" and png.stat().st_size < 1_000_000
+        assert png.read_bytes()[16:24] == (2400).to_bytes(4, "big") + (1500).to_bytes(4, "big")  # 2400x1500, like before
+
+
+def test_a_language_page_with_the_english_screenshot_or_a_missing_screenshot_is_refused(staged):
+    de = staged / "de" / "index.html"
+    de.write_text(de.read_text(encoding="utf-8").replace("../screenshot-de.png", "../screenshot.png"), encoding="utf-8")
+    problems = rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS)
+    assert any("de/index.html does not show screenshot-de.png" in p for p in problems)
+    (staged / "screenshot-ja.png").unlink()
+    assert any("screenshot-ja.png" in p and "missing" in p
+               for p in rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS))
+
+
+def test_an_english_only_release_stages_only_the_english_screenshot(tmp_path):
+    out = subprocess.run([sys.executable, "-I", str(REPO / "native" / "build" / "release_staging.py"), "images",
+                          "--languages", "en"], capture_output=True, text=True, check=True).stdout.split()
+    assert out == ["icon.png", "screenshot.png"]
