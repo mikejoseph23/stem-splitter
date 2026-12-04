@@ -8,16 +8,12 @@
 
 ## Later Phases
 
-- Live or system audio (Spotify, YouTube): capture system output, separate with a few seconds of delay, play the delayed mix. The stateless chunk engine is the piece this would reuse.
-- Native Mac app: wrap or replace the browser UI once the workflow has proved itself.
 - Other practice tools: slow down without pitch change, transpose, count-in.
 - 6-stem model polish (guitar and piano strips).
 - Record yourself over the mix and export.
 - Use from another machine on the LAN, with proper access control. The server has no authentication today and binds to localhost.
 - Family Hub integration (`~/git/familyhub`), in place of a public hosted web version: offer stem splitting to family and friends through Family Hub's sign-in. Same route as House AI, which already calls oMLX on the Mac Studio. The engine runs on the Mac Studio as a service; Family Hub handles accounts, upload and the player page and passes jobs through. Needs a library per user, a job queue (today one worker and one shared library), and compressed streaming (Opus) for listeners outside the house, since raw stems are about 5.6 Mbps per listener and depend on the Mac Studio's upload. The weights' research-only terms still apply to a private circle, at lower risk than a public service. Write it as its own plan in the `familyhub` repo after the native build.
-- Native app auto-update: today only the `IUpdateService` seam with a no-op `NoUpdates` (see `stem-splitter-native-plan.md`, Later Phases). Build it with `/iadev:ship-it` (Paddle desktop mode: Sparkle 2.x with an appcast and `latest.json` on Mac, an in-app updater on Windows, AppImage self-update on Linux, as LymeScribe and Quietlight do) and `/iadev:macos-dmg-notarize` for signing and the DMG. Sparkle itself is a native Mac framework, so for an Avalonia app check the .NET options first (from memory, not verified): NetSparkleUpdater (a .NET port of Sparkle with an Avalonia UI package, same appcast and EdDSA signatures, so the ship-it pipeline carries over; the leaning choice) or Velopack (one updater for all three desktops with delta updates, but its own packaging).
 
-- Intel Mac support for the native app: moved into the native plan as M23.
 
 - Benchmark upload endpoint (from M23): the Run Benchmark window and `stem-splitter bench --report` only email or copy the short report in v1; there is no server. A later phase could add an https endpoint that takes the same JSON (hardware and timing only), so testers press one button and the rows in `hardware-benchmarks.md` can be gathered without a mailbox.
 
@@ -28,12 +24,12 @@
 - Delayed window mirror: evaluated in M20 (`live-capture-results.md`) and not recommended for v1: it needs the Screen Recording permission, which macOS only grants with administrator approval, protected video shows as black, the live window stays visible, and 255 frames of raw video is 2 to 9 GB. Revisit only if karaoke needs it.
 - Live stream re-mixing: capture a stream, cut a part, add your own, send the result out. Needs an output-to-virtual-device or streaming sink behind `IAudioEngine`.
 - Other local-AI audio apps: anything that needs a windowed model plus a player. `IWindowModel` and the model manifest are the entry points.
-- Windows and Linux, finished: capture (Windows per-process loopback from build 20348 has no documented way to silence the source; PipeWire link rerouting on Linux), the audio shim built per OS, an accelerated engine (ONNX Runtime with DirectML or CUDA), packaging. Both compile today and the gate cross-builds them on every merge; they have no native engine, so they run on the Python sidecar at best.
+- Windows and Linux capture still open: Windows per-process loopback (build 20348 on) has no documented way to silence the source; Linux single-app capture needs PipeWire link rerouting. Packaging, the audio shims and the ONNX engine shipped in 1.1.0 and 1.2.0.
 - Mobile app.
 - SwiftUI edition (iPhone, iPad, Mac App Store, possibly a separate paid tier), built after the Avalonia UI matures. Its contract with this code base is `native/golden/`, `library-format.md` and the model manifest.
 - Hosted web version. An always-on Azure T4 VM is about \$384 a month per third-party trackers (not verified); serverless GPU and in-browser inference (WebGPU, see `native-engine-spike.md`) are the cheaper routes. The Family Hub item above is the likelier route.
-- Licensing and a signed installer: real implementations behind `ILicenseService` and `native/build/package.sh` (a stub today). The owner's licensing server (`~/git/licensing-server`) is the natural backend. Auto-update is the entry above.
-- Model licensing and hosting before anyone else runs the app: the Demucs weights have no clear license and are research use (`THIRD-PARTY-NOTICES.md`). Options: host converted files yourself (takes on the license risk), point users at a community export (their license tags contradict the author), or train or license a model that can be shipped.
+- Licensing: a real implementation behind `ILicenseService` (a stub today), backed by the owner's licensing server (`~/git/licensing-server`). Blocked by the licence gate (G1) below. Installers and auto-update shipped in 1.1.0 and 1.2.0.
+- Licence gate (G1): no customer release until a legal opinion says an app that fetches the Demucs weights on the user's machine is acceptable for a paid product, or the app ships weights with a clear licence (own training or another model). Testers use option 3 with the consent step meanwhile (`distribution-plan.md`, `THIRD-PARTY-NOTICES.md`).
 - Drop the `ffmpeg` requirement: a platform decoder (AudioToolbox on macOS reads MP3, AAC, ALAC, FLAC, WAV and AIFF) behind the decoder seam, with the library contract's trim-or-pad rule covering length differences.
 - Published hardware requirements, once `stem-splitter bench` has been run on more machines than the three in `hardware-benchmarks.md`.
 - `htdemucs_ft` and `htdemucs_6s` natively (only `htdemucs` is measured and gated; the UI is data driven, so a six-stem export works).
@@ -44,6 +40,7 @@
 
 ## Deferred from the build
 
+- Input device picker: the placeholder "Choose a device" is cut off in every language, English included. It shows only before a device is picked.
 - Meters read a mono mix, so a hard-panned stem reads low. Decide whether meters should follow each stem's channels.
 - Output latency is not subtracted from the playback position, so the displayed position can run slightly ahead of what you hear.
 - Playback does not start by itself after a track is dropped. Decide whether it should.
