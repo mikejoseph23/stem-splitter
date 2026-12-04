@@ -406,6 +406,8 @@ public interface ICaptureStream : IDisposable
 
 Targets are named by what the user sees (an app's display name, "System", a device name). Nothing in code, UI or docs names a specific streaming service.
 
+**Idle apps (additive, owner confirmed 2026-12-04).** `CaptureTarget` gains `bool Idle = false`: an open app that has not opened audio yet. `ListTargetsAsync` lists idle apps where the provider can wait for one to play, and `capture.sources` marks them `idle`. Opening an idle target waits with no tap until one of the app's processes opens audio (a `Changed` event says it is waiting, another says sound started) and tells an app that quit from one that only closed its audio. Menu-bar apps, Finder and other system services appear only once they play. The capture shim's ABI is 2 (`sc_list_apps`, `sc_watch_*`). Details in `native/shim/stemcapture-mac/README.md`.
+
 **Formats (from M16).** A capture stream with one channel is copied to both; with more than two, the first two are used. Any rate is resampled to 44.1 kHz in the core.
 
 ### Player State and Mixer Rules
@@ -1176,6 +1178,8 @@ Questions the sources did not settle. The plan is written on the defaults, so it
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-04 16:10** - Post-release practice features on `develop` (not yet released): A/B loop, playback speed (Signalsmith Stretch in `libstemaudio`, ABI 2), count-in with tap tempo, and live attach to an app that is not playing yet (`libstemcapture` ABI 2). The owner confirmed all four contract additions (loop, speed, count-in, idle capture targets) on 2026-12-04. The count-in clicks bypass the stretch (`dada73d`). Fast, slow, Windows and Linux lanes green. New strings are machine drafts in five languages, except the five live-attach strings, which are English only so far.
 
 **2026-12-02 12:00** - [M22](#m22-docs-blueprint-and-wrap-up) complete in 5 min (`c81b5e7`), and with it the native build: M1 to M23 are done. README covers the native app, CLI, MCP and the three tested Macs, naming each number's source; CLAUDE.md gained the native layout, `dotnet.sh`, the gate, the no-pattern-kill rule and the engine decision; `native-foundation-blueprint.md` explains how to build a second product on the core; BACKLOG holds the later phases and deferred items; THIRD-PARTY-NOTICES lists every package and the vendored miniaudio and says `ffmpeg` and the model weights are the user's to obtain; version 0.3.0. Final fast lane green in 29 s (1107 .NET, 254 Python, 46 JS). **Open:** the final slow lane, skipped because the output was not muted (last full run green at M21 part B, 985 s, before M23's changes). Nothing is pushed.
 
