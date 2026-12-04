@@ -1,25 +1,29 @@
 # Backlog
 
-## Features
+## Now
 
 - A/B loop: loop a section of the track to learn a part.
 - Slow down without changing pitch.
-- Transpose.
 - Count-in.
-- Record yourself over the mix and export it.
+
+## Next
+
 - Six-stem model with guitar and piano strips.
-- Other models (`htdemucs_ft`).
+- Transpose.
+- Record yourself over the mix and export it.
 - Drop the `ffmpeg` requirement by using the OS's own decoder.
+- Family Hub integration: stem splitting for family and friends.
+
+## Later
+
+- Other models (`htdemucs_ft`).
 - Lower-delay live mode.
 - Live capture on Windows and Linux.
 - Karaoke mode: one big vocals control for whatever is playing.
-- Live stream re-mixing: capture a stream, cut a part, add your own, send it out.
-- Share mixer settings between the web and native versions.
+- Mobile app.
 - Use from another machine on the LAN, with sign-in.
-- Family Hub integration: stem splitting for family and friends.
 - One-button benchmark upload.
 - Licensing (blocked by the licence gate, G1 in `distribution-plan.md`).
-- Mobile app.
 
 ## Bugs
 
