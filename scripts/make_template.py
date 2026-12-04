@@ -5,7 +5,7 @@ The app ships a template per target plus a mapping, downloads Meta's official ch
 the user agrees, and fills the template there (``TemplateFiller`` in ``native/src/StemSplitter.Core/Models/``). This
 script makes the template and the mapping. It never reads Meta's weights: the network is built from its architecture
 arguments, stored in this repo (``scripts/htdemucs_architecture.json``), every weight is replaced by seeded noise, and
-every region of the export that holds a weight is zeroed. See ``model-template-spike.md`` for the design.
+every region of the export that holds a weight is zeroed. See ``docs/model-template-spike.md`` for the design.
 
     PY=native/spikes/engine/.venv-export/bin/python      # torch 2.6.0, demucs 4.0.1, coremltools 9.0, onnx 1.23.2
     $PY scripts/make_template.py --out native/artifacts/model-templates           # every target, about a minute each
@@ -264,7 +264,7 @@ def write_zip(directory: Path, archive: Path) -> None:
 
 
 # --------------------------------------------------------------------------
-# The mapping (from model-template-spike.md, section 2)
+# The mapping (from docs/model-template-spike.md, section 2)
 # --------------------------------------------------------------------------
 
 WEIGHT_BIN = "Data/com.apple.CoreML/weights/weight.bin"
@@ -450,7 +450,7 @@ def make_target(arch: dict, model, state: dict, macos: int, out: Path) -> dict:
 
 
 def region_kind(r: dict, source_count: int) -> str:
-    """The four kinds the filler knows (model-template-spike.md, section 2); the filler checks each kind's shape."""
+    """The four kinds the filler knows (docs/model-template-spike.md, section 2); the filler checks each kind's shape."""
     if r["ops"]:
         return "fold"  # freq_emb: a strided gather, then float32 multiplies
     if r["file"] == MODEL_MLMODEL:
@@ -472,7 +472,7 @@ def storage_shape(arch: dict, key: str) -> list[int]:
 
 
 # --------------------------------------------------------------------------
-# The ONNX target (W2; onnx-engine-spike.md, "Option 3")
+# The ONNX target (W2; docs/onnx-engine-spike.md, "Option 3")
 # --------------------------------------------------------------------------
 
 # The fold orders torch.onnx's constant folding could have used; the one that reproduces the initializer bit for bit is

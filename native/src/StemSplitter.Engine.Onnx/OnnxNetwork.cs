@@ -5,7 +5,7 @@ namespace StemSplitter.Engine.Onnx;
 /// <summary>
 /// One ONNX Runtime session over the network-only htdemucs graph, with its four tensors bound to buffers that are
 /// allocated once: inputs <c>mix</c> [1, 2, seg] and <c>spec</c> [1, 4, bins, frames], outputs <c>spec_out</c>
-/// [1, S, 4, bins, frames] and <c>wave_out</c> [1, S, 2, seg] (<c>native-engine-spike.md</c>, "Model tensors"). One
+/// [1, S, 4, bins, frames] and <c>wave_out</c> [1, S, 2, seg] (<c>docs/native-engine-spike.md</c>, "Model tensors"). One
 /// call at a time.
 /// </summary>
 internal sealed class OnnxNetwork : IDisposable

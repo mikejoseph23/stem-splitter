@@ -4,7 +4,7 @@ using StemSplitter.Core.Platform;
 
 namespace StemSplitter.Core.Tests;
 
-/// <summary>The writer lock protocol of <c>library-format.md</c>, with two library instances standing in for two processes.</summary>
+/// <summary>The writer lock protocol of <c>docs/library-format.md</c>, with two library instances standing in for two processes.</summary>
 public class WriterLockTests : IDisposable
 {
     private const string Id = "t-1";

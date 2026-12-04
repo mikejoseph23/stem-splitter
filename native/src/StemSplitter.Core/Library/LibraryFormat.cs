@@ -3,7 +3,7 @@ using StemSplitter.Core.Audio;
 
 namespace StemSplitter.Core.Library;
 
-/// <summary>Names and numbers from <c>library-format.md</c>.</summary>
+/// <summary>Names and numbers from <c>docs/library-format.md</c>.</summary>
 public static class LibraryFormat
 {
     /// <summary>The format version written into new tracks. 1 (no key) and 2 are both readable and writable.</summary>
@@ -38,7 +38,7 @@ public static class LibraryFormat
 }
 
 /// <summary>
-/// Float to int16 and back, exactly as <c>library-format.md</c> says: clamp to [-1, 1], multiply by 32767 in
+/// Float to int16 and back, exactly as <c>docs/library-format.md</c> says: clamp to [-1, 1], multiply by 32767 in
 /// float32, round half to even; back is the int16 divided by float32 32767. -32768 is never produced.
 /// </summary>
 public static class Int16Pcm

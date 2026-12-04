@@ -1,4 +1,4 @@
-"""The library format contract (``library-format.md``) from the Python side.
+"""The library format contract (``docs/library-format.md``) from the Python side.
 
 * the committed golden library loads and matches ``expected.json``,
 * the generator reproduces it,

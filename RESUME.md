@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Stem Splitter is a practice player: Demucs (`htdemucs`) separates a track into drums, bass, vocals and other, and the stems play with faders, mute and solo while separation stays ahead of playback. Two versions share one library on disk (`library-format.md`):
+Stem Splitter is a practice player: Demucs (`htdemucs`) separates a track into drums, bass, vocals and other, and the stems play with faders, mute and solo while separation stays ahead of playback. Two versions share one library on disk (`docs/library-format.md`):
 
 - **Web version:** `stem_splitter/` (Python, PyTorch 2.6.0 on MPS, FastAPI plus vanilla JS).
 - **Native app:** `native/`, v1.1.0. .NET 10 and Avalonia 12, with a `stem-splitter` CLI and an MCP server built from one command catalog.
@@ -49,8 +49,8 @@ To resume orchestration: `/iadev:orchestrator distribution-plan.md`.
 - `distribution-plan.md`: the active plan, with a tracker, a Progress Log and owner decisions:
   - D1 to D13 and G1 (licence gate before any sale)
   - Windows W1 to W7, Linux L1 to L4, Localization I1 to I3
-- `stem-splitter-native-plan.md`: native app M1 to M23, complete. Its Contracts section still governs.
-- `stem-player-v1-plan.md`: web version v1, complete.
+- `docs/stem-splitter-native-plan.md`: native app M1 to M23, complete. Its Contracts section still governs.
+- `docs/stem-player-v1-plan.md`: web version v1, complete.
 
 ## Key File Paths
 

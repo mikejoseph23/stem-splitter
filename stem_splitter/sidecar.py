@@ -6,7 +6,7 @@ A long-lived process that runs ONE model window per request. The native app
 (`StemSplitter.Engine.Python`) starts it, sends windows and reads stems back,
 so the portable C# grid (normalization, window offsets, blending) sits around
 the same model code the web version uses. See "Sidecar protocol" in
-``stem-splitter-native-plan.md``.
+``docs/stem-splitter-native-plan.md``.
 
 Binary protocol on stdin and stdout; logs go to stderr. Each message is one
 JSON line, optionally followed by a raw payload of little-endian float32:

@@ -10,7 +10,7 @@ One folder per track id under the cache root::
         used         empty file; its modification time is the last-used time
         writer.lock  present while one process is separating the track
 
-The on-disk contract, shared with the native app, is ``library-format.md``.
+The on-disk contract, shared with the native app, is ``docs/library-format.md``.
 
 Crash safety: a chunk's samples are written and flushed to ``stems.i16`` first.
 Only then is its ready flag set, by writing a temp file and renaming it over

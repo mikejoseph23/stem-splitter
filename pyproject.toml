@@ -10,7 +10,7 @@ license = "MIT"
 requires-python = ">=3.11"
 dependencies = [
     "demucs",
-    # 2.6.0 is the first torch that runs Demucs on MPS (benchmark-results.md).
+    # 2.6.0 is the first torch that runs Demucs on MPS (docs/benchmark-results.md).
     # torchaudio must match torch exactly or its import fails.
     "torch==2.6.0",
     "torchaudio==2.6.0",

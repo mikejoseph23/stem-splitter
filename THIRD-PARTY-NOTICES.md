@@ -60,7 +60,7 @@ Nothing else is vendored. The player UI in `stem_splitter/web/` is hand-written 
 
 | Package | Version | License | Used by |
 |---|---|---|---|
-| Microsoft.ML.OnnxRuntime.DirectML | 1.24.4 | MIT | `StemSplitter.Engine.Onnx` (engine kind `onnx`); its native `onnxruntime.dll` (CPU and DirectML providers) ships in the win-x64 build only. 1.24.4 is the last DirectML build: DirectML is in sustained engineering (`onnx-engine-spike.md`) |
+| Microsoft.ML.OnnxRuntime.DirectML | 1.24.4 | MIT | `StemSplitter.Engine.Onnx` (engine kind `onnx`); its native `onnxruntime.dll` (CPU and DirectML providers) ships in the win-x64 build only. 1.24.4 is the last DirectML build: DirectML is in sustained engineering (`docs/onnx-engine-spike.md`) |
 | Microsoft.ML.OnnxRuntime.Managed | 1.24.4 | MIT | transitive (the C# API); the only part of ONNX Runtime a macOS or Linux build carries |
 | Microsoft.AI.DirectML | 1.15.4 | **Microsoft Software License Terms (DirectML), not an open-source licence** | `DirectML.dll`, copied into win-x64 and win-arm64 builds only |
 | Microsoft.ML.OnnxRuntime | 1.24.4 | MIT | the ONNX engine's tests, for a native runtime on the Mac (its `libonnxruntime.dylib`), and the Linux build's `libonnxruntime.so` (next section) |

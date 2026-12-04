@@ -5,7 +5,7 @@ namespace StemSplitter.Core.Models;
 /// <summary>The manifest written on first run when none exists.</summary>
 /// <remarks>
 /// Since D7 the default offers <c>htdemucs</c> as a model built on the user's computer ("option 3",
-/// <c>model-template-spike.md</c>): the app downloads Meta's official checkpoint after the user agrees, fills the
+/// <c>docs/model-template-spike.md</c>): the app downloads Meta's official checkpoint after the user agrees, fills the
 /// weightless template bundled in the app (<c>Contents/Resources/templates/</c> on the Mac, <c>templates/</c> next to the
 /// program elsewhere) and checks the result against the tree hash pinned here. Each system gets its own entries: the
 /// Mac the <c>coreml</c> engine, one entry per macOS range as in M23; Windows the <c>onnx</c> engine (W2), with

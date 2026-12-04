@@ -10,7 +10,7 @@ What `stem-splitter bench` measured on real machines. The MacBook Air and iMac r
 | MacBook Air, Apple M4, 10 cores, 24 GB (fanless) | macOS 27.2.1 | `coreml` (native, official `osx-arm64` build, `cpuAndGPU`) | `htdemucs` | 0.56 to 0.59 s | 0.67 to 0.68 s | 0.66 s | 10.7x to 10.8x | 0.325 to 0.327 / 0.328 to 0.330 s | 628 to 714 MB | GPU | 2026-12-02 (M23) |
 | iMac 2017, Intel Core i7-7700K (4 cores, 8 threads), Radeon Pro 580, 32 GB | macOS 15.7.4 | `coreml` (native, official `osx-x64` build, `cpuAndGPU`) | `htdemucs` | 4.86 to 5.21 s | 2.15 to 2.21 s | 2.07 to 2.11 s | 3.4x | 1.027 to 1.039 / 1.077 to 1.090 s | 1477 to 1522 MB | GPU (just over the line) | 2026-12-02 (M23) |
 
-Three consecutive default runs (`bench`, no options), Release build, on temporary library and data roots with the native model installed from the slow-lane fixture. The machine was not idle: its load average was about 7 throughout (other work running on the Mac), so the speed is a floor and not a best case. Earlier figures on this machine are higher because they were taken on other clips or under other conditions: 68x to 69x for the engine alone on a whole real track (`native-benchmark-results.md`, M6), and about 33x to 35x end to end with decode and storage (M8).
+Three consecutive default runs (`bench`, no options), Release build, on temporary library and data roots with the native model installed from the slow-lane fixture. The machine was not idle: its load average was about 7 throughout (other work running on the Mac), so the speed is a floor and not a best case. Earlier figures on this machine are higher because they were taken on other clips or under other conditions: 68x to 69x for the engine alone on a whole real track (`docs/_archive/native-benchmark-results.md`, M6), and about 33x to 35x end to end with decode and storage (M8).
 
 ### MacBook Air M4
 
@@ -54,7 +54,7 @@ The tier rule (GPU tier needs at least 3x realtime and a warm 10 s chunk in 3 s 
 
 ## Live capture on the Mac Studio (M20 part B)
 
-Only the Mac Studio has run a live session. Details, method and every table are in `live-capture-results.md`.
+Only the Mac Studio has run a live session. Details, method and every table are in `docs/live-capture-results.md`.
 
 | Measure | Result |
 |---|---|

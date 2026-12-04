@@ -1,6 +1,6 @@
 // M15 capture spike: a Core Audio process tap plus a private aggregate device behind a flat C ABI.
 //
-// Not product code. M17 part B turns the parts of this that worked into libstemcapture (see live-capture-results.md).
+// Not product code. M17 part B turns the parts of this that worked into libstemcapture (see docs/live-capture-results.md).
 //
 // Threads:
 //   - the aggregate device's IO proc (realtime): copies the tap's input into a single-producer single-consumer ring of

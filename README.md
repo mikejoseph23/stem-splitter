@@ -66,9 +66,9 @@ The native app on macOS (`stem-splitter bench`, 60 s clip, from `hardware-benchm
 | MacBook Air, Apple M4 (fanless) | 10.7x to 10.8x | 0.66 s | 8.96 s (computed, not measured live) |
 | iMac 2017, Intel Core i7-7700K, Radeon Pro 580 | 3.4x | 2.07 to 2.11 s | 10.45 to 10.48 s (computed, not measured live) |
 
-The Mac Studio runs were taken with other work on the machine, so they are floors. Only the Mac Studio has run a live session; there the stems played within 0.1 s of the stated delay, and a 30 minute capture had no underruns (`live-capture-results.md`). The MacBook Air slowed to 7.6x to 8.0x after about 3.5 minutes of continuous load.
+The Mac Studio runs were taken with other work on the machine, so they are floors. Only the Mac Studio has run a live session; there the stems played within 0.1 s of the stated delay, and a 30 minute capture had no underruns (`docs/live-capture-results.md`). The MacBook Air slowed to 7.6x to 8.0x after about 3.5 minutes of continuous load.
 
-Windows numbers so far come from the engine spike (`onnx-engine-spike.md`), on a 339 s track, not from the shipped app's benchmark: 52.4x on an NVIDIA RTX 4070 Ti Super with DirectML, 6.1x to 6.4x on the CPU of a 16-core Ryzen 9 7950X3D, and about 3.1x on a 4 vCPU virtual machine with no GPU. Other GPUs are untested; the app checks DirectML's output on one known window at load and falls back to the CPU when it does not match.
+Windows numbers so far come from the engine spike (`docs/onnx-engine-spike.md`), on a 339 s track, not from the shipped app's benchmark: 52.4x on an NVIDIA RTX 4070 Ti Super with DirectML, 6.1x to 6.4x on the CPU of a 16-core Ryzen 9 7950X3D, and about 3.1x on a 4 vCPU virtual machine with no GPU. Other GPUs are untested; the app checks DirectML's output on one known window at load and falls back to the CPU when it does not match.
 
 Linux runs ONNX Runtime on the CPU only. The app measured 2.6x to 2.9x in WSL on that same Ryzen, so it splits a track first and then plays it, and live capture (which needs 3x) is refused there. No real Linux desktop has been measured.
 
@@ -78,7 +78,7 @@ If your machine is not listed, a benchmark report is the most useful thing you c
 
 The model runs without Python: Core ML on the GPU through a small Swift library on macOS, ONNX Runtime with DirectML on Windows and on the CPU on Linux. The STFT, normalization, window grid, blending, library, player and live capture are portable C# on .NET 10 with an Avalonia UI. Audio goes through miniaudio, and live capture uses Core Audio process taps on macOS, WASAPI loopback on Windows and the PulseAudio or PipeWire monitor source on Linux.
 
-There is also an older **web version** in Python (`stem_splitter/`): `stem-player`, a local browser app that plays stems while they separate, and `stem-split`, a whole-file splitter. It runs PyTorch on Apple Silicon (MPS). Both versions read and write the same library folder, whose format is pinned in `library-format.md`, so a track started in one opens in the other.
+There is also an older **web version** in Python (`stem_splitter/`): `stem-player`, a local browser app that plays stems while they separate, and `stem-split`, a whole-file splitter. It runs PyTorch on Apple Silicon (MPS). Both versions read and write the same library folder, whose format is pinned in `docs/library-format.md`, so a track started in one opens in the other.
 
 ## Build from source
 

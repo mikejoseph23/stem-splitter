@@ -24,13 +24,13 @@ CHANNELS = 2
 
 #: Player default model (M1, FU1). The CLI keeps its own default.
 PLAYER_MODEL = "htdemucs"
-#: Chunk length and context margin each side, from benchmark-results.md.
+#: Chunk length and context margin each side, from docs/benchmark-results.md.
 DEFAULT_CHUNK_SECONDS = 10.0
 DEFAULT_MARGIN_SECONDS = 0.5
 #: Source names of the 4-stem Demucs models, in model order.
 DEMUCS_SOURCES = ["drums", "bass", "other", "vocals"]
 
-#: First torch release that runs Demucs on MPS (benchmark-results.md, FU8).
+#: First torch release that runs Demucs on MPS (docs/benchmark-results.md, FU8).
 MIN_MPS_TORCH = (2, 6)
 
 

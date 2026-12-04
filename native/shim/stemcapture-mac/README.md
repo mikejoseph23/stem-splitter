@@ -1,7 +1,7 @@
 # libstemcapture (macOS capture)
 
 Core Audio process taps behind a flat C ABI (`sc_*`), for `StemSplitter.Platform`'s `MacCaptureProvider`. The design is the one
-M15 recommended (`live-capture-results.md`, "Capture spike (M15)"); the probe it grew from is in `native/spikes/capture/probe/`.
+M15 recommended (`docs/live-capture-results.md`, "Capture spike (M15)"); the probe it grew from is in `native/spikes/capture/probe/`.
 
 ```bash
 native/shim/stemcapture-mac/build.sh          # libstemcapture.dylib into StemSplitter.Platform/runtimes/osx-arm64/native/, and tapctl

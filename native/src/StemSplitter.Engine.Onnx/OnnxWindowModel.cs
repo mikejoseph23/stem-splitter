@@ -24,7 +24,7 @@ public readonly record struct OnnxWindowTimings(int Windows, double SpecSeconds,
 /// <summary>
 /// The ONNX engine (engine kind <c>onnx</c>): the htdemucs network (<c>htdemucs.net.onnx</c>, network only) on ONNX
 /// Runtime, DirectML on Windows with the CPU provider as the fallback, and the spectrogram and its inverse around it in
-/// Core's managed <see cref="DemucsSpectral"/>. Route 2 of the engine spike; see <c>onnx-engine-spike.md</c>.
+/// Core's managed <see cref="DemucsSpectral"/>. Route 2 of the engine spike; see <c>docs/onnx-engine-spike.md</c>.
 /// </summary>
 /// <remarks>
 /// Stems are <c>iSTFT(spec_out) + wave_out</c>. Buffers are allocated once and reused; one window at a time (calls from

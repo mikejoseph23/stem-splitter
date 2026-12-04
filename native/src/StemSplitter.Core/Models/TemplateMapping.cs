@@ -3,8 +3,8 @@ using System.Text.Json;
 namespace StemSplitter.Core.Models;
 
 /// <summary>
-/// The kinds of region a template mapping holds (<c>model-template-spike.md</c>, section 2; <see cref="Transpose"/> from
-/// <c>onnx-engine-spike.md</c>, "Option 3").
+/// The kinds of region a template mapping holds (<c>docs/model-template-spike.md</c>, section 2; <see cref="Transpose"/> from
+/// <c>docs/onnx-engine-spike.md</c>, "Option 3").
 /// </summary>
 public enum TemplateRegionKind
 {

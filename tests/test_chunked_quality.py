@@ -8,7 +8,7 @@ without ``-s``.
 
 The seam criterion is relative to the whole-file reference: the plan's literal
 "seam step within 1.5x of the track median" also fails on the reference itself
-on some songs (seam-quality.md), so it measures the music. The shipped
+on some songs (docs/seam-quality.md), so it measures the music. The shipped
 crossfade scheme matches the reference exactly, which the first test asserts;
 the second applies the ratio test to the same numbers, as
 ``scripts/seam_quality.py`` does.

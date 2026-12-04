@@ -3,7 +3,7 @@
 // The production form of the engine spike's route 3 (native/spikes/engine/coreml-shim/StemCoreML.swift). Called from
 // C# by StemSplitter.Engine.Native (CoreMLInterop.cs) with P/Invoke. Build: native/shim/stemmodel-mac/build.sh.
 //
-// Model contract (native-engine-spike.md, "Model tensors"): inputs mix [1, 2, seg] and spec [1, 4, bins, frames];
+// Model contract (docs/native-engine-spike.md, "Model tensors"): inputs mix [1, 2, seg] and spec [1, 4, bins, frames];
 // outputs spec_out [1, S, 4, bins, frames] and wave_out [1, S, 2, seg]; every tensor float32 in C order.
 //
 // Every function that can fail writes one readable sentence into err (NUL-terminated, at most errLen bytes) and

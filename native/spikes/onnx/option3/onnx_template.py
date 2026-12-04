@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """D12 option 3 check: can the ONNX network be shipped as a weightless template plus a mapping and filled from Meta's
-checkpoint, the way the Core ML template is (model-template-spike.md, TemplateFiller.cs)?
+checkpoint, the way the Core ML template is (docs/model-template-spike.md, TemplateFiller.cs)?
 
     PY=native/spikes/engine/.venv-export/bin/python
     $PY -I native/spikes/onnx/option3/onnx_template.py --onnx native/spikes/engine/models/htdemucs.net.onnx --out DIR

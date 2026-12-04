@@ -7,7 +7,7 @@ namespace StemSplitter.Core.Dsp;
 /// </summary>
 /// <remarks>
 /// <para>Confirmed line by line against demucs 4.0.1 (<c>demucs/htdemucs.py</c>, <c>demucs/spec.py</c>); the details are
-/// in <c>native-engine-spike.md</c>, "STFT details confirmed from source", and golden vectors from
+/// in <c>docs/native-engine-spike.md</c>, "STFT details confirmed from source", and golden vectors from
 /// <c>scripts/make_golden.py --spectral</c> pin them (<c>native/golden/dsp/</c>).</para>
 /// <para><c>_spec(x)</c>, x planar [2, L]: <c>hop = nfft / 4</c>, <c>le = ceil(L / hop)</c>, <c>pad = hop / 2 * 3</c>.
 /// Reflect-pad by <c>pad</c> on the left and <c>pad + le * hop - L</c> on the right, then <c>torch.stft</c> with a

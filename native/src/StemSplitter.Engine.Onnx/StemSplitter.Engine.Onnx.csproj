@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The ONNX Runtime engine (engine kind "onnx"): the htdemucs network on DirectML (Windows) or the CPU provider, the
-       spectral steps, normalization and window grid in Core. W1 of distribution-plan.md; measured in onnx-engine-spike.md. -->
+       spectral steps, normalization and window grid in Core. W1 of distribution-plan.md; measured in docs/onnx-engine-spike.md. -->
   <ItemGroup>
     <ProjectReference Include="..\StemSplitter.Core\StemSplitter.Core.csproj" />
   </ItemGroup>

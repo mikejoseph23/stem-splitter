@@ -5,10 +5,10 @@
 Audio stem splitter app using Demucs (Meta) for music source separation.
 Runs locally on Mac Studio M3 Ultra with MPS (Metal) acceleration.
 
-Two versions share one library on disk (`library-format.md`):
+Two versions share one library on disk (`docs/library-format.md`):
 
 - **Web version (Python):** `stem-split` (CLI, whole-file, writes one file per stem) and `stem-player` (local FastAPI server plus a browser UI that plays stems while they separate).
-- **Native version (C#, under `native/`):** an Avalonia desktop app, the `stem-splitter` CLI and an MCP server, all driven by one command catalog. It runs the model without Python, plays while it splits, and captures, separates and plays back live audio. The plan is `stem-splitter-native-plan.md`; `native/README.md` is the working guide; `native-foundation-blueprint.md` is how to build another product on the same core. Current version 1.2.0 (`native/Directory.Build.props`, `pyproject.toml`). It ships for Mac, Windows and Linux with automatic updates (Sparkle on Mac, the app's own updater on Windows and Linux, from feeds on the download page); `native/README.md` has the release steps.
+- **Native version (C#, under `native/`):** an Avalonia desktop app, the `stem-splitter` CLI and an MCP server, all driven by one command catalog. It runs the model without Python, plays while it splits, and captures, separates and plays back live audio. The plan is `docs/stem-splitter-native-plan.md`; `native/README.md` is the working guide; `docs/native-foundation-blueprint.md` is how to build another product on the same core. Current version 1.2.0 (`native/Directory.Build.props`, `pyproject.toml`). It ships for Mac, Windows and Linux with automatic updates (Sparkle on Mac, the app's own updater on Windows and Linux, from feeds on the download page); `native/README.md` has the release steps.
 
 ## Tech Stack
 
@@ -26,7 +26,7 @@ Two versions share one library on disk (`library-format.md`):
 - Player: `stem-player [--port 8377] [--host 127.0.0.1] [--model htdemucs] [--cache-dir DIR] [--fake] [--fake-delay S] [--no-browser]`
 - Fast tests: `.venv/bin/pytest && node --test tests/js/*.test.js` (Node 22 rejects a bare directory)
 - Slow tests (real model on MPS): `.venv/bin/pytest -m slow`
-- Benchmarks: `python scripts/benchmark.py --model htdemucs --device mps` (see `benchmark-results.md`)
+- Benchmarks: `python scripts/benchmark.py --model htdemucs --device mps` (see `docs/benchmark-results.md`)
 
 ## Native Commands
 
@@ -66,15 +66,15 @@ native/shim/  tests/  golden/  spikes/  build/  artifacts/ (gitignored)
 
 These are fixed. A change is reported and decided, not made in passing.
 
-- `library-format.md`: the library on disk, shared by both versions (layout, track ids, `meta.json`, `stems.i16`, `writer.lock`, eviction).
+- `docs/library-format.md`: the library on disk, shared by both versions (layout, track ids, `meta.json`, `stems.i16`, `writer.lock`, eviction).
 - `native/golden/README.md`: language-neutral golden files (chunk plan, normalization, window grid, blend, mixer, library). Python is the reference; the C# core is checked against them on every merge, and a Swift port would be checked against the same files.
 - `stem_splitter/engine.py` is the normative reference for the window grid and normalization; `stem_splitter/web/mixer-logic.js` for mixer rules.
-- The command catalog, model manifest, audio and capture seams, and the player state shape are in the Contracts section of `stem-splitter-native-plan.md`.
-- The web version's HTTP contract is in `stem-player-v1-plan.md` and does not change.
+- The command catalog, model manifest, audio and capture seams, and the player state shape are in the Contracts section of `docs/stem-splitter-native-plan.md`.
+- The web version's HTTP contract is in `docs/stem-player-v1-plan.md` and does not change.
 
 ## Engine Decision
 
-Decided by the engine spike (`native-engine-spike.md`): **Core ML called directly from C# through a Swift dylib** (float32 ML Program, compute units `CPUAndGPU`). Only the network runs in Core ML; the STFT, iSTFT, normalization and window grid are C#. Engine kind id `coreml`. The Python sidecar stays as the fallback and as the oracle for the grid (`STEM_ENGINE=python` forces it). ONNX Runtime's Core ML provider was fast but not repeatable on the GPU (down to 32 dB under contention) and ONNX Runtime stays only as a possible portable CPU tier. Needs macOS 14.2 or later, Apple Silicon or Intel (two builds, not universal). The weights are never bundled (no clear license, research use): the app asks consent on first run, downloads Meta's checkpoint and builds the model on the user's machine from a weightless template bundled with the app, behind a manifest with a mandatory SHA-256 ("option 3"). Windows and Linux use ONNX templates the same way. Measured speeds and machines: `hardware-benchmarks.md`.
+Decided by the engine spike (`docs/native-engine-spike.md`): **Core ML called directly from C# through a Swift dylib** (float32 ML Program, compute units `CPUAndGPU`). Only the network runs in Core ML; the STFT, iSTFT, normalization and window grid are C#. Engine kind id `coreml`. The Python sidecar stays as the fallback and as the oracle for the grid (`STEM_ENGINE=python` forces it). ONNX Runtime's Core ML provider was fast but not repeatable on the GPU (down to 32 dB under contention) and ONNX Runtime stays only as a possible portable CPU tier. Needs macOS 14.2 or later, Apple Silicon or Intel (two builds, not universal). The weights are never bundled (no clear license, research use): the app asks consent on first run, downloads Meta's checkpoint and builds the model on the user's machine from a weightless template bundled with the app, behind a manifest with a mandatory SHA-256 ("option 3"). Windows and Linux use ONNX templates the same way. Measured speeds and machines: `hardware-benchmarks.md`.
 
 ## Module Layout (Python)
 

@@ -1,6 +1,6 @@
 # stemupdater-mac
 
-The app's updater library: a small C ABI over [Sparkle 2](https://sparkle-project.org), written in Swift. `StemSplitter.Platform` (`Mac/Updates/StemUpdaterNative.cs`) P/Invokes it. It is the production form of the updater spike's shim (`native/spikes/sparkle/shim/`); `updater-spike.md` has the findings and the reasons. Sparkle's standard UI (`SPUStandardUpdaterController`) runs beside Avalonia, created in code once Avalonia has started `NSApplication`.
+The app's updater library: a small C ABI over [Sparkle 2](https://sparkle-project.org), written in Swift. `StemSplitter.Platform` (`Mac/Updates/StemUpdaterNative.cs`) P/Invokes it. It is the production form of the updater spike's shim (`native/spikes/sparkle/shim/`); `docs/updater-spike.md` has the findings and the reasons. Sparkle's standard UI (`SPUStandardUpdaterController`) runs beside Avalonia, created in code once Avalonia has started `NSApplication`.
 
 ## What it does
 

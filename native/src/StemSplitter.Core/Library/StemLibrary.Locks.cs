@@ -5,7 +5,7 @@ namespace StemSplitter.Core.Library;
 
 public sealed partial class StemLibrary
 {
-    // The writer lock, as library-format.md describes it. The file's identity is a random token written into its
+    // The writer lock, as docs/library-format.md describes it. The file's identity is a random token written into its
     // content (a stat identity such as an inode is not available on every OS); the file's modification time is the
     // heartbeat. Python never reads the content, so the extra key does no harm there.
 

@@ -12,7 +12,7 @@ using StemSplitter.Tests;
 namespace StemSplitter.Engine.Native.Tests;
 
 /// <summary>
-/// Slow lane: the native engine on this Mac's GPU against the engine spike's gate (<c>native-engine-spike.md</c>).
+/// Slow lane: the native engine on this Mac's GPU against the engine spike's gate (<c>docs/native-engine-spike.md</c>).
 /// Quality against the Python reference in <c>native/golden/generated/</c> (<c>scripts/make_golden.py --model</c>),
 /// chunked against whole-file, repeatability with and without other GPU work, and speed through the product's
 /// <see cref="BenchmarkRunner"/>. No Python process runs in any of these.

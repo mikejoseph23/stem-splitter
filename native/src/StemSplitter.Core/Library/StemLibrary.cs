@@ -9,7 +9,7 @@ namespace StemSplitter.Core.Library;
 
 /// <summary>
 /// The stem library on disk: one folder per track under one root, shared with the web version. The rules are
-/// <c>library-format.md</c>; <c>stem_splitter/cache.py</c> is the Python counterpart and the two read and write each
+/// <c>docs/library-format.md</c>; <c>stem_splitter/cache.py</c> is the Python counterpart and the two read and write each
 /// other's tracks. Safe to share between threads, and between processes as the format describes.
 /// </summary>
 /// <remarks>

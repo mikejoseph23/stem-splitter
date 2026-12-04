@@ -1,6 +1,6 @@
 # Sparkle spike
 
-Proves Sparkle 2 updates the Avalonia app through a Swift shim: a throwaway Avalonia app goes from 0.3.0 to 0.3.1 against a local appcast, through Sparkle's standard UI or silently. Findings and the design: `updater-spike.md` at the repo root. Kept for the record; not part of the solution or the gate.
+Proves Sparkle 2 updates the Avalonia app through a Swift shim: a throwaway Avalonia app goes from 0.3.0 to 0.3.1 against a local appcast, through Sparkle's standard UI or silently. Findings and the design: `docs/updater-spike.md`. Kept for the record; not part of the solution or the gate.
 
 ## Files
 

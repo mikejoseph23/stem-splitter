@@ -50,7 +50,7 @@ public static class ModelSetupNotice
 
     /// <summary>
     /// The weights' author on their licence, word for word (facebookresearch/demucs issue #327, 2022-05-23; see
-    /// <c>model-template-spike.md</c> §1).
+    /// <c>docs/model-template-spike.md</c> §1).
     /// </summary>
     public static string AuthorStatement => CoreText.Get("Model.AuthorStatement");
 

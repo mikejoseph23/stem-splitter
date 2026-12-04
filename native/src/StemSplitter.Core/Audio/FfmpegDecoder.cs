@@ -20,7 +20,7 @@ public interface IAudioDecoder
 /// <summary>
 /// Decodes with the user's <c>ffmpeg</c>, run as a separate program, with the exact arguments of
 /// <c>audio.py::decode</c> so a track started by the web version can be resumed here and every chunk lines up
-/// (<c>library-format.md</c>, Decode).
+/// (<c>docs/library-format.md</c>, Decode).
 /// </summary>
 public sealed class FfmpegDecoder : IAudioDecoder
 {

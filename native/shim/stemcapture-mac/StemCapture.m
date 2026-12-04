@@ -1,7 +1,7 @@
 // libstemcapture: macOS capture for Stem Splitter. A Core Audio process tap and a private aggregate device behind a flat
 // C ABI (sc_*), plus the process listing, the permission state and the leftover-tap reaper the product needs.
 //
-// Follows the design M15 recommended (live-capture-results.md, "Capture spike (M15)"; the probe it grew from is in
+// Follows the design M15 recommended (docs/live-capture-results.md, "Capture spike (M15)"; the probe it grew from is in
 // native/spikes/capture/probe/):
 //
 //   * Taps are PRIVATE and mute with CATapMutedWhenTapped. A private tap goes away with its creator, and a

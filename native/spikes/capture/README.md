@@ -1,6 +1,6 @@
 # Capture spike (M15)
 
-Proves Core Audio process taps end to end on the Mac Studio: a native library creates a tap and a private aggregate device and fills a ring; a .NET console program loads it and writes WAV files. Findings and the recommended shim design are in `live-capture-results.md` at the repo root. Kept for the record; not part of the solution or the gate.
+Proves Core Audio process taps end to end on the Mac Studio: a native library creates a tap and a private aggregate device and fills a ring; a .NET console program loads it and writes WAV files. Findings and the recommended shim design are in `docs/live-capture-results.md`. Kept for the record; not part of the solution or the gate.
 
 ## Files
 

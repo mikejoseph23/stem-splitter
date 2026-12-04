@@ -61,7 +61,7 @@ public class AppPathsTests
         Assert.Equal(@"C:\Users\m\AppData\Local\stem-splitter\data\settings.json", p.SettingsFile);
         Assert.Equal(@"C:\Users\m\Music\Stem Splitter", p.RecordingsRoot);
 
-        // With LOCALAPPDATA unset: the profile's AppData\Local (library-format.md).
+        // With LOCALAPPDATA unset: the profile's AppData\Local (docs/library-format.md).
         var bare = For(PlatformKind.Windows, @"C:\Users\m", new() { ["USERPROFILE"] = @"C:\Users\m" });
         Assert.Equal(@"C:\Users\m\AppData\Local\stem-splitter\cache", bare.LibraryRoot);
     }

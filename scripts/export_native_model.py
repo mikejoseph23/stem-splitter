@@ -58,7 +58,7 @@ Targets (``--target``, repeatable):
                   ``scripts/make_template.py --target onnx --real`` checks against.
 * ``coreml-net``  the same network as a float32 Core ML ML Program
                   (``.mlpackage``, macOS 15+), same input and output names and
-                  shapes (route 3, the one M1 chose; see ``native-engine-spike.md``).
+                  shapes (route 3, the one M1 chose; see ``docs/native-engine-spike.md``).
 
 Needs torch 2.6.0, demucs 4.0.1, coremltools and einops (plus onnx and
 onnxruntime for the ONNX targets). Use the export venv, never the repo
@@ -734,7 +734,7 @@ def export_coreml(module, x: torch.Tensor, spec: torch.Tensor, path: Path, macos
         rank = len(out.type.multiArrayType.shape)
         ct.utils.rename_feature(spec_pb, out.name, "spec_out" if rank == 5 else "wave_out")
     ml = ct.models.MLModel(spec_pb, weights_dir=ml.weights_dir)
-    ml.short_description = "htdemucs network (STFT outside), float32; see native-engine-spike.md"
+    ml.short_description = "htdemucs network (STFT outside), float32; see docs/native-engine-spike.md"
     if path.exists():
         shutil.rmtree(path)
     ml.save(str(path))

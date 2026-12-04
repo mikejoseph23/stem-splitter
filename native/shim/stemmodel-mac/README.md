@@ -1,6 +1,6 @@
 # stemmodel-mac
 
-The native engine's library: a small C ABI over Core ML and Accelerate, written in Swift. `StemSplitter.Engine.Native` (`CoreMLInterop.cs`) P/Invokes it. It is the production form of the engine spike's route 3 (`native/spikes/engine/coreml-shim/`); `native-engine-spike.md` has the measurements and the reasons.
+The native engine's library: a small C ABI over Core ML and Accelerate, written in Swift. `StemSplitter.Engine.Native` (`CoreMLInterop.cs`) P/Invokes it. It is the production form of the engine spike's route 3 (`native/spikes/engine/coreml-shim/`); `docs/native-engine-spike.md` has the measurements and the reasons.
 
 ## What it does
 

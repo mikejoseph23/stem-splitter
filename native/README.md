@@ -1,6 +1,6 @@
 # Native Stem Splitter
 
-The C# solution behind the desktop app, the `stem-splitter` CLI and (later) the MCP server. The plan is `../stem-splitter-native-plan.md`. The Python and web version live outside this folder and are untouched.
+The C# solution behind the desktop app, the `stem-splitter` CLI and (later) the MCP server. The plan is `../docs/stem-splitter-native-plan.md`. The Python and web version live outside this folder and are untouched.
 
 ## Run it
 
@@ -98,7 +98,7 @@ stem-splitter capture start --app "<name>"        # capture one app (the app bun
 stem-splitter capture stop           # back to the track that was open; a session that keeps its stems joins the library
 ```
 
-**The live delay.** A live session plays the stems `D` after the capture: the 7.8 s model window plus twice the calibrated window p99 plus half a second, 8.46 to 8.48 s on the Mac Studio (the app shows it). Measured end to end (`live-capture-results.md`), a session starts about 0.06 to 0.1 s later than `D` says, and a restart at the live edge (a `play` after a `pause`, a seek past the edge, a monitor toggle) adds 0.02 to 0.05 s, because the output starts after the edge is read. To time a session yourself, start the app with `open --env STEM_LIVE_TRACE=<file> ...`: the session then logs its capture reads and playhead reports to that file (`Core/Live/LiveTrace.cs`), and `native/tests/StemSplitter.Core.Tests/Live/LiveTraceAnalysis.cs` reads it. The 30 minute capture test runs only with `STEM_LONG_RUN=1` in `native/gate.sh hardware`.
+**The live delay.** A live session plays the stems `D` after the capture: the 7.8 s model window plus twice the calibrated window p99 plus half a second, 8.46 to 8.48 s on the Mac Studio (the app shows it). Measured end to end (`docs/live-capture-results.md`), a session starts about 0.06 to 0.1 s later than `D` says, and a restart at the live edge (a `play` after a `pause`, a seek past the edge, a monitor toggle) adds 0.02 to 0.05 s, because the output starts after the edge is read. To time a session yourself, start the app with `open --env STEM_LIVE_TRACE=<file> ...`: the session then logs its capture reads and playhead reports to that file (`Core/Live/LiveTrace.cs`), and `native/tests/StemSplitter.Core.Tests/Live/LiveTraceAnalysis.cs` reads it. The 30 minute capture test runs only with `STEM_LONG_RUN=1` in `native/gate.sh hardware`.
 
 Batch commands (`split`, `export`, `library ...`, `models ...`, `bench`, `doctor`) go to a running host or app when there is one and run in this process when there is not. Remote commands (`status`, `load`, `play`, the mixer, `devices list`, `settings`, ...) need a host, and say how to start one when there is none. The wire is newline-delimited JSON-RPC 2.0 on `<data>/ctl.sock` (mode 0600): `execute(name, args)` and `subscribe()`; a client that is not the CLI can speak it with `nc -U`.
 

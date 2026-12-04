@@ -13,8 +13,8 @@ using StemSplitter.Tests;
 namespace StemSplitter.Engine.Onnx.Tests;
 
 /// <summary>
-/// Slow lane: the ONNX engine through the product code against the engine spike's M1 gate (<c>native-engine-spike.md</c>,
-/// <c>onnx-engine-spike.md</c>). On Windows with a graphics card this is DirectML (the Windows lane runs it on BEAST);
+/// Slow lane: the ONNX engine through the product code against the engine spike's M1 gate (<c>docs/native-engine-spike.md</c>,
+/// <c>docs/onnx-engine-spike.md</c>). On Windows with a graphics card this is DirectML (the Windows lane runs it on BEAST);
 /// elsewhere, and on DevBox1, the CPU provider. Quality against the Python reference in <c>native/golden/generated/</c>,
 /// chunked against whole-file, repeatability alone and with a second session running, the load self-check (including
 /// that it catches DirectML's fusion bug), and speed through the product's <see cref="BenchmarkRunner"/>. The speed gate

@@ -1,6 +1,6 @@
 namespace StemSplitter.Core.Library;
 
-/// <summary>Tunables for <see cref="StemLibrary"/>. The defaults are the values in <c>library-format.md</c>.</summary>
+/// <summary>Tunables for <see cref="StemLibrary"/>. The defaults are the values in <c>docs/library-format.md</c>.</summary>
 public sealed record StemLibraryOptions
 {
     /// <summary>Ten seconds at 44.1 kHz.</summary>

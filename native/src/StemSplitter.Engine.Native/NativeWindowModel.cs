@@ -38,7 +38,7 @@ public readonly record struct NativeWindowTimings(int Windows, double SpecSecond
 /// The native engine (engine kind <c>coreml</c>): the htdemucs network as a float32 Core ML ML Program on the GPU,
 /// called through <c>libstemmodel</c>, with the spectrogram and its inverse around it on the CPU: Accelerate in the same
 /// library by default, or the portable managed <see cref="DemucsSpectral"/> (<see cref="NativeWindowModelOptions.Spectral"/>).
-/// Route 3 of the engine spike; see <c>native-engine-spike.md</c>.
+/// Route 3 of the engine spike; see <c>docs/native-engine-spike.md</c>.
 /// </summary>
 /// <remarks>
 /// Stems are <c>iSTFT(spec_out) + wave_out</c>. Buffers are allocated once and reused; one window at a time (calls

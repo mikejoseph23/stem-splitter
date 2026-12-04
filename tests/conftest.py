@@ -4,7 +4,7 @@ from pathlib import Path
 from scipy.io import wavfile
 
 # PYTORCH_ENABLE_MPS_FALLBACK is deliberately not set: with torch 2.6.0 Demucs
-# runs fully on MPS (benchmark-results.md).
+# runs fully on MPS (docs/benchmark-results.md).
 
 
 @pytest.fixture

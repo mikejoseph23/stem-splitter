@@ -1,6 +1,6 @@
 // libstemupdater: a small C ABI over Sparkle 2, for the Avalonia app, which owns NSApplication.
 //
-// The production form of the updater spike's shim (native/spikes/sparkle/shim/StemUpdater.swift; updater-spike.md).
+// The production form of the updater spike's shim (native/spikes/sparkle/shim/StemUpdater.swift; docs/updater-spike.md).
 // Sparkle's standard UI (SPUStandardUpdaterController) is created in code once Avalonia has started NSApplication.
 //
 // Threads: every function can be called from any thread. Work that touches Sparkle hops to the main queue itself

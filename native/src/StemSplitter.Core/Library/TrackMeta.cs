@@ -7,7 +7,7 @@ namespace StemSplitter.Core.Library;
 
 /// <summary>
 /// A parsed <c>meta.json</c>. The raw JSON object is kept so that a rewrite writes back every key it read, including
-/// ones this version does not know (<c>library-format.md</c>: unknown keys MUST be preserved).
+/// ones this version does not know (<c>docs/library-format.md</c>: unknown keys MUST be preserved).
 /// </summary>
 internal sealed class TrackMeta
 {

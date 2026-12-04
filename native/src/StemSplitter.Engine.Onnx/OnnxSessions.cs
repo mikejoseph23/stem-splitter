@@ -28,7 +28,7 @@ internal static class OnnxSessions
 {
     /// <summary>
     /// DirectML's own graph fusion gives wrong (but repeatable) output for htdemucs: −98.7 dB against Python with defaults,
-    /// 106.9 dB worst stem with this set (<c>onnx-engine-spike.md</c>, "The fusion bug").
+    /// 106.9 dB worst stem with this set (<c>docs/onnx-engine-spike.md</c>, "The fusion bug").
     /// </summary>
     public const string DisableDirectMLGraphFusion = "ep.dml.disable_graph_fusion";
 

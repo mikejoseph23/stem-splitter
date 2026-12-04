@@ -15,7 +15,7 @@ public sealed record TemplateFillResult(string PackageDirectory, int Regions, IR
 
 /// <summary>
 /// Builds a model from a weightless template, its <see cref="TemplateMapping"/> and a checkpoint ("option 3",
-/// <c>model-template-spike.md</c>). The checkpoint is a <c>torch.save</c> zip, read as a zip only: the mapping names each
+/// <c>docs/model-template-spike.md</c>). The checkpoint is a <c>torch.save</c> zip, read as a zip only: the mapping names each
 /// tensor by its storage entry, which the checkpoint's SHA-256 pins, so nothing is unpickled. BCL only.
 /// </summary>
 /// <remarks>
