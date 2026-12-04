@@ -341,6 +341,54 @@ public class MainWindowViewModelTests
     }
 
     [Fact]
+    public async Task The_count_in_is_set_from_the_keys_and_the_flyout_and_the_big_number_shows_while_it_counts()
+    {
+        var (mock, vm) = await Loaded(new MockScenario { SeparationSpeed = 200 });
+        Assert.True(vm.HasCountIn);
+        Assert.False(vm.IsCountInOn);
+        Assert.Equal(4, vm.CountInBeats);
+        Assert.Equal("120", vm.CountInBpmText);
+
+        Assert.True(vm.HandleShortcut(Shortcut.CountInToggle));
+        Assert.True(vm.IsCountInOn);
+        await vm.SetCountInBeats(2);
+        Assert.True(vm.IsCountInBeats2);
+        await vm.SetCountInBpmFromText("90");
+        Assert.Equal("90", vm.CountInBpmText);
+        await vm.SetCountInBpmFromText("fast"); // not a number: the old tempo stays
+        Assert.Equal("90", vm.CountInBpmText);
+        await vm.SetCountInBpmFromText("400");  // out of range: refused, the old tempo stays
+        Assert.Equal("90", vm.CountInBpmText);
+        Assert.False(string.IsNullOrEmpty(vm.AlertText));
+
+        await vm.TogglePlay();
+        mock.Advance(0.1);
+        vm.OnFrame(0.016);
+        Assert.True(vm.IsCountingIn);
+        Assert.Equal("1", vm.CountInBeatText);
+        Assert.Equal(0, mock.Current.Position, 3);
+        mock.Advance(0.7); // 2 clicks at 90 bpm last 1.33 s: the second click sounds from 0.67 s
+        vm.OnFrame(0.016);
+        Assert.Equal("2", vm.CountInBeatText);
+        mock.Advance(0.7);
+        vm.OnFrame(0.016);
+        Assert.False(vm.IsCountingIn);
+        mock.Advance(1);
+        Assert.True(mock.Current.Position > 0.5);
+    }
+
+    [Fact]
+    public async Task Tapping_sets_the_tempo_from_the_second_tap()
+    {
+        var (mock, vm) = await Loaded(new MockScenario { SeparationSpeed = 200 });
+        Assert.True(vm.HandleShortcut(Shortcut.TapTempo));
+        Assert.Equal("120", vm.CountInBpmText); // one tap: no tempo yet
+        await Task.Delay(500, TestContext.Current.CancellationToken);
+        Assert.True(vm.HandleShortcut(Shortcut.TapTempo));
+        Assert.InRange(mock.Current.CountIn!.Bpm, 100, 140);
+    }
+
+    [Fact]
     public async Task Loop_keys_do_nothing_without_a_track()
     {
         var (mock, vm) = Make();

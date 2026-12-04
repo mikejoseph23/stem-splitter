@@ -442,6 +442,48 @@
                           Command="{Binding ClearLoopCommand}" AutomationProperties.Name="{l:Tr Main.LoopClear}" ToolTip.Tip="{l:Tr Main.LoopClear}">
                     <c:StrokeIcon Data="{StaticResource IconClose}" Width="14" Height="14" StrokeThickness="2" />
                   </Button>
+                  <Button Name="CountInButton" Theme="{StaticResource GearButton}" Classes="quiet loop" Classes.on="{Binding IsCountInOn}" Width="36" Height="30" Padding="0"
+                          HorizontalAlignment="Left" IsEnabled="{Binding HasCountIn}" AutomationProperties.Name="{l:Tr Main.CountIn}"
+                          ToolTip.Tip="{Binding CountInHint}" ToolTip.ShowOnDisabled="True">
+                    <c:StrokeIcon Data="{StaticResource IconMetronome}" Width="16" Height="16" StrokeThickness="2" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <Button.Flyout>
+                      <Flyout Placement="BottomEdgeAlignedLeft">
+                        <StackPanel Name="CountInPanel" Spacing="12" Width="270" Margin="6">
+                          <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="{l:Tr Main.CountInOn}" VerticalAlignment="Center" />
+                            <ToggleSwitch Name="CountInSwitch" Grid.Column="1" IsChecked="{Binding IsCountInOn, Mode=OneWay}" Command="{Binding ToggleCountInCommand}"
+                                          OnContent="" OffContent="" AutomationProperties.Name="{l:Tr Main.CountInOn}" />
+                          </Grid>
+                          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <TextBlock Text="{l:Tr Main.CountInClicks}" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                              <Button Name="Beats2" Theme="{StaticResource GearButton}" Classes="quiet chip" Classes.on="{Binding IsCountInBeats2}" Content="2" Width="40" Height="30"
+                                      Command="{Binding PickCountInBeatsCommand}" CommandParameter="2" />
+                              <Button Name="Beats4" Theme="{StaticResource GearButton}" Classes="quiet chip" Classes.on="{Binding IsCountInBeats4}" Content="4" Width="40" Height="30"
+                                      Command="{Binding PickCountInBeatsCommand}" CommandParameter="4" />
+                              <Button Name="Beats8" Theme="{StaticResource GearButton}" Classes="quiet chip" Classes.on="{Binding IsCountInBeats8}" Content="8" Width="40" Height="30"
+                                      Command="{Binding PickCountInBeatsCommand}" CommandParameter="8" />
+                            </StackPanel>
+                          </Grid>
+                          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                            <TextBlock Text="{l:Tr Main.CountInTempo}" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                              <TextBox Name="BpmBox" Width="70" LostFocus="OnBpmLostFocus" KeyDown="OnBpmKeyDown" Text="{Binding CountInBpmText, Mode=OneWay}" HorizontalContentAlignment="Right"
+                                       AutomationProperties.Name="{l:Tr Main.CountInTempo}" />
+                              <TextBlock Text="{l:Tr Main.CountInBpm}" Foreground="{StaticResource Ink3Brush}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <Button Name="TapButton" Grid.Column="2" Theme="{StaticResource GearButton}" Content="{l:Tr Main.CountInTap}" Height="30" Padding="14,0"
+                                    Command="{Binding TapTempoCommand}" ToolTip.Tip="{l:Tr Main.CountInTapHint}" />
+                          </Grid>
+                          <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="{l:Tr Main.CountInFromLoop}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,0" />
+                            <ToggleSwitch Name="FromLoopSwitch" Grid.Column="1" IsChecked="{Binding CountInFromLoopStart, Mode=OneWay}" Command="{Binding ToggleCountInFromLoopStartCommand}"
+                                          OnContent="" OffContent="" AutomationProperties.Name="{l:Tr Main.CountInFromLoop}" />
+                          </Grid>
+                        </StackPanel>
+                      </Flyout>
+                    </Button.Flyout>
+                  </Button>
                 </StackPanel>
               </StackPanel>
 
@@ -451,6 +493,17 @@
                                      Duration="{Binding Duration}" Position="{Binding Position}"
                                      HasLoop="{Binding HasLoop}" IsLoopOn="{Binding IsLoopOn}" LoopStart="{Binding LoopStart}" LoopEnd="{Binding LoopEnd}"
                                      IsBuffering="{Binding IsWaiting}" AutomationProperties.Name="{l:Tr Main.Seek}" />
+                  <!-- The count-in: the beat that is sounding, over the waveform, until the music starts. -->
+                  <Border Name="CountInOverlay" IsVisible="{Binding IsCountingIn}" IsHitTestVisible="False" Background="#D90B0F14">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Horizontal" Spacing="16">
+                      <TextBlock Name="CountInNumber" Text="{Binding CountInBeatText}" Classes="gear" FontSize="64" FontWeight="Bold" Foreground="{StaticResource FocusBrush}"
+                                 VerticalAlignment="Center" />
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{l:Tr Main.CountIn}" Classes="gear" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" />
+                        <TextBlock Text="{Binding CountInOfText}" FontSize="13" Foreground="{StaticResource Ink3Brush}" />
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
                 </Grid>
               </Border>
 

@@ -131,6 +131,13 @@
     <Style Selector="^.loop">
       <Setter Property="Foreground" Value="{StaticResource Ink3Brush}" />
     </Style>
+    <Style Selector="^.chip">
+      <Setter Property="Foreground" Value="{StaticResource Ink2Brush}" />
+    </Style>
+    <Style Selector="^.chip.on">
+      <Setter Property="Foreground" Value="{StaticResource FocusBrush}" />
+      <Setter Property="BorderBrush" Value="#66A9D2FF" />
+    </Style>
     <Style Selector="^.loop.on">
       <Setter Property="Foreground" Value="{StaticResource FocusBrush}" />
       <Setter Property="BorderBrush" Value="#66A9D2FF" />

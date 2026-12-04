@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StemSplitter.Core.Commands;
@@ -241,6 +242,101 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         if (IsLiveView) { ShowError(UiText.Core(StemSplitter.Core.Player.StemPlayer.LoopNotLive)); return; }
         if (_state.Track is null) return;
+        if (await _bus.RunAsync(name, args) is { } error) ShowError(error);
+        Apply(_feed.Current);
+    }
+
+    // ---------------------------------------------------------------- count-in
+
+    /// <summary>The count-in settings, or null in a live session.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasCountIn), nameof(IsCountInOn), nameof(CountInBeats), nameof(CountInBpmText), nameof(CountInFromLoopStart),
+        nameof(IsCountInBeats2), nameof(IsCountInBeats4), nameof(IsCountInBeats8), nameof(CountInOfText), nameof(CountInHint))]
+    private CountInSnapshot? _countIn;
+
+    /// <summary>The beat sounding now (1 to the number of clicks), or 0 when not counting in. Moves every frame.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsCountingIn), nameof(CountInBeatText))]
+    private int _countInBeat;
+
+    /// <summary>The count-in is available (a track is open, not a live session).</summary>
+    public bool HasCountIn => CountIn is not null;
+
+    /// <summary>The count-in is on.</summary>
+    public bool IsCountInOn => CountIn?.On == true;
+
+    /// <summary>The number of clicks.</summary>
+    public int CountInBeats => CountIn?.Beats ?? 4;
+
+    public bool IsCountInBeats2 => CountInBeats == 2;
+
+    public bool IsCountInBeats4 => CountInBeats == 4;
+
+    public bool IsCountInBeats8 => CountInBeats == 8;
+
+    /// <summary>The tempo as the field shows it (no trailing zero: 120 or 97.5).</summary>
+    public string CountInBpmText => (CountIn?.Bpm ?? 120).ToString("0.#", CultureInfo.CurrentCulture);
+
+    /// <summary>Play starts from the loop's start when the playhead is inside a loop that is on.</summary>
+    public bool CountInFromLoopStart => CountIn?.FromLoopStart ?? true;
+
+    /// <summary>The count-in is running: the big number shows.</summary>
+    public bool IsCountingIn => CountInBeat > 0;
+
+    /// <summary>The big number on the waveform.</summary>
+    public string CountInBeatText => CountInBeat.ToString(CultureInfo.CurrentCulture);
+
+    /// <summary>"of 4" under the big number.</summary>
+    public string CountInOfText => UiText.Format("Main.CountInOf", CountInBeats);
+
+    /// <summary>The count-in button's tooltip: what it does, or why it is not available.</summary>
+    public string CountInHint => IsLiveView
+        ? UiText.Core(StemSplitter.Core.Player.StemPlayer.CountInNotLive)
+        : UiText.Get("Main.CountInHint");
+
+    /// <summary>Turns the count-in on or off (C, the count-in switch).</summary>
+    [RelayCommand(CanExecute = nameof(HasCountIn))]
+    public Task ToggleCountIn() => RunCountIn(UiCommandNames.CountInSet, new { on = !IsCountInOn });
+
+    /// <summary>Sets the number of clicks.</summary>
+    public Task SetCountInBeats(int beats) => RunCountIn(UiCommandNames.CountInSet, new { beats });
+
+    /// <summary>The 2, 4 and 8 buttons: the parameter is the number, as text.</summary>
+    [RelayCommand(CanExecute = nameof(HasCountIn))]
+    public Task PickCountInBeats(string? beats) =>
+        int.TryParse(beats, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? SetCountInBeats(n) : Task.CompletedTask;
+
+    /// <summary>Starts from the loop's start, or not.</summary>
+    [RelayCommand(CanExecute = nameof(HasCountIn))]
+    public Task ToggleCountInFromLoopStart() => RunCountIn(UiCommandNames.CountInSet, new { fromLoopStart = !CountInFromLoopStart });
+
+    /// <summary>Sets the tempo from what was typed; an entry that is not a number puts the old tempo back.</summary>
+    public async Task SetCountInBpmFromText(string? text)
+    {
+        if (!TryParseTempo(text, out var bpm))
+        {
+            OnPropertyChanged(nameof(CountInBpmText));
+            return;
+        }
+        await RunCountIn(UiCommandNames.CountInSet, new { bpm });
+        OnPropertyChanged(nameof(CountInBpmText));
+    }
+
+    /// <summary>One tap of the tempo (T, the tap button): the average of the last taps becomes the tempo.</summary>
+    [RelayCommand(CanExecute = nameof(HasCountIn))]
+    public Task TapTempo() => RunCountIn(UiCommandNames.TempoTap);
+
+    private static bool TryParseTempo(string? text, out double bpm)
+    {
+        bpm = 0;
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        return (double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out bpm) || double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out bpm))
+            && double.IsFinite(bpm);
+    }
+
+    private async Task RunCountIn(string name, object? args = null)
+    {
+        if (IsLiveView) { ShowError(UiText.Core(StemSplitter.Core.Player.StemPlayer.CountInNotLive)); return; }
         if (await _bus.RunAsync(name, args) is { } error) ShowError(error);
         Apply(_feed.Current);
     }
@@ -516,6 +612,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 if (Strips.Count == 0) return false;
                 _ = ClearMutesAndSolos();
                 return true;
+            case Shortcut.CountInToggle or Shortcut.TapTempo:
+                if (_state.Track is null && !IsLiveView) return false;
+                _ = shortcut == Shortcut.CountInToggle ? RunCountIn(UiCommandNames.CountInSet, new { on = !IsCountInOn }) : RunCountIn(UiCommandNames.TempoTap);
+                return true;
             case Shortcut.LoopStart or Shortcut.LoopEnd or Shortcut.LoopToggle or Shortcut.LoopClear:
                 if (_state.Track is null && !IsLiveView) return false;
                 _ = shortcut switch
@@ -545,6 +645,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         var s = _feed.Current;
         if (!ReferenceEquals(s.Track, _state.Track) || s.Status != _state.Status || s.Mode != _state.Mode) Apply(s);
         Position = s.Position;
+        CountInBeat = IsLiveView ? 0 : s.CountIn?.Beat ?? 0;
         Recorder.Apply(s.Recording);
         Live.OnFrame(s, dt);
         if (IsLiveView)
@@ -623,6 +724,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Duration = s.Duration;
         Position = s.Position;
         Loop = live ? null : s.Loop;
+        CountIn = live ? null : s.CountIn;
+        CountInBeat = live ? 0 : s.CountIn?.Beat ?? 0;
+        OnPropertyChanged(nameof(CountInHint));
+        ToggleCountInCommand.NotifyCanExecuteChanged();
+        PickCountInBeatsCommand.NotifyCanExecuteChanged();
+        ToggleCountInFromLoopStartCommand.NotifyCanExecuteChanged();
+        TapTempoCommand.NotifyCanExecuteChanged();
         ChunksReady = s.ChunksReady;
         ChunkSeconds = track?.ChunkSeconds ?? 10;
 

@@ -38,6 +38,12 @@ public enum Shortcut
     /// <summary>Shift + R: clear the loop.</summary>
     LoopClear,
 
+    /// <summary>C: turn the count-in on or off.</summary>
+    CountInToggle,
+
+    /// <summary>T: tap the tempo.</summary>
+    TapTempo,
+
     /// <summary>Esc: close whatever is open on top.</summary>
     Close,
 }
@@ -59,6 +65,7 @@ public sealed record ShortcutHint(IReadOnlyList<string> Keys, string? Joiner, st
         new(["I", "O"], null, UiText.Get("Shortcut.LoopPoints")),
         new(["R"], null, UiText.Get("Shortcut.LoopToggle")),
         new(["⇧", "R"], null, UiText.Get("Shortcut.LoopClear")),
+        new(["C", "T"], null, UiText.Get("Shortcut.CountIn")),
         new(["L"], null, UiText.Get("Shortcut.Library")),
         new([UiText.Get("Shortcut.EscKey")], null, UiText.Get("Shortcut.Close")),
     ];

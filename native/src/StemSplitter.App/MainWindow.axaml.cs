@@ -29,6 +29,7 @@ public sealed partial class MainWindow : Window
 
         // Tunnel: the window sees keys before any focused control, so Space never presses a focused button.
         AddHandler(KeyDownEvent, OnKeyDownTunnel, RoutingStrategies.Tunnel);
+        AddHandler(KeyUpEvent, OnKeyUpTunnel, RoutingStrategies.Tunnel, handledEventsToo: true);
 
         AddHandler(DragDrop.DragEnterEvent, OnDragOver);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
@@ -118,6 +119,33 @@ public sealed partial class MainWindow : Window
 
     // ------------------------------------------------------------------ keyboard
 
+    private bool _tapHeld;
+
+    // A held T repeats; only the first press is a tap.
+    private bool HandleTap(MainWindowViewModel vm)
+    {
+        if (_tapHeld) return true;
+        _tapHeld = true;
+        return vm.HandleShortcut(Shortcut.TapTempo);
+    }
+
+    private void OnKeyUpTunnel(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.T) _tapHeld = false;
+    }
+
+    private void OnBpmLostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (Vm is { } vm && sender is TextBox box) Observe(vm.SetCountInBpmFromText(box.Text), "Setting the tempo failed.", "Main.CountInFailed");
+    }
+
+    private void OnBpmKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || Vm is not { } vm || sender is not TextBox box) return;
+        Observe(vm.SetCountInBpmFromText(box.Text), "Setting the tempo failed.", "Main.CountInFailed");
+        e.Handled = true;
+    }
+
     private void OnKeyDownTunnel(object? sender, KeyEventArgs e)
     {
         if (Vm is not { } vm) return;
@@ -138,6 +166,8 @@ public sealed partial class MainWindow : Window
             Key.I when !shift => vm.HandleShortcut(Shortcut.LoopStart),
             Key.O when !shift => vm.HandleShortcut(Shortcut.LoopEnd),
             Key.R => vm.HandleShortcut(shift ? Shortcut.LoopClear : Shortcut.LoopToggle),
+            Key.C when !shift => vm.HandleShortcut(Shortcut.CountInToggle),
+            Key.T when !shift => HandleTap(vm),
             Key.Escape => vm.HandleShortcut(Shortcut.Close),
             _ when digit == 0 => !shift && vm.HandleShortcut(Shortcut.ClearMutesAndSolos),
             _ when digit > 0 => vm.HandleShortcut(shift ? Shortcut.Solo : Shortcut.Mute, digit),

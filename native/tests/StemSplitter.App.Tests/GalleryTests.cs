@@ -88,6 +88,32 @@ public class GalleryTests
     }
 
     [AvaloniaFact]
+    public async Task Count_in_settings_and_the_count_over_the_waveform()
+    {
+        var ui = new UiHarness(scenario: new MockScenario { SeparationSpeed = 200 });
+        await ui.Vm.OpenPath("/m/Song.mp3");
+        ui.Advance(10);
+        await ui.Vm.SetLoop(20, 30);
+        await ui.Vm.SetCountInBeats(4);
+        await ui.Vm.SetCountInBpmFromText("96");
+        await ui.Vm.ToggleCountIn();
+        ui.Pump();
+        Assert.Contains("on", ui.Find<Avalonia.Controls.Button>("CountInButton").Classes);
+
+        var flyout = (Avalonia.Controls.Flyout)ui.Find<Avalonia.Controls.Button>("CountInButton").Flyout!;
+        flyout.ShowAt(ui.Find<Avalonia.Controls.Button>("CountInButton"));
+        ui.Pump();
+        Shot(ui, "count-in-settings");
+        flyout.Hide();
+
+        await ui.Vm.TogglePlay();
+        ui.Advance(1.0, step: 0.05); // 96 bpm: a click every 0.625 s, so this is the second
+        Assert.True(ui.Vm.IsCountingIn);
+        Assert.True(ui.Find<Avalonia.Controls.Border>("CountInOverlay").IsVisible);
+        Shot(ui, "count-in-counting");
+    }
+
+    [AvaloniaFact]
     public async Task Error_from_a_non_audio_file()
     {
         var ui = new UiHarness();
