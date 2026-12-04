@@ -657,6 +657,8 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             new("app", "com.apple.Safari", "Safari"),
             new("app", "com.apple.QuickTimePlayerX", "QuickTime Player"),
             new("app", "org.videolan.vlc", "VLC"),
+            new("app", "org.mozilla.firefox", "Firefox", Idle: true),
+            new("app", "com.apple.Music", "Music", Idle: true),
         };
         sources.AddRange(Inputs.Select(d => new CaptureSourceInfo("input", d.Id, d.Name)));
         return new CaptureSourcesResult(

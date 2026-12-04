@@ -188,7 +188,7 @@ internal static class Formatter
     {
         if (r.TierRefusal is not null) o.WriteLine($"Live capture is not offered on this computer: {r.TierRefusal}");
         if (r.Sources.Count == 0) o.WriteLine("Nothing can be captured right now.");
-        foreach (var s in r.Sources) o.WriteLine($"  {s.Kind,-7} {s.Name}{(string.Equals(s.Name, s.Id, StringComparison.OrdinalIgnoreCase) ? "" : $"  ({s.Id})")}");
+        foreach (var s in r.Sources) o.WriteLine($"  {s.Kind,-7} {s.Name}{(string.Equals(s.Name, s.Id, StringComparison.OrdinalIgnoreCase) ? "" : $"  ({s.Id})")}{(s.Idle ? "  not playing; a capture waits for it" : "")}");
         if (!r.App.Supported) o.WriteLine($"Capturing an app: {r.App.Reason ?? "not available."}");
         if (!r.System.Supported) o.WriteLine($"Capturing the system: {r.System.Reason ?? "not available."}");
         if (!r.Input.Supported) o.WriteLine($"Capturing an input device: {r.Input.Reason ?? "not available."}");

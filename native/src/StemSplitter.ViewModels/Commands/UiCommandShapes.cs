@@ -99,7 +99,8 @@ public sealed record CapabilityInfo(bool Supported, string? Reason = null);
 /// <param name="Kind"><c>"app"</c>, <c>"system"</c> or <c>"input"</c>.</param>
 /// <param name="Id">Stable id for <c>capture.start</c>.</param>
 /// <param name="Name">What the user sees.</param>
-public sealed record CaptureSourceInfo(string Kind, string Id, string Name);
+/// <param name="Idle">True for an app that is open but not playing: capturing it waits for it to play.</param>
+public sealed record CaptureSourceInfo(string Kind, string Id, string Name, bool Idle = false);
 
 /// <summary><c>capture.sources</c>: targets, what is supported here, and the permission states.</summary>
 /// <param name="Sources">Audible apps, System and input devices.</param>

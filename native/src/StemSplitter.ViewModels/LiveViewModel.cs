@@ -34,8 +34,17 @@ public sealed partial class LiveViewModel : ObservableObject
     [ObservableProperty]
     private bool _isPickerOpen;
 
-    /// <summary>Audible apps.</summary>
+    /// <summary>Apps playing now.</summary>
     public ObservableCollection<CaptureSourceItemViewModel> Apps { get; } = [];
+
+    /// <summary>Apps that are open but not playing: choosing one waits for it to play.</summary>
+    public ObservableCollection<CaptureSourceItemViewModel> IdleApps { get; } = [];
+
+    /// <summary>True when any app is playing now.</summary>
+    public bool HasApps => Apps.Count > 0;
+
+    /// <summary>True when any open app is not playing.</summary>
+    public bool HasIdleApps => IdleApps.Count > 0;
 
     /// <summary>"System": everything this computer plays.</summary>
     public ObservableCollection<CaptureSourceItemViewModel> SystemSources { get; } = [];
@@ -110,11 +119,14 @@ public sealed partial class LiveViewModel : ObservableObject
         MicrophoneNeedsAsking = r.MicrophonePermission is "notDetermined" or "unknown";
         MicrophoneDenied = r.MicrophonePermission == "denied";
 
-        Fill(Apps, r.Sources.Where(s => s.Kind == "app"));
+        Fill(Apps, r.Sources.Where(s => s.Kind == "app" && !s.Idle));
+        Fill(IdleApps, r.Sources.Where(s => s.Kind == "app" && s.Idle));
         Fill(SystemSources, r.Sources.Where(s => s.Kind == "system"));
         Fill(Inputs, r.Sources.Where(s => s.Kind == "input"));
         OnPropertyChanged(nameof(AppsReady));
         OnPropertyChanged(nameof(InputsReady));
+        OnPropertyChanged(nameof(HasApps));
+        OnPropertyChanged(nameof(HasIdleApps));
     }
 
     /// <summary>Shows the OS prompt for capturing other apps' audio.</summary>
@@ -372,6 +384,7 @@ public sealed partial class CaptureSourceItemViewModel : ObservableObject
         Kind = info.Kind;
         Id = info.Id;
         Name = info.Name;
+        IsIdle = info.Idle;
         IsCurrent = isCurrent;
         _owner = owner;
     }
@@ -387,6 +400,9 @@ public sealed partial class CaptureSourceItemViewModel : ObservableObject
     /// <summary>The source being captured now.</summary>
     public bool IsCurrent { get; }
 
+    /// <summary>An app that is open but not playing: choosing it waits for it to play.</summary>
+    public bool IsIdle { get; }
+
     public bool IsApp => Kind == "app";
     public bool IsSystem => Kind == "system";
     public bool IsInput => Kind == "input";
@@ -396,6 +412,7 @@ public sealed partial class CaptureSourceItemViewModel : ObservableObject
     {
         "system" => UiText.Get("Live.HintSystem"),
         "input" => UiText.Get("Live.HintInput"),
+        _ when IsIdle => UiText.Get("Live.HintAppIdle"),
         _ => UiText.Get("Live.HintApp"),
     };
 

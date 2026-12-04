@@ -18,7 +18,7 @@ public sealed class CaptureSourcesHandler : CommandHandler<NoArgs, CaptureSource
     {
         var info = await _capture.Value.SourcesAsync(context.Ct).ConfigureAwait(false);
         return new CaptureSourcesResult(
-            info.Targets.Select(t => new CaptureSourceInfo(CaptureWire.Kind(t.Kind), t.Id, t.DisplayName)).ToList(),
+            info.Targets.Select(t => new CaptureSourceInfo(CaptureWire.Kind(t.Kind), t.Id, t.DisplayName, t.Idle)).ToList(),
             ToInfo(info.App),
             ToInfo(info.System),
             ToInfo(info.Input),

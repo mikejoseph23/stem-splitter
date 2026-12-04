@@ -87,8 +87,10 @@
             </Border>
             <StackPanel IsVisible="{Binding Live.AppsReady}">
               <ItemsControl ItemsSource="{Binding Live.SystemSources}" ItemTemplate="{StaticResource SourceRow}" />
-              <TextBlock Classes="section" Text="{l:Tr SourcePicker.AppsPlaying}" Margin="4,10,0,6" />
+              <TextBlock Classes="section" Text="{l:Tr SourcePicker.AppsPlaying}" Margin="4,10,0,6" IsVisible="{Binding Live.HasApps}" />
               <ItemsControl ItemsSource="{Binding Live.Apps}" ItemTemplate="{StaticResource SourceRow}" />
+              <TextBlock Classes="section" Text="{l:Tr SourcePicker.AppsOpen}" Margin="4,10,0,6" IsVisible="{Binding Live.HasIdleApps}" />
+              <ItemsControl Name="IdleApps" ItemsSource="{Binding Live.IdleApps}" ItemTemplate="{StaticResource SourceRow}" />
             </StackPanel>
           </StackPanel>
 

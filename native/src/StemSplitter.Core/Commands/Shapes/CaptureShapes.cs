@@ -7,13 +7,14 @@ namespace StemSplitter.Core.Commands.Shapes;
 /// <param name="Kind"><c>app</c>, <c>system</c> or <c>input</c>.</param>
 /// <param name="Id">Stable id for <c>capture.start</c>.</param>
 /// <param name="Name">What the user sees.</param>
-public sealed record CaptureSourceInfo(string Kind, string Id, string Name);
+/// <param name="Idle">True for an app that is open but not playing: capturing it waits for it to play.</param>
+public sealed record CaptureSourceInfo(string Kind, string Id, string Name, bool Idle = false);
 
 /// <summary>Whether a kind of capture works here, and when it does not, why.</summary>
 public sealed record CapabilityInfo(bool Supported, string? Reason = null);
 
 /// <summary><c>capture.sources</c>: targets, what is supported here, and the permission states.</summary>
-/// <param name="Sources">Audible apps, System and input devices.</param>
+/// <param name="Sources">Apps (playing ones first, then open ones marked idle where that is supported), System and input devices.</param>
 /// <param name="App">Whether one-app capture works here.</param>
 /// <param name="System">Whether whole-system capture works here.</param>
 /// <param name="Input">Whether capture from an input device works here.</param>

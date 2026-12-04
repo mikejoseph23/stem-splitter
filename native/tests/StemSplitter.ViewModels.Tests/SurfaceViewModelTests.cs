@@ -102,6 +102,18 @@ public class SurfaceViewModelTests
     }
 
     [Fact]
+    public async Task Open_apps_that_are_not_playing_are_listed_apart_and_say_they_wait()
+    {
+        var (_, vm) = Make();
+        await vm.Live.OpenPicker();
+        Assert.DoesNotContain(vm.Live.Apps, a => a.Name == "Firefox");
+        var firefox = Assert.Single(vm.Live.IdleApps, a => a.Name == "Firefox");
+        Assert.True(firefox.IsIdle);
+        Assert.True(vm.Live.HasIdleApps);
+        Assert.NotEqual(vm.Live.Apps.First().Hint, firefox.Hint);
+    }
+
+    [Fact]
     public async Task Permission_not_asked_yet_offers_the_prompt_then_the_sources()
     {
         var (_, vm) = Make(new MockScenario { SystemAudioPermission = "notDetermined" });
