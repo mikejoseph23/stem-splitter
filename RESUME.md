@@ -17,33 +17,34 @@ The model is built on the user's machine from a weightless template ("option 3")
 
 ## Current Status
 
-**1.1.0 is live for Mac and Windows. Linux is built and tested but not published. The app and the page are translated into five languages as drafts, awaiting your decisions.**
+**1.1.0 is live for Mac, Windows and Linux on one English page (LymeDeploy release 1.1.0.3). The five-language drafts are committed but not released.**
 
-- **Live:** https://www.iadev.net/stem-splitter/ (LymeDeploy `stem-splitter-downloads`, release 1.1.0.1). Testers only; the URL isn't published anywhere.
-- **Spanish is Latin American (es-419) with usted in every product** (decided 2026-12-03, set in `~/.claude/localization-defaults.json`). Stem Splitter's Spanish was redrafted (`204be04`).
-- **`/iadev:localize`** gained the lessons from three runs (`8586e06`, `c87dcc8` in `~/git/claude-shared-settings`, 69 tests, not pushed).
-- **Sibling repos:** MikeDown (`aea0b66`) and MikeDirStat (`5b700a5`, Finder is 访达 in Chinese) are localized and moved to es-419. Both are committed locally and not pushed; see their `RESUME.md`.
-- **GitHub:** `develop` is pushed. `main` is still at `4d00c8f`, until the next publish.
+- **Live:** https://www.iadev.net/stem-splitter/, for testers only (the URL isn't published anywhere).
+  - `1.1.0.2`: the "Two ways to get music in" modes section and "Practice"
+  - `1.1.0.3`: the Linux AppImage plus the signed `latest-linux-x64.json`
+  - Mac and Windows files are unchanged since 1.1.0.1
+  - Cloudflare was purged
+- **Languages:** fr, de, es (Latin American, usted), ja and zh-Hans are drafted for the app and the page, all marked needs review. The shipped builds are English-only, and the page is published in English only (`--languages en`).
+- **GitHub:** `develop` and `main` are pushed through `e59325d`. Later commits (L4, the publishes) are local, so push both on the owner's say-so.
+- **Siblings:** MikeDown, MikeDirStat and `claude-shared-settings` (the `/iadev:localize` skill) are localized and pushed.
 - **Waiting on the owner:**
-  1. Push and release for each product. MikeDown needs a new minor npm version (0.5.0) and a new minor extension version for the new core API; MikeDirStat ships the languages in 1.0.1.
-  2. **I3, the localized release:** ship the unreviewed drafts now, or wait for native review? (Recommended: ship.)
-  3. **Publish as LymeDeploy release `1.1.0.2`.** It would include the page's modes section, "Practice", and possibly Linux and the languages.
-  4. **L4:** reuse the Sparkle `stem-splitter` key to sign Linux updates (recommended yes). Add a "Check for Updates" button in Settings, because the native menu doesn't show on X11.
-  5. **Contract confirmations (all additive):**
+  1. **Next release with languages (I3):** a new app version, for example 1.2.0. Rebuild the Mac DMGs, the MSI and the AppImage, then publish the page in six languages. Ship the unreviewed drafts, or wait for native review? (Recommended: ship.)
+  2. **Contract confirmations (all additive):**
      - `settings.get/set` `language` (I1)
      - the Linux manifest entry and `ICaptureThroughAudioEngine` (L1)
      - manifest format 3 (W2)
      - doctor `compute`/`engine` fields (W1)
      - the Windows pipe name and ACL (W4)
-  6. **D13:** the Mac first-run permissions notice (Sonnet, not started).
+  3. **D13:** the Mac first-run permissions notice (Sonnet, not started).
+  4. **Linux testers:** L4 is "done when" a tester runs the AppImage and the model builds on their machine.
 - **Owner chores:**
-  - Purge Cloudflare after each publish (page, appcasts, `latest-*.json`, both hosts).
   - Check SmartScreen from a real browser download.
   - Move `~/Desktop/stem-splitter-eddsa.key` into the password manager.
 
 ## What's Done
 
 - **D1 to D10:** Mac distribution, with 1.1.0 build 3 published (Sparkle EdDSA key in the keychain, account `stem-splitter`). D6 and the N to N+1 update test were skipped by the owner.
+- **L4 (Linux release):** published as 1.1.0.3, with a "Check for updates now" button in Settings. The FUSE note on the page says `fuse3`.
 - **D12, W1 to W7 (Windows):**
   - ONNX engine with DirectML (`ep.dml.disable_graph_fusion=1`, a self-check at load, CPU fallback)
   - seams, a WiX MSI built on BEAST and signed with Azure Artifact Signing (`StemSplitterRemoteMsiBuild` task)
@@ -68,14 +69,16 @@ The model is built on the user's machine from a weightless template ("option 3")
 
 ## What's Next
 
-1. **I3 and L4** as one LymeDeploy publish (`1.1.0.2`) on the owner's go:
-   - rebuild the AppImage from the release commit with the real key
-   - re-apply `deploy/deploy.yaml` (it may need the `<lang>/index.html` folders)
-   - run `verify-published.sh`
-   - the owner purges Cloudflare
+1. **I3, the localized release**, on the owner's go:
+   - Translate the strings L4 added first (the Linux page copy and the "Check for updates now" button): `L update --work <scratch>` per language (pass `--lang` and `--surface`), draft, `L apply`, `L check`.
+   - Bump the version in `native/Directory.Build.props` and `pyproject.toml`.
+   - Run `package.sh`, then `windows/build-msi.sh`, then `linux/build-appimage.sh` and `make-feed.sh`.
+   - Run `stage-release.sh` without `--languages en`, so all six pages are staged.
+   - Add the language smoke tests and purge URLs to `deploy.yaml` (see its header), then re-apply it.
+   - Pack and verify, then the owner purges Cloudflare.
 2. **Look at the mixer, live view and library per language** with a song open. Also check that the Spanish "behind live" hover label fits. Ask before playing sound and keep the output muted.
 3. **Review loop:** native speakers edit `localization/review/<locale>.csv`. Then `L review import <locale>` (dry run), `--write`, re-export, commit.
-4. **Push `main`** with the publish, and the sibling repos and `claude-shared-settings` when the owner says so.
+4. **Push** `develop` and `main` when the owner says so.
 
 To resume orchestration: `/iadev:orchestrator distribution-plan.md`.
 
@@ -109,14 +112,14 @@ native/gate.sh                        fast | slow | hardware | windows | linux
 ## Recent Git Log
 
 ```text
-2b11883 Update the resume prompt: Spanish redraft and push state
-204be04 Redraft the Spanish in Latin American Spanish with usted
-14bc50a Switch the Spanish glossary to Latin American Spanish with usted
-c642f8a Update the resume prompt: Spanish decision and next steps
-06583a0 Update the resume prompt
-1545d61 Record I2: drafts in five languages, awaiting review
-6e9cadb Shorten translations that did not fit and size the drawing labels for French and Japanese
-fbf8653 Translate the app and the download page into French, German, Spanish, Japanese and Simplified Chinese
+f647dd6 Record the 1.1.0.3 Linux publish
+982a298 Keep the published update feeds from release 1.1.0.3
+9cbc11c Record L4: the Linux release is ready to publish
+6c4f3ce Move the Linux release to 1.1.0.3 and keep the live Windows feed
+8213d1a Offer the Linux AppImage on the download page and in the README
+cf0ef0d Stage, pack and verify the Linux AppImage and its feed
+c5889d2 Record the 1.1.0.2 page publish
+e1a0f18 Add a Check for updates now button to Settings
 ```
 
 ## Any Other Notes
@@ -135,6 +138,6 @@ fbf8653 Translate the app and the download page into French, German, Spanish, Ja
   - BEAST: `ssh michaeljoseph@192.168.50.39`, a shared server with WSL Ubuntu
   - DevBox1: `ssh michaeljoseph-work@192.168.50.42`, no GPU or audio
   - SSH lands in cmd.exe, so use PowerShell `-EncodedCommand`
-- **LymeDeploy:** release versions are never reused (1.1.0 and 1.1.0.1 are taken).
+- **LymeDeploy:** release versions are never reused (1.1.0 through 1.1.0.3 are taken). Probing a not-yet-published installer URL makes Cloudflare cache the 404 for 30 days; don't do it.
 - **Never commit:** weights, models, MSIs, AppImages, DMGs, keys, `test-tracks/`.
 - **Never run** `pkill` or `killall`.
