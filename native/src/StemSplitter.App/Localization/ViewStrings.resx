@@ -96,6 +96,22 @@
     <value>Forward 5 seconds</value>
     <comment>Accessibility name of the transport's seek forward button.</comment>
   </data>
+  <data name="Main.Slower" xml:space="preserve">
+    <value>Slower</value>
+    <comment>Accessibility name of the button that makes playback 5 percent slower.</comment>
+  </data>
+  <data name="Main.Faster" xml:space="preserve">
+    <value>Faster</value>
+    <comment>Accessibility name of the button that makes playback 5 percent faster.</comment>
+  </data>
+  <data name="Main.SpeedNormal" xml:space="preserve">
+    <value>Normal speed</value>
+    <comment>Accessibility name of the speed readout, which returns playback to normal speed when clicked.</comment>
+  </data>
+  <data name="Main.SpeedLabel" xml:space="preserve">
+    <value>Speed</value>
+    <comment>Small caption under the playback speed readout in the transport. One short word.</comment>
+  </data>
   <data name="Main.Seek" xml:space="preserve">
     <value>Seek</value>
     <comment>Accessibility name of the waveform the user clicks to move the playhead.</comment>

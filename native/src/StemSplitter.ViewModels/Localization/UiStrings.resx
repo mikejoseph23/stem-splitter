@@ -224,6 +224,22 @@
     <value>Seek 5 seconds</value>
     <comment>Keyboard legend: what the left and right arrow keys do (jump back or forward 5 seconds). Short.</comment>
   </data>
+  <data name="Shortcut.Speed" xml:space="preserve">
+    <value>Speed</value>
+    <comment>Keyboard legend: the minus and plus keys make playback slower or faster without changing the pitch. Short.</comment>
+  </data>
+  <data name="Main.SpeedValue" xml:space="preserve">
+    <value>{0} %</value>
+    <comment>The playback speed readout next to the transport. {0} is a whole percentage (50 to 125); 100 is normal speed.</comment>
+  </data>
+  <data name="Main.SpeedTip" xml:space="preserve">
+    <value>Speed: slower or faster without changing the pitch. Click the number for normal speed.</value>
+    <comment>Tooltip of the playback speed control next to the transport.</comment>
+  </data>
+  <data name="Main.SpeedNotLive" xml:space="preserve">
+    <value>Live audio always plays at normal speed.</value>
+    <comment>Why the playback speed cannot be changed during a live capture.</comment>
+  </data>
   <data name="Shortcut.Mute" xml:space="preserve">
     <value>Mute a strip</value>
     <comment>Keyboard legend: keys 1 to 9 mute a mixer strip. Short.</comment>

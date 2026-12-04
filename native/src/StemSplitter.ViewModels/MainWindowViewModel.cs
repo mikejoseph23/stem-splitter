@@ -9,6 +9,7 @@ using StemSplitter.ViewModels.Display;
 using StemSplitter.ViewModels.Localization;
 using StemSplitter.ViewModels.Mock;
 using StemSplitter.ViewModels.State;
+using PlaybackSpeed = StemSplitter.Core.Player.PlaybackSpeed;
 
 namespace StemSplitter.ViewModels;
 
@@ -189,6 +190,50 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(TogglePlayCommand), nameof(SeekBackCommand), nameof(SeekForwardCommand))]
     private bool _canPlay;
+
+    // ---------------------------------------------------------------- speed
+
+    /// <summary>Playback speed as a ratio (pitch unchanged), from the snapshot.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SpeedText), nameof(IsSlowed))]
+    [NotifyCanExecuteChangedFor(nameof(SlowerCommand), nameof(FasterCommand), nameof(ResetSpeedCommand))]
+    private double _speed = PlaybackSpeed.Normal;
+
+    /// <summary>A track is open in file mode, so the speed can change (live audio always plays at normal speed).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SpeedTip))]
+    [NotifyCanExecuteChangedFor(nameof(SlowerCommand), nameof(FasterCommand), nameof(ResetSpeedCommand))]
+    private bool _canChangeSpeed;
+
+    /// <summary>The speed readout: "75 %".</summary>
+    public string SpeedText => UiText.Format("Main.SpeedValue", PlaybackSpeed.ToPercent(Speed));
+
+    /// <summary>Playing at a speed other than normal (the readout lights up).</summary>
+    public bool IsSlowed => PlaybackSpeed.ToPercent(Speed) != 100;
+
+    /// <summary>What the speed control does, or why it cannot be used now.</summary>
+    public string SpeedTip => CanChangeSpeed || !IsLiveView ? UiText.Get("Main.SpeedTip") : UiText.Get("Main.SpeedNotLive");
+
+    private bool CanSlower => CanChangeSpeed && Speed > PlaybackSpeed.Min + 1e-9;
+    private bool CanFaster => CanChangeSpeed && Speed < PlaybackSpeed.Max - 1e-9;
+    private bool CanResetSpeed => CanChangeSpeed && IsSlowed;
+
+    /// <summary>5 % slower (the minus key).</summary>
+    [RelayCommand(CanExecute = nameof(CanSlower))]
+    public Task Slower() => SetSpeed(PlaybackSpeed.Slower(Speed));
+
+    /// <summary>5 % faster (the plus key).</summary>
+    [RelayCommand(CanExecute = nameof(CanFaster))]
+    public Task Faster() => SetSpeed(PlaybackSpeed.Faster(Speed));
+
+    /// <summary>Back to normal speed (clicking the readout).</summary>
+    [RelayCommand(CanExecute = nameof(CanResetSpeed))]
+    public Task ResetSpeed() => SetSpeed(PlaybackSpeed.Normal);
+
+    private async Task SetSpeed(double speed)
+    {
+        if (await _bus.RunAsync(UiCommandNames.PlaybackSpeed, new { percent = PlaybackSpeed.ToPercent(speed) }) is { } error) ShowError(error);
+    }
 
     /// <summary>When play is refused (CPU tier splitting first), why; otherwise null.</summary>
     [ObservableProperty]
@@ -600,6 +645,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 if (!CanPlay) return false;
                 _ = SeekTo(_feed.Current.Position + (shortcut == Shortcut.SeekBack ? -SeekStep : SeekStep));
                 return true;
+            case Shortcut.Slower:
+            case Shortcut.Faster:
+                if (IsLiveView) { ShowError(UiText.Get("Main.SpeedNotLive")); return true; }
+                if (!CanChangeSpeed) return false;
+                _ = shortcut == Shortcut.Slower ? Slower() : Faster();
+                return true;
             case Shortcut.Mute:
             case Shortcut.Solo:
             {
@@ -740,6 +791,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         IsRolling = s.Status is PlayerStatus.Playing or PlayerStatus.Buffering || (s.Status == PlayerStatus.Loading && _playIntent);
         IsWaiting = s.Status == PlayerStatus.Buffering || (s.Status == PlayerStatus.Loading && _playIntent);
         CanPlay = (track is not null || (live && Live.CanRewind)) && s.Status != PlayerStatus.Error;
+        Speed = s.Speed;
+        CanChangeSpeed = track is not null && !live;
+        OnPropertyChanged(nameof(SpeedTip));
         PlayBlockedReason = s.Status == PlayerStatus.Splitting
             ? UiText.Get(PlatformWording.Current == PlatformKind.MacOS ? "Main.SplitsFirst.Mac" : "Main.SplitsFirst.Other")
             : null;

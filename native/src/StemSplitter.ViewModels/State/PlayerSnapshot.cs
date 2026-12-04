@@ -166,6 +166,10 @@ public sealed record PlayerSnapshot
     public IReadOnlyList<bool> ChunksReady { get; init; } = [];
     public IReadOnlyList<StemSnapshot> Stems { get; init; } = [];
     public double MasterDb { get; init; }
+
+    /// <summary>Playback speed as a ratio (0.75 is 75 %), pitch unchanged; 1 in live mode.</summary>
+    public double Speed { get; init; } = 1;
+
     public HardwareTier Tier { get; init; } = HardwareTier.Gpu;
     public LiveSnapshot? Live { get; init; }
     public MonitorSnapshot Monitor { get; init; } = MonitorSnapshot.Off;

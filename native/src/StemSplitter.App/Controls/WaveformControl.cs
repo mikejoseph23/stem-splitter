@@ -280,6 +280,8 @@ public sealed class WaveformControl : Control
         if (w <= 0 || h <= 0 || Duration <= 0) return;
         ctx.FillRectangle(Brushes.Transparent, new Rect(0, 0, w, h)); // the whole bar takes the pointer, not only the drawn bars
         EnsureGeometry();
+        // The whole bar takes clicks, not only the pixels a bar is drawn on (the gaps between bars would miss).
+        ctx.FillRectangle(Brushes.Transparent, new Rect(0, 0, w, h));
 
         var ready = ChunksReady ?? [];
         var chunkSec = ChunkSeconds > 0 ? ChunkSeconds : 10;

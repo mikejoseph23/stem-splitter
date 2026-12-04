@@ -44,6 +44,12 @@
     <Style Selector="Border#LiveWell">
       <Setter Property="Height" Value="104" />
     </Style>
+    <Style Selector="TextBlock#SpeedText">
+      <Setter Property="Foreground" Value="{StaticResource Ink2Brush}" />
+    </Style>
+    <Style Selector="TextBlock#SpeedText.slowed">
+      <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
+    </Style>
     <Style Selector="Border#LiveTransport">
       <Setter Property="Padding" Value="22,16,20,16" />
     </Style>
@@ -424,6 +430,29 @@
                   </Button>
                   <ContentControl Theme="{StaticResource KeyCap}" Content="&#x2192;" HorizontalAlignment="Center" />
                 </StackPanel>
+                <!-- Speed: slower or faster without changing the pitch; clicking the readout returns to normal speed. -->
+                <Border Name="SpeedGroup" BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="1,0,0,0" Padding="14,0,0,0" Margin="4,0,0,0"
+                        VerticalAlignment="Top" ToolTip.Tip="{Binding SpeedTip}">
+                  <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="Auto,Auto" RowSpacing="7" Margin="0,13,0,0">
+                    <Button Name="SlowerButton" Theme="{StaticResource TransportButton}" Width="40" CornerRadius="12" Command="{Binding SlowerCommand}"
+                            AutomationProperties.Name="{l:Tr Main.Slower}">
+                      <TextBlock Text="&#x2212;" FontSize="24" FontWeight="Medium" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Button>
+                    <Button Name="SpeedReadout" Grid.Column="1" Theme="{StaticResource IconButton}" Width="74" Height="58" Command="{Binding ResetSpeedCommand}"
+                            AutomationProperties.Name="{l:Tr Main.SpeedNormal}">
+                      <TextBlock Name="SpeedText" Text="{Binding SpeedText}" Classes="gear" FontSize="21" FontWeight="Bold"
+                                 Classes.slowed="{Binding IsSlowed}" HorizontalAlignment="Center" />
+                    </Button>
+                    <Button Name="FasterButton" Grid.Column="2" Theme="{StaticResource TransportButton}" Width="40" CornerRadius="12" Command="{Binding FasterCommand}"
+                            AutomationProperties.Name="{l:Tr Main.Faster}">
+                      <TextBlock Text="+" FontSize="22" FontWeight="Medium" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Button>
+                    <ContentControl Grid.Row="1" Theme="{StaticResource KeyCap}" Content="&#x2212;" HorizontalAlignment="Center" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{l:Tr Main.SpeedLabel}" FontSize="12" Foreground="{StaticResource Ink3Brush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <ContentControl Grid.Row="1" Grid.Column="2" Theme="{StaticResource KeyCap}" Content="+" HorizontalAlignment="Center" />
+                  </Grid>
+                </Border>
               </StackPanel>
 
               <StackPanel Grid.Column="1" VerticalAlignment="Center" MinWidth="118">

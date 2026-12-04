@@ -2,8 +2,6 @@
 
 ## Now
 
-- Slow down without changing pitch.
-
 ## Next
 
 - Six-stem model with guitar and piano strips.
