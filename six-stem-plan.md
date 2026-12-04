@@ -468,22 +468,24 @@ When a milestone comes back with items skipped or partly done, the follow-up pro
 
 ## Follow Ups
 
-Questions not settled yet. The plan is written on the defaults. S1 proposes each one and the owner decides.
+All eight answered by the owner on 2026-12-04: every default stands. S1 writes them into the contract proposal as decided.
 
-- **FU1. Live mode with 6s.** Affects S1, S9, S12, S14. **Default:** live always uses 4 stems, whatever the Settings default (1.5x output, slightly slower, and the live delay is calibrated per model). **Alternatives:** live follows the Settings default; a separate live setting; offer 6 in live only on fast machines.
-- **FU2. Storing both versions of one song.** Affects S1, S6, S7, S12. **Default:** two independent track folders as today, each with its own `source.<ext>` (no format change, 106 MB per minute plus two source copies), grouped as one song in the UI, evicted and deleted independently. **Alternatives:** a shared source (a new optional key pointing at the sibling's source; saves one copy, a contract change for both versions); re-splitting replaces the other version instead of keeping it.
-- **FU3. Web version support.** Affects S1, S7, S10. **Default:** the web version lists and plays 6s tracks the native app made, never writes or resumes them, and has no 6s split. **Alternatives:** full parity (`stem-player --model htdemucs_6s`, per-song choice in the web UI); hide 6s tracks in the web version.
-- **FU4. Windows and Linux at launch.** Affects S2, S5, S10, S14, S16. **Default:** offered on all three, since the ONNX template gate already passes and S5 checks DirectML and the Linux CPU path. **Alternatives:** Mac first, Windows and Linux in a later release; hide 6 where only the CPU provider runs.
-- **FU5. Intel Macs.** Affects S5, S14, S16. **Default:** offered (the same Core ML template); S5 measures on `Mikes-iMac.local` if the owner allows, otherwise skip and report. **Alternative:** hidden on Intel, where 4s already runs at about 3.4x realtime.
-- **FU6. How the per-song re-split is triggered.** Affects S1, S8, S12. **Default:** a small "4 | 6" switch by the track title plus "Open with 4/6 stems" on the library row; the other version opens at the same position and splits while playing. **Alternatives:** library row only; a "Re-split with 6 stems" menu command; a dialog asking which version to keep.
-- **FU7. Consent for the second checkpoint.** Affects S1, S4. **Default:** a second short consent naming the 55 MB file, recorded per model. **Alternative:** the first consent covers every Demucs checkpoint from Meta, with the 6s download shown as progress only.
-- **FU8. Mixer memory across models.** Affects S1, S7. **Default:** restored by stem name as today, so the bass fader carries over between 4 and 6 (6s `other` holds less than 4s `other`). **Alternative:** a saved mix per stem count.
+- **FU1. Live mode with 6s.** Affects S1, S9, S12, S14. **Default:** live always uses 4 stems, whatever the Settings default (1.5x output, slightly slower, and the live delay is calibrated per model). **Alternatives:** live follows the Settings default; a separate live setting; offer 6 in live only on fast machines. **Answered:** the default (2026-12-04).
+- **FU2. Storing both versions of one song.** Affects S1, S6, S7, S12. **Default:** two independent track folders as today, each with its own `source.<ext>` (no format change, 106 MB per minute plus two source copies), grouped as one song in the UI, evicted and deleted independently. **Alternatives:** a shared source (a new optional key pointing at the sibling's source; saves one copy, a contract change for both versions); re-splitting replaces the other version instead of keeping it. **Answered:** the default (2026-12-04).
+- **FU3. Web version support.** Affects S1, S7, S10. **Default:** the web version lists and plays 6s tracks the native app made, never writes or resumes them, and has no 6s split. **Alternatives:** full parity (`stem-player --model htdemucs_6s`, per-song choice in the web UI); hide 6s tracks in the web version. **Answered:** the default (2026-12-04).
+- **FU4. Windows and Linux at launch.** Affects S2, S5, S10, S14, S16. **Default:** offered on all three, since the ONNX template gate already passes and S5 checks DirectML and the Linux CPU path. **Alternatives:** Mac first, Windows and Linux in a later release; hide 6 where only the CPU provider runs. **Answered:** the default (2026-12-04).
+- **FU5. Intel Macs.** Affects S5, S14, S16. **Default:** offered (the same Core ML template); S5 measures on `Mikes-iMac.local` if the owner allows, otherwise skip and report. **Alternative:** hidden on Intel, where 4s already runs at about 3.4x realtime. **Answered:** the default (2026-12-04).
+- **FU6. How the per-song re-split is triggered.** Affects S1, S8, S12. **Default:** a small "4 | 6" switch by the track title plus "Open with 4/6 stems" on the library row; the other version opens at the same position and splits while playing. **Alternatives:** library row only; a "Re-split with 6 stems" menu command; a dialog asking which version to keep. **Answered:** the default (2026-12-04).
+- **FU7. Consent for the second checkpoint.** Affects S1, S4. **Default:** a second short consent naming the 55 MB file, recorded per model. **Alternative:** the first consent covers every Demucs checkpoint from Meta, with the 6s download shown as progress only. **Answered:** the default (2026-12-04).
+- **FU8. Mixer memory across models.** Affects S1, S7. **Default:** restored by stem name as today, so the bass fader carries over between 4 and 6 (6s `other` holds less than 4s `other`). **Alternative:** a saved mix per stem count. **Answered:** the default (2026-12-04).
 
 [Return to Top](#top)
 
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-04 17:05** - The owner answered FU1 to FU8, keeping every default: live stays 4 stems, two folders per song, web plays 6s only, all three platforms, Intel offered, the 4 | 6 switch plus library actions, a second consent, mixer settings carried by stem name.
 
 **2026-12-04 16:45** - Plan created from six-stem-spike.md (148cfa9).
 
