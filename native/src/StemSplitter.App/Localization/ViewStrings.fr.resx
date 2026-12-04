@@ -616,4 +616,20 @@
     <value>Quittez et rouvrez Stem Splitter pour l'afficher dans la nouvelle langue.</value>
     <comment>Settings: shown in amber after the user picked a different language than the one in use now. Stem Splitter is the app's name.</comment>
   </data>
+  <data name="Main.LoopHint" xml:space="preserve">
+    <value>Faites glisser sur la forme d’onde avec Maj, ou appuyez sur I et O à la tête de lecture, pour définir une boucle. Faites glisser un bord pour la déplacer. R l’active ou la désactive, Maj R l’efface.</value>
+    <comment>Tooltip of the waveform and the loop button: how to set and use the A/B loop.</comment>
+  </data>
+  <data name="Main.LoopToggle" xml:space="preserve">
+    <value>Activer ou désactiver la boucle</value>
+    <comment>Accessibility name of the button that turns the A/B loop on or off.</comment>
+  </data>
+  <data name="Main.LoopClear" xml:space="preserve">
+    <value>Effacer la boucle</value>
+    <comment>Accessibility name and tooltip of the small button that removes the A/B loop.</comment>
+  </data>
+  <data name="Main.LoopFailed" xml:space="preserve">
+    <value>La boucle n’a pas pu être définie. ({0})</value>
+    <comment>Alert bar after setting the A/B loop failed unexpectedly. {0} is the technical reason (may be in English).</comment>
+  </data>
 </root>

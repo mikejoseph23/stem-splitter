@@ -616,4 +616,20 @@
     <value>新しい言語で表示するには、Stem Splitterを終了して再度開いてください。</value>
     <comment>Settings: shown in amber after the user picked a different language than the one in use now. Stem Splitter is the app's name.</comment>
   </data>
+  <data name="Main.LoopHint" xml:space="preserve">
+    <value>Shiftを押しながら波形をドラッグするか、再生ヘッドの位置でIとOを押すとループを設定できます。端をドラッグすると動かせます。Rでオン／オフ、Shift+Rでクリアします。</value>
+    <comment>Tooltip of the waveform and the loop button: how to set and use the A/B loop.</comment>
+  </data>
+  <data name="Main.LoopToggle" xml:space="preserve">
+    <value>ループのオン／オフ</value>
+    <comment>Accessibility name of the button that turns the A/B loop on or off.</comment>
+  </data>
+  <data name="Main.LoopClear" xml:space="preserve">
+    <value>ループをクリア</value>
+    <comment>Accessibility name and tooltip of the small button that removes the A/B loop.</comment>
+  </data>
+  <data name="Main.LoopFailed" xml:space="preserve">
+    <value>ループを設定できませんでした（{0}）。</value>
+    <comment>Alert bar after setting the A/B loop failed unexpectedly. {0} is the technical reason (may be in English).</comment>
+  </data>
 </root>

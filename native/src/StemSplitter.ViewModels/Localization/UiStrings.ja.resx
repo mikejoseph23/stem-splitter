@@ -656,4 +656,24 @@
     <value>{0}。{1}</value>
     <comment>Alert bar when the model setup failed while its sheet was closed: {0} is a short title (no final period), {1} the explanation. Change the punctuation if your language needs it.</comment>
   </data>
+  <data name="Shortcut.LoopPoints" xml:space="preserve">
+    <value>ループの開始、終了</value>
+    <comment>Keyboard legend: keys I and O set where the A/B loop starts and ends, at the playhead. Short.</comment>
+  </data>
+  <data name="Shortcut.LoopToggle" xml:space="preserve">
+    <value>ループのオン／オフ</value>
+    <comment>Keyboard legend: key R turns the A/B loop on or off. Short.</comment>
+  </data>
+  <data name="Shortcut.LoopClear" xml:space="preserve">
+    <value>ループをクリア</value>
+    <comment>Keyboard legend: Shift + R removes the A/B loop. Short.</comment>
+  </data>
+  <data name="Main.LoopRange" xml:space="preserve">
+    <value>{0}〜{1}</value>
+    <comment>The A/B loop's start and end on the loop button, as in '0:30 to 0:45'. {0} and {1} are times. Very short.</comment>
+  </data>
+  <data name="Main.LoopNone" xml:space="preserve">
+    <value>ループ</value>
+    <comment>The loop button's label when no A/B loop is set. One short word.</comment>
+  </data>
 </root>

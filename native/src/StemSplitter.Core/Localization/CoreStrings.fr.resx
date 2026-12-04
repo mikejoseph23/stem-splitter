@@ -1564,4 +1564,20 @@ Pour accepter et configurer, exécutez : stem-splitter models install {0} --ac
     <value>{0} n'a pas été installé : l'archive ne contient aucun fichier.</value>
     <comment>Model download error. {0} a file name.</comment>
   </data>
+  <data name="Player.LoopNeedsPoint" xml:space="preserve">
+    <value>Indiquez le début de la boucle, sa fin ou les deux, en secondes.</value>
+    <comment>Error when loop.set is sent with neither end.</comment>
+  </data>
+  <data name="Player.LoopNotLive" xml:space="preserve">
+    <value>La boucle fonctionne sur un morceau, pas sur une session en direct.</value>
+    <comment>Why the A/B loop is not available in live mode (also the disabled control's tooltip).</comment>
+  </data>
+  <data name="Player.LoopTooShort" xml:space="preserve">
+    <value>Une boucle doit durer au moins {0} secondes.</value>
+    <comment>Error when the A/B loop would be too short. {0} is a number of seconds, like 0.1.</comment>
+  </data>
+  <data name="Player.NoLoop" xml:space="preserve">
+    <value>Aucune boucle à activer. Définissez-en une d’abord.</value>
+    <comment>Error when the loop is toggled with no loop set.</comment>
+  </data>
 </root>

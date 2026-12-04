@@ -1564,4 +1564,20 @@ Um zuzustimmen und die Einrichtung zu starten, führen Sie aus: stem-splitter mo
     <value>{0} wurde nicht installiert: Das Archiv enthält keine Dateien.</value>
     <comment>Model download error. {0} a file name.</comment>
   </data>
+  <data name="Player.LoopNeedsPoint" xml:space="preserve">
+    <value>Gib für die Schleife einen Anfang, ein Ende oder beides in Sekunden an.</value>
+    <comment>Error when loop.set is sent with neither end.</comment>
+  </data>
+  <data name="Player.LoopNotLive" xml:space="preserve">
+    <value>Schleifen gehen mit einem Titel, nicht in einer Live-Sitzung.</value>
+    <comment>Why the A/B loop is not available in live mode (also the disabled control's tooltip).</comment>
+  </data>
+  <data name="Player.LoopTooShort" xml:space="preserve">
+    <value>Eine Schleife muss mindestens {0} Sekunden lang sein.</value>
+    <comment>Error when the A/B loop would be too short. {0} is a number of seconds, like 0.1.</comment>
+  </data>
+  <data name="Player.NoLoop" xml:space="preserve">
+    <value>Es gibt keine Schleife zum Einschalten. Lege zuerst eine fest.</value>
+    <comment>Error when the loop is toggled with no loop set.</comment>
+  </data>
 </root>

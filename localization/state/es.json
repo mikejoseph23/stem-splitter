@@ -1120,6 +1120,22 @@
       "source": "This computer",
       "state": "needs_review"
     },
+    "Player.LoopNeedsPoint": {
+      "source": "Give the loop a start, an end or both, in seconds.",
+      "state": "needs_review"
+    },
+    "Player.LoopNotLive": {
+      "source": "Looping works on a track, not on a live session.",
+      "state": "needs_review"
+    },
+    "Player.LoopTooShort": {
+      "source": "A loop must be at least {0} seconds long.",
+      "state": "needs_review"
+    },
+    "Player.NoLoop": {
+      "source": "There is no loop to turn on. Set one first.",
+      "state": "needs_review"
+    },
     "Player.NoSuchStem": {
       "source": "This track has no stem called '{0}'. Its stems are {1}.",
       "state": "needs_review"
@@ -1738,6 +1754,14 @@
       "source": "Loading the model",
       "state": "needs_review"
     },
+    "Main.LoopNone": {
+      "source": "Loop",
+      "state": "needs_review"
+    },
+    "Main.LoopRange": {
+      "source": "{0} to {1}",
+      "state": "needs_review"
+    },
     "Main.NoSong": {
       "source": "No song open",
       "state": "needs_review"
@@ -1976,6 +2000,18 @@
     },
     "Shortcut.Library": {
       "source": "Library",
+      "state": "needs_review"
+    },
+    "Shortcut.LoopClear": {
+      "source": "Clear the loop",
+      "state": "needs_review"
+    },
+    "Shortcut.LoopPoints": {
+      "source": "Loop start, end",
+      "state": "needs_review"
+    },
+    "Shortcut.LoopToggle": {
+      "source": "Loop on or off",
       "state": "needs_review"
     },
     "Shortcut.Mute": {
@@ -2406,6 +2442,22 @@
     },
     "Main.LiveCap": {
       "source": "LIVE",
+      "state": "needs_review"
+    },
+    "Main.LoopClear": {
+      "source": "Clear the loop",
+      "state": "needs_review"
+    },
+    "Main.LoopFailed": {
+      "source": "Setting the loop failed. ({0})",
+      "state": "needs_review"
+    },
+    "Main.LoopHint": {
+      "source": "Shift-drag across the waveform, or press I and O at the playhead, to set a loop. Drag an edge to move it. R turns it on or off; Shift R clears it.",
+      "state": "needs_review"
+    },
+    "Main.LoopToggle": {
+      "source": "Loop on or off",
       "state": "needs_review"
     },
     "Main.MeasuringSpeed": {

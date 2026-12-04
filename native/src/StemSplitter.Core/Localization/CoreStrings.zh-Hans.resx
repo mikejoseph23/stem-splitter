@@ -1564,4 +1564,20 @@
     <value>{0} 未安装：压缩包中没有文件。</value>
     <comment>Model download error. {0} a file name.</comment>
   </data>
+  <data name="Player.LoopNeedsPoint" xml:space="preserve">
+    <value>请以秒为单位给出循环的起点、终点或两者。</value>
+    <comment>Error when loop.set is sent with neither end.</comment>
+  </data>
+  <data name="Player.LoopNotLive" xml:space="preserve">
+    <value>循环只能用于曲目，不能用于实时会话。</value>
+    <comment>Why the A/B loop is not available in live mode (also the disabled control's tooltip).</comment>
+  </data>
+  <data name="Player.LoopTooShort" xml:space="preserve">
+    <value>循环至少要有 {0} 秒长。</value>
+    <comment>Error when the A/B loop would be too short. {0} is a number of seconds, like 0.1.</comment>
+  </data>
+  <data name="Player.NoLoop" xml:space="preserve">
+    <value>没有可开启的循环。请先设置一个。</value>
+    <comment>Error when the loop is toggled with no loop set.</comment>
+  </data>
 </root>
