@@ -45,6 +45,14 @@
  * delayed by the stretcher, but its frames pass at the speed: the producer writes it time-compressed by the speed (a
  * click that should last 40 ms of output spans 40 ms * speed of frames) when it wants it heard in output time.
  *
+ * Transpose
+ * ---------
+ * sa_set_transpose shifts the pitch of the stem mix by semitones without changing its speed, on the same stretcher. The
+ * stretcher runs whenever the speed is not 1 or the transpose is not 0, and is bypassed only when both are at rest, so
+ * at speed 1 with a transpose it is entered and left exactly as for a change of speed (the same fades, priming and
+ * rewind), and the clock reports what it holds at speed 1. A change between two transposes while stretching takes
+ * effect on the stretcher's next block, with no fade. The unstretched stem is never transposed.
+ *
  * Input
  * -----
  * Input and output on the same device: one duplex miniaudio device, the input frames arrive in the same callback and
@@ -92,7 +100,7 @@
 #define M_PI 3.14159265358979323846
 #endif
 
-#define SA_ABI_VERSION 2
+#define SA_ABI_VERSION 3
 
 #define SA_OK            0
 #define SA_E_FAIL       -1
@@ -131,6 +139,7 @@
 /* Speed (time stretch). */
 #define SA_SPEED_MIN     0.25f
 #define SA_SPEED_MAX     2.0f
+#define SA_TRANSPOSE_MAX 24.0f           /* semitones either way (the player allows 6) */
 #define SA_FADE_FRAMES   128             /* fade out and in when entering or leaving the stretcher */
 #define SA_HISTORY       16384           /* played frames the stem ring keeps for a rewind; more than the stretcher holds at SA_SPEED_MAX */
 #define SA_PRIME_WAIT    2048            /* output frames to wait for a full priming of the stretcher before priming with what there is */
@@ -144,6 +153,7 @@ void sas_destroy(sa_stretch* st);
 int sas_input_latency(const sa_stretch* st);
 int sas_output_latency(const sa_stretch* st);
 int sas_seek_length(const sa_stretch* st, float speed);
+void sas_set_transpose(sa_stretch* st, float semitones);
 void sas_output_seek(sa_stretch* st, const float* in, int frames);
 void sas_process(sa_stretch* st, const float* in, int in_frames, float* out, int out_frames);
 #define SA_MONITOR_FRAMES  (SA_RATE / 2)   /* monitor ring between two devices: 0.5 s */
@@ -358,6 +368,8 @@ typedef struct sa_engine {
     /* speed: the target from any thread, the rest on the audio thread (or the control thread while none runs) */
     sa_stretch* st;                  /* NULL when it could not be made: speed stays 1 */
     _Atomic uint32_t speed_bits;     /* float */
+    _Atomic uint32_t transpose_bits; /* float: semitones */
+    float st_transpose;              /* semitones the stretcher was last set to */
     int st_mode;                     /* SA_MODE_* */
     int st_primed;                   /* stretching, and the stretcher was started on audio of this generation */
     int st_wait;                     /* output frames spent waiting for enough audio to prime */
@@ -421,6 +433,23 @@ static float speed_target(sa_engine* e)
     return u2f(atomic_load_explicit(&e->speed_bits, memory_order_relaxed));
 }
 
+static float transpose_target(sa_engine* e)
+{
+    if (e->st == NULL) return 0.0f;
+    return u2f(atomic_load_explicit(&e->transpose_bits, memory_order_relaxed));
+}
+
+/* The stretcher is needed for a speed other than 1 or any transpose; both at rest bypass it. */
+static int stretch_wanted(sa_engine* e) { return speed_target(e) != 1.0f || transpose_target(e) != 0.0f; }
+
+/* Hands the target transpose to the stretcher when it changed. Only the consumer's owner calls this. */
+static void stretch_follow_transpose(sa_engine* e)
+{
+    if (e->st == NULL) return;
+    float t = transpose_target(e);
+    if (t != e->st_transpose) { sas_set_transpose(e->st, t); e->st_transpose = t; }
+}
+
 /* Source frames taken from the ring that the stretcher has not played yet: its input latency plus what its output side
  * holds, less the silence fed in since the ring ran dry (that pushes the held audio out). The output side holds
  * st_out_lat output frames; after a change of speed the frames made at the old speed leave it over that many frames, so
@@ -435,8 +464,9 @@ static double stretch_held(const sa_engine* e)
 /* Picks the mode for the target speed at once, with no fade and nothing held: after a flush, or before a start. */
 static void stretch_snap(sa_engine* e)
 {
-    e->st_mode = speed_target(e) != 1.0f ? SA_MODE_STRETCH : SA_MODE_BYPASS;
+    e->st_mode = stretch_wanted(e) ? SA_MODE_STRETCH : SA_MODE_BYPASS;
     e->st_speed = speed_target(e);
+    stretch_follow_transpose(e);
     e->st_primed = 0; e->st_wait = 0;
     e->st_fade_out = 0; e->st_fade_in = 0;
     e->st_acc = 0; e->st_dry = 0;
@@ -639,6 +669,7 @@ static void add_unstretched(sa_engine* e, float* out, uint32_t n, float* speak)
  * takes nothing (nothing is heard yet, so the clock reports nothing held). */
 static void render_stretch(sa_engine* e, float* out, uint32_t n, float speed, float* speak)
 {
+    stretch_follow_transpose(e); /* before priming too: the pre-roll is made at the transpose that follows */
     if (!e->st_primed) {
         uint64_t avail = atomic_load_explicit(&e->main.w, memory_order_acquire) - atomic_load_explicit(&e->main.r, memory_order_relaxed);
         uint32_t need = (uint32_t)sas_seek_length(e->st, speed);
@@ -699,14 +730,14 @@ static void switch_mode(sa_engine* e, int mode)
     e->st_speed = speed_target(e);
 }
 
-/* n frames of the stem mix (stereo, before the monitor and the master) into out: straight from the ring at speed 1,
- * through the stretcher otherwise, with a short fade wherever it moves between the two. */
+/* n frames of the stem mix (stereo, before the monitor and the master) into out: straight from the ring at speed 1 with
+ * no transpose, through the stretcher otherwise, with a short fade wherever it moves between the two. */
 static void render_music(sa_engine* e, float* out, uint32_t n, float* speak)
 {
     uint32_t done = 0;
     while (done < n) {
         float speed = speed_target(e);
-        int want = speed != 1.0f ? SA_MODE_STRETCH : SA_MODE_BYPASS;
+        int want = stretch_wanted(e) ? SA_MODE_STRETCH : SA_MODE_BYPASS;
         if (want != e->st_mode && e->st_fade_out == 0) e->st_fade_out = SA_FADE_FRAMES;
 
         uint32_t k = n - done;
@@ -725,7 +756,7 @@ static void render_music(sa_engine* e, float* out, uint32_t n, float* speak)
                 o[2 * i + 1] *= g;
             }
             if (fading_out && e->st_fade_out == 0) {
-                /* Faded out: switch (unless the speed went back meanwhile) and fade the new path in. */
+                /* Faded out: switch (unless the speed or transpose went back meanwhile) and fade the new path in. */
                 switch_mode(e, want);
                 e->st_fade_in = SA_FADE_FRAMES;
             }
@@ -1462,7 +1493,7 @@ SA_API int sa_start(sa_engine* e)
         for (int s = 0; s < SA_MAX_STEMS; s++) ramp_snap(&e->stem_gain[s]);
         ramp_snap(&e->master_gain);
         ramp_snap(&e->monitor_gain);
-        /* Likewise the speed: no fade from whatever it was when nothing was playing. */
+        /* Likewise the speed and transpose: no fade from whatever it was when nothing was playing. */
         stretch_snap(e);
         publish_clock(e);
     }
@@ -1563,6 +1594,17 @@ SA_API int sa_set_speed(sa_engine* e, float speed)
 
 SA_API int sa_has_stretch(sa_engine* e) { return e != NULL && e->st != NULL; }
 
+/* Pitch of the stem mix in semitones, speed unchanged: 0 is none, -1 a half step down. Works with any speed. SA_E_BAD_ARG
+ * outside -SA_TRANSPOSE_MAX..SA_TRANSPOSE_MAX; SA_E_FAIL when the stretcher could not be made (only 0 is accepted then). */
+SA_API int sa_set_transpose(sa_engine* e, float semitones)
+{
+    if (e == NULL || !(semitones >= -SA_TRANSPOSE_MAX && semitones <= SA_TRANSPOSE_MAX)) return SA_E_BAD_ARG;
+    if (e->st == NULL && semitones != 0.0f) { set_error(e, "The time stretcher is not available."); return SA_E_FAIL; }
+    atomic_store_explicit(&e->transpose_bits, f2u(semitones), memory_order_relaxed);
+    if (!atomic_load(&e->device_running) && !e->test_running) { stretch_snap(e); publish_clock(e); }
+    return SA_OK;
+}
+
 SA_API void sa_set_monitor(sa_engine* e, int on, float linear)
 {
     if (e == NULL || !(linear >= 0)) return;
@@ -1580,7 +1622,7 @@ SA_API void sa_read_levels(sa_engine* e, float* stem_peaks, int n, float* monito
 }
 
 /* frames: stem frames taken from the ring in this generation; held: how many of those the stretcher has not played yet
- * (0 at speed 1); speed: the speed being played. The frame being heard is frames - held - latency * 44100 * speed. */
+ * (0 while it is bypassed: speed 1 and no transpose); speed: the speed being played. The frame being heard is frames - held - latency * 44100 * speed. */
 SA_API void sa_get_clock(sa_engine* e, int64_t* frames, uint32_t* gen, int64_t* underruns, double* latency, double* held, double* speed)
 {
     if (e == NULL) return;

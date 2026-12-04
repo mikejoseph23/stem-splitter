@@ -167,6 +167,7 @@ public class LinuxCaptureProviderTests
         public void SetMonitor(bool on, float linear) => _rest.SetMonitor(on, linear);
         public Capability TimeStretch => _rest.TimeStretch;
         public void SetSpeed(double speed) => _rest.SetSpeed(speed);
+        public void SetTranspose(double semitones) => _rest.SetTranspose(semitones);
         public void ReadLevels(Span<float> stemPeaks, out float monitorPeak, out float masterPeak) => _rest.ReadLevels(stemPeaks, out monitorPeak, out masterPeak);
         public int ReadRecordTap(Span<float> stereoFrames) => _rest.ReadRecordTap(stereoFrames);
         public int ReadInput(Span<float> frames) => _rest.ReadInput(frames);

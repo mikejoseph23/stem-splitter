@@ -1,7 +1,7 @@
 /* stretch: a C face on Signalsmith Stretch (MIT, vendored unmodified in signalsmith/) for stemaudio.c.
  *
  * One stretcher per engine, on the summed stereo mix after the stem faders. It changes the speed without changing the
- * pitch (and can transpose without changing the speed, which nothing uses yet). Everything here runs on the audio
+ * pitch, and transposes without changing the speed, both at once if asked. Everything here runs on the audio
  * thread except sas_create and sas_destroy: once configured, Signalsmith Stretch allocates nothing while processing
  * (its scratch vectors are sized in configure() and only resized within that capacity).
  *
@@ -77,7 +77,8 @@ SAS_API int sas_output_latency(const sa_stretch* st) { return st->s.outputLatenc
 /* Input frames sas_output_seek wants at this speed. */
 SAS_API int sas_seek_length(const sa_stretch* st, float speed) { return st->s.outputSeekLength(speed); }
 
-/* For transpose later; speed alone is exposed today. */
+/* Pitch shift in semitones (0 is none). Allocates nothing, so it is safe on the audio thread; it applies from the
+ * stretcher's next block, and sas_output_seek primes at whatever was set last. */
 SAS_API void sas_set_transpose(sa_stretch* st, float semitones) { st->s.setTransposeSemitones(semitones); }
 
 /* Clears the stretcher and starts it at the first of `frames` input frames: the next sas_process output begins exactly

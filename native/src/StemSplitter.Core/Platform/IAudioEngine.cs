@@ -40,7 +40,8 @@ public sealed record AudioEngineConfig(
 /// <param name="Underruns">How many times the device wanted audio and the ring was empty.</param>
 /// <param name="OutputLatencySeconds">Time between a frame leaving the engine's mix and sounding (the device's latency, in seconds of output).</param>
 /// <param name="HeldFrames">
-/// Stem frames taken from the ring that the time stretcher holds and has not played yet (0 at speed 1). The frame being
+/// Stem frames taken from the ring that the time stretcher holds and has not played yet (0 while it is bypassed: speed 1
+/// and no transpose). The frame being
 /// heard is <c>FramesPlayed - HeldFrames - OutputLatencySeconds * rate * Speed</c> (<see cref="Player.PlaybackSpeed.Heard"/>).
 /// </param>
 /// <param name="Speed">The playback speed being played (1 is normal).</param>
@@ -120,7 +121,7 @@ public interface IAudioEngine : IAsyncDisposable
     /// <summary>Sets the master gain (linear).</summary>
     void SetMasterGain(float linear);
 
-    /// <summary>Whether <see cref="SetSpeed"/> can play at a speed other than 1 here.</summary>
+    /// <summary>Whether <see cref="SetSpeed"/> can play at a speed other than 1, and <see cref="SetTranspose"/> transpose, here.</summary>
     Capability TimeStretch { get; }
 
     /// <summary>
@@ -130,6 +131,16 @@ public interface IAudioEngine : IAsyncDisposable
     /// unsupported, and <see cref="ArgumentOutOfRangeException"/> outside 0.25 to 2.
     /// </summary>
     void SetSpeed(double speed);
+
+    /// <summary>
+    /// Shifts the pitch of the stem mix by <paramref name="semitones"/> without changing its speed (0 is none, -1 a half
+    /// step down), on the same time stretcher as <see cref="SetSpeed"/> and together with any speed. Applies within a few
+    /// milliseconds; queued audio is not dropped. The <see cref="AudioEngineConfig.UnstretchedStem"/> is not transposed.
+    /// While transposed at speed 1 the stretcher runs, so <see cref="PlaybackClock.HeldFrames"/> is not 0. Throws
+    /// <see cref="NotSupportedException"/> with <see cref="TimeStretch"/>'s reason for a transpose other than 0 when it is
+    /// unsupported, and <see cref="ArgumentOutOfRangeException"/> outside -24 to 24.
+    /// </summary>
+    void SetTranspose(double semitones);
 
     /// <summary>Turns input monitoring on or off and sets its gain (linear). Monitoring is a direct path with no stream delay.</summary>
     void SetMonitor(bool on, float linear);

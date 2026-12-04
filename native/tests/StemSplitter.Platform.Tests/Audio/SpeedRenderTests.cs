@@ -134,19 +134,23 @@ public class SpeedRenderTests
     }
 
     [Theory]
-    [InlineData(0.75)]
-    [InlineData(0.5)]
-    [InlineData(1.25)]
-    public async Task The_unstretched_click_channel_keeps_output_time_and_the_music_starts_on_the_beat_after_it(double speed)
+    [InlineData(0.75, 0)]
+    [InlineData(0.5, 0)]
+    [InlineData(1.25, 0)]
+    [InlineData(1.0, 3)]
+    [InlineData(0.75, -1)]
+    public async Task The_unstretched_click_channel_keeps_output_time_and_the_music_starts_on_the_beat_after_it(double speed, int transpose)
     {
         // Two stems: the music (silent through the count-in, then a tone) and the count-in's clicks, which the stretcher
         // leaves out. The player writes the clicks compressed by the speed (CountInMath); they must come out at one beat
-        // of output time apart, as short as at speed 1, with the music starting on the next beat.
+        // of output time apart, as short as at speed 1, with the music starting on the next beat. A transpose runs the
+        // stretcher even at speed 1, and the clicks keep their pitch.
         var e = new MiniAudioEngine();
         await using var _ = e;
         Assert.True(e.Output.Supported, e.Output.Reason);
         e.OpenOffline(new AudioEngineConfig(null, null, 2, UnstretchedStem: 1));
         e.SetSpeed(speed);
+        e.SetTranspose(transpose);
         const int beats = 4;
         const double bpm = 240;
         long beatOut = CountInMath.BeatFrames(bpm, Rate);
@@ -186,13 +190,15 @@ public class SpeedRenderTests
             int onset = Onset(Math.Max(0, expected - beatOut / 2), expected + beatOut / 2, 0.05f);
             double peak = Peak(expected, expected + (long)(0.02 * Rate));
             double tail = Peak(expected + (long)(0.045 * Rate), expected + (long)(0.1 * Rate)); // the music's onset smear starts before its beat
-            _out.WriteLine($"speed {speed}, beat {k + 1}: onset {onset} (expected {expected}), peak {peak:F3}, tail {tail:F4}");
+            _out.WriteLine($"speed {speed}, transpose {transpose}, beat {k + 1}: onset {onset} (expected {expected}), peak {peak:F3}, tail {tail:F4}");
             Assert.InRange(onset, expected, expected + 64);
             Assert.InRange(peak, k == 0 ? 0.5 : 0.35, 1.0); // as loud as at speed 1 (0.9 accented, 0.6 others, decaying)
             Assert.True(tail < 0.01, $"beat {k + 1}: the tick rings on ({tail:F4}), so it went through the stretcher");
         }
-        // The tick's pitch is the one written for speed 1 (1175 Hz on the beats after the first).
+        // The tick's pitch is the one written for speed 1 (1175 Hz on the beats after the first), whatever the transpose
+        // (a semitone is 6 %, so the 5 % window tells them apart).
         double f = Frequency(o, (int)beatOut + 2, (int)(beatOut + 0.02 * Rate));
+        _out.WriteLine($"tick {f:F0} Hz");
         Assert.InRange(f, 1175 * 0.95, 1175 * 1.05);
 
         // The music starts on the beat after the last click (within the stretcher's onset smear).

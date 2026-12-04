@@ -7,8 +7,8 @@ namespace StemSplitter.Core.Platform;
 /// the stem and master gains applied and levels, the record tap and the playback clock updated. There are no threads and
 /// no real time, so tests are deterministic. Gain changes apply immediately (the real engine ramps over about 15 ms).
 /// At a speed other than 1 each output frame takes <c>speed</c> stem frames on average (the mix of the last one taken
-/// is what is "heard"); nothing is held back, so <see cref="PlaybackClock.HeldFrames"/> is
-/// <see cref="SimulatedHeldFrames"/>.
+/// is what is "heard"); nothing is held back, so while the stretcher would run (a speed other than 1 or a transpose)
+/// <see cref="PlaybackClock.HeldFrames"/> is <see cref="SimulatedHeldFrames"/>. A transpose changes no frames.
 /// </summary>
 public sealed class FakeAudioEngine : IAudioEngine
 {
@@ -41,6 +41,7 @@ public sealed class FakeAudioEngine : IAudioEngine
     private long _underruns;
     private uint _generation;
     private double _speed = 1;
+    private double _transpose;
     private double _speedAcc;
     private double _heldFrames;
     private float _lastLeft, _lastRight;
@@ -113,7 +114,10 @@ public sealed class FakeAudioEngine : IAudioEngine
     /// <summary>The speed last set (1 at first).</summary>
     public double Speed { get { lock (_gate) { return _speed; } } }
 
-    /// <summary>What the clock reports as held by the stretcher while the speed is not 1 (default 0). For tests.</summary>
+    /// <summary>The transpose last set in semitones (0 at first).</summary>
+    public double Transpose { get { lock (_gate) { return _transpose; } } }
+
+    /// <summary>What the clock reports as held by the stretcher while it runs: speed not 1 or a transpose (default 0). For tests.</summary>
     public double SimulatedHeldFrames
     {
         get { lock (_gate) { return _heldFrames; } }
@@ -126,6 +130,14 @@ public sealed class FakeAudioEngine : IAudioEngine
         if (!double.IsFinite(speed) || speed < 0.25 || speed > 2) throw new ArgumentOutOfRangeException(nameof(speed), speed, "The speed must be between 0.25 and 2.");
         if (speed != 1 && !TimeStretch.Supported) throw new NotSupportedException(TimeStretch.Reason);
         lock (_gate) { Pump(); _speed = speed; }
+    }
+
+    /// <inheritdoc />
+    public void SetTranspose(double semitones)
+    {
+        if (!double.IsFinite(semitones) || Math.Abs(semitones) > 24) throw new ArgumentOutOfRangeException(nameof(semitones), semitones, "The transpose must be between -24 and 24 semitones.");
+        if (semitones != 0 && !TimeStretch.Supported) throw new NotSupportedException(TimeStretch.Reason);
+        lock (_gate) { Pump(); _transpose = semitones; }
     }
 
     /// <summary>What the engine was last opened with (the devices, the stem count), or null when closed. For tests.</summary>
@@ -335,7 +347,7 @@ public sealed class FakeAudioEngine : IAudioEngine
             lock (_gate)
             {
                 Pump();
-                return new PlaybackClock(_framesPlayed, _generation, _underruns, _latencySeconds, _speed != 1 ? _heldFrames : 0, _speed);
+                return new PlaybackClock(_framesPlayed, _generation, _underruns, _latencySeconds, _speed != 1 || _transpose != 0 ? _heldFrames : 0, _speed);
             }
         }
     }

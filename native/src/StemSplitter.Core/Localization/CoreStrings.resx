@@ -864,6 +864,18 @@ To agree and set it up, run: stem-splitter models install {0} --accept</value>
     <value>Changing the speed is not available on this machine.</value>
     <comment>Player error when the time stretcher could not be loaded.</comment>
   </data>
+  <data name="Player.TransposeNotLive" xml:space="preserve">
+    <value>Live audio is never transposed.</value>
+    <comment>Player error when someone tries to transpose (shift the pitch of) the music during a live capture.</comment>
+  </data>
+  <data name="Player.TransposeRange" xml:space="preserve">
+    <value>Choose a transpose from {0} to {1} semitones.</value>
+    <comment>Player error for a transpose out of range. {0} the lowest (−6), {1} the highest (+6), signs included.</comment>
+  </data>
+  <data name="Player.TransposeUnavailable" xml:space="preserve">
+    <value>Transposing is not available on this machine.</value>
+    <comment>Player error when the pitch shifter (the time stretcher) could not be loaded.</comment>
+  </data>
   <data name="Player.NoSuchStem" xml:space="preserve">
     <value>This track has no stem called '{0}'. Its stems are {1}.</value>
     <comment>Player error. {0} the stem asked for; {1} a list of stem names (vocals, drums, bass, other), kept as is.</comment>

@@ -390,6 +390,22 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// The same stretcher as <see cref="SetSpeed"/>: the shim runs it whenever the speed is not 1 or the transpose is not 0.
+    /// The transpose is kept across <see cref="Open"/> and <see cref="Close"/>.
+    /// </remarks>
+    public void SetTranspose(double semitones)
+    {
+        if (!double.IsFinite(semitones) || Math.Abs(semitones) > 24) throw new ArgumentOutOfRangeException(nameof(semitones), semitones, "The transpose must be between -24 and 24 semitones.");
+        lock (_gate)
+        {
+            var h = RequireLibrary();
+            int rc = StemAudioNative.sa_set_transpose(h, (float)semitones);
+            if (rc != StemAudioNative.Ok) throw new NotSupportedException(CoreText.Get("Player.TransposeUnavailable"));
+        }
+    }
+
+    /// <inheritdoc />
     public void SetMonitor(bool on, float linear)
     {
         lock (_gate)

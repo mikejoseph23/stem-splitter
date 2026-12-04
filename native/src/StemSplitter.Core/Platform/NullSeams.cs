@@ -54,6 +54,12 @@ public class UnsupportedAudioEngine : IAudioEngine
     }
 
     /// <inheritdoc />
+    public void SetTranspose(double semitones)
+    {
+        if (semitones != 0) throw new NotSupportedException(_reason);
+    }
+
+    /// <inheritdoc />
     public AudioEngineStatus Status => AudioEngineStatus.Closed;
 
     /// <inheritdoc />

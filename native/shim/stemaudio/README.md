@@ -7,8 +7,8 @@ The realtime audio shim: one C file over vendored [miniaudio](https://miniaud.io
 | File | What it is |
 |---|---|
 | `miniaudio.h` | miniaudio 0.11.26 (2026-10-31), public domain or MIT-0. Vendored unmodified. |
-| `stemaudio.c` | The shim. Its header comment explains the threads, the rings, the generations and the speed. |
-| `stretch.cpp` | A C face on Signalsmith Stretch for `stemaudio.c` (C++17): create, latencies, prime, process. |
+| `stemaudio.c` | The shim. Its header comment explains the threads, the rings, the generations, the speed and the transpose. |
+| `stretch.cpp` | A C face on Signalsmith Stretch for `stemaudio.c` (C++17): create, latencies, prime, process, transpose. |
 | `signalsmith/` | Signalsmith Stretch 1.4.0 and the two headers of Signalsmith Linear 0.6.6 it needs (MIT, licences beside them). Vendored unmodified. |
 | `build.sh` | Builds `libstemaudio.dylib` into `native/src/StemSplitter.Platform/runtimes/<rid>/native/` (gitignored). `build.sh win-x64` hands over to `build-win.sh`. |
 | `build-win.sh` | On a Mac: copies the sources to a Windows machine over SSH, builds `stemaudio.dll` there with `build.ps1`, copies it back into `runtimes/win-x64/native/` (gitignored). |
@@ -38,7 +38,7 @@ native/shim/stemaudio/build.sh --force    # rebuild even if up to date
 
 ## ABI
 
-`sa_abi_version()` must equal `StemAudioNative.AbiVersion` in `Platform/Audio/StemAudioNative.cs`; bump both together whenever a function signature, a constant or a record changes. It is 2 since the speed control (`sa_get_clock` gained `held` and `speed`; `sa_set_speed`, `sa_has_stretch` and `sa_set_unstretched_stem` are new). The managed side also checks `sa_stats_size()` (184 bytes: 8 doubles, then 15 int64s) and `sa_device_rec_size()` (520 bytes: `char id[256]; char name[256]; int32 is_default; int32 reserved;`), and refuses a library that differs with `Capability(false, "audio library is out of date; ...")` rather than reading records at the wrong offsets.
+`sa_abi_version()` must equal `StemAudioNative.AbiVersion` in `Platform/Audio/StemAudioNative.cs`; bump both together whenever a function signature, a constant or a record changes. It is 3 since the transpose control (`sa_set_transpose` is new). 2 was the speed control (`sa_get_clock` gained `held` and `speed`; `sa_set_speed`, `sa_has_stretch` and `sa_set_unstretched_stem` are new). The managed side also checks `sa_stats_size()` (184 bytes: 8 doubles, then 15 int64s) and `sa_device_rec_size()` (520 bytes: `char id[256]; char name[256]; int32 is_default; int32 reserved;`), and refuses a library that differs with `Capability(false, "audio library is out of date; ...")` rather than reading records at the wrong offsets.
 
 ## How it works
 
@@ -58,11 +58,20 @@ native/shim/stemaudio/build.sh --force    # rebuild even if up to date
 `sa_set_speed(e, speed)` (0.25 to 2; the player allows 0.5 to 1.25) plays the stem mix slower or faster without changing its pitch.
 
 - **Engine.** [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch) (MIT), the licence-safe choice: SoundTouch (LGPL) and Rubber Band (GPL) are ruled out. Default preset (120 ms blocks, 30 ms interval) with split computation, so each block's work is spread over the callbacks of one interval rather than landing in one.
-- **Where.** In the device callback, on the summed stereo mix after the stem faders and before the monitor input and the master: one stretcher whatever the stem count, faders and mutes still act at once, the monitor is never delayed, and the meters stay post-fader. It allocates nothing while processing. A future transpose reuses the same instance (`sas_set_transpose` is there, unused).
+- **Where.** In the device callback, on the summed stereo mix after the stem faders and before the monitor input and the master: one stretcher whatever the stem count, faders and mutes still act at once, the monitor is never delayed, and the meters stay post-fader. It allocates nothing while processing. The transpose uses the same instance (see Transpose below).
 - **Speed 1 is a bypass**, bit for bit the old mix. Entering or leaving the stretcher fades out and in over 128 frames (3 ms); a change between two other speeds only changes the ratio. Entering primes the stretcher with `outputSeek` on the frames about to play, so its output starts exactly there; leaving rewinds the stem ring by what the stretcher held, so nothing is skipped. The ring keeps 16384 played frames behind its read index for that (`SA_HISTORY`; the ring is allocated that much larger, so the queue the feeder sees is unchanged).
 - **Clock.** `sa_get_clock` still counts stem frames taken from the ring, and also returns `held` (frames taken that the stretcher has not played: its input latency plus its output side, which follows a change of speed over its own length rather than jumping) and the speed. The frame being heard is `frames - held - latency * 44100 * speed` (`PlaybackSpeed.Heard` in Core). At the end of a track the ring runs dry and silence pushes the held audio out; `held` falls to 0 and the player ends the track then. A flush (seek) resets the stretcher and primes it on the new generation.
 - **One stem left out** (`sa_set_unstretched_stem`, set while closed; the count-in's clicks). While stretching it is not summed into the stretcher; it is read from the ring at the frame being heard (`taken - held`), interpolated, and added after the stretcher, so it is neither smeared nor delayed and stays in step with the music. Its frames still pass at the speed, so the producer writes it compressed by the speed to have it heard in output time. At speed 1 it is mixed like any stem.
 - **Cost** (Mac Studio M3 Ultra, offline, 4 stems): about 0.7 % of one core at any speed other than 1, worst 10 ms callback 0.7 ms; 0.03 % at 1. `SpeedRenderTests` check that a stretched 440 Hz tone stays within 1 Hz and 1.5 dB at 50, 75 and 125 %, that the source heard is the output length times the speed, and that the heard position never jumps through changes of speed.
+
+## Transpose (pitch shift)
+
+`sa_set_transpose(e, semitones)` (-24 to 24; the player allows -6 to +6 in whole semitones) shifts the pitch of the stem mix without changing its speed, on the same stretcher and at any speed.
+
+- **When the stretcher runs.** Whenever the speed is not 1 or the transpose is not 0; only both at rest bypass it. So at speed 1 a transpose enters and leaves the stretcher exactly as a change of speed does: the same 3 ms fades, the same priming with `outputSeek` on the frames about to play, the same rewind by what it held on the way out. The clock then reports what the stretcher holds at speed 1, and the heard frame (`frames - held - latency * 44100 * speed`) stays continuous.
+- **Changes.** A change between two transposes while stretching (or a change of speed while transposed) only changes the stretcher's settings: the new transpose takes effect from its next block (`setTransposeSemitones` allocates nothing, so it is set on the audio thread). The target is set before priming, so the pre-roll is already at the new pitch.
+- **Not transposed.** The unstretched stem (the count-in's clicks) is added after the stretcher, so it keeps its pitch.
+- **Quality.** Plain frequency scaling with no tonality limit or formant correction: a true transpose of the whole mix, so voices change character at large shifts as they would on any pitch shifter. `TransposeRenderTests` check that a 440 Hz tone peaks within one DFT bin (2.7 Hz) of `440 * 2^(n/12)` for -6, -1, +2 and +6 at speed 1 and for -1 and +3 at 75 %, that the source heard is the output length times the speed, and that the heard frame never jumps as a transpose engages and leaves at speed 1. `SpeedRenderTests` check that the clicks keep their pitch and timing while transposed.
 
 ## Sample rate conversion on Core Audio
 
@@ -114,6 +123,6 @@ The same C file and the same `MiniAudioEngine`; `LinuxAudioEngine` is that engin
 
 ## Smoke check after a change
 
-1. `native/gate.sh fast`: the offline mix tests (`MixerRenderTests`, `InputAndDeviceTests`, `ResamplerTests`, `SpeedRenderTests`) run the callback's own code through `sa_test_render`, `sa_test_push_input` and `sa_test_resample`.
+1. `native/gate.sh fast`: the offline mix tests (`MixerRenderTests`, `InputAndDeviceTests`, `ResamplerTests`, `SpeedRenderTests`, `TransposeRenderTests`) run the callback's own code through `sa_test_render`, `sa_test_push_input` and `sa_test_resample`.
 2. `native/gate.sh hardware`: enumeration, start and stop, and the 60 s playback. Tones are -30 dBFS or lower. On Windows publish the test host (`native/dotnet.sh publish native/tests/StemSplitter.Platform.Tests -r win-x64 --self-contained`) and run its exe there with `-trait "Lane=Hardware"`; the tests are silent on Windows (`STEM_SILENT_AUDIO=1` makes them silent on a Mac).
 3. Input and monitoring on a real device need the microphone permission, which belongs to the app bundle; they are exercised through the bundle in M15, M18 and M20, never from a test process in a terminal.

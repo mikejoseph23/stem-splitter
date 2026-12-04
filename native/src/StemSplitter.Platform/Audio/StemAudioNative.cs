@@ -19,7 +19,7 @@ namespace StemSplitter.Platform.Audio;
 internal static class StemAudioNative
 {
     internal const string Lib = "stemaudio";
-    internal const int AbiVersion = 2;
+    internal const int AbiVersion = 3;
 
     internal const int Ok = 0;
     internal const int ErrorLost = -8;
@@ -76,6 +76,7 @@ internal static class StemAudioNative
     [DllImport(Lib, EntryPoint = "sa_set_stem_gain")] internal static extern void sa_set_stem_gain(StemAudioHandle e, int stem, float linear);
     [DllImport(Lib, EntryPoint = "sa_set_master_gain")] internal static extern void sa_set_master_gain(StemAudioHandle e, float linear);
     [DllImport(Lib, EntryPoint = "sa_set_speed")] internal static extern int sa_set_speed(StemAudioHandle e, float speed);
+    [DllImport(Lib, EntryPoint = "sa_set_transpose")] internal static extern int sa_set_transpose(StemAudioHandle e, float semitones);
     [DllImport(Lib, EntryPoint = "sa_has_stretch")] internal static extern int sa_has_stretch(StemAudioHandle e);
     [DllImport(Lib, EntryPoint = "sa_set_unstretched_stem")] internal static extern int sa_set_unstretched_stem(StemAudioHandle e, int stem);
     [DllImport(Lib, EntryPoint = "sa_set_monitor")] internal static extern void sa_set_monitor(StemAudioHandle e, int on, float linear);
