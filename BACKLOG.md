@@ -27,8 +27,5 @@
 
 ## Bugs
 
-- The "Choose a device" placeholder is cut off in every language, English included.
-- Meters read a mono mix, so a hard-panned stem reads low.
 - The playback position runs slightly ahead of what you hear (output latency isn't subtracted).
-- High GPU use while playing (about 40 percent on the Mac Studio), mostly from the blurred shadows behind the meters.
 - Restarting at the live edge adds 20 to 50 ms of delay.
