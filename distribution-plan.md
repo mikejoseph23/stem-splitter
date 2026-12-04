@@ -53,7 +53,7 @@
 | D8 Model consent and setup UI | Opus (UI design) | ✅ Complete | 36 | `0c58e67`; UI and CLI walks against Meta's real checkpoint |
 | D9 Testing: model delivery | Sonnet | ✅ Complete (hands-on skipped) | 43 | `8fbc91d`, fix `973f94d`; slow lane green |
 | D10 First tester release | Opus (owner pauses, live publish) | 🔄 In Progress | — | Owner says go before any publish |
-| D11 Docs and wrap-up | Sonnet | ⬜ Not Started | — | |
+| D11 Docs and wrap-up | Sonnet | ✅ Complete | 2026-12-04 | `035e9d8` |
 | G1 Customer release gate (licence) | Owner | ⬜ Open | — | Blocks any sale or customer release |
 | D12 Windows and Linux engine spike | Opus (go/no-go spike) | ✅ Complete | — | `4ea9154`, `onnx-engine-spike.md`: Windows go (DirectML 52x), Linux skipped (owner) |
 | W1 ONNX engine | Opus | ✅ Complete | 46 | `87925f5`; BEAST 62.4x, DevBox1 2.8x; `doctor`/`status` additions (owner to confirm) |
@@ -342,10 +342,10 @@ Workers must complete ALL items. Every publishing step waits for the owner's go.
 
 **Model:** Sonnet. **Depends on:** D10. **Files:** `native/README.md` (Releasing), `README.md`, `CLAUDE.md`, `RESUME.md`, `BACKLOG.md`, `THIRD-PARTY-NOTICES.md`, this plan.
 
-- [ ] "Releasing" covers the appcast step, the key, the purge and the update test.
-- [ ] README and CLAUDE.md describe model setup by option 3 and auto-update; the Engine Decision text in CLAUDE.md drops "user-converted".
-- [ ] BACKLOG: remove the done auto-update and installer items; keep licensing and the licence gate.
-- [ ] Fast lane green; slow lane green with the output muted.
+- [x] "Releasing" covers the appcast step, the key, the purge and the update test.
+- [x] README and CLAUDE.md describe model setup by option 3 and auto-update; the Engine Decision text in CLAUDE.md drops "user-converted".
+- [x] BACKLOG: remove the done auto-update and installer items; keep licensing and the licence gate.
+- [x] Fast lane green; slow lane green with the output muted.
 
 [Return to Top](#top)
 
@@ -571,6 +571,8 @@ Questions not settled yet. The plan is written on the defaults.
 ## Progress Log / Notes
 
 **2026-12-04 01:35** - **1.2.0 (build 4) is live** in six languages at https://www.iadev.net/stem-splitter/ (LymeDeploy release `1.2.0`, owner's go): Mac DMGs and appcasts, signed MSI and `latest-win-x64.json`, AppImage and signed `latest-linux-x64.json`, root English page plus `fr/ de/ es/ ja/ zh-hans/` with localized screenshots. `deploy.yaml` re-applied (10 created, 2 updated). `verify-published.sh` passed every check (pages, hreflang, images, installer SHA-256s, feeds and signatures, apex). Feeds committed to `deploy/`. Cloudflare purged by prefix (`www.iadev.net/stem-splitter`, `iadev.net/stem-splitter`) from the dashboard; all four feeds and the language pages serve 1.2.0 (apex redirects to www). Left for the owner: tag `v1.2.0` and push. The translations still ship marked needs review.
+
+**2026-12-04 02:30** - `v1.2.0` tagged and `develop`, `main` and the tag pushed. **D11 complete** (`035e9d8`): `native/README.md` Releasing covers the full sequence (the appcast is written by `stage-release.sh`; `lymedeploy apply` is a manual step), CLAUDE.md Engine Decision drops "user-converted" and mentions updates, BACKLOG drops done items and adds the clipped "Choose a device" placeholder. README and THIRD-PARTY-NOTICES were already correct. Slow lane green (1218 s). The fast lane was red on one stale test pinning the 1.1.0 Windows feed, fixed in a follow-up commit. D10 owner checks remain open.
 
 **2026-12-04 01:20** - Owner: fix the clipped Input header before publishing. Strip names now sit in a down-only `Viewbox` (`67a5631`): "Eingang", "Entrée", "Entrada" whole, English unchanged; the same fix covers es "Batería" and ja "ボーカル" at the minimum window size; new `StripLabelFitTests` (7 cultures, 2 sizes). Still cut, not changed: the device list placeholder "Choose a device" in every language. Rebuilt 1.2.0 build 4 on all three platforms from `67a5631` (DMGs notarized, MSI signed, AppImage feed signed; appcasts hold 1.1.0 build 3 plus the new build 4 only), full `stage-release.sh` with six languages, screenshots retaken (`caaaebe`). Fast 40 s, windows 50 s, linux 36 s, release tests 103 passed; dry run and local verify green. `deploy.yaml` (changed in `3373d93` and `a5ffcb4`) has not been applied yet.
 

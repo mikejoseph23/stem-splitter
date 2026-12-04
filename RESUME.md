@@ -17,68 +17,30 @@ The model is built on the user's machine from a weightless template ("option 3")
 
 ## Current Status
 
-**1.1.0 is live for Mac, Windows and Linux on one English page (LymeDeploy release 1.1.0.3). The five-language drafts are committed but not released.**
+**1.2.0 (build 4) is live in six languages (en, fr, de, es, ja, zh-Hans) on Mac, Windows and Linux. LymeDeploy release 1.2.0, Cloudflare purged by prefix, tagged `v1.2.0`, `develop` and `main` pushed.** I3 is complete (2026-12-04).
 
-- **Live:** https://www.iadev.net/stem-splitter/, for testers only (the URL isn't published anywhere).
-  - `1.1.0.2`: the "Two ways to get music in" modes section and "Practice"
-  - `1.1.0.3`: the Linux AppImage plus the signed `latest-linux-x64.json`
-  - Mac and Windows files are unchanged since 1.1.0.1
-  - Cloudflare was purged
-- **Languages:** fr, de, es (Latin American, usted), ja and zh-Hans are drafted for the app and the page, all marked needs review. The shipped builds are English-only, and the page is published in English only (`--languages en`).
-- **GitHub:** `develop` and `main` are pushed through `e59325d`. Later commits (L4, the publishes) are local, so push both on the owner's say-so.
-- **Siblings:** MikeDown, MikeDirStat and `claude-shared-settings` (the `/iadev:localize` skill) are localized and pushed.
+- **Live:** https://www.iadev.net/stem-splitter/ plus `/fr/ /de/ /es/ /ja/ /zh-hans/`, for testers only. Each language page has its own screenshot (`deploy/screenshot-<lang>.png`).
+- **Translations** are machine drafts still marked needs review (`localization/review/<locale>.csv`).
+- **Fixed in 1.2.0:** strip names (Input, Master, stems) sit in a down-only `Viewbox` so German, French and Spanish no longer clip (`StripLabelFitTests`).
+- **Not verified:** a real 1.1.0 to 1.2.0 auto-update on a tester machine; the Settings language picker; fr, es and zh-Hans app windows by eye; Windows and Linux UIs in any language; mixer, live and library views in any language.
 - **Waiting on the owner:**
-  1. **Next release with languages (I3):** a new app version, for example 1.2.0. Rebuild the Mac DMGs, the MSI and the AppImage, then publish the page in six languages. Ship the unreviewed drafts, or wait for native review? (Recommended: ship.)
-  2. **Contract confirmations (all additive):**
-     - `settings.get/set` `language` (I1)
-     - the Linux manifest entry and `ICaptureThroughAudioEngine` (L1)
-     - manifest format 3 (W2)
-     - doctor `compute`/`engine` fields (W1)
-     - the Windows pipe name and ACL (W4)
+  1. **D10 hands-on:** the microphone prompt on the notarized build shows our text and a relaunch doesn't re-ask; Gatekeeper on the MacBook Air from the download page; send the friend the link and record their machine and first benchmark.
+  2. **Contract confirmations (all additive):** `settings.get/set` `language` (I1); the Linux manifest entry and `ICaptureThroughAudioEngine` (L1); manifest format 3 (W2); doctor `compute`/`engine` fields (W1); the Windows pipe name and ACL (W4).
   3. **D13:** the Mac first-run permissions notice (Sonnet, not started).
-  4. **Linux testers:** L4 is "done when" a tester runs the AppImage and the model builds on their machine.
-- **Owner chores:**
-  - Check SmartScreen from a real browser download.
-  - Move `~/Desktop/stem-splitter-eddsa.key` into the password manager.
+  4. **G1:** licence gate before any sale.
+- **Owner chores:** check SmartScreen from a real browser download; move `~/Desktop/stem-splitter-eddsa.key` into the password manager.
 
 ## What's Done
 
-- **D1 to D10:** Mac distribution, with 1.1.0 build 3 published (Sparkle EdDSA key in the keychain, account `stem-splitter`). D6 and the N to N+1 update test were skipped by the owner.
-- **L4 (Linux release):** published as 1.1.0.3, with a "Check for updates now" button in Settings. The FUSE note on the page says `fuse3`.
-- **D12, W1 to W7 (Windows):**
-  - ONNX engine with DirectML (`ep.dml.disable_graph_fusion=1`, a self-check at load, CPU fallback)
-  - seams, a WiX MSI built on BEAST and signed with Azure Artifact Signing (`StemSplitterRemoteMsiBuild` task)
-  - updater feed `latest-win-x64.json`, published
-- **L1 to L3 (Linux):**
-  - Platform/Linux, `libstemaudio.so`
-  - an AppImage that bundles both native libraries and rebuilds byte for byte
-  - `gate.sh linux` (WSL on BEAST)
-  - `native/build/lane-lock.sh` stops remote lanes from colliding
-  - WSL ends every process 10 to 30 s after the last `wsl.exe` session detaches, so walks keep a session open
-- **Open source:**
-  - the README rewritten
-  - a source code link on the page
-  - a Fable "Two ways to get music in" modes section
-- **I1:** every UI string comes from `.resx`:
-  - `CoreStrings` 385, `UiStrings` 160, `ViewStrings` 150 (`{l:Tr Key}`)
-  - the page renders from `deploy/i18n/<lang>.json`
-  - CLI, MCP and logs stay English; the GUI translates core sentences by matching English templates (`SentenceTranslator`)
-  - pseudo-locale `qps-ploc`
-- **I2:** fr, de, es, ja and zh-Hans drafted by a Fable session with 20 subagents using the new `/iadev:localize` skill (in `~/git/claude-shared-settings`). All strings need review.
-- **Not checked visually:** mixer strips, the live view and the library in any language; the fr, es and zh-Hans app windows.
+- **D1 to D10 (Mac), D12 and W1 to W7 (Windows), L1 to L4 (Linux), I1 to I3 (localization):** see the Progress Log in `distribution-plan.md`.
+- **D11 docs wrap-up:** done (`035e9d8`): the Releasing section of `native/README.md`, the CLAUDE.md Engine Decision, BACKLOG cleanup. Slow lane green.
 
 ## What's Next
 
-1. **I3, the localized release**, on the owner's go:
-   - Translate the strings L4 added first (the Linux page copy and the "Check for updates now" button): `L update --work <scratch>` per language (pass `--lang` and `--surface`), draft, `L apply`, `L check`.
-   - Bump the version in `native/Directory.Build.props` and `pyproject.toml`.
-   - Run `package.sh`, then `windows/build-msi.sh`, then `linux/build-appimage.sh` and `make-feed.sh`.
-   - Run `stage-release.sh` without `--languages en`, so all six pages are staged.
-   - Add the language smoke tests and purge URLs to `deploy.yaml` (see its header), then re-apply it.
-   - Pack and verify, then the owner purges Cloudflare.
-2. **Look at the mixer, live view and library per language** with a song open. Also check that the Spanish "behind live" hover label fits. Ask before playing sound and keep the output muted.
-3. **Review loop:** native speakers edit `localization/review/<locale>.csv`. Then `L review import <locale>` (dry run), `--write`, re-export, commit.
-4. **Push** `develop` and `main` when the owner says so.
+1. D10 owner checks (above). 1.2.0 gives any 1.1.0 install a real update to observe.
+2. Native review loop: speakers edit `localization/review/<locale>.csv`, then `L review import <locale>` (dry run), `--write`, re-export, commit.
+3. Look at the mixer, live view and library per language with a song open (ask before playing sound; keep output muted).
+4. Backlog: the "Choose a device" placeholder is cut off in every language.
 
 To resume orchestration: `/iadev:orchestrator distribution-plan.md`.
 
@@ -112,14 +74,15 @@ native/gate.sh                        fast | slow | hardware | windows | linux
 ## Recent Git Log
 
 ```text
-f647dd6 Record the 1.1.0.3 Linux publish
-982a298 Keep the published update feeds from release 1.1.0.3
-9cbc11c Record L4: the Linux release is ready to publish
-6c4f3ce Move the Linux release to 1.1.0.3 and keep the live Windows feed
-8213d1a Offer the Linux AppImage on the download page and in the README
-cf0ef0d Stage, pack and verify the Linux AppImage and its feed
-c5889d2 Record the 1.1.0.2 page publish
-e1a0f18 Add a Check for updates now button to Settings
+Record D11 and update the resume prompt and backlog (this commit)
+d6f0eb2 Pin the release staging test to the live 1.2.0 Windows feed
+035e9d8 Document the full release sequence and update the backlog for 1.2.0
+596f905 Record the 1.2.0 Cloudflare purge
+4c6d745 Record the 1.2.0 localized publish
+08a9b68 Keep the published update feeds from release 1.2.0
+e8dd0ba Record the strip label fix and the 1.2.0 rebuild
+caaaebe Retake the 1.2.0 page screenshots with whole strip names
+67a5631 Shrink strip names to fit instead of cutting them short
 ```
 
 ## Any Other Notes
@@ -138,6 +101,7 @@ e1a0f18 Add a Check for updates now button to Settings
   - BEAST: `ssh michaeljoseph@192.168.50.39`, a shared server with WSL Ubuntu
   - DevBox1: `ssh michaeljoseph-work@192.168.50.42`, no GPU or audio
   - SSH lands in cmd.exe, so use PowerShell `-EncodedCommand`
-- **LymeDeploy:** release versions are never reused (1.1.0 through 1.1.0.3 are taken). Probing a not-yet-published installer URL makes Cloudflare cache the 404 for 30 days; don't do it.
+- **Publishing:** the full sequence is in `native/README.md` "Releasing". Purge Cloudflare by Prefix in the dashboard (the token is not on the LymeDeploy server). `build-msi.sh` and `build-appimage.sh` refuse a dirty tree.
+- **LymeDeploy:** release versions are never reused (1.1.0 through 1.1.0.3 and 1.2.0 are taken). Probing a not-yet-published installer URL makes Cloudflare cache the 404 for 30 days; don't do it.
 - **Never commit:** weights, models, MSIs, AppImages, DMGs, keys, `test-tracks/`.
 - **Never run** `pkill` or `killall`.
