@@ -487,8 +487,8 @@ Decided 2026-12-03: a CPU-only Linux x64 build, tested under WSL on BEAST (Ubunt
 
 **Model:** Opus (owner go before publishing). **Depends on:** L3. **Files:** `deploy/`, release scripts, `README.md`.
 
-- [ ] The download page and README offer the AppImage beside the Mac and Windows downloads.
-- [ ] `stage-release.sh`, `pack-for-lymedeploy.sh` and `verify-published.sh` cover the AppImage and the Linux feed.
+- [x] The download page and README offer the AppImage beside the Mac and Windows downloads.
+- [x] `stage-release.sh`, `pack-for-lymedeploy.sh` and `verify-published.sh` cover the AppImage and the Linux feed.
 - [ ] **Owner go**, then publish; `verify-published.sh` passes.
 
 **Done when:** a Linux tester runs the AppImage and the model builds on their machine.
@@ -573,6 +573,8 @@ Questions not settled yet. The plan is written on the defaults.
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
 
 **2026-12-03 03:00** - D12 complete (`onnx-engine-spike.md`, harness in `native/spikes/onnx/`). **Windows: go** on DirectML with the CPU provider as fallback. On BEAST's RTX 4070 Ti Super, DirectML passes the M1 gate: 52.4x whole file, warm chunk 0.33 s, load plus first chunk 1.5 s, worst stem 106.9 dB, 0 of 300 repeated windows differ under GPU contention. It needs `ep.dml.disable_graph_fusion=1`: with defaults DirectML gives wrong (but repeatable) output at −98.7 dB. CPU provider: 6.1x to 6.4x on BEAST, about 3.1x on DevBox1 (4 vCPU), worst stem 69.3 dB, repeatable; peak memory 6 to 8 GB unless the CPU arena is off (3.8 GB). **Linux: not now**: CPU only, 6.2x under WSL on BEAST, no GPU provider tried. **Option 3 carries over**: 533 of 533 tensors in 537 regions, filled weights byte-identical, template 0.4 MB zipped; `TemplateMapping` needs one rule for strided gathers without multipliers. Only one GPU tested. **Owner decisions:** accept `DirectML.dll`'s Microsoft license (redistributable, not permissive) or ship CPU only; DirectML is in sustained engineering (last package 1.24.4); Linux skip or CPU only. Remote work folders deleted.
+
+**2026-12-03 20:35** - L4 ready up to the publish (`e1a0f18` Settings "Check for updates now" button, `cf0ef0d` stage/pack/verify for Linux, `8213d1a` page and README, `6c4f3ce` release 1.1.0.3 keeps the live Windows feed). AppImage 1.1.0 build 3 from `e1a0f18`, 53,033,464 bytes, `e65e3685…`, signed with the Sparkle key (no keychain prompt), feed verified under the pinned key. New staging options `--win-published` and `--languages en`. FUSE note says `fuse3` (the pinned runtime does not use `libfuse2`) or `--appimage-extract-and-run`. Gates fast, Windows, Linux and release tests green; dry run as `1.1.0.3` passes. **Cloudflare cached a 404 for the AppImage URL** (the worker probed it): purge `/stem-splitter/StemSplitter-1.1.0-x86_64.AppImage` on www right after the deploy. `deploy.yaml` must be re-applied. Waiting for the owner's go.
 
 **2026-12-03 20:25** - Published LymeDeploy release `1.1.0.2` (owner's go): the page's "Two ways to get music in" modes section and "Practice", English only, from a clean worktree at `e59325d` with `languages.json` cut to English for staging (not committed). Mac DMGs, appcasts and the MSI byte-identical to 1.1.0.1; `latest-win-x64.json` differs only in `published`. `deploy.yaml` re-applied (adds `*/index.html` to `publishLast`). `verify-published.sh` passed. L4 moves to `1.1.0.3`. Cloudflare purge by hand still the owner's.
 
