@@ -184,6 +184,44 @@ public sealed class LoopClearHandler : CommandHandler<NoArgs, LoopResult>
     }
 }
 
+/// <summary><c>countin.set</c>.</summary>
+public sealed class CountInSetHandler : CommandHandler<CountInSetArgs, CountInResult>
+{
+    private readonly Lazy<IPlayer> _player;
+
+    public CountInSetHandler(Lazy<IPlayer> player) : base(CommandNames.CountInSet) => _player = player;
+
+    protected override Task<CountInResult> RunAsync(CountInSetArgs args, CommandContext context)
+    {
+        _player.Value.SetCountIn(args.On, args.Beats, args.Bpm, args.FromLoopStart);
+        return Task.FromResult(new CountInResult(_player.Value.Current.CountIn));
+    }
+}
+
+/// <summary><c>tempo.tap</c>: each call is one tap, timed when the handler runs.</summary>
+public sealed class TempoTapHandler : CommandHandler<NoArgs, TapTempoResult>
+{
+    private readonly Lazy<IPlayer> _player;
+    private readonly TapTempo _tap;
+    private readonly IClock _clock;
+
+    public TempoTapHandler(Lazy<IPlayer> player, TapTempo tap, IClock clock) : base(CommandNames.TempoTap)
+    {
+        _player = player;
+        _tap = tap;
+        _clock = clock;
+    }
+
+    protected override Task<TapTempoResult> RunAsync(NoArgs args, CommandContext context)
+    {
+        var player = _player.Value;
+        if (player.Current.CountIn is null) throw new PlayerRefusedException(StemPlayer.CountInNotLive);
+        var (bpm, taps) = _tap.Tap(_clock.UtcNow);
+        if (bpm is { } tempo) player.SetCountIn(null, null, tempo, null);
+        return Task.FromResult(new TapTempoResult(bpm, taps, player.Current.CountIn));
+    }
+}
+
 /// <summary>The mixer commands share one shape of result.</summary>
 internal static class MixerResults
 {

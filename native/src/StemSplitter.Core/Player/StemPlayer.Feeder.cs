@@ -146,10 +146,22 @@ public sealed partial class StemPlayer
     /// </summary>
     private void FeedLocked(long maxFrames)
     {
-        int width = _sources.Length * 2;
+        int width = EngineWidth;
         _stalledChunk = -1;
         while (maxFrames > 0 && _failure is null)
         {
+            if (_leadFed < _leadFrames)
+            {
+                // The count-in's clicks come first, in the same stream, so the music starts on the beat.
+                int lead = (int)Math.Min(Math.Min(maxFrames, _leadFrames - _leadFed), _options.BlockFrames);
+                FillClickBlock(lead, width);
+                int clicked = _audio.Write(_block.AsSpan(0, lead * width), _generation);
+                _leadFed += clicked;
+                _outFed += clicked;
+                maxFrames -= clicked;
+                if (clicked < lead) break; // the engine's queue is full
+                continue;
+            }
             if (_runLooping && _fed >= _runLoopEnd) WrapLocked();
             if (_fed >= _numSamples) break;
             int index = (int)(_fed / _chunkSamples);
@@ -177,11 +189,13 @@ public sealed partial class StemPlayer
         var source = _chunk;
         var block = _block;
         int stride = _chunkLength;
+        int stems = _sources.Length * 2;
         for (int f = 0; f < n; f++)
         {
             int at = offset + f;
             int d = f * width;
-            for (int k = 0; k < width; k++) block[d + k] = source[k * stride + at];
+            for (int k = 0; k < stems; k++) block[d + k] = source[k * stride + at];
+            for (int k = stems; k < width; k++) block[d + k] = 0; // the click channel is silent under the music
         }
     }
 

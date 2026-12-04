@@ -110,9 +110,10 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
     /// <summary>
     /// The playhead of a run: enough to compute the position from the audio clock without the lock. Frame
     /// <c>FrameBase + k</c> of the generation plays source sample <c>Anchor + k</c>, wrapping over the loop when
-    /// <c>Looping</c> (<see cref="LoopMath.SourceAt"/>).
+    /// <c>Looping</c> (<see cref="LoopMath.SourceAt"/>). A count-in puts <c>LeadFrames</c> of clicks first (<c>BeatFrames</c>
+    /// each), so frame <c>FrameBase + LeadFrames + k</c> plays source sample <c>Anchor + k</c>.
     /// </summary>
-    private sealed record LiveRun(uint Generation, long Anchor, long NumSamples, int SampleRate, long FrameBase = 0, long LoopStart = 0, long LoopEnd = 0, bool Looping = false);
+    private sealed record LiveRun(uint Generation, long Anchor, long NumSamples, int SampleRate, long FrameBase = 0, long LoopStart = 0, long LoopEnd = 0, bool Looping = false, long LeadFrames = 0, long BeatFrames = 0);
 
     /// <summary>Builds the player. Nothing is opened until a track is loaded and played; call <see cref="Start"/> for the feeder thread.</summary>
     public StemPlayer(
@@ -132,6 +133,7 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
         _options = options ?? new PlayerOptions();
         _log = logger ?? NullLogger<StemPlayer>.Instance;
 
+        LoadCountInSettings();
         _savedMixer = settings.SavedMixer;
         _masterDb = MixerLogic.RestoreMix(_savedMixer, []).MasterDb;
         InitMonitor();
@@ -165,8 +167,9 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
                     Live = LiveInfo(feed, snapshot.Live?.AtLiveEdge ?? true),
                 };
             }
-            if (live is null) return snapshot;
+            if (live is null) return WithCountInBeat(snapshot, 0);
             long pos = LivePosition(live);
+            snapshot = WithCountInBeat(snapshot, CountInBeatOf(live));
             return pos == snapshot.PositionSamples ? snapshot : snapshot with { PositionSamples = pos, Position = (double)pos / live.SampleRate };
         }
     }
@@ -187,7 +190,7 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
         var clock = _audio.Clock;
         if (clock.Generation != live.Generation) return _snapshot.PositionSamples;
         long latency = (long)Math.Round(clock.OutputLatencySeconds * live.SampleRate);
-        long consumed = clock.FramesPlayed - latency - live.FrameBase;
+        long consumed = clock.FramesPlayed - latency - live.FrameBase - live.LeadFrames;
         if (!live.Looping) return Math.Clamp(live.Anchor + consumed, live.Anchor, live.NumSamples);
         return Math.Clamp(LoopMath.SourceAt(live.Anchor, consumed, live.LoopStart, live.LoopEnd, engaged: true), 0, live.NumSamples);
     }
@@ -245,6 +248,7 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
             Tier = policy.Tier ?? HardwareTier.Cpu,
             Live = feed is not null ? LiveInfo(feed, _liveAtEdge) : _liveInfo,
             Loop = LoopInfoLocked(),
+            CountIn = CountInInfoLocked(),
             Monitor = _monitor,
             Recording = _recording,
             Error = _failure ?? _deviceError,

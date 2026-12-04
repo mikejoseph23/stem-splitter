@@ -154,7 +154,7 @@ public class MonitorTests
         Assert.Equal(PlayerStatus.Playing, rig.Now.Status);
         Assert.Equal(500, rig.Now.PositionSamples);
         Assert.Equal("fake-in", rig.Audio.OpenConfig!.InputDeviceId);
-        Assert.Equal(rig.Now.Track!.Sources.Count, rig.Audio.OpenConfig!.StemCount);
+        Assert.Equal(rig.Now.Track!.Sources.Count + 1, rig.Audio.OpenConfig!.StemCount); // the stems and the count-in's click channel
 
         rig.Audio.PushInput(Input(0, 400));
         rig.Tick(400);

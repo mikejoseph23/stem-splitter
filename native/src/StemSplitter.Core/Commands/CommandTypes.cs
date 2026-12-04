@@ -90,6 +90,9 @@ public sealed record PlayerSnapshotWire
     /// <summary>The A/B loop, or null when none is set.</summary>
     public Player.PlayerLoop? Loop { get; init; }
 
+    /// <summary>The count-in, or null in live mode.</summary>
+    public Player.PlayerCountIn? CountIn { get; init; }
+
     public string? Error { get; init; }
 
     /// <summary>Audio dropouts since the player started (the device ran out of audio).</summary>
@@ -347,6 +350,28 @@ public sealed record LoopSetArgs
     [CommandArg("Where the loop ends, in seconds.", Position = 1)]
     public double? End { get; init; }
 }
+
+/// <summary><c>countin.set</c>: any field may be left out (see <see cref="Player.IPlayer.SetCountIn"/>).</summary>
+public sealed record CountInSetArgs
+{
+    [CommandArg("on or off: whether pressing play counts in first.")]
+    public bool? On { get; init; }
+
+    [CommandArg("How many clicks before the music, 1 to 16 (4 is one bar of 4/4).")]
+    public int? Beats { get; init; }
+
+    [CommandArg("The open track's tempo in beats per minute, 30 to 300.")]
+    public double? Bpm { get; init; }
+
+    [CommandArg("on or off: with a loop on and the playhead inside it, play starts from the loop's start.")]
+    public bool? FromLoopStart { get; init; }
+}
+
+/// <summary>The count-in after <c>countin.set</c> or <c>tempo.tap</c>, or null in a live session.</summary>
+public sealed record CountInResult(Player.PlayerCountIn? CountIn);
+
+/// <summary><c>tempo.tap</c>: the tempo so far (null until two taps), the taps counted, and the count-in.</summary>
+public sealed record TapTempoResult(double? Bpm, int Taps, Player.PlayerCountIn? CountIn);
 
 /// <summary><c>loop.toggle</c>.</summary>
 public sealed record LoopToggleArgs

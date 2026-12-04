@@ -106,6 +106,10 @@ public sealed partial class StemPlayer
     private LiveRun FileRunLocked(long anchor, long frameBase) =>
         new(_generation, anchor, _numSamples, _sampleRate, frameBase, _runLoopStart, _runLoopEnd, _runLooping);
 
+    /// <summary>The run of a count-in: the clicks first, then the music from <paramref name="anchor"/>. Lock held.</summary>
+    private LiveRun FileRunLocked(long anchor, long frameBase, long leadFrames, long beatFrames) =>
+        new(_generation, anchor, _numSamples, _sampleRate, frameBase, _runLoopStart, _runLoopEnd, _runLooping, leadFrames, beatFrames);
+
     /// <summary>The feed reached the loop's end: carry on from its start. Lock held.</summary>
     private void WrapLocked()
     {
@@ -156,12 +160,25 @@ public sealed partial class StemPlayer
         if (clock.Generation == run.Generation)
             consumed = clock.FramesPlayed - (long)Math.Round(clock.OutputLatencySeconds * _sampleRate);
         bool wrapQueued = _lastWrapOut >= 0 && _lastWrapOut > consumed;
+        // Still in the count-in: the position is the anchor and the queue holds clicks, so the run keeps its clicks and
+        // only follows the new loop (or, when it must start again, counts in again).
+        long elapsed = consumed - run.FrameBase;
+        bool counting = consumed >= 0 && run.LeadFrames > 0 && elapsed < run.LeadFrames;
 
         if (consumed < 0 || wrapQueued || closing || (engaged && _fed > _loopEnd))
         {
             _pos = closing ? _loopStart : pos;
             _live = null;
-            BeginRunLocked();
+            BeginRunLocked(countIn: counting, leadSkip: counting ? elapsed : 0);
+            return;
+        }
+
+        if (counting)
+        {
+            _runLooping = engaged;
+            _runLoopStart = _loopStart;
+            _runLoopEnd = _loopEnd;
+            _live = run with { LoopStart = _loopStart, LoopEnd = _loopEnd, Looping = engaged };
             return;
         }
 

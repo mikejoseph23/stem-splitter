@@ -164,6 +164,9 @@ public sealed record PlayerSnapshot
     /// <summary>The A/B loop of the open track, or null when none is set (always null in live mode).</summary>
     public PlayerLoop? Loop { get; init; }
 
+    /// <summary>The count-in settings and the beat sounding; null in live mode. Its <see cref="PlayerCountIn.Beat"/> moves without a change event.</summary>
+    public PlayerCountIn? CountIn { get; init; }
+
     /// <summary>
     /// A sentence for the user: why the player is in <see cref="PlayerStatus.Error"/>, or, while paused, why it cannot play
     /// (the audio device went away: choose another).

@@ -48,10 +48,12 @@ public sealed partial class StemPlayer
         if (_wantPlay) return false;
 
         if (_pos >= _numSamples - (long)Math.Round(_options.RestartThresholdSeconds * _sampleRate)) _pos = 0;
+        bool countIn = CountInWantedLocked();
+        if (countIn) ApplyLoopStartLocked();
         _wantPlay = true;
         var before = _rest;
         _rest = Rest.Paused;
-        try { BeginRunLocked(); }
+        try { BeginRunLocked(countIn); }
         catch (PlayerRefusedException ex)
         {
             // The caller is told why; a lost device also stays in the snapshot (DeviceLostLocked).
@@ -152,9 +154,10 @@ public sealed partial class StemPlayer
     /// <summary>
     /// Starts feeding from <c>_pos</c>: a new generation (so nothing queued before is ever played), a first second of
     /// audio queued, then the device started. When the chunk under the playhead is not separated nothing is queued; the
-    /// player asks for it and waits in <see cref="PlayerStatus.Buffering"/>. Lock held.
+    /// player asks for it and waits in <see cref="PlayerStatus.Buffering"/>. With <paramref name="countIn"/> the run opens
+    /// with the count-in's clicks (see <c>StemPlayer.CountIn.cs</c>). Lock held.
     /// </summary>
-    private void BeginRunLocked()
+    private void BeginRunLocked(bool countIn = false, long leadSkip = 0)
     {
         EnsureEngineLocked();
         _generation++;
@@ -162,6 +165,9 @@ public sealed partial class StemPlayer
         _anchor = _pos;
         _fed = _pos;
         _outFed = 0;
+        _beatFrames = CountInMath.BeatFrames(_ciBpm, _sampleRate);
+        _leadFrames = countIn ? _ciBeats * _beatFrames : 0;
+        _leadFed = countIn ? leadSkip : 0; // a count-in that starts again partway (a loop change) carries on from its beat
         StartRunLoopLocked();
         _askedChunk = -1;
         _stalledChunk = -1;
@@ -179,7 +185,9 @@ public sealed partial class StemPlayer
         if (_outFed > 0)
         {
             StartEngineLocked();
-            _live = FileRunLocked(_anchor, 0);
+            _live = FileRunLocked(_anchor, countIn ? -leadSkip : 0, _leadFrames, _beatFrames);
+            // The clicks play while the first chunk separates: ask for it now, so the music is there when they end.
+            if (_leadFrames > 0 && !IsReadyLocked(ChunkAt(_pos))) RequestChunkLocked(ChunkAt(_pos), force: false);
             return;
         }
 
@@ -198,6 +206,8 @@ public sealed partial class StemPlayer
         _priming = false;
         _live = null;
         _runLooping = false;
+        _leadFrames = 0;
+        _leadFed = 0;
         if (_engineOpen)
         {
             StopEngineLocked();

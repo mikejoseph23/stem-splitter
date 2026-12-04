@@ -66,7 +66,7 @@ public sealed partial class StemPlayer
                 _live = null;
                 refused = ex;
             }
-            if (_engineOpen && _openStems == _sources.Length) ApplyGainsLocked();
+            if (_engineOpen && _openStems == EngineStems) ApplyGainsLocked();
             published = PublishLocked();
         }
         Raise(published);

@@ -147,6 +147,14 @@ public sealed record RecordingSnapshot(bool Active, string? Path, double Seconds
 /// <param name="On">True while looping; a loop that is off stays set.</param>
 public sealed record LoopSnapshot(double Start, double End, bool On);
 
+/// <summary>The count-in: the settings, and which beat is sounding.</summary>
+/// <param name="On">True when pressing play counts in first.</param>
+/// <param name="Beats">How many clicks before the music.</param>
+/// <param name="Bpm">The open track's tempo.</param>
+/// <param name="FromLoopStart">True when play starts from a loop's start while the playhead is inside a loop that is on.</param>
+/// <param name="Beat">The beat sounding now (1 to Beats), or 0 when not counting in.</param>
+public sealed record CountInSnapshot(bool On, int Beats, double Bpm, bool FromLoopStart, int Beat);
+
 /// <summary>The whole player state, mirroring the snapshot JSON in the plan.</summary>
 public sealed record PlayerSnapshot
 {
@@ -165,6 +173,9 @@ public sealed record PlayerSnapshot
 
     /// <summary>The A/B loop, or null when none is set (always null in live mode).</summary>
     public LoopSnapshot? Loop { get; init; }
+
+    /// <summary>The count-in, or null in live mode.</summary>
+    public CountInSnapshot? CountIn { get; init; }
 
     public string? Error { get; init; }
 

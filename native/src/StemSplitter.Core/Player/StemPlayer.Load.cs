@@ -114,13 +114,14 @@ public sealed partial class StemPlayer
 
         int width = _sources.Length * 2;
         if (_chunk.Length < width * _chunkSamples) _chunk = new float[width * _chunkSamples];
-        if (_block.Length < width * _options.BlockFrames) _block = new float[width * _options.BlockFrames];
+        if (_block.Length < EngineWidth * _options.BlockFrames) _block = new float[EngineWidth * _options.BlockFrames];
+        LoadTrackTempoLocked(info.Id);
 
         _jobSubscription = _jobs.Subscribe(info.Id, OnJobEvent);
         var status = _jobs.Status(info.Id);
         if (status.State == JobState.Error) _separationError = status.Error ?? CoreText.Get("Player.SeparationStopped");
         RefreshReadyLocked(); // chunks that finished between the library's answer and the subscription
-        if (_engineOpen && _openStems == _sources.Length) ApplyGainsLocked();
+        if (_engineOpen && _openStems == EngineStems) ApplyGainsLocked();
     }
 
     /// <summary>Re-reads which chunks are separated. Lock held. Returns true when a flag changed or the track vanished.</summary>

@@ -58,6 +58,9 @@ public sealed partial class StemSplitterHost
         services.AddSingleton<ICommandHandler, LoopSetHandler>();
         services.AddSingleton<ICommandHandler, LoopToggleHandler>();
         services.AddSingleton<ICommandHandler, LoopClearHandler>();
+        services.AddSingleton<TapTempo>();
+        services.AddSingleton<ICommandHandler, CountInSetHandler>();
+        services.AddSingleton<ICommandHandler, TempoTapHandler>();
         services.AddSingleton<ICommandHandler, StemGainHandler>();
         services.AddSingleton<ICommandHandler, StemMuteHandler>();
         services.AddSingleton<ICommandHandler, StemSoloHandler>();

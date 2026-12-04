@@ -32,6 +32,7 @@ public class HeadWiringTests
         public void SetLoop(double? startSeconds, double? endSeconds) { }
         public void SetLoopOn(bool on) { }
         public void ClearLoop() { }
+        public void SetCountIn(bool? on, int? beats, double? bpm, bool? fromLoopStart) { }
         public void SetStemGain(string stem, double db) { }
         public void SetStemMute(string stem, bool on) { }
         public void SetStemSolo(string stem, bool on) { }
@@ -74,6 +75,7 @@ public class HeadWiringTests
             Monitor = new PlayerMonitor("Scarlett", true, 2),
             Recording = new PlayerRecording(true, "/m/take.wav", 4.5),
             Loop = new PlayerLoop(2, 4.5, true),
+            CountIn = new PlayerCountIn(true, 4, 97.5, true, 2),
             Error = "careful",
         };
         var feed = new CorePlayerFeed();
@@ -89,6 +91,7 @@ public class HeadWiringTests
         Assert.Equal(new Ui.RecordingSnapshot(true, "/m/take.wav", 4.5), first.Recording);
         Assert.Equal("careful", first.Error);
         Assert.Equal(new Ui.LoopSnapshot(2, 4.5, true), first.Loop);
+        Assert.Equal(new Ui.CountInSnapshot(true, 4, 97.5, true, 2), first.CountIn);
         Assert.Equal("Artist - Song", first.Track!.Title);
         Assert.Equal("capture", first.Track.Kind);
         Assert.True(first.Track.IsCapture);

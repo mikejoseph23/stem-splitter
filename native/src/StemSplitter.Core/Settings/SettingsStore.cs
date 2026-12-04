@@ -33,7 +33,8 @@ public sealed record SettingsStoreOptions
 /// stay waiting and are logged).</para>
 /// <para>Keys: <c>mixer</c> (saved fader state by stem name, global and last used), <c>outputDevice</c>,
 /// <c>inputDevice</c> (an id; missing means the system default), <c>live.keepStems</c> (default false),
-/// <c>firstRunDone</c>, <c>ui.language</c>, <c>models.manifestUrl</c>, <c>engine.python.path</c>, and <c>tierCalibration</c> (written by
+/// <c>firstRunDone</c>, <c>countIn.on</c>, <c>countIn.beats</c>, <c>countIn.bpm</c>, <c>countIn.fromLoopStart</c> and
+/// <c>countIn.tempos</c> (a tempo per track id), <c>ui.language</c>, <c>models.manifestUrl</c>, <c>engine.python.path</c>, and <c>tierCalibration</c> (written by
 /// <see cref="TierCalibrationStore"/>).</para>
 /// </remarks>
 public sealed class SettingsStore : IDisposable
@@ -61,6 +62,21 @@ public sealed class SettingsStore : IDisposable
 
     /// <summary>The app's display language (a code from <see cref="Localization.UiLanguages"/>); missing means the system's.</summary>
     public const string LanguageKey = "ui.language";
+
+    /// <summary>Whether pressing play counts in first.</summary>
+    public const string CountInOnKey = "countIn.on";
+
+    /// <summary>How many clicks the count-in has.</summary>
+    public const string CountInBeatsKey = "countIn.beats";
+
+    /// <summary>The tempo for a track that has none of its own (beats per minute).</summary>
+    public const string CountInBpmKey = "countIn.bpm";
+
+    /// <summary>Whether play starts from the loop's start when the playhead is inside a loop that is on.</summary>
+    public const string CountInFromLoopStartKey = "countIn.fromLoopStart";
+
+    /// <summary>An object of tempos by track id (beats per minute); the library's files are not touched.</summary>
+    public const string CountInTemposKey = "countIn.tempos";
 
     private readonly string _path;
     private readonly SettingsStoreOptions _options;
@@ -299,6 +315,47 @@ public sealed class SettingsStore : IDisposable
     {
         get => GetString(PythonPathKey);
         set => SetNode(PythonPathKey, string.IsNullOrWhiteSpace(value) ? null : JsonValue.Create(value));
+    }
+
+    /// <summary>Whether pressing play counts in first. Default false.</summary>
+    public bool CountInOn
+    {
+        get => GetBool(CountInOnKey);
+        set => SetNode(CountInOnKey, JsonValue.Create(value));
+    }
+
+    /// <summary>How many clicks the count-in has. Default 4.</summary>
+    public int CountInBeats
+    {
+        get => GetNode(CountInBeatsKey) is JsonValue v && v.TryGetValue<int>(out int n) && n is >= Player.CountInMath.MinBeats and <= Player.CountInMath.MaxBeats
+            ? n : Player.CountInMath.DefaultBeats;
+        set => SetNode(CountInBeatsKey, JsonValue.Create(value));
+    }
+
+    /// <summary>The tempo of a track that has none of its own. Default 120.</summary>
+    public double CountInBpm
+    {
+        get => GetNode(CountInBpmKey) is JsonValue v && v.TryGetValue<double>(out double b) && Player.CountInMath.IsValidBpm(b) ? b : Player.CountInMath.DefaultBpm;
+        set => SetNode(CountInBpmKey, JsonValue.Create(value));
+    }
+
+    /// <summary>Whether play starts from the loop's start when the playhead is inside a loop that is on. Default true.</summary>
+    public bool CountInFromLoopStart
+    {
+        get => GetNode(CountInFromLoopStartKey) is not JsonValue v || !v.TryGetValue<bool>(out bool b) || b;
+        set => SetNode(CountInFromLoopStartKey, JsonValue.Create(value));
+    }
+
+    /// <summary>The tempo saved for a track, or null.</summary>
+    public double? TrackTempo(string trackId) =>
+        GetNode(CountInTemposKey) is JsonObject tempos && tempos[trackId] is JsonValue v && v.TryGetValue<double>(out double b) && Player.CountInMath.IsValidBpm(b) ? b : null;
+
+    /// <summary>Saves a track's tempo (kept in the settings file, not in the library).</summary>
+    public void SetTrackTempo(string trackId, double bpm)
+    {
+        var tempos = GetNode(CountInTemposKey) as JsonObject ?? new JsonObject();
+        tempos[trackId] = JsonValue.Create(bpm);
+        SetNode(CountInTemposKey, tempos);
     }
 
     /// <summary>The saved mixer (see <see cref="MixerLogic.RestoreMix"/>), or null when nothing was saved.</summary>

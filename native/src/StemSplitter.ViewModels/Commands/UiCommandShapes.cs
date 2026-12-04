@@ -17,6 +17,8 @@ public static class UiCommandNames
     public const string LoopSet = "loop.set";
     public const string LoopToggle = "loop.toggle";
     public const string LoopClear = "loop.clear";
+    public const string CountInSet = "countin.set";
+    public const string TempoTap = "tempo.tap";
     public const string StemGain = "stem.gain";
     public const string StemMute = "stem.mute";
     public const string StemSolo = "stem.solo";

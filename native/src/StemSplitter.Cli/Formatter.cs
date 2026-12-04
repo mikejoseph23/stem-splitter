@@ -26,6 +26,13 @@ internal static class Formatter
             case CommandNames.Load: Load(Read<LoadResult>(result), output); break;
             case CommandNames.Play or CommandNames.Pause or CommandNames.Seek: Transport(Read<TransportResult>(result), output); break;
             case CommandNames.LoopSet or CommandNames.LoopToggle or CommandNames.LoopClear: output.WriteLine(Loop(Read<LoopResult>(result).Loop)); break;
+            case CommandNames.CountInSet: output.WriteLine(CountIn(Read<CountInResult>(result).CountIn)); break;
+            case CommandNames.TempoTap:
+            {
+                var tap = Read<TapTempoResult>(result);
+                output.WriteLine(tap.Bpm is { } bpm ? $"{bpm:0.#} bpm ({tap.Taps} taps)" : $"{tap.Taps} tap, tap again.");
+                break;
+            }
             case CommandNames.StemGain or CommandNames.StemMute or CommandNames.StemSolo or CommandNames.MasterGain or CommandNames.MixerReset:
                 Mixer(Read<MixerResult>(result), output); break;
             case CommandNames.DevicesList: Devices(Read<DevicesResult>(result), output); break;
@@ -143,6 +150,7 @@ internal static class Formatter
             o.WriteLine($"Track:  {s.Track.Title} ({s.Track.Id})");
             o.WriteLine($"Time:   {Clock(s.Position)} of {Clock(s.Duration)}");
             if (s.Loop is not null) o.WriteLine($"Loop:   {Loop(s.Loop)}");
+            if (s.CountIn is { On: true } ci) o.WriteLine($"Count-in: {CountIn(ci)}");
             o.WriteLine($"Parts:  {s.ChunksReady.Count(x => x)} of {s.ChunksReady.Count} separated");
             foreach (var stem in s.Stems)
                 o.WriteLine($"  {stem.Name,-8} {Db(stem.GainDb),9}{(stem.Mute ? "  muted" : "")}{(stem.Solo ? "  solo" : "")}");
@@ -164,6 +172,10 @@ internal static class Formatter
 
     private static string Loop(StemSplitter.Core.Player.PlayerLoop? l) =>
         l is null ? "No loop." : $"{Clock(l.Start)} to {Clock(l.End)}, {(l.On ? "on" : "off")}";
+
+    private static string CountIn(StemSplitter.Core.Player.PlayerCountIn? c) =>
+        c is null ? "No count-in in a live session."
+            : $"{(c.On ? "on" : "off")}, {c.Beats} clicks at {c.Bpm:0.#} bpm{(c.FromLoopStart ? ", from the loop's start" : "")}";
 
     private static void Transport(TransportResult r, TextWriter o) =>
         o.WriteLine($"{r.Status.ToString().ToLowerInvariant()} at {Clock(r.Position)}");

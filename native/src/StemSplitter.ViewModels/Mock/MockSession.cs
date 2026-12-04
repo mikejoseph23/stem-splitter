@@ -46,6 +46,14 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
     private MonitorSnapshot _monitor = MonitorSnapshot.Off;
     private RecordingSnapshot _recording = RecordingSnapshot.Idle;
     private LoopSnapshot? _loop;
+
+    // The count-in (settings, and the seconds of clicks left in the run that is counting in).
+    private bool _ciOn;
+    private int _ciBeats = 4;
+    private double _ciBpm = 120;
+    private bool _ciFromLoop = true;
+    private double _countLeft;
+    private readonly StemSplitter.Core.Player.TapTempo _tap = new();
     private UiSettings _settings = new();
     private PlayerSnapshot _current = PlayerSnapshot.Empty;
 
@@ -169,7 +177,12 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 _status = PlayerStatus.Playing;
             }
 
-            if (_status == PlayerStatus.Playing)
+            if (_status == PlayerStatus.Playing && _countLeft > 0)
+            {
+                _countLeft = Math.Max(0, _countLeft - dt); // the clicks play; the music starts on the beat after them
+                changed = true;
+            }
+            else if (_status == PlayerStatus.Playing)
             {
                 var from = _position;
                 _position += dt;
@@ -330,15 +343,22 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                     throw new MockCommandException("This Mac splits the whole song before it plays. Playback starts when splitting finishes.");
                 if (_status == PlayerStatus.Error) throw new MockCommandException(_error ?? "The player stopped because of an error.");
                 if (_status == PlayerStatus.Ended) _position = 0;
+                var startsNow = !_wantPlay;
                 _wantPlay = true;
                 if (_status is PlayerStatus.Ready or PlayerStatus.Paused or PlayerStatus.Ended)
                     _status = ChunkReadyAt(_position) ? PlayerStatus.Playing : PlayerStatus.Buffering;
+                if (startsNow && _ciOn)
+                {
+                    if (_ciFromLoop && _loop is { On: true } l && _position >= l.Start && _position <= l.End) _position = l.Start;
+                    _countLeft = _ciBeats * 60.0 / _ciBpm;
+                }
                 return (null, true);
 
             case UiCommandNames.Pause:
                 RequireTrack();
                 if (_live is not null) { _livePaused = _live.KeepingStems; if (_livePaused) _status = PlayerStatus.Paused; return (null, true); }
                 _wantPlay = false;
+                _countLeft = 0;
                 if (_status is PlayerStatus.Playing or PlayerStatus.Buffering) _status = PlayerStatus.Paused;
                 return (null, true);
 
@@ -373,6 +393,32 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 if (e - s < 0.1) throw new MockCommandException("A loop must be at least 0.1 seconds long.");
                 _loop = new LoopSnapshot(s, e, true);
                 return (new { loop = _loop }, true);
+            }
+
+            case UiCommandNames.CountInSet:
+            {
+                if (_live is not null) throw new MockCommandException(StemSplitter.Core.Player.StemPlayer.CountInNotLive);
+                if (Num(a, "beats") is { } nb)
+                {
+                    if (nb is < StemSplitter.Core.Player.CountInMath.MinBeats or > StemSplitter.Core.Player.CountInMath.MaxBeats) throw new MockCommandException("The count-in needs between 1 and 16 clicks.");
+                    _ciBeats = (int)nb;
+                }
+                if (Num(a, "bpm") is { } bpm)
+                {
+                    if (!StemSplitter.Core.Player.CountInMath.IsValidBpm(bpm)) throw new MockCommandException("The tempo must be between 30 and 300 beats per minute.");
+                    _ciBpm = Math.Round(bpm, 1);
+                }
+                if (Bool(a, "on") is { } on) _ciOn = on;
+                if (Bool(a, "fromLoopStart") is { } fl) _ciFromLoop = fl;
+                return (new { countIn = CountInNow() }, true);
+            }
+
+            case UiCommandNames.TempoTap:
+            {
+                if (_live is not null) throw new MockCommandException(StemSplitter.Core.Player.StemPlayer.CountInNotLive);
+                var (bpm, taps) = _tap.Tap(DateTimeOffset.UtcNow);
+                if (bpm is { } tempo) _ciBpm = tempo;
+                return (new { bpm, taps, countIn = CountInNow() }, true);
             }
 
             case UiCommandNames.LoopToggle:
@@ -805,11 +851,19 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 Monitor = _monitor,
                 Recording = _recording,
                 Loop = _live is null ? _loop : null,
+                CountIn = _live is null ? CountInNow() : null,
                 Error = _status == PlayerStatus.Error ? _error : null,
             };
             Volatile.Write(ref _current, snap);
         }
         if (raise) Changed?.Invoke(snap);
+    }
+
+    private CountInSnapshot CountInNow()
+    {
+        double beat = 60.0 / _ciBpm;
+        int sounding = _countLeft > 0 ? Math.Min(_ciBeats, (int)((_ciBeats * beat - _countLeft) / beat) + 1) : 0;
+        return new CountInSnapshot(_ciOn, _ciBeats, _ciBpm, _ciFromLoop, sounding);
     }
 
     private void ReplaceInLibrary(TrackInfo track)
@@ -904,6 +958,8 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             (UiCommandNames.LoopSet, "Set the A/B loop.", CommandScope.Remote),
             (UiCommandNames.LoopToggle, "Turn the A/B loop on or off.", CommandScope.Remote),
             (UiCommandNames.LoopClear, "Remove the A/B loop.", CommandScope.Remote),
+            (UiCommandNames.CountInSet, "Set the count-in.", CommandScope.Remote),
+            (UiCommandNames.TempoTap, "Tap the tempo.", CommandScope.Remote),
             (UiCommandNames.StemGain, "Set a stem's gain in dB.", CommandScope.Remote),
             (UiCommandNames.StemMute, "Mute or unmute a stem.", CommandScope.Remote),
             (UiCommandNames.StemSolo, "Solo or unsolo a stem.", CommandScope.Remote),

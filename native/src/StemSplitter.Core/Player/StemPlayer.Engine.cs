@@ -16,7 +16,7 @@ public sealed partial class StemPlayer
         var output = _audio.Output;
         if (!output.Supported) throw new PlayerRefusedException(output.Reason ?? CoreText.Get("Player.PlaybackUnavailable"));
 
-        int stems = Math.Max(1, _sources.Length);   // monitoring with no track open runs one silent stem
+        int stems = EngineStems;
         string? device = _settings.OutputDevice;
         string? input = InputWantedLocked();
         if (_engineOpen && _openStems == stems && _openDevice == device && _openInput == input && _audio.Status != AudioEngineStatus.Lost) return;
@@ -71,6 +71,7 @@ public sealed partial class StemPlayer
         try
         {
             for (int i = 0; i < gains.Length && i < _openStems; i++) _audio.SetStemGain(i, (float)gains[i]);
+            if (_liveFeed is null && _sources.Length < _openStems) _audio.SetStemGain(_sources.Length, ClickGain);
             _audio.SetMasterGain((float)MixerLogic.DbToGain(_masterDb));
         }
         catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException)

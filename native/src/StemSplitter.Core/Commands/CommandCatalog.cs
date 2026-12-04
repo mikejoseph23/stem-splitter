@@ -25,6 +25,8 @@ public static class CommandNames
     public const string LoopSet = "loop.set";
     public const string LoopToggle = "loop.toggle";
     public const string LoopClear = "loop.clear";
+    public const string CountInSet = "countin.set";
+    public const string TempoTap = "tempo.tap";
     public const string StemGain = "stem.gain";
     public const string StemMute = "stem.mute";
     public const string StemSolo = "stem.solo";
@@ -72,6 +74,8 @@ public static class CommandCatalog
         new(CommandNames.LoopSet, "Set the A/B loop (seconds) and turn it on; give a start, an end or both. Playback that reaches the end goes back to the start.", CommandScope.Remote, typeof(LoopSetArgs), typeof(LoopResult)),
         new(CommandNames.LoopToggle, "Turn the A/B loop on or off (it stays set). Without --on, flips it.", CommandScope.Remote, typeof(LoopToggleArgs), typeof(LoopResult)),
         new(CommandNames.LoopClear, "Remove the A/B loop.", CommandScope.Remote, typeof(NoArgs), typeof(LoopResult)),
+        new(CommandNames.CountInSet, "Set the count-in: on or off, the clicks before the music, the open track's tempo in bpm, and whether play starts from the loop's start. Not in a live session. The next play counts in.", CommandScope.Remote, typeof(CountInSetArgs), typeof(CountInResult)),
+        new(CommandNames.TempoTap, "Tap the tempo: call it on each beat; after the second tap it sets the open track's tempo to the average of the last taps. A pause of two seconds starts over.", CommandScope.Remote, typeof(NoArgs), typeof(TapTempoResult)),
         new(CommandNames.StemGain, "Set a stem's fader.", CommandScope.Remote, typeof(StemGainArgs), typeof(MixerResult)),
         new(CommandNames.StemMute, "Mute or unmute a stem.", CommandScope.Remote, typeof(StemSwitchArgs), typeof(MixerResult)),
         new(CommandNames.StemSolo, "Solo or unsolo a stem.", CommandScope.Remote, typeof(StemSwitchArgs), typeof(MixerResult)),
