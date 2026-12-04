@@ -138,3 +138,104 @@ public class PlayerSpeedTests
         Assert.Equal(0.8, rig.Now.Speed);
     }
 }
+
+/// <summary>Speed together with the A/B loop and the count-in.</summary>
+public class PlayerSpeedLoopCountInTests
+{
+    private const int Sr = PlayerRig.SampleRate;
+    private const long Beat300 = 8820; // a beat of output time at 300 bpm
+
+    private static double S(long sample) => (double)sample / Sr;
+
+    [Fact]
+    public async Task A_loop_wrap_at_75_percent_keeps_the_heard_position_right()
+    {
+        using var rig = new PlayerRig();
+        await rig.LoadAsync(70, 4000);
+        rig.Jobs.WaitIdle();
+        rig.Player.SetLoop(S(1500), S(2500));
+        rig.Player.SetSpeed(0.75);
+        rig.Audio.SimulatedHeldFrames = 300; // the stretcher holds 300 source frames taken but not yet heard
+        rig.Player.Play();
+
+        rig.Tick(4000); // 3000 source frames taken, 2700 heard: past the end once, 200 into the second pass
+        Assert.Equal(1700, rig.Now.PositionSamples);
+        rig.Tick(1000); // 750 more taken: 3450 heard
+        Assert.Equal(2450, rig.Now.PositionSamples);
+        rig.Tick(4000); // 3000 more: 6450 heard, four passes after the run-up
+        Assert.Equal(1500 + (6450 - 2500) % 1000, rig.Now.PositionSamples);
+        Assert.Equal(PlayerStatus.Playing, rig.Now.Status);
+
+        rig.Player.Pause();
+        Assert.Equal(1500 + (6450 - 2500) % 1000, rig.Now.PositionSamples);
+        Assert.Equal(0, rig.Player.Underruns);
+    }
+
+    /// <summary>The output frame of the first sample louder than a quiet threshold in [from, to), or -1.</summary>
+    private static long Onset(float[] tap, long from, long to)
+    {
+        for (long f = from; f < to && f * 2 < tap.Length; f++) if (Math.Abs(tap[f * 2]) > 0.05f) return f;
+        return -1;
+    }
+
+    private static void AssertTicks(float[] tap, int beats)
+    {
+        for (int k = 0; k < beats; k++)
+        {
+            long at = k * Beat300;
+            long onset = Onset(tap, at > 0 ? at - Beat300 / 2 : 0, at + Beat300 / 2);
+            Assert.InRange(onset, at, at + 16);
+            // As short as at speed 1: the tick has died away 45 ms after its beat.
+            for (long f = at + (long)(0.045 * Sr); f < at + Beat300; f++)
+                Assert.True(Math.Abs(tap[f * 2]) < 1e-3f, $"beat {k + 1}: still sounding at output frame {f}");
+        }
+    }
+
+    [Theory]
+    [InlineData(0.75)]
+    [InlineData(0.5)]
+    [InlineData(1.25)]
+    public async Task Count_in_clicks_keep_their_tempo_at_any_speed_and_the_music_follows_the_last(double speed)
+    {
+        using var rig = new PlayerRig();
+        var (track, _) = await rig.LoadAsync(71, 40_000);
+        rig.Jobs.WaitIdle();
+        rig.Player.SetCountIn(true, 2, 300, null);
+        rig.Player.SetSpeed(speed);
+        rig.Player.Play();
+        Assert.Equal(track.Sources.Count, rig.Audio.OpenConfig!.UnstretchedStem); // the click channel is left out of the stretch
+
+        rig.Tick(Beat300 - 4);
+        Assert.Equal(1, rig.Now.CountIn!.Beat);
+        rig.Tick(8);
+        Assert.Equal(2, rig.Now.CountIn!.Beat);
+        rig.Tick(Beat300 - 8);
+        Assert.Equal(2, rig.Now.CountIn!.Beat);
+        Assert.Equal(0, rig.Now.PositionSamples);
+        rig.Tick(8); // two beats of output time: the music has started
+        Assert.Equal(0, rig.Now.CountIn!.Beat);
+        rig.Tick(1000);
+        Assert.InRange(rig.Now.PositionSamples, (long)(1000 * speed) - 16, (long)(1000 * speed) + 16);
+
+        AssertTicks(rig.ReadTap(), 2);
+    }
+
+    [Fact]
+    public async Task Changing_the_speed_during_the_count_in_keeps_the_clicks_on_the_beat()
+    {
+        using var rig = new PlayerRig();
+        await rig.LoadAsync(72, 40_000);
+        rig.Jobs.WaitIdle();
+        rig.Player.SetCountIn(true, 3, 300, null);
+        rig.Player.Play();
+        rig.Tick(Beat300 / 2);
+        rig.Player.SetSpeed(0.75); // the clicks queued for speed 1 are written again for 0.75, from the same point
+        rig.Tick(Beat300 - 4);
+        Assert.Equal(2, rig.Now.CountIn!.Beat);
+        rig.Tick(Beat300 * 3 / 2 + 10);
+        Assert.Equal(0, rig.Now.CountIn!.Beat);
+        Assert.Equal(PlayerStatus.Playing, rig.Now.Status);
+
+        AssertTicks(rig.ReadTap(), 3);
+    }
+}

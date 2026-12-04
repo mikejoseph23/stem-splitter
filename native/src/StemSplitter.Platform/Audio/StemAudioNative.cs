@@ -77,6 +77,7 @@ internal static class StemAudioNative
     [DllImport(Lib, EntryPoint = "sa_set_master_gain")] internal static extern void sa_set_master_gain(StemAudioHandle e, float linear);
     [DllImport(Lib, EntryPoint = "sa_set_speed")] internal static extern int sa_set_speed(StemAudioHandle e, float speed);
     [DllImport(Lib, EntryPoint = "sa_has_stretch")] internal static extern int sa_has_stretch(StemAudioHandle e);
+    [DllImport(Lib, EntryPoint = "sa_set_unstretched_stem")] internal static extern int sa_set_unstretched_stem(StemAudioHandle e, int stem);
     [DllImport(Lib, EntryPoint = "sa_set_monitor")] internal static extern void sa_set_monitor(StemAudioHandle e, int on, float linear);
 
     [DllImport(Lib, EntryPoint = "sa_read_levels")]

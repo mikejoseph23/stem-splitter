@@ -133,6 +133,75 @@ public class SpeedRenderTests
         Assert.InRange(heard, 1024 - 300, 1024 + 300);
     }
 
+    [Theory]
+    [InlineData(0.75)]
+    [InlineData(0.5)]
+    [InlineData(1.25)]
+    public async Task The_unstretched_click_channel_keeps_output_time_and_the_music_starts_on_the_beat_after_it(double speed)
+    {
+        // Two stems: the music (silent through the count-in, then a tone) and the count-in's clicks, which the stretcher
+        // leaves out. The player writes the clicks compressed by the speed (CountInMath); they must come out at one beat
+        // of output time apart, as short as at speed 1, with the music starting on the next beat.
+        var e = new MiniAudioEngine();
+        await using var _ = e;
+        Assert.True(e.Output.Supported, e.Output.Reason);
+        e.OpenOffline(new AudioEngineConfig(null, null, 2, UnstretchedStem: 1));
+        e.SetSpeed(speed);
+        const int beats = 4;
+        const double bpm = 240;
+        long beatOut = CountInMath.BeatFrames(bpm, Rate);
+        long beatSrc = CountInMath.BeatFrames(bpm, Rate, speed);
+        long lead = beats * beatSrc;
+        int total = (int)lead + Rate;
+        var source = MixerRenderTests.Frames(2, total, (i, s, _) =>
+            s == 1 ? CountInMath.Click(i, beatSrc, Rate, speed)
+            : i >= lead ? 0.3f * (float)Math.Sin(2 * Math.PI * 440 * (i - lead) / Rate) : 0f);
+
+        int outFrames = (int)(beats * beatOut + 0.5 * Rate);
+        var o = new float[outFrames * 2];
+        var block = new float[256 * 2];
+        int written = 0;
+        for (int at = 0; at < outFrames; at += 256)
+        {
+            if (written < total) written += e.Write(source.AsSpan(written * 4, (total - written) * 4), 0);
+            e.RenderOffline(block);
+            Array.Copy(block, 0, o, at * 2, Math.Min(256, outFrames - at) * 2);
+        }
+
+        int Onset(long from, long to, float threshold)
+        {
+            for (long i = from; i < to; i++) if (Math.Abs(o[2 * i]) > threshold) return (int)i;
+            return -1;
+        }
+        double Peak(long from, long to)
+        {
+            double p = 0;
+            for (long i = from; i < to; i++) p = Math.Max(p, Math.Abs(o[2 * i]));
+            return p;
+        }
+
+        for (int k = 0; k < beats; k++)
+        {
+            long expected = k * beatOut;
+            int onset = Onset(Math.Max(0, expected - beatOut / 2), expected + beatOut / 2, 0.05f);
+            double peak = Peak(expected, expected + (long)(0.02 * Rate));
+            double tail = Peak(expected + (long)(0.045 * Rate), expected + (long)(0.1 * Rate)); // the music's onset smear starts before its beat
+            _out.WriteLine($"speed {speed}, beat {k + 1}: onset {onset} (expected {expected}), peak {peak:F3}, tail {tail:F4}");
+            Assert.InRange(onset, expected, expected + 64);
+            Assert.InRange(peak, k == 0 ? 0.5 : 0.35, 1.0); // as loud as at speed 1 (0.9 accented, 0.6 others, decaying)
+            Assert.True(tail < 0.01, $"beat {k + 1}: the tick rings on ({tail:F4}), so it went through the stretcher");
+        }
+        // The tick's pitch is the one written for speed 1 (1175 Hz on the beats after the first).
+        double f = Frequency(o, (int)beatOut + 2, (int)(beatOut + 0.02 * Rate));
+        Assert.InRange(f, 1175 * 0.95, 1175 * 1.05);
+
+        // The music starts on the beat after the last click (within the stretcher's onset smear).
+        long musicAt = beats * beatOut;
+        int music = Onset(musicAt - beatOut / 2, outFrames, 0.15f);
+        _out.WriteLine($"music onset {music} (expected {musicAt})");
+        Assert.InRange(music, musicAt - (long)(0.02 * Rate), musicAt + (long)(0.02 * Rate));
+    }
+
     [Fact]
     public async Task Speeds_outside_the_stretcher_range_are_refused()
     {

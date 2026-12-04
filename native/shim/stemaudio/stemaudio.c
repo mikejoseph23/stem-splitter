@@ -39,6 +39,12 @@
  * computes the frame being heard as frames_played - held - output latency * speed. Leaving the stretcher rewinds the
  * ring by what it held, so nothing is skipped; the ring keeps SA_HISTORY frames behind its read index for that.
  *
+ * One stem may be left out of the stretch (sa_set_unstretched_stem; the count-in's clicks). While stretching it is not
+ * summed into the stretcher's input; instead it is read from the ring at the frame being heard (taken - held, so it stays
+ * in step with the stretched music) and interpolated, and added after the stretcher. So it is neither smeared nor
+ * delayed by the stretcher, but its frames pass at the speed: the producer writes it time-compressed by the speed (a
+ * click that should last 40 ms of output spans 40 ms * speed of frames) when it wants it heard in output time.
+ *
  * Input
  * -----
  * Input and output on the same device: one duplex miniaudio device, the input frames arrive in the same callback and
@@ -362,6 +368,9 @@ typedef struct sa_engine {
     double st_acc;                   /* fractional input frames carried to the next block */
     double st_dry;                   /* source frames of silence fed since the ring ran dry */
     double st_out_held;              /* source frames in the stretcher's output side (its output latency, at the speeds it was made) */
+    int unstretched;                 /* the stem left out of the stretch, or -1 (set while closed) */
+    double st_lane_pos;              /* ring index being heard at the start of the next stretched block (the unstretched stem's reader) */
+    uint64_t st_lane_floor;          /* first ring index of this stretch: the reader never goes before it */
     float* st_in;                    /* mixed stereo input for the stretcher */
     uint32_t st_in_cap;              /* frames */
 
@@ -535,9 +544,9 @@ static void monitor_pull(sa_engine* e, float* dst, uint32_t n)
 /* ---------------------------------------------------------------- the mix */
 
 /* Takes up to count stem frames from the ring, applies the ramped stem gains and sums them to stereo in dst (count
- * frames; what the ring did not have is silence). Updates the stem peaks, the played-frame clock and the underrun
- * counters (unless count_underrun is 0). Returns the frames taken. */
-static uint32_t mix_from_ring(sa_engine* e, float* dst, uint32_t count, float* speak, int count_underrun)
+ * frames; what the ring did not have is silence), leaving out stem `skip` (-1 for none). Updates the stem peaks, the
+ * played-frame clock and the underrun counters (unless count_underrun is 0). Returns the frames taken. */
+static uint32_t mix_from_ring(sa_engine* e, float* dst, uint32_t count, float* speak, int count_underrun, int skip)
 {
     int stems = e->stems;
     sa_ring* rb = &e->main;
@@ -555,6 +564,7 @@ static uint32_t mix_from_ring(sa_engine* e, float* dst, uint32_t count, float* s
             if (++at == rb->cap) at = 0;
             for (int s = 0; s < stems; s++) {
                 float g = ramp_next(&e->stem_gain[s]);
+                if (s == skip) continue;
                 float l = f[2 * s] * g, rr = f[2 * s + 1] * g;
                 float p = fabsf(l) > fabsf(rr) ? fabsf(l) : fabsf(rr);
                 if (p > speak[s]) speak[s] = p;
@@ -586,6 +596,45 @@ static uint32_t mix_from_ring(sa_engine* e, float* dst, uint32_t count, float* s
     return take;
 }
 
+/* Adds the unstretched stem to n frames the stretcher just made: read from the ring at the frame being heard, which
+ * moves from where the last block left it to taken - held now, linearly interpolated between frames. Frames before this
+ * stretch began (another generation, or what bypass already played) and frames not yet written read as silence. */
+static void add_unstretched(sa_engine* e, float* out, uint32_t n, float* speak)
+{
+    int s = e->unstretched;
+    sa_ring* rb = &e->main;
+    uint64_t r = atomic_load_explicit(&rb->r, memory_order_relaxed);
+    uint64_t w = atomic_load_explicit(&rb->w, memory_order_acquire);
+    double p0 = e->st_lane_pos;
+    double p1 = (double)r - stretch_held(e);
+    if (p1 < p0) p1 = p0; /* the heard frame never moves back within a stretch */
+    uint64_t lo = r > rb->guard ? r - rb->guard : 0;
+    if (lo < e->st_lane_floor) lo = e->st_lane_floor;
+    float g = e->stem_gain[s].current;
+    float peak = 0;
+    for (uint32_t i = 0; i < n; i++) {
+        double p = p0 + (p1 - p0) * (double)i / (double)n;
+        if (p < (double)lo) continue;
+        uint64_t ia = (uint64_t)p;
+        float t = (float)(p - (double)ia);
+        if (ia >= w) continue;
+        const float* fa = ring_frame(rb, ia);
+        float l = fa[2 * s], rr = fa[2 * s + 1];
+        if (ia + 1 < w) {
+            const float* fb = ring_frame(rb, ia + 1);
+            l += t * (fb[2 * s] - l);
+            rr += t * (fb[2 * s + 1] - rr);
+        }
+        l *= g; rr *= g;
+        float pk = fabsf(l) > fabsf(rr) ? fabsf(l) : fabsf(rr);
+        if (pk > peak) peak = pk;
+        out[2 * i] += l;
+        out[2 * i + 1] += rr;
+    }
+    if (peak > speak[s]) speak[s] = peak;
+    e->st_lane_pos = p1;
+}
+
 /* n output frames of the stretched mix. Until the stretcher is primed on this generation's audio it plays silence and
  * takes nothing (nothing is heard yet, so the clock reports nothing held). */
 static void render_stretch(sa_engine* e, float* out, uint32_t n, float speed, float* speak)
@@ -601,7 +650,8 @@ static void render_stretch(sa_engine* e, float* out, uint32_t n, float speed, fl
             e->st_wait += (int)n;
             return;
         }
-        uint32_t took = mix_from_ring(e, e->st_in, need, speak, 0);
+        uint64_t first = atomic_load_explicit(&e->main.r, memory_order_relaxed);
+        uint32_t took = mix_from_ring(e, e->st_in, need, speak, 0, e->unstretched);
         sas_output_seek(e->st, e->st_in, (int)need);
         e->st_primed = 1;
         e->st_wait = 0;
@@ -610,19 +660,22 @@ static void render_stretch(sa_engine* e, float* out, uint32_t n, float speed, fl
         e->st_dry = (double)(need - took);
         e->st_out_held = (double)e->st_out_lat * speed;
         e->st_fade_in = SA_FADE_FRAMES;
+        e->st_lane_floor = first;
+        e->st_lane_pos = (double)first; /* the stretcher's output starts at the first frame it was primed with */
     }
     e->st_speed = speed;
     double want = e->st_acc + (double)n * speed;
     uint32_t in_n = (uint32_t)want;
     if (in_n > e->st_in_cap) in_n = e->st_in_cap;
     e->st_acc = want - (double)in_n;
-    uint32_t took = mix_from_ring(e, e->st_in, in_n, speak, 1);
+    uint32_t took = mix_from_ring(e, e->st_in, in_n, speak, 1, e->unstretched);
     if (took < in_n) e->st_dry += (double)(in_n - took);
     else if (in_n > 0) e->st_dry = 0;
     sas_process(e->st, e->st_in, (int)in_n, out, (int)n);
     double a = e->st_out_lat > 0 ? (double)n / e->st_out_lat : 1;
     if (a > 1) a = 1;
     e->st_out_held += ((double)e->st_out_lat * speed - e->st_out_held) * a;
+    if (e->unstretched >= 0) add_unstretched(e, out, n, speak);
 }
 
 /* Changes mode once the old one has faded out. Leaving the stretcher rewinds the ring by what it held, so playback at
@@ -660,7 +713,7 @@ static void render_music(sa_engine* e, float* out, uint32_t n, float* speak)
         if (e->st_fade_out > 0 && k > (uint32_t)e->st_fade_out) k = (uint32_t)e->st_fade_out;
         float* o = out + 2 * done;
         if (e->st_mode == SA_MODE_STRETCH) render_stretch(e, o, k, speed, speak);
-        else (void)mix_from_ring(e, o, k, speak, 1);
+        else (void)mix_from_ring(e, o, k, speak, 1, -1);
 
         int fading_out = e->st_fade_out > 0;
         if (fading_out || e->st_fade_in > 0) {
@@ -969,6 +1022,7 @@ SA_API sa_engine* sa_create(void)
     sa_engine* e = (sa_engine*)calloc(1, sizeof(sa_engine));
     if (e == NULL) return NULL;
     atomic_store(&e->speed_bits, f2u(1.0f));
+    e->unstretched = -1;
     /* The stretcher is optional: without it (out of memory) the speed stays 1 and sa_set_speed says so. */
     e->st = sas_create(2, SA_RATE);
     if (e->st != NULL) {
@@ -1015,7 +1069,18 @@ SA_API int sa_configure(sa_engine* e, int stems, int ring_frames)
         return SA_E_OOM;
     }
     e->main.guard = SA_HISTORY;
+    e->unstretched = -1;
     reset_mixer(e);
+    return SA_OK;
+}
+
+/* Leaves one stem (0 based, or -1 for none) out of the time stretch; see "Speed" above. Only while closed; sa_configure
+ * clears it. */
+SA_API int sa_set_unstretched_stem(sa_engine* e, int stem)
+{
+    if (e == NULL || stem < -1 || stem >= e->stems) return SA_E_BAD_ARG;
+    if (e->out_ok || e->in_ok) { set_error(e, "Close the audio device before reconfiguring it."); return SA_E_STATE; }
+    e->unstretched = stem;
     return SA_OK;
 }
 

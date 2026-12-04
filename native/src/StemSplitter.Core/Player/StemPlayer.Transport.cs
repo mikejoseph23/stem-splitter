@@ -165,7 +165,7 @@ public sealed partial class StemPlayer
         _anchor = _pos;
         _fed = _pos;
         _outFed = 0;
-        _beatFrames = CountInMath.BeatFrames(_ciBpm, _sampleRate);
+        _beatFrames = CountInMath.BeatFrames(_ciBpm, _sampleRate, _speed); // in stream frames: the clicks keep their tempo at any speed
         _leadFrames = countIn ? _ciBeats * _beatFrames : 0;
         _leadFed = countIn ? leadSkip : 0; // a count-in that starts again partway (a loop change) carries on from its beat
         StartRunLoopLocked();

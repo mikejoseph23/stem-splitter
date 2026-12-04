@@ -46,6 +46,24 @@
     </Style>
     <Style Selector="TextBlock#SpeedText">
       <Setter Property="Foreground" Value="{StaticResource Ink2Brush}" />
+      <Setter Property="FontSize" Value="21" />
+    </Style>
+    <Style Selector="Border#SpeedGroup">
+      <Setter Property="Padding" Value="14,0,0,0" />
+      <Setter Property="Margin" Value="4,0,0,0" />
+    </Style>
+    <Style Selector="Button#SpeedReadout">
+      <Setter Property="Width" Value="74" />
+    </Style>
+    <Style Selector="Button#SlowerButton, Button#FasterButton">
+      <Setter Property="Width" Value="40" />
+    </Style>
+    <Style Selector="Border#Legend">
+      <Setter Property="Padding" Value="24,10,24,13" />
+    </Style>
+    <Style Selector="Border#Legend WrapPanel">
+      <Setter Property="ItemSpacing" Value="26" />
+      <Setter Property="LineSpacing" Value="8" />
     </Style>
     <Style Selector="TextBlock#SpeedText.slowed">
       <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
@@ -83,6 +101,34 @@
     </Style>
     <Style Selector="Window.short Border#WaveWell">
       <Setter Property="Height" Value="88" />
+    </Style>
+    <!-- Short windows: the shortcut legend packs tighter, so its wrapped lines do not take the mixer's room. -->
+    <Style Selector="Border#Transport">
+      <Setter Property="Padding" Value="18,14,20,14" />
+    </Style>
+    <Style Selector="Window.short Border#Transport">
+      <Setter Property="Padding" Value="18,9,20,9" />
+    </Style>
+    <Style Selector="Window.short Border#Legend">
+      <Setter Property="Padding" Value="20,5,20,7" />
+    </Style>
+    <Style Selector="Window.short Border#Legend WrapPanel">
+      <Setter Property="ItemSpacing" Value="16" />
+      <Setter Property="LineSpacing" Value="3" />
+    </Style>
+    <!-- Narrow windows: a slimmer speed control, so the waveform keeps some width. -->
+    <Style Selector="Window.narrow Border#SpeedGroup">
+      <Setter Property="Padding" Value="10,0,0,0" />
+      <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="Window.narrow Button#SpeedReadout">
+      <Setter Property="Width" Value="56" />
+    </Style>
+    <Style Selector="Window.narrow TextBlock#SpeedText">
+      <Setter Property="FontSize" Value="16" />
+    </Style>
+    <Style Selector="Window.narrow Button#SlowerButton, Window.narrow Button#FasterButton">
+      <Setter Property="Width" Value="34" />
     </Style>
     <Style Selector="Window.big Button#PlayButton">
       <Setter Property="Width" Value="96" />
@@ -395,7 +441,7 @@
         <Grid Name="Deck" IsVisible="{Binding IsDeckView}" RowDefinitions="Auto,*" RowSpacing="16" Margin="24,18,24,16">
 
           <!-- File transport. -->
-          <Border Name="Transport" Classes="panel" Padding="18,14,20,14" IsVisible="{Binding IsFileDeck}">
+          <Border Name="Transport" Classes="panel" IsVisible="{Binding IsFileDeck}">
             <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="26">
               <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                 <StackPanel Spacing="7" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,13,0,0">
@@ -431,19 +477,19 @@
                   <ContentControl Theme="{StaticResource KeyCap}" Content="&#x2192;" HorizontalAlignment="Center" />
                 </StackPanel>
                 <!-- Speed: slower or faster without changing the pitch; clicking the readout returns to normal speed. -->
-                <Border Name="SpeedGroup" BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="1,0,0,0" Padding="14,0,0,0" Margin="4,0,0,0"
+                <Border Name="SpeedGroup" BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="1,0,0,0"
                         VerticalAlignment="Top" ToolTip.Tip="{Binding SpeedTip}">
                   <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="Auto,Auto" RowSpacing="7" Margin="0,13,0,0">
-                    <Button Name="SlowerButton" Theme="{StaticResource TransportButton}" Width="40" CornerRadius="12" Command="{Binding SlowerCommand}"
+                    <Button Name="SlowerButton" Theme="{StaticResource TransportButton}" CornerRadius="12" Command="{Binding SlowerCommand}"
                             AutomationProperties.Name="{l:Tr Main.Slower}">
                       <TextBlock Text="&#x2212;" FontSize="24" FontWeight="Medium" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Button>
-                    <Button Name="SpeedReadout" Grid.Column="1" Theme="{StaticResource IconButton}" Width="74" Height="58" Command="{Binding ResetSpeedCommand}"
+                    <Button Name="SpeedReadout" Grid.Column="1" Theme="{StaticResource IconButton}" Height="58" Command="{Binding ResetSpeedCommand}"
                             AutomationProperties.Name="{l:Tr Main.SpeedNormal}">
-                      <TextBlock Name="SpeedText" Text="{Binding SpeedText}" Classes="gear" FontSize="21" FontWeight="Bold"
+                      <TextBlock Name="SpeedText" Text="{Binding SpeedText}" Classes="gear" FontWeight="Bold"
                                  Classes.slowed="{Binding IsSlowed}" HorizontalAlignment="Center" />
                     </Button>
-                    <Button Name="FasterButton" Grid.Column="2" Theme="{StaticResource TransportButton}" Width="40" CornerRadius="12" Command="{Binding FasterCommand}"
+                    <Button Name="FasterButton" Grid.Column="2" Theme="{StaticResource TransportButton}" CornerRadius="12" Command="{Binding FasterCommand}"
                             AutomationProperties.Name="{l:Tr Main.Faster}">
                       <TextBlock Text="+" FontSize="22" FontWeight="Medium" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Button>
@@ -655,12 +701,12 @@
       </Grid>
 
       <!-- ============================== Legend ============================== -->
-      <Border Grid.Row="3" BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="0,1,0,0" Padding="24,10,24,13">
-        <WrapPanel HorizontalAlignment="Center" ItemSpacing="26" LineSpacing="8">
+      <Border Name="Legend" Grid.Row="3" BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="0,1,0,0">
+        <WrapPanel HorizontalAlignment="Center">
           <ItemsControl ItemsSource="{Binding Shortcuts}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <WrapPanel ItemSpacing="26" LineSpacing="8" HorizontalAlignment="Center" />
+                <WrapPanel HorizontalAlignment="Center" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>

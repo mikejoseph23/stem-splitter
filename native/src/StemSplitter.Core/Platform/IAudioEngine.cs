@@ -22,11 +22,17 @@ public sealed record AudioDevice(string Id, string Name, DeviceKind Kind, bool I
 /// <param name="InputDeviceId">The input device for monitoring or capture, or null for none.</param>
 /// <param name="StemCount">Number of stems per frame (4 for htdemucs).</param>
 /// <param name="SampleRate">Always 44100 in v1; the engine converts to the device rate.</param>
+/// <param name="UnstretchedStem">
+/// A stem (0 based) that <see cref="IAudioEngine.SetSpeed"/> leaves out of the time stretch, or null: it is mixed in at
+/// the frame being heard after the stretcher, so it is neither smeared nor delayed, but its frames still pass at the
+/// speed (the caller writes it compressed by the speed to have it heard in output time). The count-in's click channel.
+/// </param>
 public sealed record AudioEngineConfig(
     string? OutputDeviceId,
     string? InputDeviceId,
     int StemCount,
-    int SampleRate = 44100);
+    int SampleRate = 44100,
+    int? UnstretchedStem = null);
 
 /// <summary>A snapshot of what the output device has actually played.</summary>
 /// <param name="FramesPlayed">Stem frames taken from the ring since the last <see cref="IAudioEngine.Flush"/> or Open.</param>

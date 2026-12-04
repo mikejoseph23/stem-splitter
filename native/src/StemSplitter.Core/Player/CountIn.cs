@@ -11,12 +11,15 @@ namespace StemSplitter.Core.Player;
 public sealed record PlayerCountIn(bool On, int Beats, double Bpm, bool FromLoopStart, int Beat);
 
 /// <summary>
-/// The count-in rules, in output frames (the audio clock's frames at the engine's rate), so the click timing is wall clock
-/// time and does not depend on the playback rate. Pure functions; the player applies them.
+/// The count-in rules. The clicks are heard in output time: the tempo and the tick do not depend on the playback speed.
+/// They are queued as frames of the stem stream, which the engine takes at the speed (0.75 frames per output frame at
+/// 75 %), and the engine leaves the click channel out of its time stretch; so at a speed other than 1 a beat spans
+/// <c>speed</c> times as many stream frames and the tick is written compressed by the same factor. Pure functions; the
+/// player applies them.
 /// </summary>
 /// <remarks>
-/// A count-in is <c>beats</c> beats of <c>beatFrames</c> frames each, queued ahead of the music in the same stream, so the
-/// music starts on the beat after the last click, to the sample, whatever the device's latency.
+/// A count-in is <c>beats</c> beats of <c>beatFrames</c> stream frames each, queued ahead of the music in the same stream,
+/// so the music starts on the beat after the last click, to the sample, whatever the device's latency.
 /// </remarks>
 public static class CountInMath
 {
@@ -44,11 +47,15 @@ public static class CountInMath
     /// <summary>True for a tempo the count-in can use.</summary>
     public static bool IsValidBpm(double bpm) => double.IsFinite(bpm) && bpm >= MinBpm && bpm <= MaxBpm;
 
-    /// <summary>Frames in one beat at this tempo and rate, at least 1.</summary>
-    public static long BeatFrames(double bpm, int sampleRate) => Math.Max(1, (long)Math.Round(60.0 * sampleRate / bpm));
+    /// <summary>
+    /// Stream frames in one beat at this tempo and rate, at least 1: a beat of output time, which at a playback
+    /// <paramref name="speed"/> other than 1 spans <c>speed</c> times as many frames of the stream.
+    /// </summary>
+    public static long BeatFrames(double bpm, int sampleRate, double speed = 1) =>
+        Math.Max(1, (long)Math.Round(60.0 * sampleRate * speed / bpm));
 
-    /// <summary>Frames of the whole count-in: <paramref name="beats"/> beats.</summary>
-    public static long LeadFrames(int beats, double bpm, int sampleRate) => beats * BeatFrames(bpm, sampleRate);
+    /// <summary>Stream frames of the whole count-in: <paramref name="beats"/> beats.</summary>
+    public static long LeadFrames(int beats, double bpm, int sampleRate, double speed = 1) => beats * BeatFrames(bpm, sampleRate, speed);
 
     /// <summary>
     /// The beat sounding after <paramref name="elapsed"/> frames of the count-in: 1 to <paramref name="beats"/>, or 0 once the
@@ -62,17 +69,19 @@ public static class CountInMath
     }
 
     /// <summary>
-    /// One sample of the click track at frame <paramref name="frame"/> of the count-in: a short decaying sine at the start of
-    /// every beat, higher and louder on the first. 0 between ticks.
+    /// One sample of the click track at stream frame <paramref name="frame"/> of the count-in: a short decaying sine at the
+    /// start of every beat, higher and louder on the first. 0 between ticks. At a playback <paramref name="speed"/> other
+    /// than 1 the tick is compressed by the speed, so that taken at the speed it sounds as it does at 1.
     /// </summary>
-    public static float Click(long frame, long beatFrames, int sampleRate)
+    public static float Click(long frame, long beatFrames, int sampleRate, double speed = 1)
     {
-        if (frame < 0 || beatFrames <= 0) return 0;
+        if (frame < 0 || beatFrames <= 0 || !(speed > 0)) return 0;
         long inBeat = frame % beatFrames;
-        if (inBeat >= (long)(TickSeconds * sampleRate)) return 0;
+        double outFrames = inBeat / speed; // output frames since the tick began
+        if (outFrames >= TickSeconds * sampleRate) return 0;
         bool accent = frame / beatFrames == 0;
-        double t = inBeat / (double)sampleRate;
-        double attack = Math.Min(1.0, inBeat / (0.001 * sampleRate));   // 1 ms, so the tick starts without a pop
+        double t = outFrames / sampleRate;
+        double attack = Math.Min(1.0, outFrames / (0.001 * sampleRate));   // 1 ms, so the tick starts without a pop
         double decay = Math.Exp(-t / 0.008);
         double freq = accent ? 1760 : 1175;
         double amplitude = accent ? 0.9 : 0.6;

@@ -34,6 +34,25 @@ public sealed partial class StemPlayer
     /// <summary>Floats per engine frame.</summary>
     private int EngineWidth => EngineStems * 2;
 
+    /// <summary>The click channel's index among the engine's stems, or null when the engine has none (live mode, no track).</summary>
+    private int? ClickStem => _liveFeed is null && _sources.Length > 0 ? _sources.Length : null;
+
+    /// <summary>
+    /// The speed changed. The clicks already queued were written for the old speed (a beat spans <c>speed</c> times its
+    /// output frames in the stream), so a run still counting in starts again at the new speed, from the same point of the
+    /// count. Lock held.
+    /// </summary>
+    private void RecountLocked(double before)
+    {
+        if (!_wantPlay || _buffering || _live is not { LeadFrames: > 0 } run || _liveFeed is not null) return;
+        var clock = _audio.Clock;
+        if (clock.Generation != run.Generation) return;
+        long elapsed = PlaybackSpeed.Heard(0, clock, run.SampleRate) - run.FrameBase;
+        if (elapsed < 0 || elapsed >= run.LeadFrames) return;
+        _live = null;
+        BeginRunLocked(countIn: true, leadSkip: (long)Math.Round(elapsed * _speed / before));
+    }
+
     private void LoadCountInSettings()
     {
         _ciOn = _settings.CountInOn;
@@ -114,7 +133,7 @@ public sealed partial class StemPlayer
         int click = _sources.Length * 2;
         for (int f = 0; f < n; f++)
         {
-            float v = CountInMath.Click(_leadFed + f, _beatFrames, _sampleRate);
+            float v = CountInMath.Click(_leadFed + f, _beatFrames, _sampleRate, _speed);
             block[f * width + click] = v;
             block[f * width + click + 1] = v;
         }

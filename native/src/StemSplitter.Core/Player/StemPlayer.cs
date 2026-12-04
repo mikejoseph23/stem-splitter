@@ -87,6 +87,7 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
     // Engine.
     private bool _engineOpen;
     private int _openStems;
+    private int? _openClick;
     private string? _openDevice;
 
     // Reusable buffers.

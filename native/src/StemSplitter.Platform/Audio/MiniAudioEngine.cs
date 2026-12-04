@@ -240,7 +240,10 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
             StemAudioNative.sa_close(h);
             _deviceOpen = false;
         }
-        if (StemAudioNative.sa_configure(h, config.StemCount, _ringFrames) != StemAudioNative.Ok)
+        if (config.UnstretchedStem is { } u && (u < 0 || u >= config.StemCount))
+            throw new ArgumentOutOfRangeException(nameof(config), "UnstretchedStem must be one of the stems.");
+        if (StemAudioNative.sa_configure(h, config.StemCount, _ringFrames) != StemAudioNative.Ok
+            || StemAudioNative.sa_set_unstretched_stem(h, config.UnstretchedStem ?? -1) != StemAudioNative.Ok)
             throw new InvalidOperationException(LastError(h));
         _config = config;
     }
