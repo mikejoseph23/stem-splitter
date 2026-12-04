@@ -316,6 +316,10 @@
     <value>Check for Updates…</value>
     <comment>Application menu item (macOS app menu). Ends with an ellipsis because it opens a window. Use the platform's usual wording in your language.</comment>
   </data>
+  <data name="Updates.Checking" xml:space="preserve">
+    <value>Checking for updates…</value>
+    <comment>Settings, Updates group status line while a check the user started runs. Ends with an ellipsis: it is in progress.</comment>
+  </data>
   <data name="Updates.DownloadsWait" xml:space="preserve">
     <value>You chose to download updates automatically, but that only happens while automatic checks are on.</value>
     <comment>Settings, Updates group: warning under the automatic-checks switch when it is off but automatic downloads were chosen.</comment>

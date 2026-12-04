@@ -113,7 +113,7 @@
                          IsVisible="{Binding Settings.LanguageRestartNeeded}" />
             </StackPanel>
 
-            <!-- Updates (D4): one switch over the platform's updater (Sparkle on macOS), whose own alert does the rest. -->
+            <!-- Updates (D4): one switch over the platform's updater (Sparkle on macOS), whose own alert does the rest, and a check now. -->
             <StackPanel Name="UpdatesGroup" Spacing="10">
               <TextBlock Classes="section" Text="{l:Tr Settings.UpdatesSection}" />
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
@@ -129,6 +129,9 @@
                 <c:StrokeIcon Data="{StaticResource IconWarning}" Width="15" Height="15" StrokeThickness="2" Foreground="{StaticResource WarnBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
                 <TextBlock Grid.Column="1" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource WarnBrush}" Text="{x:Static vm:UpdatesViewModel.DownloadsWaitText}" />
               </Grid>
+              <!-- A check now (L4): the only trigger on Linux, where plain X11 shows no application menu. -->
+              <Button Name="CheckUpdatesButton" Theme="{StaticResource GearButton}" Classes="quiet" Command="{Binding Updates.CheckCommand}" IsVisible="{Binding Updates.IsAvailable}"
+                      Content="{l:Tr Settings.CheckNow}" AutomationProperties.Name="{l:Tr Settings.CheckNow}" HorizontalAlignment="Left" />
               <TextBlock Name="UpdatesUnavailable" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource Ink4Brush}"
                          Text="{Binding Updates.UnavailableReason}" IsVisible="{Binding !Updates.IsAvailable}" />
               <TextBlock Name="UpdatesStatus" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource Ink3Brush}"

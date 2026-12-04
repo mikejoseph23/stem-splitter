@@ -66,6 +66,51 @@ public class UpdatesViewModelTests
     }
 
     [Fact]
+    public void A_check_from_settings_says_it_is_checking_until_the_updater_answers()
+    {
+        var updates = new FakeUpdates();
+        var vm = Make(updates);
+        vm.CheckCommand.Execute(null);
+        Assert.Equal("Checking for updates…", vm.StatusText);
+
+        updates.Raise(new UpdateStatus(UpdateStatusKind.UpToDate));
+        updates.Raise(new UpdateStatus(UpdateStatusKind.Finished));
+        Assert.Equal("Stem Splitter is up to date.", vm.StatusText);
+    }
+
+    [Fact]
+    public void A_cycle_that_ends_without_a_sentence_clears_checking()
+    {
+        var updates = new FakeUpdates();
+        var vm = Make(updates);
+        vm.CheckCommand.Execute(null);
+        updates.Raise(new UpdateStatus(UpdateStatusKind.Finished)); // Sparkle's window closed with nothing to report
+        Assert.False(vm.HasStatus);
+    }
+
+    [Fact]
+    public void A_check_the_updater_refuses_reports_the_reason_and_does_not_say_checking()
+    {
+        var updates = new ThrowingUpdates();
+        var vm = new UpdatesViewModel(updates, new ImmediateDispatcher(), _errors.Add);
+        vm.CheckCommand.Execute(null);
+        Assert.Equal(["The updater has not started yet."], _errors);
+        Assert.False(vm.HasStatus);
+    }
+
+    /// <summary>Available, but the check itself is refused (the updater has not started).</summary>
+    private sealed class ThrowingUpdates : IUpdateService
+    {
+        public Capability Availability => Capability.Yes;
+        public Task<UpdateInfo?> CheckAsync(CancellationToken ct = default) => Task.FromResult<UpdateInfo?>(null);
+        public bool CanCheckInteractively => true;
+        public void CheckInteractively() => throw new InvalidOperationException("The updater has not started yet.");
+        public bool AutomaticChecks { get; set; }
+        public bool AutomaticDownloads => false;
+        public event EventHandler<UpdateStatus>? StatusChanged { add { } remove { } }
+    }
+
+    [Fact]
     public void The_switch_round_trips_through_the_updater()
     {
         var updates = new FakeUpdates();

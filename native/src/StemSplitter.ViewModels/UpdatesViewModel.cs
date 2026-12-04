@@ -15,6 +15,9 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     /// <summary>The application menu item's title (the macOS wording, with an ellipsis: it opens a window).</summary>
     public static string MenuTitle => UiText.Get("Updates.MenuTitle");
 
+    /// <summary>The status line while a check the user started from Settings runs.</summary>
+    public static string CheckingText => UiText.Get("Updates.Checking");
+
     /// <summary>Shown under the switch when the user chose silent downloads in the updater's alert but turned checks off.</summary>
     public static string DownloadsWaitText => UiText.Get("Updates.DownloadsWait");
 
@@ -76,13 +79,18 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     /// <summary>Silent download is on but checks are off, so nothing would download: the sheet says so.</summary>
     public bool DownloadsWaitForChecks => IsAvailable && AutomaticDownloads && !AutomaticChecks;
 
-    /// <summary>"Check for Updates…": hands the flow to the platform's updater, whose windows take it from here.</summary>
+    /// <summary>
+    /// "Check for Updates…" in the menu and "Check for updates now" in Settings: hands the flow to the platform's updater
+    /// (Sparkle's windows on macOS; on Windows and Linux the check runs in the background and its result becomes the
+    /// status line). The Settings button matters where no application menu is shown (Linux on plain X11, L3).
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanCheck))]
     private void Check()
     {
         try
         {
             _updates.CheckInteractively();
+            StatusText = CheckingText;
         }
         catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException)
         {
@@ -118,6 +126,8 @@ public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
     private void OnStatusChanged(object? sender, UpdateStatus status) => _dispatcher.Post(() =>
     {
         if (Describe(status) is { } text) StatusText = text;
+        // A cycle that ended without a sentence (Sparkle's window closed, say) must not leave "Checking…" behind.
+        else if (status.Kind == UpdateStatusKind.Finished && StatusText == CheckingText) StatusText = null;
         Refresh();
     });
 

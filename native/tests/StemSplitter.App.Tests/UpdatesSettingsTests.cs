@@ -39,6 +39,7 @@ public class UpdatesSettingsTests
         Assert.True(reason.IsVisible);
         Assert.Equal("This build has no update feed.", reason.Text);
         Assert.False(ui.Find<Control>("DownloadsWaitNote").IsVisible);
+        Assert.False(ui.Find<Button>("CheckUpdatesButton").IsVisible);
         Shot(ui, "settings-updates-dev");
     }
 
@@ -64,5 +65,33 @@ public class UpdatesSettingsTests
         ui.Pump();
         Assert.True(ui.Find<TextBlock>("UpdatesStatus").IsVisible);
         Shot(ui, "settings-updates-release");
+    }
+
+    [AvaloniaFact]
+    public async Task Check_for_updates_now_starts_a_check_and_shows_the_result()
+    {
+        var updates = new FakeUpdates();
+        var ui = await OpenSettings(updates);
+        var button = ui.Find<Button>("CheckUpdatesButton");
+        Assert.True(button.IsVisible);
+        Assert.True(button.IsEffectivelyEnabled);
+        Assert.Equal("Check for updates now", button.Content);
+
+        button.Command!.Execute(null);
+        updates.CanCheck = false;
+        updates.Raise(new UpdateStatus(UpdateStatusKind.Found, Version: "1.1.1"));
+        ui.Pump();
+        Assert.Equal(1, updates.InteractiveChecks);
+        Assert.False(button.IsEffectivelyEnabled); // one check at a time
+
+        updates.Raise(new UpdateStatus(UpdateStatusKind.Downloaded, Version: "1.1.1"));
+        updates.CanCheck = true;
+        updates.Raise(new UpdateStatus(UpdateStatusKind.Finished));
+        ui.Pump();
+        Assert.True(button.IsEffectivelyEnabled);
+        Assert.Equal("Version 1.1.1 has downloaded and installs when you quit Stem Splitter.", ui.Find<TextBlock>("UpdatesStatus").Text);
+        ui.Find<Control>("UpdatesGroup").FindAncestorOfType<ScrollViewer>()!.ScrollToEnd();
+        ui.Pump();
+        Shot(ui, "settings-updates-check-now");
     }
 }
