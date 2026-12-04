@@ -6,6 +6,13 @@
              x:Class="StemSplitter.App.Views.InputStripView"
              x:DataType="vm:InputStripViewModel"
              AutomationProperties.Name="{l:Tr Input.ChannelName}">
+  <UserControl.Styles>
+    <!-- The list is narrow, so its placeholder wraps onto a second line; a fixed line height keeps two lines inside the list
+         in every script (Japanese would otherwise grow the list to fit its taller line). -->
+    <Style Selector="ComboBox /template/ TextBlock#PlaceholderTextBlock">
+      <Setter Property="LineHeight" Value="16" />
+    </Style>
+  </UserControl.Styles>
   <!-- Your own instrument or microphone, heard straight away with no stream delay. -->
   <Border Classes="panel" CornerRadius="16" Padding="10,10,10,12" BorderBrush="#363C43">
     <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="10">
@@ -32,7 +39,7 @@
       <ComboBox Grid.Row="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Devices}" SelectedItem="{Binding Device}"
                 PlaceholderText="{l:Tr Input.ChooseDevice}" AutomationProperties.Name="{l:Tr Input.DeviceName}" FontSize="13" Padding="10,0,0,0" />
 
-      <Border Grid.Row="2" MinHeight="120" Padding="10,10,8,10" CornerRadius="11" Background="#1A1D21"
+      <Border Grid.Row="2" MinHeight="80" Padding="10,10,8,10" CornerRadius="11" Background="#1A1D21"
               BoxShadow="inset 0 2 6 0 #99000000, 0 1 0 0 #08FFFFFF">
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
           <c:MeterControl Name="Meter" Width="{DynamicResource MeterWidth}" Source="{Binding}" Margin="{DynamicResource MeterInset}" />

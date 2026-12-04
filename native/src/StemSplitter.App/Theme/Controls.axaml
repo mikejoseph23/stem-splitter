@@ -346,9 +346,10 @@
               </Transitions>
             </Border.Transitions>
           </Border>
+          <!-- The placeholder wraps onto a second line in a narrow list (the input strip's) instead of being cut. -->
           <TextBlock Name="PlaceholderTextBlock" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
                      Text="{TemplateBinding PlaceholderText}" Foreground="{TemplateBinding PlaceholderForeground}"
-                     TextTrimming="CharacterEllipsis"
+                     TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
                      IsVisible="{TemplateBinding SelectionBoxItem, Converter={x:Static ObjectConverters.IsNull}}" />
           <ContentPresenter Name="ContentPresenter" Margin="{TemplateBinding Padding}"
                             Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"

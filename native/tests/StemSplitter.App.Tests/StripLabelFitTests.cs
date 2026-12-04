@@ -44,8 +44,8 @@ public class StripLabelFitTests
                 .ToList();
             Assert.Equal(6, strips.Count);
 
-            // Buttons and other words on the strips. The device list's placeholder is left out: it shows only before a
-            // device is chosen, and it is cut in English too ("Choose a dev…"). The pseudo-locale pads every string by
+            // Buttons and other words on the strips. The device list's placeholder is left out
+            // (DevicePlaceholderFitTests holds it): it shows only before a device is chosen. The pseudo-locale pads every string by
             // half, so its buttons are not held to this.
             if (lang != PseudoLocale.Name)
             {
