@@ -29,6 +29,9 @@ public class HeadWiringTests
         public void Play() { }
         public void Pause() { }
         public void Seek(double seconds) { }
+        public void SetLoop(double? startSeconds, double? endSeconds) { }
+        public void SetLoopOn(bool on) { }
+        public void ClearLoop() { }
         public void SetStemGain(string stem, double db) { }
         public void SetStemMute(string stem, bool on) { }
         public void SetStemSolo(string stem, bool on) { }
@@ -70,6 +73,7 @@ public class HeadWiringTests
             Tier = HardwareTier.Gpu,
             Monitor = new PlayerMonitor("Scarlett", true, 2),
             Recording = new PlayerRecording(true, "/m/take.wav", 4.5),
+            Loop = new PlayerLoop(2, 4.5, true),
             Error = "careful",
         };
         var feed = new CorePlayerFeed();
@@ -84,6 +88,7 @@ public class HeadWiringTests
         Assert.Equal(new Ui.MonitorSnapshot("Scarlett", true, 2), first.Monitor);
         Assert.Equal(new Ui.RecordingSnapshot(true, "/m/take.wav", 4.5), first.Recording);
         Assert.Equal("careful", first.Error);
+        Assert.Equal(new Ui.LoopSnapshot(2, 4.5, true), first.Loop);
         Assert.Equal("Artist - Song", first.Track!.Title);
         Assert.Equal("capture", first.Track.Kind);
         Assert.True(first.Track.IsCapture);

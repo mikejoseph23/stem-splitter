@@ -100,6 +100,7 @@ public sealed class CorePlayerFeed : IPlayerStateFeed
             Live = s.Live is { } live ? MapLive(live) : null,
             Monitor = new MonitorSnapshot(s.Monitor.Device, s.Monitor.On, s.Monitor.GainDb),
             Recording = new RecordingSnapshot(s.Recording.Active, s.Recording.Path, s.Recording.Seconds, s.Recording.Error),
+            Loop = s.Loop is { } loop ? new LoopSnapshot(loop.Start, loop.End, loop.On) : null,
             Error = s.Error,
         };
     }

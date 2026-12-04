@@ -161,6 +161,9 @@ public sealed record PlayerSnapshot
     /// <summary>Recording of the output mix.</summary>
     public PlayerRecording Recording { get; init; } = PlayerRecording.Idle;
 
+    /// <summary>The A/B loop of the open track, or null when none is set (always null in live mode).</summary>
+    public PlayerLoop? Loop { get; init; }
+
     /// <summary>
     /// A sentence for the user: why the player is in <see cref="PlayerStatus.Error"/>, or, while paused, why it cannot play
     /// (the audio device went away: choose another).

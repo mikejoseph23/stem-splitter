@@ -95,11 +95,11 @@ public sealed partial class StemPlayer
         var clock = _audio.Clock;
         if (clock.Generation != _generation) return null; // a flush is still taking effect
         long played = clock.FramesPlayed;
-        long queued = _fed - _anchor - played;
+        long queued = _outFed - played;
         if (clock.Underruns > _underrunsSeen)
         {
             // The device running dry after the last sample of the track is the end of the track, not a dropout.
-            bool atEnd = _fed >= _numSamples && queued <= 0;
+            bool atEnd = !_runLooping && _fed >= _numSamples && queued <= 0;
             if (!atEnd)
             {
                 _underruns += clock.Underruns - _underrunsSeen;
@@ -108,11 +108,11 @@ public sealed partial class StemPlayer
             _underrunsSeen = clock.Underruns;
         }
 
-        if (queued < TargetFrames && _fed < _numSamples) FeedLocked(TargetFrames - queued);
+        if (queued < TargetFrames && (_fed < _numSamples || _runLooping)) FeedLocked(TargetFrames - queued);
         if (_failure is not null) return PublishLocked();
 
-        bool drained = _fed - _anchor - played <= 0;
-        if (_fed >= _numSamples && drained)
+        bool drained = _outFed - played <= 0;
+        if (!_runLooping && _fed >= _numSamples && drained)
         {
             FinishLocked();
             return PublishLocked();
@@ -140,15 +140,18 @@ public sealed partial class StemPlayer
 
     /// <summary>
     /// Hands up to <paramref name="maxFrames"/> frames from <c>_fed</c> on to the engine, reading chunks from the
-    /// library as it crosses into them. Stops at the end of the track, when the engine's queue is full, or at a chunk
-    /// that is not separated (<c>_stalledChunk</c>). Allocates nothing. Lock held.
+    /// library as it crosses into them. Goes back to the loop's start at its end while looping. Stops at the end of the
+    /// track, when the engine's queue is full, or at a chunk that is not separated (<c>_stalledChunk</c>). Allocates
+    /// nothing. Lock held.
     /// </summary>
     private void FeedLocked(long maxFrames)
     {
         int width = _sources.Length * 2;
         _stalledChunk = -1;
-        while (maxFrames > 0 && _fed < _numSamples && _failure is null)
+        while (maxFrames > 0 && _failure is null)
         {
+            if (_runLooping && _fed >= _runLoopEnd) WrapLocked();
+            if (_fed >= _numSamples) break;
             int index = (int)(_fed / _chunkSamples);
             if (_chunkIndex != index && !LoadChunkLocked(index))
             {
@@ -157,9 +160,12 @@ public sealed partial class StemPlayer
             }
             int offset = (int)(_fed - (long)index * _chunkSamples);
             int n = (int)Math.Min(Math.Min(maxFrames, _chunkLength - offset), _options.BlockFrames);
+            if (_runLooping) n = (int)Math.Min(n, _runLoopEnd - _fed);
             Interleave(offset, n, width);
+            if (_runLooping) ApplyLoopFades(_fed, n, width);
             int accepted = _audio.Write(_block.AsSpan(0, n * width), _generation);
             _fed += accepted;
+            _outFed += accepted;
             maxFrames -= accepted;
             if (accepted < n) break; // the engine's queue is full
         }

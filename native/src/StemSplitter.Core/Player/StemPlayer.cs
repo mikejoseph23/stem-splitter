@@ -76,6 +76,7 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
     private int _stalledChunk = -1;         // the chunk the feeder needs and cannot read yet, or -1
     private long _underruns;
     private long _underrunsSeen;
+    private long _outFed;                   // frames handed to the engine in this generation (the feed jumps back at a loop wrap)
 
     // Mixer.
     private MixerStem[] _stems = [];
@@ -106,8 +107,12 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
     /// <summary>What a player that is not playing is.</summary>
     private enum Rest { Ready, Paused, Ended }
 
-    /// <summary>The playhead of a run: enough to compute the position from the audio clock without the lock.</summary>
-    private sealed record LiveRun(uint Generation, long Anchor, long NumSamples, int SampleRate);
+    /// <summary>
+    /// The playhead of a run: enough to compute the position from the audio clock without the lock. Frame
+    /// <c>FrameBase + k</c> of the generation plays source sample <c>Anchor + k</c>, wrapping over the loop when
+    /// <c>Looping</c> (<see cref="LoopMath.SourceAt"/>).
+    /// </summary>
+    private sealed record LiveRun(uint Generation, long Anchor, long NumSamples, int SampleRate, long FrameBase = 0, long LoopStart = 0, long LoopEnd = 0, bool Looping = false);
 
     /// <summary>Builds the player. Nothing is opened until a track is loaded and played; call <see cref="Start"/> for the feeder thread.</summary>
     public StemPlayer(
@@ -182,7 +187,9 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
         var clock = _audio.Clock;
         if (clock.Generation != live.Generation) return _snapshot.PositionSamples;
         long latency = (long)Math.Round(clock.OutputLatencySeconds * live.SampleRate);
-        return Math.Clamp(live.Anchor + clock.FramesPlayed - latency, live.Anchor, live.NumSamples);
+        long consumed = clock.FramesPlayed - latency - live.FrameBase;
+        if (!live.Looping) return Math.Clamp(live.Anchor + consumed, live.Anchor, live.NumSamples);
+        return Math.Clamp(LoopMath.SourceAt(live.Anchor, consumed, live.LoopStart, live.LoopEnd, engaged: true), 0, live.NumSamples);
     }
 
     /// <summary>The seekable length of a live session: up to the live edge.</summary>
@@ -237,6 +244,7 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
             MasterDb = _masterDb,
             Tier = policy.Tier ?? HardwareTier.Cpu,
             Live = feed is not null ? LiveInfo(feed, _liveAtEdge) : _liveInfo,
+            Loop = LoopInfoLocked(),
             Monitor = _monitor,
             Recording = _recording,
             Error = _failure ?? _deviceError,

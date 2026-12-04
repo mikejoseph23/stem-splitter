@@ -141,6 +141,12 @@ public sealed record RecordingSnapshot(bool Active, string? Path, double Seconds
     public static RecordingSnapshot Idle { get; } = new(false, null, 0);
 }
 
+/// <summary>The A/B loop of the open track.</summary>
+/// <param name="Start">Where the loop starts, in seconds.</param>
+/// <param name="End">Where it ends, in seconds.</param>
+/// <param name="On">True while looping; a loop that is off stays set.</param>
+public sealed record LoopSnapshot(double Start, double End, bool On);
+
 /// <summary>The whole player state, mirroring the snapshot JSON in the plan.</summary>
 public sealed record PlayerSnapshot
 {
@@ -156,6 +162,10 @@ public sealed record PlayerSnapshot
     public LiveSnapshot? Live { get; init; }
     public MonitorSnapshot Monitor { get; init; } = MonitorSnapshot.Off;
     public RecordingSnapshot Recording { get; init; } = RecordingSnapshot.Idle;
+
+    /// <summary>The A/B loop, or null when none is set (always null in live mode).</summary>
+    public LoopSnapshot? Loop { get; init; }
+
     public string? Error { get; init; }
 
     /// <summary>The empty player.</summary>

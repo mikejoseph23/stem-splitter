@@ -42,6 +42,22 @@ public interface IPlayer
     /// <summary>Moves the playhead (seconds, clamped to the track). Keeps playing if it was.</summary>
     void Seek(double seconds);
 
+    /// <summary>
+    /// Sets the A/B loop (seconds, clamped to the track) and turns it on. Given only a start or only an end, the other
+    /// end is kept when it still makes a loop, otherwise it is the track's end or start. Playback that reaches the end goes
+    /// back to the start without a gap; a run that starts after the end plays on past it.
+    /// </summary>
+    /// <exception cref="PlayerRefusedException">No track, a live session, neither end given, or the loop is too short.</exception>
+    void SetLoop(double? startSeconds, double? endSeconds);
+
+    /// <summary>Turns the loop on or off; it stays set either way.</summary>
+    /// <exception cref="PlayerRefusedException">No track, a live session, or no loop is set.</exception>
+    void SetLoopOn(bool on);
+
+    /// <summary>Removes the loop.</summary>
+    /// <exception cref="PlayerRefusedException">No track, or a live session.</exception>
+    void ClearLoop();
+
     /// <summary>Sets a stem's fader (dB, clamped to the fader range).</summary>
     void SetStemGain(string stem, double db);
 

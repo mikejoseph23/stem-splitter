@@ -161,6 +161,8 @@ public sealed partial class StemPlayer
         _audio.Flush(_generation);
         _anchor = _pos;
         _fed = _pos;
+        _outFed = 0;
+        StartRunLoopLocked();
         _askedChunk = -1;
         _stalledChunk = -1;
         _buffering = false;
@@ -174,10 +176,10 @@ public sealed partial class StemPlayer
             return;
         }
 
-        if (_fed > _anchor)
+        if (_outFed > 0)
         {
             StartEngineLocked();
-            _live = new LiveRun(_generation, _anchor, _numSamples, _sampleRate);
+            _live = FileRunLocked(_anchor, 0);
             return;
         }
 
@@ -195,6 +197,7 @@ public sealed partial class StemPlayer
         _buffering = false;
         _priming = false;
         _live = null;
+        _runLooping = false;
         if (_engineOpen)
         {
             StopEngineLocked();

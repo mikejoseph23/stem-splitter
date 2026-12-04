@@ -85,6 +85,8 @@ public sealed partial class StemPlayer
         _separationError = null;
         _chunkIndex = -1;
         _askedChunk = -1;
+        _loopSet = false;
+        _loopOn = false;
     }
 
     /// <summary>Makes <paramref name="info"/> the open track, paused at 0, with the saved mixer restored by stem name. Lock held.</summary>

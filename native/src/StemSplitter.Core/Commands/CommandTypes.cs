@@ -86,6 +86,10 @@ public sealed record PlayerSnapshotWire
     public Player.PlayerLive? Live { get; init; }
     public Player.PlayerMonitor Monitor { get; init; } = Player.PlayerMonitor.Off;
     public Player.PlayerRecording Recording { get; init; } = Player.PlayerRecording.Idle;
+
+    /// <summary>The A/B loop, or null when none is set.</summary>
+    public Player.PlayerLoop? Loop { get; init; }
+
     public string? Error { get; init; }
 
     /// <summary>Audio dropouts since the player started (the device ran out of audio).</summary>
@@ -333,6 +337,26 @@ public sealed record SeekArgs
     [CommandArg("Where to go, in seconds.", Position = 0, Required = true)]
     public double? Seconds { get; init; }
 }
+
+/// <summary><c>loop.set</c>: either end may be left out (see <see cref="Player.IPlayer.SetLoop"/>).</summary>
+public sealed record LoopSetArgs
+{
+    [CommandArg("Where the loop starts, in seconds.", Position = 0)]
+    public double? Start { get; init; }
+
+    [CommandArg("Where the loop ends, in seconds.", Position = 1)]
+    public double? End { get; init; }
+}
+
+/// <summary><c>loop.toggle</c>.</summary>
+public sealed record LoopToggleArgs
+{
+    [CommandArg("on or off; without it the loop flips.")]
+    public bool? On { get; init; }
+}
+
+/// <summary>The loop after a loop command, or null when none is set.</summary>
+public sealed record LoopResult(Player.PlayerLoop? Loop);
 
 /// <summary><c>stem.gain</c>.</summary>
 public sealed record StemGainArgs

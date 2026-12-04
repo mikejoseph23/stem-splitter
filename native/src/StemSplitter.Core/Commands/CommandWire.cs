@@ -61,6 +61,7 @@ public static class CommandWire
         Live = s.Live,
         Monitor = s.Monitor,
         Recording = s.Recording,
+        Loop = s.Loop,
         Error = s.Error,
         Underruns = s.Underruns,
     };

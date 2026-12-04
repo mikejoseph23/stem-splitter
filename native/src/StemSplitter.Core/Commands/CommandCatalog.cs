@@ -22,6 +22,9 @@ public static class CommandNames
     public const string Play = "play";
     public const string Pause = "pause";
     public const string Seek = "seek";
+    public const string LoopSet = "loop.set";
+    public const string LoopToggle = "loop.toggle";
+    public const string LoopClear = "loop.clear";
     public const string StemGain = "stem.gain";
     public const string StemMute = "stem.mute";
     public const string StemSolo = "stem.solo";
@@ -66,6 +69,9 @@ public static class CommandCatalog
         new(CommandNames.Play, "Start playing.", CommandScope.Remote, typeof(NoArgs), typeof(TransportResult)),
         new(CommandNames.Pause, "Pause.", CommandScope.Remote, typeof(NoArgs), typeof(TransportResult)),
         new(CommandNames.Seek, "Move the playhead.", CommandScope.Remote, typeof(SeekArgs), typeof(TransportResult)),
+        new(CommandNames.LoopSet, "Set the A/B loop (seconds) and turn it on; give a start, an end or both. Playback that reaches the end goes back to the start.", CommandScope.Remote, typeof(LoopSetArgs), typeof(LoopResult)),
+        new(CommandNames.LoopToggle, "Turn the A/B loop on or off (it stays set). Without --on, flips it.", CommandScope.Remote, typeof(LoopToggleArgs), typeof(LoopResult)),
+        new(CommandNames.LoopClear, "Remove the A/B loop.", CommandScope.Remote, typeof(NoArgs), typeof(LoopResult)),
         new(CommandNames.StemGain, "Set a stem's fader.", CommandScope.Remote, typeof(StemGainArgs), typeof(MixerResult)),
         new(CommandNames.StemMute, "Mute or unmute a stem.", CommandScope.Remote, typeof(StemSwitchArgs), typeof(MixerResult)),
         new(CommandNames.StemSolo, "Solo or unsolo a stem.", CommandScope.Remote, typeof(StemSwitchArgs), typeof(MixerResult)),

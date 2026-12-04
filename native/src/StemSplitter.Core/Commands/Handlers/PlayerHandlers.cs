@@ -141,6 +141,49 @@ public sealed class SeekHandler : CommandHandler<SeekArgs, TransportResult>
     }
 }
 
+/// <summary><c>loop.set</c>.</summary>
+public sealed class LoopSetHandler : CommandHandler<LoopSetArgs, LoopResult>
+{
+    private readonly Lazy<IPlayer> _player;
+
+    public LoopSetHandler(Lazy<IPlayer> player) : base(CommandNames.LoopSet) => _player = player;
+
+    protected override Task<LoopResult> RunAsync(LoopSetArgs args, CommandContext context)
+    {
+        _player.Value.SetLoop(args.Start, args.End);
+        return Task.FromResult(new LoopResult(_player.Value.Current.Loop));
+    }
+}
+
+/// <summary><c>loop.toggle</c>.</summary>
+public sealed class LoopToggleHandler : CommandHandler<LoopToggleArgs, LoopResult>
+{
+    private readonly Lazy<IPlayer> _player;
+
+    public LoopToggleHandler(Lazy<IPlayer> player) : base(CommandNames.LoopToggle) => _player = player;
+
+    protected override Task<LoopResult> RunAsync(LoopToggleArgs args, CommandContext context)
+    {
+        var player = _player.Value;
+        player.SetLoopOn(args.On ?? player.Current.Loop is not { On: true });
+        return Task.FromResult(new LoopResult(player.Current.Loop));
+    }
+}
+
+/// <summary><c>loop.clear</c>.</summary>
+public sealed class LoopClearHandler : CommandHandler<NoArgs, LoopResult>
+{
+    private readonly Lazy<IPlayer> _player;
+
+    public LoopClearHandler(Lazy<IPlayer> player) : base(CommandNames.LoopClear) => _player = player;
+
+    protected override Task<LoopResult> RunAsync(NoArgs args, CommandContext context)
+    {
+        _player.Value.ClearLoop();
+        return Task.FromResult(new LoopResult(_player.Value.Current.Loop));
+    }
+}
+
 /// <summary>The mixer commands share one shape of result.</summary>
 internal static class MixerResults
 {

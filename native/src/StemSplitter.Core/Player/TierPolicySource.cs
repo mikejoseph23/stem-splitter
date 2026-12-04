@@ -66,4 +66,13 @@ public sealed record PlayerOptions
 
     /// <summary>Frames copied to the engine per call; the feeder's reusable block.</summary>
     public int BlockFrames { get; init; } = 2048;
+
+    /// <summary>The shortest A/B loop, in seconds.</summary>
+    public double MinLoopSeconds { get; init; } = 0.1;
+
+    /// <summary>
+    /// Frames the loop wrap fades out over before the loop's end and in over after its start (about 5 ms), so the jump
+    /// never clicks. Zero turns the declick off (tests that compare samples exactly).
+    /// </summary>
+    public int LoopFadeFrames { get; init; } = 220;
 }

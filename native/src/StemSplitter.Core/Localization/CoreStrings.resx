@@ -1572,4 +1572,20 @@ To agree and set it up, run: stem-splitter models install {0} --accept</value>
     <value>{0} was not installed: the archive holds no files.</value>
     <comment>Model download error. {0} a file name.</comment>
   </data>
+  <data name="Player.LoopNeedsPoint" xml:space="preserve">
+    <value>Give the loop a start, an end or both, in seconds.</value>
+    <comment>Error when loop.set is sent with neither end.</comment>
+  </data>
+  <data name="Player.LoopNotLive" xml:space="preserve">
+    <value>Looping works on a track, not on a live session.</value>
+    <comment>Why the A/B loop is not available in live mode (also the disabled control's tooltip).</comment>
+  </data>
+  <data name="Player.LoopTooShort" xml:space="preserve">
+    <value>A loop must be at least {0} seconds long.</value>
+    <comment>Error when the A/B loop would be too short. {0} is a number of seconds, like 0.1.</comment>
+  </data>
+  <data name="Player.NoLoop" xml:space="preserve">
+    <value>There is no loop to turn on. Set one first.</value>
+    <comment>Error when the loop is toggled with no loop set.</comment>
+  </data>
 </root>
