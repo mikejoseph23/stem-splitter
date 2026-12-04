@@ -25,26 +25,37 @@
 
 **Starting point:** `six-stem-spike.md` (commit `148cfa9`). 6s runs at 44x realtime on MPS and 48x on Core ML (4s: 48x and 50x); disk is 63.5 MB per minute against 42.3 MB; the graph is different enough (384-wide transformer, no channel samplers, 27.4 M parameters) to need its own templates; `make_template.py` already builds them and the `macos15` and `onnx` gates pass; `macos14` was not built; piano is weak and 6s bass picks up a little guitar on one song.
 
-**Out of scope:** live capture with 6 stems (see [FU1](#follow-ups)), a 6s split in the Python web version, any new stem model beyond `htdemucs_6s`, a shared-source library format (see [FU2](#follow-ups)).
+**Decided by the owner on 2026-12-04** (the former follow ups FU1 to FU8, recorded in [Follow Ups](#follow-ups)):
+
+1. Live mode always uses 4 stems.
+2. A song split both ways is two independent track folders, each with its own source. The UI shows one song; eviction and delete treat each folder alone. No library format change for storage.
+3. The Python web version lists and plays 6s tracks but never writes, splits or resumes them.
+4. 6 stems ship on Mac, Windows and Linux at launch.
+5. 6 stems are offered on Intel Macs.
+6. A "4 | 6" switch by the track title, plus "Open with 4 stems" and "Open with 6 stems" on the library row. The other version opens at the same position and splits while playing.
+7. A second short consent names the 55 MB file and is recorded per model.
+8. Mixer settings are restored by stem name across 4 and 6; guitar and piano start at 0 dB.
+
+**Out of scope:** live capture with 6 stems, a 6s split or resume in the Python web version, any new stem model beyond `htdemucs_6s`, a shared-source library format.
 
 ### Milestone Progress Tracker
 
 | Milestone | Model | Status | Duration (min) | Notes |
 |---|---|---|---|---|
-| S1 Contract decision | Opus (contract design across both versions) | ⬜ Not Started | — | Ends at the owner approval gate |
+| S1 Contract decision | Opus (contract design across both versions) | ⬜ Not Started | — | Records FU1 to FU8 as decided; ends at the owner approval gate on the contract shapes |
 | S2 6s templates and gates | Opus (byte-exact template build, three targets) | ⬜ Not Started | — | Scripts only; may run beside S1 |
 | S3 Manifest and model registry with two models | Opus (contract change, upgrade of saved manifests) | ⬜ Not Started | — | After S1 sign-off and S2 pins |
 | S4 On-demand setup of the second model | Opus (UI design plus store flow) | ⬜ Not Started | — | |
-| S5 Testing: model delivery | Sonnet | ⬜ Not Started | — | Slow, Windows and Linux lanes |
+| S5 Testing: model delivery | Sonnet | ⬜ Not Started | — | Slow, Windows and Linux lanes; Intel Mac if the owner allows |
 | S6 Golden files for six sources | Sonnet (tightly specified generator additions) | ⬜ Not Started | — | |
 | S7 Engine, library and jobs for N stems | Opus (per-model tracks, pairs, eviction) | ⬜ Not Started | — | |
 | S8 Commands, CLI and MCP | Sonnet (catalog additions on a fixed pattern) | ⬜ Not Started | — | |
-| S9 Live mode stays four stems | Sonnet (small, fully specified) | ⬜ Not Started | — | Default of FU1 |
+| S9 Live mode stays four stems | Sonnet (small, fully specified) | ⬜ Not Started | — | Decided: live stays on 4 stems |
 | S10 Testing: engine, library and commands | Sonnet | ⬜ Not Started | — | |
 | S11 Six-strip mixer | Opus (layout is the deliverable) | ⬜ Not Started | — | |
 | S12 Settings default and per-song choice | Opus (UI design) | ⬜ Not Started | — | |
 | S13 Localization drafts | Sonnet (`/iadev:localize`, small string set) | ⬜ Not Started | — | |
-| S14 Testing: UI and hands-on | Sonnet | ⬜ Not Started | — | Up to 3 screenshots |
+| S14 Testing: UI and hands-on | Sonnet | ⬜ Not Started | — | Up to 3 screenshots; Intel Mac walk if the owner allows |
 | S15 Docs | Sonnet | ⬜ Not Started | — | |
 | S16 Release 1.3.0 | Opus (owner pauses, live publish) | ⬜ Not Started | — | Owner says go before any publish |
 
@@ -86,6 +97,14 @@
 | Engine | Same window contract as 4s: input `mix` [1, 2, 343980] and `spec` [1, 4, 2048, 336]; outputs `spec_out` [1, 6, 4, 2048, 336] and `wave_out` [1, 6, 2, 343980]. STFT, grid and normalization unchanged | `six-stem-spike.md` |
 | Delivery | Option 3, as for 4s: consent, Meta's checkpoint (`5c90dfd2-34c22ccb.th`, 55 MB), fill a bundled weightless template, check `tree_sha256` | `CLAUDE.md` Engine Decision |
 | Templates | Their own template and mapping per target (`macos15`, `macos14`, `onnx`), recorded from a committed `htdemucs_6s_architecture.json` | `six-stem-spike.md` |
+| Live mode (FU1) | Live capture always uses 4 stems (`htdemucs`), whatever the Settings default | owner, 2026-12-04 |
+| Both versions of a song (FU2) | Two independent track folders (`<hash>-htdemucs`, `<hash>-htdemucs_6s`), each with its own source; one song in the UI; evicted and deleted independently; no storage format change | owner, 2026-12-04 |
+| Web version (FU3) | Lists and plays 6s tracks; never writes, splits or resumes them | owner, 2026-12-04 |
+| Platforms at launch (FU4) | 6 stems on Mac, Windows and Linux | owner, 2026-12-04 |
+| Intel Macs (FU5) | 6 stems offered | owner, 2026-12-04 |
+| Per-song switch (FU6) | "4 \| 6" switch by the track title, plus "Open with 4/6 stems" on the library row; the other version opens at the same position and splits while playing | owner, 2026-12-04 |
+| Consent (FU7) | A second short consent naming the 55 MB file, recorded per model | owner, 2026-12-04 |
+| Mixer memory (FU8) | Restored by stem name across 4 and 6; guitar and piano start at 0 dB | owner, 2026-12-04 |
 
 [Return to Top](#top)
 
@@ -133,25 +152,25 @@ Every milestone prompt includes these, plus the native plan's [Shared Worker Rul
 
 **Model:** Opus (contract design across the native and web versions). **Depends on:** nothing. **Blocks:** every milestone except S2. **Files:** `six-stem-contracts.md` (new, repo root). No code.
 
-Write the proposal the rest of the plan builds on. Read `six-stem-spike.md`, `docs/library-format.md`, the Contracts section of `docs/stem-splitter-native-plan.md`, `distribution-plan.md` (Consent, Model Manifest), `stem_splitter/cache.py`, `stem_splitter/jobs.py` and `stem_splitter/server.py`. For each item give the current rule, the proposed rule, whether it is an addition or a format change, and what each version must do. Write it on the [Follow Ups](#follow-ups) defaults unless you find a reason not to, and say so. Workers must complete ALL items.
+Write the proposal the rest of the plan builds on. Read `six-stem-spike.md`, `docs/library-format.md`, the Contracts section of `docs/stem-splitter-native-plan.md`, `distribution-plan.md` (Consent, Model Manifest), `stem_splitter/cache.py`, `stem_splitter/jobs.py` and `stem_splitter/server.py`. For each item give the current rule, the proposed rule, whether it is an addition or a format change, and what each version must do. The owner decided FU1 to FU8 on 2026-12-04 (see [Follow Ups](#follow-ups)); the file records them as decided. What it proposes is the exact contract shapes: field names, commands, the manifest format, the manifest upgrade from 1.2.0, how count-in tempos are shared between the two versions, and the web `JobManager` guard. Workers must complete ALL items.
 
-- [ ] **Library, one song in both versions.** Propose the layout. Default: two independent track folders as today (`<hash>-htdemucs` and `<hash>-htdemucs_6s`), each with its own `source.<ext>`; no format bump. State how a reader finds the other version (same 16-hex prefix, different model suffix), whether eviction and delete treat the pair as one song (default: independent), and the disk cost (106 MB per minute plus two source copies).
-- [ ] **Track id and `meta.json`.** Confirm the id rule needs no change (`<hash>-<model id>`, model ids contain no `/` or whitespace) and that `model` and `sources` already describe a 6s track. Propose any new optional key, or state that none is needed.
-- [ ] **Who may write a track of another model.** A process MUST NOT take `writer.lock` on or resume a track whose `model` it cannot run (the web server runs one model; its `JobManager` would otherwise resume a 6s track with a 4s separator). Propose the exact sentence for `library-format.md`.
-- [ ] **Multi-model manifest.** Shape of `DefaultManifest` with two ids: per model its checkpoint (URL, SHA-256, size), `sources`, built packages per target with pins and `tree_sha256`, and `license_note`. Which model sets up at first run (default: `htdemucs` only). How a manifest written by 1.2.0's first run (one id) is recognised and replaced so existing users see 6s, and what a hand-edited manifest without `htdemucs_6s` does (default: left alone; `models.list` warns).
-- [ ] **Consent.** Whether the recorded yes in `<data>/model-consent.json` covers the second checkpoint (default: no; a short second consent naming the 55 MB file, recorded per model id, same wording about the weights). Propose the file's shape and how a 1.2.0 record is read.
-- [ ] **Player state.** `stems` holds N entries in `track.sources` order (it already does). Propose any addition, for example `track.versions: [{model, id, complete}]` for the other version of the open song. Confirm the click channel stays at index S.
-- [ ] **Settings.** The default-model key (default: `models.default`, values `htdemucs` or `htdemucs_6s`, missing means `htdemucs`). Whether `countIn.tempos` (keyed by track id today) follows the song rather than the version (default: keyed by the 16-hex hash so both versions share a tempo, with a read of old track-id keys). Whether the mixer memory restores by stem name across models (default: yes, as today).
-- [ ] **Catalog commands and flags.** Default: `load --model <id>` (with a path: split with that model; with `--id`: open the other version of that song, creating it if missing), `split --model` accepting either installed id, `models.install htdemucs_6s --accept`, `settings.set --default-model`, `library.list` and `library.info` showing `model` and the other version. State the exact arg and result records and the CLI and MCP names they generate.
-- [ ] **Web version.** Default: it lists and plays 6s tracks the native app made (read only), never writes or resumes them, and offers no 6s split; its HTTP contract in `docs/stem-player-v1-plan.md` does not change. Check `cache.py::list_tracks`, the server and `stem_splitter/web/app.js` against a 6s track and record what already works and what needs a fix.
+- [ ] **Library, one song in both versions (FU2, decided).** Two independent track folders as today (`<hash>-htdemucs` and `<hash>-htdemucs_6s`), each with its own `source.<ext>`; no format bump. State how a reader finds the other version (same 16-hex prefix, different model suffix), that eviction and delete treat each folder alone, and the disk cost (106 MB per minute plus two source copies).
+- [ ] **Track id and `meta.json`.** Confirm the id rule needs no change (`<hash>-<model id>`, model ids contain no `/` or whitespace) and that `model` and `sources` already describe a 6s track. State any new optional key, or that none is needed.
+- [ ] **Who may write a track of another model (FU3, decided).** A process MUST NOT take `writer.lock` on or resume a track whose `model` it cannot run (the web server runs one model; its `JobManager` would otherwise resume a 6s track with a 4s separator). Propose the exact sentence for `library-format.md`, and the guard in the web `JobManager`.
+- [ ] **Multi-model manifest.** The shape of `DefaultManifest` with two ids: per model its checkpoint (URL, SHA-256, size), `sources`, built packages per target with pins and `tree_sha256`, and `license_note`. First run sets up `htdemucs` only. Define how a manifest written by 1.2.0's first run (one id) is recognised and replaced so existing users see 6s; a hand-edited manifest without `htdemucs_6s` is left alone and `models.list` warns.
+- [ ] **Consent (FU7, decided).** The recorded yes in `<data>/model-consent.json` does not cover the second checkpoint: a short second consent names the 55 MB file, is recorded per model id, and uses the same wording about the weights. Propose the file's shape and how a 1.2.0 record is read.
+- [ ] **Player state.** `stems` holds N entries in `track.sources` order (it already does). Propose the addition that lets the UI find the other version, for example `track.versions: [{model, id, complete}]`. Confirm the click channel stays at index S.
+- [ ] **Settings.** The default-model key: `models.default`, values `htdemucs` or `htdemucs_6s`, missing means `htdemucs`. Count-in tempos (`countIn.tempos`, keyed by track id today) are shared between the two versions of a song: keyed by the 16-hex hash, with a read of old track-id keys. The mixer memory restores by stem name across 4 and 6, and guitar and piano start at 0 dB (FU8, decided).
+- [ ] **Catalog commands and flags (FU6, decided).** `load --model <id>` (with a path: split with that model; with `--id`: open the other version of that song at the same position, creating it if missing), `split --model` accepting either installed id, `models.install htdemucs_6s --accept`, `settings.set --default-model`, `library.list` and `library.info` showing `model` and the other version. State the exact arg and result records and the CLI and MCP names they generate.
+- [ ] **Web version (FU3, decided).** It lists and plays 6s tracks the native app made (read only), never writes, splits or resumes them, and offers no 6s split; its HTTP contract in `docs/stem-player-v1-plan.md` does not change. Check `cache.py::list_tracks`, the server and `stem_splitter/web/app.js` against a 6s track and record what already works and what needs a fix.
 - [ ] **Golden files.** List the additions: a 6-source blend in `native/golden/engine/`, a 6-source track in `native/golden/library/` (and its row in `library-format.md`), 6-stem mixer vectors in `native/golden/mixer/`.
-- [ ] **Live mode.** Default: live capture always uses `htdemucs`, whatever the Settings default; `capture.start` has no model flag; a kept session is a 4s track.
-- [ ] End the file with a **Decisions for the owner** list: each item one line, the default, and a box for the owner's answer.
+- [ ] **Live mode (FU1, decided).** Live capture always uses `htdemucs`, whatever the Settings default; `capture.start` has no model flag; a kept session is a 4s track.
+- [ ] Start the file with a **Decided** list of FU1 to FU8 (one line each, dated 2026-12-04). End it with a **Decisions for the owner** list: one line per contract shape that needs sign-off, with the proposal and a box for the owner's answer. FU1 to FU8 are not on it.
 - [ ] Commit the proposal, update this plan's tracker, and stop.
 
-**Owner approval gate.** The orchestrator shows the owner `six-stem-contracts.md` and waits. No milestone except S2 starts before the owner signs off. The worker or orchestrator then records the decisions in the file's header (date, "approved by the owner") and in this plan's Progress Log, and updates the Follow Ups to DECIDED.
+**Owner approval gate.** The orchestrator shows the owner `six-stem-contracts.md` and waits. No milestone except S2 starts before the owner signs off. The worker or orchestrator then records the approval in the file's header (date, "approved by the owner") and in this plan's Progress Log.
 
-**Done when:** `six-stem-contracts.md` is committed, every item above has a proposal, and the owner has signed off.
+**Done when:** `six-stem-contracts.md` is committed, FU1 to FU8 are recorded as decided, every contract shape has a proposal, and the owner has signed off.
 
 [Return to Top](#top)
 
@@ -159,7 +178,7 @@ Write the proposal the rest of the plan builds on. Read `six-stem-spike.md`, `do
 
 **Model:** Opus (byte-exact template build for three targets). **Depends on:** nothing (scripts and generated artifacts only; may run beside S1). **Blocks:** S3. **Files:** `scripts/make_template.py`, `scripts/htdemucs_6s_architecture.json` (new), `scripts/fill_template.py` only if needed, `tests/test_fill_template.py`, `native/build/make-app.sh`, `native/build/windows/build-msi.sh`, `native/build/linux/build-appimage.sh` (bundling lists only), `native/golden/model-template/` only if a new region kind appears.
 
-Make the template release step take a model argument and produce 6s templates for every target. Read `six-stem-spike.md` (Export and graph), `docs/model-template-spike.md` and `make_template.py`'s docstring. The export venv is `native/spikes/engine/.venv-export`. Workers must complete ALL items.
+Make the template release step take a model argument and produce 6s templates for every target (6 stems ship on Mac, Windows and Linux, and on Intel Macs, which use the same Core ML templates). Read `six-stem-spike.md` (Export and graph), `docs/model-template-spike.md` and `make_template.py`'s docstring. The export venv is `native/spikes/engine/.venv-export`. Workers must complete ALL items.
 
 - [ ] `make_template.py --model htdemucs|htdemucs_6s` (default `htdemucs`, existing output byte for byte unchanged). The architecture file and the checkpoint URL come from the model, not hard-coded; fix `--record-architecture` writing the 4s URL for the 6s checkpoint. Take the 6s URL from demucs 4.0.1's remote file list and check it resolves to `5c90dfd2-34c22ccb.th`.
 - [ ] Record and commit `scripts/htdemucs_6s_architecture.json` (architecture kwargs only, never weights).
@@ -202,7 +221,7 @@ The first run stays exactly as it is: `htdemucs` only. The 6s checkpoint is fetc
 
 **Front-end design quality:** hand-designed and consistent with the current model setup sheet and mixer: same spacing, type scale, colors and calm wording. Not a generic dialog.
 
-- [ ] Consent per the contract: the second model's sheet names Meta's server, the file (`5c90dfd2-34c22ccb.th`, about 55 MB), quotes the same statement on the weights, and links the source. The yes is recorded with a UTC timestamp for that model id. A 1.2.0 consent record still reads as consent for `htdemucs`.
+- [ ] Consent (FU7, decided): a second consent, recorded per model. The second model's sheet names Meta's server, the file (`5c90dfd2-34c22ccb.th`, about 55 MB), quotes the same statement on the weights, and links the source. It is short. The yes is recorded with a UTC timestamp for that model id. A 1.2.0 consent record still reads as consent for `htdemucs`.
 - [ ] `ModelSetupViewModel` takes a model id; the same states as today (download, check, build, compile, cancel, resume, plain errors: no network, hash mismatch, Meta's URL gone, disk full) work for 6s.
 - [ ] One entry point the rest of the app calls when 6 is asked for and not installed: show the sheet, and on success continue with what the user asked (split with 6 or set the default). Cancelling leaves the default and the open song as they were.
 - [ ] Without consent the store fetches nothing and reports `ConsentRequired` for that id, as for 4s.
@@ -224,11 +243,12 @@ Workers must complete ALL items.
 - [ ] Slow lane: a built 6s Core ML model separates a 30 s clip through `GridSeparator`; every stem within 100 dB of the Python sidecar with `--model htdemucs_6s` (the spike saw 128.8 dB on a raw window).
 - [ ] `native/gate.sh windows --slow`: the 6s ONNX template fills from the checkpoint and separates on DirectML and on the CPU provider on BEAST; record realtime factor and worst stem against the Python reference.
 - [ ] `native/gate.sh linux --slow`: the same on the CPU provider under WSL.
+- [ ] Intel Mac: build the 6s Core ML model from its template and separate a clip on `Mikes-iMac.local`; record the realtime factor. Only with the owner's permission to use that machine; otherwise skip and report.
 - [ ] Upgrade check (slow lane): a temp data root with a 1.2.0 manifest, consent record and installed `htdemucs` gains `htdemucs_6s` in `models.list` after start, and `htdemucs` is not rebuilt.
 - [ ] Hands-on, one walk: `native/build/make-app.sh`, then `open -n --env STEM_DATA_DIR=<tmp>/data --env STEM_CACHE_DIR=<tmp>/cache "native/artifacts/Stem Splitter.app"`; set up 4 stems at first run; then ask for 6 in Settings. **Expected:** a second sheet names the 55 MB file, the yes builds the model, Settings shows both installed. Skip and report if no person is available.
 - [ ] Fast lane still under 3 minutes; report its time.
 
-**Done when:** all three platforms build and run the 6s model from the template, the upgrade path holds, and the lanes are green.
+**Done when:** all three platforms build and run the 6s model from the template, the Intel Mac is measured or reported as skipped, the upgrade path holds, and the lanes are green.
 
 [Return to Top](#top)
 
@@ -239,8 +259,8 @@ Workers must complete ALL items.
 Add 6-source cases so the Python reference and the C# core stay checked with S = 6. Additions only; existing files stay byte for byte. Workers must complete ALL items.
 
 - [ ] `make_golden.py --small`: a 6-source blend case with the fake model (every stem = mix / 6), at least one full and one short final window, committed as `blend-6s-<N>.*.f32` with entries in `blend.json` (or a sibling JSON the README names).
-- [ ] `make_golden_library.py`: one complete 6-source track `<hash>-htdemucs_6s` with `sources` `["drums","bass","other","vocals","guitar","piano"]`, its `expected.json` entry, and `--check` passing. If the contract chose a shared source for the pair, also a 4s sibling of the same hash.
-- [ ] `make_golden_mixer.mjs`: `audible-flags`, `resolve-gains` and `restore-mix` cases with six stems, including solo on guitar, mute plus solo on piano, and restoring a saved 4-stem mix onto 6 names.
+- [ ] `make_golden_library.py`: one complete 6-source track `<hash>-htdemucs_6s` with `sources` `["drums","bass","other","vocals","guitar","piano"]`, its `expected.json` entry, and `--check` passing. No sibling track is needed: each version is its own folder with its own source.
+- [ ] `make_golden_mixer.mjs`: `audible-flags`, `resolve-gains` and `restore-mix` cases with six stems, including solo on guitar, mute plus solo on piano, and restoring a saved 4-stem mix onto 6 names (guitar and piano start at 0 dB).
 - [ ] Python tests and C# tests load the new files and pass; the committed golden size grows by under 300 KB.
 - [ ] `native/golden/README.md` and the Golden library table in `docs/library-format.md` describe the additions.
 
@@ -252,15 +272,15 @@ Add 6-source cases so the Python reference and the C# core stay checked with S =
 
 **Model:** Opus (per-model tracks, version pairs, job routing). **Depends on:** S1 sign-off, S6. **Blocks:** S8, S9, S11. **Files:** `Core/Library/**`, `Core/Jobs/**`, `Core/Player/**`, `Core/Engine/GridSeparator.cs`, `Core/Settings/SettingsStore.cs` (tempo keys), `Hosting/StemSplitterHost.Library.cs` and `.Player.cs`, their tests; `stem_splitter/jobs.py` and `cache.py` only for the "never write another model's track" rule.
 
-Make every path below the UI run with any stem count and with a model chosen per song, as approved. Workers must complete ALL items.
+Make every path below the UI run with any stem count and with a model chosen per song. Workers must complete ALL items.
 
 - [ ] `JobManager` takes the model for each job (the explicit choice, else the default-model setting); the track id uses that model; a 6s job with no 6s model installed fails with the registry's sentence and creates no folder.
 - [ ] A process never takes `writer.lock` on or resumes a track whose `model` it cannot run; it reads it only. Same rule in `stem_splitter/jobs.py`, with a Python test.
-- [ ] `StemLibrary` finds the other version of a song (same hash, other model) and reports it with `complete`. Eviction and delete follow the contract (default: each version on its own).
-- [ ] `StemPlayer` opens a 6-stem track: the audio engine opens with 6 stems plus the click channel at index 6; meters, gains, mute and solo for six; `MixerLogic` restores the mix by name.
+- [ ] `StemLibrary` finds the other version of a song (same hash, other model) and reports it with `complete`. Eviction and delete treat each version on its own (FU2, decided).
+- [ ] `StemPlayer` opens a 6-stem track: the audio engine opens with 6 stems plus the click channel at index 6; meters, gains, mute and solo for six; `MixerLogic` restores the mix by stem name across 4 and 6, and guitar and piano start at 0 dB (FU8, decided).
 - [ ] Switching the open song to its other version keeps the position, the loop and the speed, and splits while playing as any new load does.
-- [ ] Count-in tempos follow the contract (default: keyed by the song's hash, with old track-id keys still read).
-- [ ] Player snapshot additions from the contract (for example `track.versions`).
+- [ ] Count-in tempos are shared between the two versions of a song, keyed by the song's hash as the contract names, with old track-id keys still read.
+- [ ] Player snapshot additions from the contract (the other version of the open song, for example `track.versions`).
 - [ ] Unit tests with `FakeWindowModel` at S = 6: chunk write and read, jobs, follower, eviction of a pair, snapshot with six stems, switching versions, tempo sharing, the "other model's track" rule.
 
 **Done when:** the fast lane covers a 6-stem track from job to player with the fake model, and every existing test still passes.
@@ -274,7 +294,7 @@ Make every path below the UI run with any stem count and with a model chosen per
 Add the commands and flags exactly as `six-stem-contracts.md` names them. CLI verbs and MCP tools follow from the catalog. Workers must complete ALL items.
 
 - [ ] `split --model <id>`: either installed model; the `--model` help text no longer says "Only the installed default is available today"; 6s writes six files.
-- [ ] `load --model <id>` (or the contract's spelling): with a path, split with that model; with `--id`, open the other version of that song, creating it when missing.
+- [ ] `load --model <id>`, spelled as the contract names it: with a path, split with that model; with `--id`, open the other version of that song, creating it when missing.
 - [ ] `models.install htdemucs_6s [--accept] [--rebuild]` uses the per-model consent; without `--accept` it prints what the user would agree to.
 - [ ] `settings.set --default-model <id>` and `settings.get` showing it; an unknown id is refused with a sentence.
 - [ ] `library.list` and `library.info` show `model` and the other version; `bench --model htdemucs_6s` and `doctor` report each installed model.
@@ -288,15 +308,14 @@ Add the commands and flags exactly as `six-stem-contracts.md` names them. CLI ve
 
 ## S9 Live Mode Stays Four Stems
 
-**Model:** Sonnet (small and fully specified by the FU1 default). **Depends on:** S7. **Files:** `Core/Live/LiveSessionFactory.cs`, `Core/Live/**` as needed, `Hosting/StemSplitterHost.Live.cs`, `Core/Localization/CoreStrings.resx`, tests.
+**Model:** Sonnet (small and fully specified by the FU1 decision). **Depends on:** S7. **Files:** `Core/Live/LiveSessionFactory.cs`, `Core/Live/**` as needed, `Hosting/StemSplitterHost.Live.cs`, `Core/Localization/CoreStrings.resx`, tests.
 
-Workers must complete ALL items.
+Live stays on 4 stems (FU1, decided). Workers must complete ALL items.
 
 - [ ] Live capture always resolves `htdemucs`, whatever the default-model setting; the saved live delay stays keyed by engine and model as today.
 - [ ] A kept live session is a `live…-htdemucs` track.
 - [ ] Starting live while a 6s song is open works and returns to that 6s song on stop.
-- [ ] If the owner chose otherwise in FU1, implement that choice instead and say so in the summary.
-- [ ] Unit tests: the default set to 6s still captures with 4; return to a 6s track after stop.
+- [ ] Unit tests: the default set to 6s still captures with 4 (live ignores the Settings default); return to a 6s track after stop.
 
 **Done when:** live mode behaves as before with the 6s default set, and the fast lane is green.
 
@@ -311,7 +330,7 @@ Workers must complete ALL items.
 - [ ] Slow lane: `stem-splitter split --model htdemucs_6s` on a real fixture writes six files whose sum is within 60 dB of the mix; the same file with `htdemucs` gives a separate track folder with four.
 - [ ] Slow lane: `load` a file with 6s and play 10 s through `FakeAudioEngine`; chunks arrive, six stems in the snapshot, first audio under 2 s.
 - [ ] Slow lane: switch the open song from 4s to 6s at 30 s and back; position within one chunk, loop and speed kept.
-- [ ] Python: `stem-player --fake` lists a 6s track the native app wrote and serves its chunks; it does not resume an incomplete one (per the contract).
+- [ ] Python: `stem-player --fake` lists a 6s track the native app wrote and serves its chunks; it does not resume an incomplete one (FU3, decided).
 - [ ] Hardware lane (output muted): the audio shim opens 7 channels (six stems plus clicks) and plays 30 s with 0 underruns.
 - [ ] `native/gate.sh windows` and `native/gate.sh linux` (fast) green with the new tests.
 - [ ] Fast lane under 3 minutes; report its time. Anything new that is wall-clock bound is tagged `[Slow]`.
@@ -349,9 +368,9 @@ Workers must complete ALL items.
 **Front-end design quality:** hand-designed and consistent with the Settings sheet, the library drawer and the transport. The choice reads as "4 stems / 6 stems", never a model id.
 
 - [ ] Settings: a "Stems for new songs" choice, 4 or 6, default 4, with one line saying what 6 adds (guitar and piano) and costs (more disk, piano is rough). Picking 6 with no 6s model opens S4's sheet; cancelling keeps 4.
-- [ ] Per song, as the FU6 default: a small "4 | 6" switch by the track title. Picking the other count opens that version, creating and splitting it when missing, at the same position. It is disabled with a tooltip in live mode.
+- [ ] Per song (FU6, decided): a small "4 | 6" switch by the track title. Picking the other count opens that version, creating and splitting it when missing, at the same position. It is disabled with a tooltip in live mode.
 - [ ] The library drawer shows one row per song with both versions marked (for example "4 · 6"), opens the most recently used version, and offers "Open with 4 stems" or "Open with 6 stems" on the row.
-- [ ] Delete from the drawer says which version it removes, or offers both, per the contract.
+- [ ] Delete from the drawer removes one version and says which; the other version stays (FU2, decided).
 - [ ] View-model tests: default change, per-song switch with and without the model installed, cancel paths, drawer grouping.
 - [ ] Every string in a catalog with a comment (`LocalizationCatalogTests` passes).
 
@@ -384,11 +403,12 @@ Workers must complete ALL items. Mute the output first; pause before every scree
 - [ ] Hands-on, Mac. Launch: `native/build/make-app.sh`, then `open -n --env STEM_DATA_DIR=<tmp>/data --env STEM_CACHE_DIR=<tmp>/cache "native/artifacts/Stem Splitter.app"`.
   1. First run: set up 4 stems. **Expected:** only the 4s consent and download, as in 1.2.0.
   2. Drop a song. **Expected:** four strips, split while playing.
-  3. Press the "6" switch by the title. **Expected:** the 6s consent sheet; after yes and build, six strips at the same position, split while playing; keys 5 and 6 mute guitar and piano.
+  3. Press the "6" switch by the title. **Expected:** the 6s consent sheet; after yes and build, six strips at the same position, split while playing; guitar and piano at 0 dB, the other faders as they were; keys 5 and 6 mute guitar and piano.
   4. Press "4". **Expected:** back to the 4s version at once, no split.
   5. Settings: stems for new songs to 6; drop another song. **Expected:** six strips.
   6. Open the library drawer. **Expected:** the first song's row shows both versions.
   7. Start a live capture of an app. **Expected:** four strips; stop returns to the 6s song.
+- [ ] Hands-on, Intel Mac (`Mikes-iMac.local`): steps 2 and 3 with an Intel build (`STEM_APP_RID=osx-x64`), only with the owner's permission to use that machine; otherwise skip and report.
 - [ ] Hands-on, Windows (BEAST) and Linux (WSL on BEAST): steps 2, 3 and 5 through the installed build or the lane's app copy. Skip and report what could not be driven.
 - [ ] Screenshots, 6-stem track open, paused, temp data roots, into `native/artifacts/six-stem-screenshots/`: `mixer-6-stems-980x660.png`, `mixer-6-stems-1440x900.png`, `mixer-6-stems-de-980x660.png` (German, the longest labels). If a state cannot be reached honestly, skip that file and report it; never fake a state.
 - [ ] Record any bass bleed or piano artifacts heard during the walk for the owner (the spike flagged both); no fix is expected in this plan.
@@ -408,7 +428,7 @@ Workers must complete ALL items.
 - [ ] `docs/library-format.md`: the approved rules (another model's track, the golden 6s track); nothing else.
 - [ ] `THIRD-PARTY-NOTICES.md`: the 6s checkpoint's provenance and statement (same as 4s), the 6s template's provenance (our export of MIT model code with random weights).
 - [ ] `CLAUDE.md` Project Overview and Engine Decision mention the optional 6-stem model in one line each.
-- [ ] `BACKLOG.md`: open items from S14 (piano quality, bass bleed, any FU left open).
+- [ ] `BACKLOG.md`: open items from S14 (piano quality, bass bleed).
 
 **Done when:** a reader can build, run and release the 6s feature from the docs alone.
 
@@ -424,7 +444,7 @@ Follow `native/README.md` "Releasing" step by step. Workers must complete ALL it
 - [ ] Build the 4s and 6s templates into `native/artifacts/model-templates/` and check every SHA-256 against `DefaultManifest.cs` before building installers.
 - [ ] `native/gate.sh slow` green (output muted) on the release commit.
 - [ ] Build both DMGs (`package.sh`), the MSI (`build-msi.sh`) and the AppImage (`build-appimage.sh`, `make-feed.sh`) from one clean commit; each bundle carries the six templates and mappings and no weights.
-- [ ] Release notes: 6 stems as an option, 4 still the default, the extra download only when chosen.
+- [ ] Release notes: 6 stems as an option on Mac (Apple Silicon and Intel), Windows and Linux, 4 still the default, the extra download only when chosen.
 - [ ] `stage-release.sh` and `pack-for-lymedeploy.sh --dry-run`. **Stop and ask the owner for a go.**
 - [ ] After the go: publish with versions never reused (package and release `1.3.0`), run `verify-published.sh`, commit the feeds, ask the owner to purge Cloudflare, tag `v1.3.0`. Never probe an installer URL before it is published.
 - [ ] Update test: an installed 1.2.0 offers 1.3.0, keeps its permissions and its built `htdemucs`, and offers 6 stems after the update.
@@ -434,6 +454,8 @@ Follow `native/README.md` "Releasing" step by step. Workers must complete ALL it
 [Return to Top](#top)
 
 ## Parallel Development Recommendations
+
+**No milestone waits on an open question:** FU1 to FU8 are decided. S1's gate covers only the contract shapes.
 
 **Sequential blockers:** S1 and its owner sign-off block everything except S2. S2 blocks S3; S3 blocks S4 and S8; S6 blocks S7; S7 blocks S8, S9 and S11; S4, S8 and S11 block S12; S12 blocks S13; S5, S10 and S13 block S14; S14 blocks S15; S15 and the owner's go block S16.
 
@@ -468,22 +490,24 @@ When a milestone comes back with items skipped or partly done, the follow-up pro
 
 ## Follow Ups
 
-All eight answered by the owner on 2026-12-04: every default stands. S1 writes them into the contract proposal as decided.
+None open. FU1 to FU8 were answered on 2026-12-04 and are folded into the plan.
 
-- **FU1. Live mode with 6s.** Affects S1, S9, S12, S14. **Default:** live always uses 4 stems, whatever the Settings default (1.5x output, slightly slower, and the live delay is calibrated per model). **Alternatives:** live follows the Settings default; a separate live setting; offer 6 in live only on fast machines. **Answered:** the default (2026-12-04).
-- **FU2. Storing both versions of one song.** Affects S1, S6, S7, S12. **Default:** two independent track folders as today, each with its own `source.<ext>` (no format change, 106 MB per minute plus two source copies), grouped as one song in the UI, evicted and deleted independently. **Alternatives:** a shared source (a new optional key pointing at the sibling's source; saves one copy, a contract change for both versions); re-splitting replaces the other version instead of keeping it. **Answered:** the default (2026-12-04).
-- **FU3. Web version support.** Affects S1, S7, S10. **Default:** the web version lists and plays 6s tracks the native app made, never writes or resumes them, and has no 6s split. **Alternatives:** full parity (`stem-player --model htdemucs_6s`, per-song choice in the web UI); hide 6s tracks in the web version. **Answered:** the default (2026-12-04).
-- **FU4. Windows and Linux at launch.** Affects S2, S5, S10, S14, S16. **Default:** offered on all three, since the ONNX template gate already passes and S5 checks DirectML and the Linux CPU path. **Alternatives:** Mac first, Windows and Linux in a later release; hide 6 where only the CPU provider runs. **Answered:** the default (2026-12-04).
-- **FU5. Intel Macs.** Affects S5, S14, S16. **Default:** offered (the same Core ML template); S5 measures on `Mikes-iMac.local` if the owner allows, otherwise skip and report. **Alternative:** hidden on Intel, where 4s already runs at about 3.4x realtime. **Answered:** the default (2026-12-04).
-- **FU6. How the per-song re-split is triggered.** Affects S1, S8, S12. **Default:** a small "4 | 6" switch by the track title plus "Open with 4/6 stems" on the library row; the other version opens at the same position and splits while playing. **Alternatives:** library row only; a "Re-split with 6 stems" menu command; a dialog asking which version to keep. **Answered:** the default (2026-12-04).
-- **FU7. Consent for the second checkpoint.** Affects S1, S4. **Default:** a second short consent naming the 55 MB file, recorded per model. **Alternative:** the first consent covers every Demucs checkpoint from Meta, with the 6s download shown as progress only. **Answered:** the default (2026-12-04).
-- **FU8. Mixer memory across models.** Affects S1, S7. **Default:** restored by stem name as today, so the bass fader carries over between 4 and 6 (6s `other` holds less than 4s `other`). **Alternative:** a saved mix per stem count. **Answered:** the default (2026-12-04).
+1. **FU1. Live mode with 6s?** Live always uses 4 stems, whatever the Settings default.
+2. **FU2. Storing both versions of one song?** Two independent track folders, each with its own source; one song in the UI; evicted and deleted independently; no format change.
+3. **FU3. Web version support?** It lists and plays 6s tracks; it never writes, splits or resumes them.
+4. **FU4. Windows and Linux at launch?** Yes, 6 stems on Mac, Windows and Linux.
+5. **FU5. Intel Macs?** Offered; measure on `Mikes-iMac.local` if the owner allows, otherwise skip and report.
+6. **FU6. How is the per-song re-split triggered?** A "4 | 6" switch by the track title plus "Open with 4/6 stems" on the library row; the other version opens at the same position and splits while playing.
+7. **FU7. Consent for the second checkpoint?** A second short consent naming the 55 MB file, recorded per model.
+8. **FU8. Mixer memory across models?** Restored by stem name across 4 and 6; guitar and piano start at 0 dB.
 
 [Return to Top](#top)
 
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
+
+**2026-12-04 17:15** - Folded the FU1 to FU8 answers into the summary and milestones; Follow Ups now closed.
 
 **2026-12-04 17:05** - The owner answered FU1 to FU8, keeping every default: live stays 4 stems, two folders per song, web plays 6s only, all three platforms, Intel offered, the 4 | 6 switch plus library actions, a second consent, mixer settings carried by stem name.
 
