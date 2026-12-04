@@ -44,7 +44,7 @@
                 PlaceholderText="{l:Tr Input.ChooseDevice}" AutomationProperties.Name="{l:Tr Input.DeviceName}" FontSize="13" MinHeight="36" Padding="10,0,0,0" />
 
       <!-- The well's recess is drawn once into a cached bitmap: the meter beside it repaints up to 30 times a second, and an inset blur redone on every repaint cost about a quarter of the GPU. -->
-      <Panel Grid.Row="2" MinHeight="98">
+      <Panel Name="FaderWell" Grid.Row="2" MinHeight="98">
         <Border CornerRadius="11" Background="#1A1D21" BoxShadow="inset 0 2 6 0 #99000000, 0 1 0 0 #08FFFFFF" IsHitTestVisible="False">
           <Border.CacheMode><BitmapCache /></Border.CacheMode>
         </Border>

@@ -62,7 +62,7 @@ public class DevicePlaceholderFitTests
 
             // The list keeps its room: the fader panel below it does not ride up over its second line.
             var strip = ui.Find<InputStripView>("InputStrip");
-            var panel = strip.GetVisualDescendants().OfType<Controls.MeterControl>().Single().GetVisualAncestors().OfType<Border>().First();
+            var panel = strip.GetVisualDescendants().OfType<Panel>().Single(p => p.Name == "FaderWell");
             var comboBottom = combo.TranslatePoint(new Point(0, combo.Bounds.Height), ui.Window)!.Value.Y;
             var panelTop = panel.TranslatePoint(new Point(0, 0), ui.Window)!.Value.Y;
             Assert.True(comboBottom <= panelTop + 0.5, $"{lang} at {width}x{height}: the fader panel overlaps the device list by {comboBottom - panelTop:0.0}");
