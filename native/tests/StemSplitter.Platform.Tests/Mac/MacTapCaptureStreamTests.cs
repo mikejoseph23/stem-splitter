@@ -46,6 +46,9 @@ public class MacTapCaptureStreamTests
         foreach (var id in ids) _native.Add(id, 100 + (int)id, Music.Id, "Music Player " + id);
     }
 
+    private static MacTapStats Sound(ulong callbacks, float peak) =>
+        new(callbacks, 0, callbacks * 512, 0, 1_000_000_000, 1_000_000_000, 1_000_000_000, peak, true);
+
     private static MacTapStats Stats(ulong callbacks, ulong nowNs, ulong lastNonzeroNs, ulong zero = 0) =>
         new(callbacks, zero, callbacks * 512, 0, nowNs, nowNs, lastNonzeroNs, 0, true);
 
@@ -95,11 +98,191 @@ public class MacTapCaptureStreamTests
     }
 
     [Fact]
-    public void An_app_that_plays_nothing_cannot_be_opened_and_says_so()
+    public void An_open_app_with_no_audio_process_yet_waits_without_a_tap_at_the_output_rate()
     {
-        var ex = Assert.Throws<InvalidOperationException>(() => Open(Music));
-        Assert.Equal("Music Player is not playing audio right now.", ex.Message);
+        _native.Apps.Add(new MacRunningApp(100, Music.Id, "Music Player"));
+        _native.OutputRate = 44100;
+        using var stream = Open(Music);
         Assert.Empty(_native.Taps);
+        Assert.Equal(new AudioFormat(44100, 2), stream.Format);
+
+        stream.Start();
+        Assert.Empty(_native.Taps);
+        stream.Poll();
+        var e = Assert.Single(_events);
+        Assert.Equal(CaptureEventKind.SilenceSuspected, e.Kind);
+        Assert.Equal("Waiting for Music Player to play. The capture starts as soon as it does.", e.Message);
+        Assert.Equal([100], _native.LastWatch!.Pids); // its quitting is listened for
+
+        stream.Poll();
+        Assert.Single(_events); // said once
+        Assert.Equal(0, stream.Read(new float[8]));
+    }
+
+    [Fact]
+    public void The_tap_is_made_when_the_waiting_app_opens_audio_and_its_first_sound_ends_the_wait()
+    {
+        _native.Apps.Add(new MacRunningApp(100, Music.Id, "Music Player"));
+        using var stream = Open(Music);
+        stream.Start();
+        stream.Poll();
+
+        Playing(7); // a helper opened audio
+        _native.LastWatch!.Raise(MacWatchEvents.ProcessListChanged);
+        stream.Poll();
+        var tap = Assert.Single(_native.Taps);
+        Assert.True(tap.Started);
+        Assert.False(tap.Global);
+        Assert.True(tap.Mute);
+        Assert.Equal([7u], tap.Processes);
+        Assert.Single(_events); // still waiting: nothing has sounded yet
+
+        tap.CurrentStats = Sound(10, peak: 0);
+        stream.Poll();
+        Assert.Single(_events);
+
+        tap.CurrentStats = Sound(20, peak: 0.3f);
+        tap.Push(0.1f, 0.2f);
+        stream.Poll();
+        Assert.Equal(2, _events.Count);
+        Assert.Equal(CaptureEventKind.FormatChanged, _events[1].Kind);
+        Assert.Equal("Music Player is playing; the capture has started.", _events[1].Message);
+        var read = new float[2];
+        Assert.Equal(2, stream.Read(read));
+        Assert.Equal([0.1f, 0.2f], read);
+    }
+
+    [Fact]
+    public void Helpers_the_app_starts_later_join_the_tap_made_while_waiting()
+    {
+        _native.Apps.Add(new MacRunningApp(100, Music.Id, "Music Player"));
+        using var stream = Open(Music);
+        stream.Start();
+        Playing(7);
+        _native.LastWatch!.Raise(MacWatchEvents.ProcessListChanged);
+        stream.Poll();
+
+        _native.Add(20, 777, Music.Id, "Music Player Helper"); // a new tab
+        _native.Add(30, 500, "com.example.other", "Other");
+        _native.LastWatch.Raise(MacWatchEvents.ProcessListChanged);
+        stream.Poll();
+
+        var tap = Assert.Single(_native.Taps);
+        Assert.Equal([7u, 20u], tap.Processes);
+    }
+
+    [Fact]
+    public void A_tap_made_while_waiting_at_another_rate_is_converted_to_the_rate_the_stream_started_with()
+    {
+        _native.Apps.Add(new MacRunningApp(100, Music.Id, "Music Player"));
+        _native.OutputRate = 24000;
+        using var stream = Open(Music);
+        stream.Start();
+        Playing(7); // the tap comes up at 48 kHz
+        _native.LastWatch!.Raise(MacWatchEvents.ProcessListChanged);
+        stream.Poll();
+
+        Assert.Equal(new AudioFormat(24000, 2), stream.Format);
+        _native.Last!.Push(new float[400]); // 200 frames at 48 kHz
+        int got = stream.Read(new float[1000]);
+        Assert.InRange(got / 2, 90, 100);
+    }
+
+    [Fact]
+    public void A_waiting_app_that_quits_is_said_plainly_and_is_followed_when_it_comes_back_and_plays()
+    {
+        _native.Apps.Add(new MacRunningApp(100, Music.Id, "Music Player"));
+        using var stream = Open(Music);
+        stream.Start();
+        stream.Poll();
+
+        _native.Apps.Clear();
+        _native.LastWatch!.Raise(MacWatchEvents.Exited);
+        stream.Poll();
+        Assert.Equal(2, _events.Count);
+        Assert.Equal(CaptureEventKind.SourceQuit, _events[1].Kind);
+        Assert.StartsWith("Music Player quit.", _events[1].Message);
+
+        _native.Apps.Add(new MacRunningApp(300, Music.Id, "Music Player"));
+        Playing(7);
+        _native.LastWatch.Raise(MacWatchEvents.ProcessListChanged);
+        stream.Poll();
+        Assert.Single(_native.Taps);
+        Assert.Equal(CaptureEventKind.FormatChanged, _events[^1].Kind);
+        Assert.Contains("playing again", _events[^1].Message);
+    }
+
+    [Fact]
+    public void An_app_whose_audio_processes_close_while_it_stays_open_waits_again_rather_than_quitting()
+    {
+        Playing(7);
+        _native.Apps.Add(new MacRunningApp(100, Music.Id, "Music Player"));
+        using var stream = Open(Music);
+        stream.Start();
+        stream.Poll();
+        Assert.Empty(_events);
+
+        _native.Processes.Clear(); // the browser closed its audio helper
+        _native.Last!.Raise(MacTapEvent.ProcessListChanged);
+        stream.Poll();
+        var e = Assert.Single(_events);
+        Assert.Equal(CaptureEventKind.SilenceSuspected, e.Kind);
+        Assert.StartsWith("Waiting for Music Player", e.Message);
+        Assert.Single(_native.Taps); // the tap stays, to be pointed at the next helper
+    }
+
+    [Fact]
+    public void A_chosen_app_that_has_audio_open_but_is_paused_waits_until_sound_arrives()
+    {
+        _native.Add(7, 107, Music.Id, "Music Player", output: false);
+        _native.Apps.Add(new MacRunningApp(107, Music.Id, "Music Player"));
+        using var stream = Open(Music);
+        stream.Start();
+        var tap = Assert.Single(_native.Taps);
+        tap.CurrentStats = Sound(5, peak: 0);
+        stream.Poll();
+        Assert.StartsWith("Waiting for Music Player", Assert.Single(_events).Message);
+
+        tap.CurrentStats = Sound(10, peak: 0.5f);
+        stream.Poll();
+        Assert.Equal("Music Player is playing; the capture has started.", _events[^1].Message);
+    }
+
+    [Fact]
+    public void Stopping_a_waiting_capture_removes_its_listener_and_makes_no_tap()
+    {
+        _native.Apps.Add(new MacRunningApp(100, Music.Id, "Music Player"));
+        var stream = Open(Music);
+        stream.Start();
+        stream.Stop();
+        Assert.True(_native.LastWatch!.Disposed);
+        Playing(7);
+        stream.Poll();
+        Assert.Empty(_native.Taps);
+        stream.Dispose();
+    }
+
+    [Fact]
+    public void A_tap_the_os_refuses_for_a_waiting_app_is_reported_once_and_tried_again_later()
+    {
+        _native.Apps.Add(new MacRunningApp(100, Music.Id, "Music Player"));
+        using var stream = Open(Music);
+        stream.Start();
+        stream.Poll();
+        _native.CreateFailure = _ => new InvalidOperationException("no tap today");
+        Playing(7);
+        _native.LastWatch!.Raise(MacWatchEvents.ProcessListChanged);
+        stream.Poll();
+        Assert.Empty(_native.Taps);
+        Assert.Contains("no tap today", _events[^1].Message);
+
+        _native.CreateFailure = null;
+        _time.Advance(TimeSpan.FromSeconds(1));
+        stream.Poll();
+        Assert.Empty(_native.Taps); // not yet time to retry
+        _time.Advance(TimeSpan.FromSeconds(2));
+        stream.Poll();
+        Assert.Single(_native.Taps);
     }
 
     [Fact]

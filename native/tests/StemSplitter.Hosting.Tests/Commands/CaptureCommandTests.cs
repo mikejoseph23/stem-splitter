@@ -188,6 +188,16 @@ public class CaptureCommandTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_event_the_capture_raises_while_it_starts_still_reaches_the_state()
+    {
+        Provider.EventOnStart = new CaptureEvent(CaptureEventKind.SilenceSuspected, "Waiting for Tone Player to play. The capture starts as soon as it does.");
+        await _rig.Ok<CaptureStartResult>("capture.start", new { app = "Tone Player" });
+        var live = (await Status()).Live!;
+        Assert.Equal(CaptureEventKind.SilenceSuspected, live.NoticeKind);
+        Assert.StartsWith("Waiting for Tone Player", live.Notice);
+    }
+
+    [Fact]
     public async Task A_kept_session_comes_back_as_a_library_track_in_the_stop_result()
     {
         await _rig.Ok<CaptureStartResult>("capture.start", new { app = "Tone Player", keepStems = true });

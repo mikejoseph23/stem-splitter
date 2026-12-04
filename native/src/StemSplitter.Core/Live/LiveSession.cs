@@ -219,6 +219,14 @@ public sealed class LiveSession : ILiveFeed, IDisposable
     /// <summary>The capture stream's events (format or device change, source quit, silence), passed on.</summary>
     public event Action<CaptureEvent>? CaptureChanged;
 
+    /// <summary>
+    /// The last event the capture raised, or null. An event can arrive before anyone has subscribed (the capture starts
+    /// inside <see cref="Start"/>), so whoever shows events reads this once after subscribing.
+    /// </summary>
+    public CaptureEvent? LastCaptureEvent => _lastCaptureEvent;
+
+    private volatile CaptureEvent? _lastCaptureEvent;
+
     /// <summary>A copy of the counters.</summary>
     public LiveSessionStats Stats
     {
@@ -466,6 +474,7 @@ public sealed class LiveSession : ILiveFeed, IDisposable
     private void OnCaptureChanged(CaptureEvent e)
     {
         _log.LogInformation("capture event: {Kind} {Message}", e.Kind, e.Message);
+        _lastCaptureEvent = e;
         try { CaptureChanged?.Invoke(e); }
         catch (Exception ex) { _log.LogError(ex, "a capture event handler failed"); }
     }

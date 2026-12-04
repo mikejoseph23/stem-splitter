@@ -34,6 +34,29 @@ internal static class MacProcessGroups
                 g.Any(p => p.RunningOutput),
                 g.Select(p => p.ObjectId).Distinct().Order().ToList()));
 
+    /// <summary>
+    /// What the picker offers: the apps playing now first, then every other running app of the user's (marked idle), each
+    /// by name. An idle app can be chosen before it plays: the capture waits for it. A program with no app bundle (a command
+    /// line player) is only offered while it plays, since nothing else says it exists.
+    /// </summary>
+    public static IReadOnlyList<CaptureTarget> Pickable(IEnumerable<MacProcess> processes, IEnumerable<MacRunningApp> running, int ownPid)
+    {
+        var playing = Audible(processes, ownPid);
+        var taken = playing.Select(a => a.AppId).ToHashSet(StringComparer.Ordinal);
+        var idle = running
+            .Where(a => a.Pid > 0 && a.Pid != ownPid && a.AppId.Length > 0 && !taken.Contains(a.AppId))
+            .GroupBy(a => a.AppId, StringComparer.Ordinal)
+            .Select(g => g.First())
+            .OrderBy(a => a.AppName, StringComparer.OrdinalIgnoreCase)
+            .Select(a => new CaptureTarget(CaptureKind.App, a.AppId, a.AppName.Length > 0 ? a.AppName : a.AppId, Idle: true));
+        return Targets(playing).Concat(idle).ToList();
+    }
+
+    /// <summary>The main processes of every running instance of the app (none when it is not running, or has no app bundle).</summary>
+    public static IReadOnlyList<int> RunningPids(IEnumerable<MacRunningApp> running, int ownPid, string appId) =>
+        running.Where(a => a.Pid > 0 && a.Pid != ownPid && string.Equals(a.AppId, appId, StringComparison.Ordinal))
+            .Select(a => a.Pid).Distinct().Order().ToList();
+
     /// <summary>The capture targets for the apps, named by what the user sees.</summary>
     public static IEnumerable<CaptureTarget> Targets(IEnumerable<MacApp> apps) =>
         apps.Select(a => new CaptureTarget(CaptureKind.App, a.AppId, a.Name));

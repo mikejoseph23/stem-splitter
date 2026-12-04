@@ -70,6 +70,9 @@ public sealed class FakeCaptureProvider : ICaptureProvider, ICaptureCleanup, ICa
     /// <summary>When set, <see cref="Open"/> throws it (the OS refused the tap).</summary>
     public Exception? OpenFailure { get; set; }
 
+    /// <summary>When set, every stream raises it from <c>Start</c>, before anyone outside the session has subscribed (an app chosen before it plays).</summary>
+    public CaptureEvent? EventOnStart { get; set; }
+
     /// <summary>Every stream opened so far, oldest first.</summary>
     public IReadOnlyList<FakeCaptureStream> Opened
     {
@@ -119,7 +122,7 @@ public sealed class FakeCaptureProvider : ICaptureProvider, ICaptureCleanup, ICa
     {
         if (OpenFailure is { } failure) throw failure;
         var inner = new SyntheticCaptureSource(Audio, Format, _clock, new SyntheticCaptureOptions { AtEnd = AtEnd, PeriodFrames = PeriodFrames });
-        var stream = new FakeCaptureStream(inner, target, options);
+        var stream = new FakeCaptureStream(inner, target, options) { EventOnStart = EventOnStart };
         lock (_gate) _opened.Add(stream);
         return stream;
     }
@@ -164,6 +167,9 @@ public sealed class FakeCaptureStream : ICaptureStream
     /// <summary>True once <see cref="Dispose"/> has been called.</summary>
     public bool Disposed { get; private set; }
 
+    /// <summary>Raised from <see cref="Start"/> when set.</summary>
+    public CaptureEvent? EventOnStart { get; init; }
+
     /// <summary>How many times <see cref="Stop"/> was called.</summary>
     public int StopCalls { get; private set; }
 
@@ -181,6 +187,7 @@ public sealed class FakeCaptureStream : ICaptureStream
     {
         Running = true;
         _inner.Start();
+        if (EventOnStart is { } e) Changed?.Invoke(e);
     }
 
     /// <inheritdoc />

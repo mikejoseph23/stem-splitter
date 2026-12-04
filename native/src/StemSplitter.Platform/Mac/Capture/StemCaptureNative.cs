@@ -11,7 +11,7 @@ namespace StemSplitter.Platform.Mac.Capture;
 internal static class StemCaptureNative
 {
     internal const string Lib = "stemcapture";
-    internal const int AbiVersion = 1;
+    internal const int AbiVersion = 2;
 
     /// <summary><c>sc_proc</c>: six int32s and two reserved, then three 256-byte strings.</summary>
     internal const int ProcRecordSize = 32 + 3 * 256;
@@ -29,6 +29,12 @@ internal static class StemCaptureNative
     [DllImport(Lib, EntryPoint = "sc_now_ns")] internal static extern ulong sc_now_ns();
 
     [DllImport(Lib, EntryPoint = "sc_list_processes")] internal static extern int sc_list_processes([Out] byte[] records, int capacity);
+    [DllImport(Lib, EntryPoint = "sc_list_apps")] internal static extern int sc_list_apps([Out] byte[] records, int capacity);
+    [DllImport(Lib, EntryPoint = "sc_default_output_rate")] internal static extern double sc_default_output_rate();
+    [DllImport(Lib, EntryPoint = "sc_watch_create")] internal static extern IntPtr sc_watch_create();
+    [DllImport(Lib, EntryPoint = "sc_watch_pids")] internal static extern int sc_watch_pids(IntPtr watch, int[] pids, int count);
+    [DllImport(Lib, EntryPoint = "sc_watch_poll")] internal static extern int sc_watch_poll(IntPtr watch);
+    [DllImport(Lib, EntryPoint = "sc_watch_destroy")] internal static extern void sc_watch_destroy(IntPtr watch);
     [DllImport(Lib, EntryPoint = "sc_self_process")] internal static extern uint sc_self_process();
     [DllImport(Lib, EntryPoint = "sc_default_output_name")] internal static extern int sc_default_output_name([Out] byte[] name, int length);
 

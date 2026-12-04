@@ -20,7 +20,11 @@ public enum CaptureKind
 /// <param name="Kind">App, System or InputDevice.</param>
 /// <param name="Id">Provider-specific stable id (bundle id, device id, or "system").</param>
 /// <param name="DisplayName">The name shown to the user.</param>
-public sealed record CaptureTarget(CaptureKind Kind, string Id, string DisplayName);
+/// <param name="Idle">
+/// True for an app that is running but not playing audio right now. Capturing it waits for it to play and then follows
+/// it. Only a provider that can do that lists idle apps; everything else is false.
+/// </param>
+public sealed record CaptureTarget(CaptureKind Kind, string Id, string DisplayName, bool Idle = false);
 
 /// <summary>Options for <see cref="ICaptureProvider.Open"/>.</summary>
 /// <param name="MuteSource">Silence the original so only the separated stems are heard. Defaults to true.</param>
@@ -58,7 +62,7 @@ public interface ICaptureProvider
     /// <summary>Whether this kind of capture works here.</summary>
     Capability Supports(CaptureKind kind);
 
-    /// <summary>Audible apps, "System" and input devices.</summary>
+    /// <summary>Audible apps, "System" and input devices; where the provider can wait for an app to play, idle apps too (<see cref="CaptureTarget.Idle"/>).</summary>
     Task<IReadOnlyList<CaptureTarget>> ListTargetsAsync();
 
     /// <summary>Reads the permission state for this kind of capture without prompting.</summary>

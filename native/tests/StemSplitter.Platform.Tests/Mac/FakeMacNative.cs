@@ -32,6 +32,15 @@ internal sealed class FakeMacNative : IMacCaptureNative
     public int ReapCalls { get; private set; }
     public Func<FakeTap, Exception?>? CreateFailure { get; set; }
     public double NextTapRate { get; set; } = 48000;
+    public double OutputRate { get; set; } = 48000;
+
+    /// <summary>The running apps (playing or not) the test sets.</summary>
+    public List<MacRunningApp> Apps { get; } = new();
+
+    /// <summary>Every watch made; the last one is the live one.</summary>
+    public List<FakeWatch> Watches { get; } = new();
+
+    public FakeWatch? LastWatch => Watches.Count == 0 ? null : Watches[^1];
     public Action<FakeTap>? OnStart { get; set; }
 
     public FakeTap? Last => Taps.Count == 0 ? null : Taps[^1];
@@ -47,6 +56,17 @@ internal sealed class FakeMacNative : IMacCaptureNative
         Processes.Select(p => new MacProcess(p.Id, p.Pid, p.Owned, p.Output, p.App, p.App, p.Name)).ToList();
 
     public uint SelfProcess() => Self;
+
+    public IReadOnlyList<MacRunningApp> ListApps() => Apps.ToList();
+
+    public double DefaultOutputRate() => OutputRate;
+
+    public IMacWatch Watch()
+    {
+        var watch = new FakeWatch();
+        Watches.Add(watch);
+        return watch;
+    }
 
     public string DefaultOutputName() => OutputName;
 
@@ -74,6 +94,28 @@ internal sealed class FakeMacNative : IMacCaptureNative
     }
 
     public int PublicTapCount() => 0;
+}
+
+/// <summary>A watch whose events the test raises.</summary>
+internal sealed class FakeWatch : IMacWatch
+{
+    private MacWatchEvents _pending;
+
+    public List<int> Pids { get; private set; } = new();
+    public bool Disposed { get; private set; }
+
+    public void Raise(MacWatchEvents e) => _pending |= e;
+
+    public void WatchExit(IReadOnlyList<int> pids) => Pids = pids.ToList();
+
+    public MacWatchEvents Poll()
+    {
+        var e = _pending;
+        _pending = MacWatchEvents.None;
+        return e;
+    }
+
+    public void Dispose() => Disposed = true;
 }
 
 internal sealed class FakeTap : IMacTap

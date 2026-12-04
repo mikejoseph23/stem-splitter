@@ -1100,6 +1100,14 @@ To agree and set it up, run: stem-splitter models install {0} --accept</value>
     <value>{0} is playing again; the capture carries on.</value>
     <comment>Live notice. {0} an app name.</comment>
   </data>
+  <data name="Capture.WaitingForApp" xml:space="preserve">
+    <value>Waiting for {0} to play. The capture starts as soon as it does.</value>
+    <comment>Live notice: an app was chosen before it played anything. {0} an app name.</comment>
+  </data>
+  <data name="Capture.AppStartedPlaying" xml:space="preserve">
+    <value>{0} is playing; the capture has started.</value>
+    <comment>Live notice: the app the capture was waiting for started to play. {0} an app name.</comment>
+  </data>
   <data name="Capture.CouldNotFollow" xml:space="preserve">
     <value>The capture could not follow the change ({0}). Trying again.</value>
     <comment>Live notice. {0} a technical message.</comment>

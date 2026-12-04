@@ -14,7 +14,8 @@ namespace StemSplitter.Platform.Mac;
 /// <para><b>Apps and the system</b> use Core Audio process taps (macOS 14.2 and later) through <c>libstemcapture</c>. The
 /// original is silenced while the capture runs (muted when tapped, on a private tap) and is back the moment the stream
 /// stops or this process dies, so no exit path leaves the Mac quiet. An app is every process the shim attributes to it,
-/// helpers included, owned by the current user; the whole system always excludes this app's own process.</para>
+/// helpers included, owned by the current user; the whole system always excludes this app's own process. Apps that are
+/// open but not playing are listed too (marked idle): capturing one waits for it to play and then follows it.</para>
 /// <para><b>Input devices</b> come from <see cref="IAudioEngine"/>, which opens them when the player goes live.</para>
 /// <para>Listing never prompts and opens nothing. Permission state comes from <see cref="IPermissions"/>. The prompts belong
 /// to the process that asks, so a real capture only works from the app bundle started with <c>open</c>.</para>
@@ -58,7 +59,7 @@ public sealed class MacCaptureProvider : ICaptureProvider, ICaptureCleanup
         var targets = new List<CaptureTarget>();
         if (_native.Availability.Supported)
         {
-            try { targets.AddRange(MacProcessGroups.Targets(MacProcessGroups.Audible(_native.ListProcesses(), _streamOptions.OwnPid))); }
+            try { targets.AddRange(MacProcessGroups.Pickable(_native.ListProcesses(), RunningApps(), _streamOptions.OwnPid)); }
             catch (InvalidOperationException ex) { _log.LogWarning(ex, "the audible apps could not be listed"); }
             targets.Add(new CaptureTarget(CaptureKind.System, SystemId, "System"));
         }
@@ -72,6 +73,17 @@ public sealed class MacCaptureProvider : ICaptureProvider, ICaptureCleanup
         }
         return targets;
     });
+
+    /// <summary>The running apps, or none when they cannot be read (the audible ones are still listed).</summary>
+    private IReadOnlyList<MacRunningApp> RunningApps()
+    {
+        try { return _native.ListApps(); }
+        catch (InvalidOperationException ex)
+        {
+            _log.LogWarning(ex, "the running apps could not be listed");
+            return [];
+        }
+    }
 
     /// <inheritdoc />
     public Task<PermissionState> CheckPermissionAsync(CaptureKind kind) =>

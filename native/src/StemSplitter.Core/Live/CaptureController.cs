@@ -131,6 +131,8 @@ public sealed class CaptureController : ICaptureControl, IDisposable
                     _player.HoldInput(true, source.Target!.Id);
                 }
                 _player.EnterLive(session);
+                // An event raised before the player was live (the capture saying it waits for the app) is shown now.
+                if (session.LastCaptureEvent is { } early) _player.ReportLiveEvent(early);
                 _log.LogInformation("capture started: {Source} ({Kind}), delay {Delay:0.00} s", session.SourceName, source.KindName, session.Delay.Seconds);
                 return new CaptureStarted(session.SourceName, source.KindName, session.Delay.Seconds, session.KeepingStems, source.Muted);
             }

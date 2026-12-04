@@ -15,6 +15,9 @@ Both outputs are gitignored. `native/gate.sh` builds the shim on every run (a no
 | Call | Notes |
 |---|---|
 | `sc_list_processes` | Core Audio process objects with pid, owner, output state, and the app each belongs to (the owning `.app` found from the executable's path, so a browser's helpers group under the browser; WebKit's helpers under the app that launched them). |
+| `sc_list_apps` | The user's running apps whether or not they have opened audio (each outermost `.app` bundle's own executable; agents, background-only apps and system services left out), with the same app ids as `sc_list_processes`, so an idle app can be picked. |
+| `sc_watch_create`, `sc_watch_pids`, `sc_watch_poll`, `sc_watch_destroy` | With no tap: a listener on the process list and exit sources on the chosen app's processes, read as flags. How a capture waits for an idle app to open audio, and notices it quitting. |
+| `sc_default_output_rate` | The rate a tap made later will run at, so a capture that starts by waiting gets the right format. |
 | `sc_tap_create(global, objects, n, mute, ...)` | A **private** tap and a private aggregate device. `mute` means `CATapMutedWhenTapped`. Never blocks. Always stereo. |
 | `sc_tap_start` | Blocks while the permission prompt is up (up to about 90 s). Call it from a worker thread, never the UI thread. |
 | `sc_tap_set_processes` | Retargets a running tap with no rebuild: the tapped processes of an app tap, the excluded ones of a whole-system tap. |

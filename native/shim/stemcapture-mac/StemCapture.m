@@ -36,7 +36,7 @@
 #include <errno.h>
 
 #define SC_API __attribute__((visibility("default")))
-#define SC_ABI 1
+#define SC_ABI 2
 
 // Every tap this library makes is named "<prefix><pid>", so a reaper can tell whose it is and whether its creator lives.
 #define SC_TAP_PREFIX "net.iadev.stem-splitter capture "
@@ -235,6 +235,173 @@ SC_API int sc_list_processes(sc_proc* out, int cap)
         }
         free(ids);
         return n;
+    }
+}
+
+// True when a bundle is an app a person opens: not an agent or a background-only program (menu bar extras, login items).
+static int is_regular_app(NSBundle* b)
+{
+    NSDictionary* info = b.infoDictionary;
+    if (info == nil) return 0;
+    id type = info[@"CFBundlePackageType"];
+    if ([type isKindOfClass:[NSString class]] && ![type isEqualToString:@"APPL"]) return 0;
+    for (NSString* key in @[ @"LSUIElement", @"LSBackgroundOnly" ]) {
+        id v = info[key];
+        if ([v respondsToSelector:@selector(boolValue)] && [v boolValue]) return 0;
+    }
+    return 1;
+}
+
+// Fills up to cap records with the running apps of the calling user, whether or not they have opened audio: one record per
+// process that is the main executable of an outermost .app bundle, with app_id and app_name as sc_list_processes gives them,
+// so the two can be matched. object_id is 0 and the running fields are 0. Agents and background-only apps are left out.
+// Reads the kernel's process table and each candidate's Info.plist; no AppKit, so it works without a run loop. Returns the
+// number of apps found (which may exceed cap), or -1.
+SC_API int sc_list_apps(sc_proc* out, int cap)
+{
+    @autoreleasepool {
+        int count = proc_listallpids(NULL, 0); // a count of pids, not bytes
+        if (count <= 0) return -1;
+        int room = count + 64;
+        pid_t* pids = calloc((size_t)room, sizeof(pid_t));
+        int n = proc_listallpids(pids, room * (int)sizeof(pid_t));
+        if (n < 0) { free(pids); return -1; }
+        uid_t me = getuid();
+        int found = 0;
+        for (int i = 0; i < n; i++) {
+            pid_t pid = pids[i];
+            if (pid <= 0) continue;
+            struct proc_bsdinfo bsd;
+            if (proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &bsd, sizeof(bsd)) != (int)sizeof(bsd) || bsd.pbi_uid != me) continue;
+            char path[PROC_PIDPATHINFO_MAXSIZE] = { 0 };
+            if (proc_pidpath(pid, path, sizeof(path)) <= 0) continue;
+            NSString* app = outer_app_path(path);
+            if (app == nil) continue;
+            // The system's own agents and services that happen to be bundled as apps (inside a framework or the system's
+            // library) are not apps a person picks.
+            if ([app rangeOfString:@".framework/"].location != NSNotFound || [app hasPrefix:@"/System/Library/"]) continue;
+            // Only the app's own executable (X.app/Contents/MacOS/x), not a helper nested inside it.
+            NSString* rest = [[NSString stringWithUTF8String:path] substringFromIndex:app.length];
+            if (![rest hasPrefix:@"/Contents/MacOS/"] || [rest rangeOfString:@".app/"].location != NSNotFound) continue;
+            NSBundle* b = [NSBundle bundleWithPath:app];
+            if (b == nil || !is_regular_app(b)) continue;
+            if (found < cap) {
+                sc_proc* p = &out[found];
+                memset(p, 0, sizeof(*p));
+                p->pid = pid;
+                p->owned_by_user = 1;
+                NSString* name = [b objectForInfoDictionaryKey:@"CFBundleDisplayName"];
+                if (name.length == 0) name = [b objectForInfoDictionaryKey:@"CFBundleName"];
+                if (name.length == 0) name = [[app lastPathComponent] stringByDeletingPathExtension];
+                NSString* ident = b.bundleIdentifier;
+                if (ident.length == 0) ident = [@"app:" stringByAppendingString:app];
+                copy_str(p->bundle_id, sizeof(p->bundle_id), b.bundleIdentifier);
+                copy_str(p->app_id, sizeof(p->app_id), ident);
+                copy_str(p->app_name, sizeof(p->app_name), name);
+            }
+            found++;
+        }
+        free(pids);
+        return found;
+    }
+}
+
+// The nominal rate of the default system output device, which is the clock a new tap's aggregate device runs on. 0 when
+// there is no output device.
+SC_API double sc_default_output_rate(void)
+{
+    AudioObjectID dev = default_output_device(1);
+    if (dev == kAudioObjectUnknown) return 0;
+    Float64 rate = 0; UInt32 size = sizeof(rate);
+    get_prop(dev, kAudioDevicePropertyNominalSampleRate, kAudioObjectPropertyScopeGlobal, 0, NULL, &size, &rate);
+    return rate;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// watching for an app to open audio, or to quit, before there is a tap
+
+enum { SC_WATCH_PROCESS_LIST = 1, SC_WATCH_EXITED = 2 };
+
+static dispatch_queue_t listener_queue(void);
+
+typedef struct sc_watch {
+    _Atomic int flags;
+    AudioObjectPropertyListenerBlock lb_procs;
+    pthread_mutex_t lock;
+    NSMutableArray* exits;      // dispatch sources, one per watched pid
+} sc_watch;
+
+static void cancel_exits(sc_watch* w)
+{
+    for (dispatch_source_t s in w->exits) dispatch_source_cancel(s);
+    [w->exits removeAllObjects];
+}
+
+// Starts listening for changes to Core Audio's process list (a process opened or closed audio). Nothing is polled: the
+// listener sets a flag that sc_watch_poll reads and clears. Returns NULL on failure.
+SC_API sc_watch* sc_watch_create(void)
+{
+    @autoreleasepool {
+        sc_watch* w = calloc(1, sizeof(sc_watch));
+        pthread_mutex_init(&w->lock, NULL);
+        w->exits = [NSMutableArray array]; // a strong field in zeroed memory, as the tap's listener blocks are
+        sc_watch* wp = w;
+        AudioObjectPropertyListenerBlock b = ^(UInt32 cnt, const AudioObjectPropertyAddress* a) {
+            (void)cnt; (void)a; atomic_fetch_or(&wp->flags, SC_WATCH_PROCESS_LIST);
+        };
+        AudioObjectPropertyAddress addr = { kAudioHardwarePropertyProcessObjectList, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain };
+        if (AudioObjectAddPropertyListenerBlock(kAudioObjectSystemObject, &addr, listener_queue(), b) != noErr) {
+            w->exits = nil;
+            pthread_mutex_destroy(&w->lock);
+            free(w);
+            return NULL;
+        }
+        w->lb_procs = b;
+        return w;
+    }
+}
+
+// Replaces the set of processes whose exit is reported (the chosen app's own processes). A pid that is already gone is
+// reported at once. Returns 0, or -1.
+SC_API int sc_watch_pids(sc_watch* w, const int32_t* pids, int n)
+{
+    if (!w) return -1;
+    @autoreleasepool {
+        pthread_mutex_lock(&w->lock);
+        cancel_exits(w);
+        sc_watch* wp = w;
+        for (int i = 0; i < n; i++) {
+            if (pids[i] <= 0) continue;
+            dispatch_source_t s = dispatch_source_create(DISPATCH_SOURCE_TYPE_PROC, (uintptr_t)pids[i], DISPATCH_PROC_EXIT, listener_queue());
+            if (s == NULL) { atomic_fetch_or(&wp->flags, SC_WATCH_EXITED); continue; }
+            dispatch_source_set_event_handler(s, ^{ atomic_fetch_or(&wp->flags, SC_WATCH_EXITED); });
+            dispatch_resume(s);
+            [w->exits addObject:s];
+            if (kill((pid_t)pids[i], 0) != 0 && errno == ESRCH) atomic_fetch_or(&wp->flags, SC_WATCH_EXITED); // gone before the source armed
+        }
+        pthread_mutex_unlock(&w->lock);
+        return 0;
+    }
+}
+
+// What happened since the last call, as SC_WATCH_* bits (0 for nothing), and clears it.
+SC_API int sc_watch_poll(sc_watch* w) { return w ? atomic_exchange(&w->flags, 0) : 0; }
+
+SC_API void sc_watch_destroy(sc_watch* w)
+{
+    if (!w) return;
+    @autoreleasepool {
+        AudioObjectPropertyAddress addr = { kAudioHardwarePropertyProcessObjectList, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain };
+        AudioObjectRemovePropertyListenerBlock(kAudioObjectSystemObject, &addr, listener_queue(), w->lb_procs);
+        w->lb_procs = nil;
+        pthread_mutex_lock(&w->lock);
+        cancel_exits(w);
+        pthread_mutex_unlock(&w->lock);
+        // A listener or exit handler may still be queued; let it drain before the memory goes.
+        dispatch_sync(listener_queue(), ^{});
+        w->exits = nil;
+        pthread_mutex_destroy(&w->lock);
+        free(w);
     }
 }
 

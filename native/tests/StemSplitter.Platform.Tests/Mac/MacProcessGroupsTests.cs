@@ -58,4 +58,46 @@ public class MacProcessGroupsTests
         var t = Assert.Single(targets);
         Assert.Equal(new CaptureTarget(CaptureKind.App, "com.example.a", "Some App"), t);
     }
+
+    [Fact]
+    public void The_picker_offers_playing_apps_first_then_every_other_open_app_marked_idle()
+    {
+        var processes = new[]
+        {
+            P(1, 100, "com.example.zither", "Zither"),
+            P(2, 200, "org.example.browser", "Browser", output: false), // has audio open, paused
+            P(3, 300, "exe:afplay", "afplay"),
+        };
+        var running = new[]
+        {
+            new MacRunningApp(100, "com.example.zither", "Zither"),
+            new MacRunningApp(200, "org.example.browser", "Browser"),
+            new MacRunningApp(201, "org.example.browser", "Browser"), // a second instance
+            new MacRunningApp(400, "com.example.notes", "Notes"),
+            new MacRunningApp(Own, "net.iadev.stem-splitter", "Stem Splitter"),
+        };
+        var targets = MacProcessGroups.Pickable(processes, running, Own);
+        Assert.Equal(
+            [
+                new CaptureTarget(CaptureKind.App, "exe:afplay", "afplay"),
+                new CaptureTarget(CaptureKind.App, "com.example.zither", "Zither"),
+                new CaptureTarget(CaptureKind.App, "org.example.browser", "Browser", Idle: true),
+                new CaptureTarget(CaptureKind.App, "com.example.notes", "Notes", Idle: true),
+            ],
+            targets);
+    }
+
+    [Fact]
+    public void Running_pids_are_every_instance_of_the_app_but_never_this_one()
+    {
+        var running = new[]
+        {
+            new MacRunningApp(201, "org.example.browser", "Browser"),
+            new MacRunningApp(200, "org.example.browser", "Browser"),
+            new MacRunningApp(Own, "org.example.browser", "Browser"),
+            new MacRunningApp(400, "com.example.notes", "Notes"),
+        };
+        Assert.Equal([200, 201], MacProcessGroups.RunningPids(running, Own, "org.example.browser"));
+        Assert.Empty(MacProcessGroups.RunningPids(running, Own, "com.example.gone"));
+    }
 }

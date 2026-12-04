@@ -14,6 +14,39 @@ namespace StemSplitter.Platform.Mac.Capture;
 /// <param name="AppName">What the user sees.</param>
 internal sealed record MacProcess(uint ObjectId, int Pid, bool OwnedByUser, bool RunningOutput, string BundleId, string AppId, string AppName);
 
+/// <summary>A running app of the current user, whether or not it has opened audio (see <c>sc_list_apps</c>).</summary>
+/// <param name="Pid">The app's main process.</param>
+/// <param name="AppId">The app's bundle id, as <see cref="MacProcess.AppId"/> gives it for the app's processes.</param>
+/// <param name="AppName">What the user sees.</param>
+internal sealed record MacRunningApp(int Pid, string AppId, string AppName);
+
+/// <summary>What a <see cref="IMacWatch"/> saw since it was last asked.</summary>
+[Flags]
+internal enum MacWatchEvents
+{
+    /// <summary>Nothing.</summary>
+    None = 0,
+
+    /// <summary>A process opened or closed audio.</summary>
+    ProcessListChanged = 1,
+
+    /// <summary>One of the watched processes exited.</summary>
+    Exited = 2,
+}
+
+/// <summary>
+/// Listens, with no tap, for Core Audio's process list to change and for chosen processes to exit. The listeners set flags;
+/// <see cref="Poll"/> reads and clears them. Disposing removes the listeners.
+/// </summary>
+internal interface IMacWatch : IDisposable
+{
+    /// <summary>Replaces the processes whose exit is reported.</summary>
+    void WatchExit(IReadOnlyList<int> pids);
+
+    /// <summary>What happened since the last call.</summary>
+    MacWatchEvents Poll();
+}
+
 /// <summary>What happened to a tap that its owner has to act on.</summary>
 internal enum MacTapEvent
 {
@@ -85,6 +118,16 @@ internal interface IMacCaptureNative
 
     /// <summary>Core Audio's process objects with their names.</summary>
     IReadOnlyList<MacProcess> ListProcesses();
+
+    /// <summary>The running apps of the current user, playing or not (one entry per running instance).</summary>
+    IReadOnlyList<MacRunningApp> ListApps();
+
+    /// <summary>The default system output's rate (the rate a new tap runs at), or 0 when there is no output.</summary>
+    double DefaultOutputRate();
+
+    /// <summary>Starts listening for process-list changes and process exits.</summary>
+    /// <exception cref="InvalidOperationException">The listener could not be added.</exception>
+    IMacWatch Watch();
 
     /// <summary>This process's own object, or 0 while it has opened no audio yet.</summary>
     uint SelfProcess();
@@ -180,6 +223,42 @@ internal sealed class MacCaptureNative : IMacCaptureNative
     }
 
     /// <inheritdoc />
+    public IReadOnlyList<MacRunningApp> ListApps()
+    {
+        Require();
+        var buffer = new byte[MaxProcesses * StemCaptureNative.ProcRecordSize];
+        int total = StemCaptureNative.sc_list_apps(buffer, MaxProcesses);
+        if (total < 0) throw new InvalidOperationException(CoreText.Get("Capture.Mac.ProcessesNotListed"));
+        int count = Math.Min(total, MaxProcesses);
+        var result = new List<MacRunningApp>(count);
+        for (int i = 0; i < count; i++)
+        {
+            int at = i * StemCaptureNative.ProcRecordSize;
+            result.Add(new MacRunningApp(
+                BitConverter.ToInt32(buffer, at + 4),
+                StemCaptureNative.Utf8(buffer, at + StemCaptureNative.ProcAppIdOffset, StemCaptureNative.StringMax),
+                StemCaptureNative.Utf8(buffer, at + StemCaptureNative.ProcAppNameOffset, StemCaptureNative.StringMax)));
+        }
+        return result;
+    }
+
+    /// <inheritdoc />
+    public double DefaultOutputRate()
+    {
+        Require();
+        return StemCaptureNative.sc_default_output_rate();
+    }
+
+    /// <inheritdoc />
+    public IMacWatch Watch()
+    {
+        Require();
+        IntPtr watch = StemCaptureNative.sc_watch_create();
+        if (watch == IntPtr.Zero) throw new InvalidOperationException(CoreText.Get("Capture.Mac.ProcessesNotListed"));
+        return new RealWatch(watch);
+    }
+
+    /// <inheritdoc />
     public uint SelfProcess()
     {
         Require();
@@ -245,6 +324,39 @@ internal sealed class MacCaptureNative : IMacCaptureNative
 
     /// <inheritdoc />
     public int PublicTapCount() => Availability.Supported ? StemCaptureNative.sc_count_public_taps() : 0;
+
+    private sealed class RealWatch : IMacWatch
+    {
+        private readonly object _gate = new();
+        private IntPtr _watch;
+
+        public RealWatch(IntPtr watch) => _watch = watch;
+
+        public void WatchExit(IReadOnlyList<int> pids)
+        {
+            var ids = pids.ToArray();
+            lock (_gate)
+            {
+                if (_watch != IntPtr.Zero) StemCaptureNative.sc_watch_pids(_watch, ids, ids.Length);
+            }
+        }
+
+        public MacWatchEvents Poll()
+        {
+            lock (_gate) return _watch == IntPtr.Zero ? MacWatchEvents.None : (MacWatchEvents)StemCaptureNative.sc_watch_poll(_watch);
+        }
+
+        public void Dispose()
+        {
+            IntPtr watch;
+            lock (_gate)
+            {
+                watch = _watch;
+                _watch = IntPtr.Zero;
+            }
+            if (watch != IntPtr.Zero) StemCaptureNative.sc_watch_destroy(watch);
+        }
+    }
 
     private sealed class RealTap : IMacTap
     {
