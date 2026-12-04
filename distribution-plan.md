@@ -68,7 +68,7 @@
 | L3 Linux testing | Sonnet | ✅ Complete | 48 | `f7e4790`, `9939358`, `b48f8ed`, `43b0687`; `gate.sh linux` green; shippable AppImage |
 | L4 Linux release | Opus (owner go) | ⬜ Not Started | — | |
 | I1 Internationalization plumbing | Opus | ✅ Complete | 32 | `e6f784e`, `7a00884`; 695 resx keys in 3 catalogs, page JSON |
-| I2 Translations | Opus | 🔄 In Progress | — | fr, de, es, ja, zh-Hans via `/iadev:localize` |
+| I2 Translations | Fable fan-out | ✅ Complete | — | `f11a806`, `fbf8653`, `6e9cadb`; drafts, needs review |
 | I3 Localized release | Opus (owner go) | ⬜ Not Started | — | |
 
 **Estimates (agent days):** updater (D3 to D6 plus its share of D2) 4 to 5; model delivery (D7 to D9) 3 to 4.
@@ -512,7 +512,7 @@ Decided 2026-12-03: the app and the download page in French, German, Spanish, Ja
 
 **Model:** Opus. **Depends on:** I1 and `/iadev:localize`.
 
-- [ ] `/iadev:localize` set up on this repo; drafts for fr, de, es, ja, zh-Hans of the app and the page; pseudo-locale check clean; review CSVs exported.
+- [x] `/iadev:localize` set up on this repo; drafts for fr, de, es, ja, zh-Hans of the app and the page; pseudo-locale check clean; review CSVs exported.
 
 ### I3 Localized Release
 
@@ -573,6 +573,8 @@ Questions not settled yet. The plan is written on the defaults.
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
 
 **2026-12-03 03:00** - D12 complete (`onnx-engine-spike.md`, harness in `native/spikes/onnx/`). **Windows: go** on DirectML with the CPU provider as fallback. On BEAST's RTX 4070 Ti Super, DirectML passes the M1 gate: 52.4x whole file, warm chunk 0.33 s, load plus first chunk 1.5 s, worst stem 106.9 dB, 0 of 300 repeated windows differ under GPU contention. It needs `ep.dml.disable_graph_fusion=1`: with defaults DirectML gives wrong (but repeatable) output at −98.7 dB. CPU provider: 6.1x to 6.4x on BEAST, about 3.1x on DevBox1 (4 vCPU), worst stem 69.3 dB, repeatable; peak memory 6 to 8 GB unless the CPU arena is off (3.8 GB). **Linux: not now**: CPU only, 6.2x under WSL on BEAST, no GPU provider tried. **Option 3 carries over**: 533 of 533 tensors in 537 regions, filled weights byte-identical, template 0.4 MB zipped; `TemplateMapping` needs one rule for strided gathers without multipliers. Only one GPU tested. **Owner decisions:** accept `DirectML.dll`'s Microsoft license (redistributable, not permissive) or ship CPU only; DirectML is in sustained engineering (last package 1.24.4); Linux skip or CPU only. Remote work folders deleted.
+
+**2026-12-03 19:30** - I2 complete (`f11a806` manifest and glossary, `fbf8653` translations, `6e9cadb` fit fixes), run by an owner-started Fable session with 20 subagents. All 770 strings (three app catalogs and the page) drafted in fr, de, es, ja, zh-Hans, every one needs review; review sheets in `localization/review/<locale>.csv`. Choices: French vous, German Sie, Spanish from Spain with tú, Japanese です・ます, Chinese 你. `L check` and `check-i18n` clean; `gate.sh fast` green (43 s). German and Japanese main window, Settings and picker checked for clipping; page drawings checked in all five (one CSS rule for ja and fr labels). App surfaces have `pseudo: false` (the app keeps its own run-time pseudo-locale). Not checked: mixer strips, live view and library in any language; fr, es, zh-Hans app windows; Windows and Linux builds; OS setting names were written from memory. Staging now renders six pages; I3 needs the owner's go.
 
 **2026-12-03 18:30** - I1 complete (`e6f784e` page, `7a00884` app). Catalogs: `Core/Localization/CoreStrings.resx` (385 keys), `ViewModels/Localization/UiStrings.resx` (160), `App/Localization/ViewStrings.resx` (150, `{l:Tr Key}` markup); page `deploy/i18n/en.json` plus `languages.json`, rendered per language by `release_staging.py` (`check-i18n` validates). CLI, MCP, socket and logs stay English (`CoreText` reads neutral resources, invariant culture); the GUI translates core sentences by matching their English templates (`SentenceTranslator`), so no command shape gained a message key. Plurals are `.One`/`.Other` pairs. Pseudo-locale `qps-ploc` found no hard-coded text. Gates: fast 29 s, release pytest 72, Windows lane 60 s. **Contract change (additive, owner to confirm):** `settings.get/set` gain `language` (`ui.language`: en, fr, de, es, ja, zh-Hans, system, qps-ploc). Test-only env vars `STEM_LANGUAGE`, `STEM_DEVELOPER`, `STEM_SHOW`. The `/iadev:localize` skill passed a Fable review (`6f260ea`, `a0e0741` in claude-shared-settings: parallel-writer lock, VS Code adapter, tighter placeholder checks); I2 runs as an owner-started Fable fan-out.
 
