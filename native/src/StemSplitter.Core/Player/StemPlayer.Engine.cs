@@ -108,6 +108,7 @@ public sealed partial class StemPlayer
             _rest = Rest.Paused;
         }
         _buffering = false;
+        _priming = false;
         _live = null;
         _engineOpen = false;
         StopEngineLocked();

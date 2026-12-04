@@ -42,8 +42,9 @@ internal sealed class LiveRig : IDisposable
         Tier = new TierPolicyHolder(TierPolicyHolder.Gpu);
         Player = new StemPlayer(Jobs.Library, Jobs.Manager, Audio, Settings, Tier, new PlayerOptions { RunFeeder = false });
         Model = model ?? new FakeWindowModel(segmentSamples: segment);
+        // One capture block per 10 ms step by default, so the live edge read at any step is exact.
         Source = new SyntheticCaptureSource(audio, new AudioFormat(captureRate, captureChannels), Clock,
-            capture ?? new SyntheticCaptureOptions { AtEnd = SyntheticEnd.Stop });
+            capture ?? new SyntheticCaptureOptions { AtEnd = SyntheticEnd.Stop, PeriodFrames = captureRate / 100 });
         Delay = LiveDelay.Compute(Model.Descriptor.SegmentSamples, Rate, windowP99);
         if (keep)
         {

@@ -30,7 +30,8 @@ internal sealed class CaptureRig : IDisposable
         Tier = new TierPolicyHolder(TierPolicyHolder.Gpu);
         Player = new StemPlayer(Jobs.Library, Jobs.Manager, Audio, Settings, Tier, new PlayerOptions { RunFeeder = false });
         Model = new FakeWindowModel(segmentSamples: segment);
-        Provider = new FakeCaptureProvider(Clock);
+        // One capture block per 10 ms step, so the live edge read at any step is exact.
+        Provider = new FakeCaptureProvider(Clock) { PeriodFrames = Rate / 100 };
         Permissions = new ScriptedPermissions(Provider);
         var factory = new LiveSessionFactory(() => Model, Tier, null, Jobs.Library, Settings, Jobs.Decoder, Clock,
             new LiveSessionOptions { RunThreads = false });

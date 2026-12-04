@@ -175,9 +175,6 @@ internal sealed class SimulatedSession
         await _rig.Ok<MixerResult>("master.gain", new { db = HalfDb });
 
         await AdvanceAsync(20);                                                            // t = 2.0 s
-        var session = _rig.App.Host.Get<CaptureController>().Session!;
-        long reopenFrame = _frames;
-        long reopenEdge = session.LiveEdge;                                                // the engine reopens here and rejoins the live edge
         var monitor = await _rig.Ok<MonitorSetResult>("monitor.set", new { device = "Fake Input", on = true, gainDb = HalfDb });
         Assert.True(monitor.On);
         Assert.Equal("fake-in", _engine.OpenConfig!.InputDeviceId);                        // the engine reopened with the input
@@ -187,9 +184,6 @@ internal sealed class SimulatedSession
         var begun = await _rig.Ok<RecordResult>("record.start", new { latencyMs = 10 });
         _inputIndex = 0;                                                                   // ResetTaps: the input tap starts here
         long recStartFrame = _frames;
-        long p0 = reopenEdge + (recStartFrame - reopenFrame);                              // session sample at recording frame 0 (the position shows 0 until D has passed)
-        // D behind the capture, give or take what the reopen did at the live edge (the resampler holds a few hundred frames back).
-        Assert.InRange(p0, recStartFrame - d - CaptureSlack, recStartFrame - d + CaptureSlack);
         Assert.True(player.Current.Recording.Active);
 
         // The mixer moves while it records: drums mute at 8.5 s and back at 11.0 s; vocals to half at 12.0 s.
@@ -212,6 +206,12 @@ internal sealed class SimulatedSession
         Assert.Equal(0, _engine.Clock.Underruns);
         Assert.True(live.AtLiveEdge);
         long tapFrames = _frames - recStartFrame;
+        // The session sample at recording frame 0, from the position now (it shows 0 until D has passed, so not then).
+        // The reopen at 2.0 s started the device on silence and took the live edge once it played: D behind the
+        // capture, less what the resampler holds back, and up to one more step when the feeder read the edge before
+        // the capture pump had read that step's audio (two threads, one manual clock).
+        long p0 = player.Current.PositionSamples - tapFrames;
+        Assert.InRange(p0, recStartFrame - d - CaptureSlack - Step, recStartFrame - d + CaptureSlack);
 
         var stopped = await _rig.Ok<RecordResult>("record.stop");
         Assert.Equal(begun.Path, stopped.Path);

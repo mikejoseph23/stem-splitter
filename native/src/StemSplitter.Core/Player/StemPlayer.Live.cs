@@ -18,6 +18,7 @@ public sealed partial class StemPlayer
     private volatile ILiveFeed? _liveFeed;
     private volatile LiveNote? _liveNote;
     private bool _liveAtEdge;
+    private bool _priming;          // the device was started on silence; the edge is read once it plays
 
     /// <summary>The latest capture event, as the snapshot shows it.</summary>
     private sealed record LiveNote(string Message, Platform.CaptureEventKind Kind);
@@ -212,21 +213,74 @@ public sealed partial class StemPlayer
         else _pos = target;
     }
 
-    /// <summary>Starts a run at <paramref name="anchor"/> on the session's timeline: new generation, a first queue, the device started. Lock held.</summary>
+    /// <summary>
+    /// Starts a run at <paramref name="anchor"/> on the session's timeline: new generation, a first queue, the device
+    /// started. Lock held.
+    /// </summary>
+    /// <remarks>
+    /// A stopped output device takes 20 to 50 ms to start. Following the live edge, an edge read before the start would
+    /// play that much late for the whole run, so the device is started on a silent queue instead and the edge is read
+    /// once it is playing (<see cref="FinishPrimingLocked"/>, from the feeder). Away from the edge (a rewound kept
+    /// session) the anchor is a place on the timeline, not a time, so the run starts there at once as in file mode.
+    /// </remarks>
     private void BeginLiveRunLocked(long anchor)
     {
         var feed = _liveFeed!;
+        bool wasPriming = _priming;
+        _priming = false;
         EnsureEngineLocked();
         _generation++;
         _audio.Flush(_generation);
-        _anchor = anchor;
-        _fed = anchor;
         _buffering = false;
         _underrunsSeen = _audio.Clock.Underruns;
+        if (_liveAtEdge && (wasPriming || _audio.Status != Platform.AudioEngineStatus.Running))
+        {
+            _live = null;
+            _pos = Math.Max(0, anchor); // what the snapshot shows until the edge is read
+            _priming = true;
+            QueueSilenceLocked(LiveTargetFrames);
+            StartEngineLocked();
+            return;
+        }
+        PlayFromLocked(feed, anchor);
+    }
+
+    /// <summary>Queues the first audio from <paramref name="anchor"/> on the current generation and plays it. Lock held.</summary>
+    private void PlayFromLocked(ILiveFeed feed, long anchor)
+    {
+        _anchor = anchor;
+        _fed = anchor;
         FeedLiveLocked(feed, LiveTargetFrames);
         StartEngineLocked();
         _live = new LiveRun(_generation, _anchor, long.MaxValue, _sampleRate);
         if (_liveAtEdge) feed.ObserveLivePlayhead(anchor, restarted: true);
+    }
+
+    /// <summary>
+    /// The device has started playing the silent queue: drop the rest of it, read the live edge now and play from there.
+    /// Underruns while priming were silence running out, not audio, so they are not counted. Lock held.
+    /// </summary>
+    private void FinishPrimingLocked(ILiveFeed feed)
+    {
+        _priming = false;
+        _generation++;
+        _audio.Flush(_generation);
+        _underrunsSeen = _audio.Clock.Underruns;
+        PlayFromLocked(feed, feed.LiveEdge);
+    }
+
+    /// <summary>Queues <paramref name="frames"/> frames of silence on the current generation. Lock held.</summary>
+    private void QueueSilenceLocked(long frames)
+    {
+        int width = _sources.Length * 2;
+        Array.Clear(_block);
+        while (frames > 0)
+        {
+            int n = (int)Math.Min(frames, _options.BlockFrames);
+            int accepted = _audio.Write(_block.AsSpan(0, n * width), _generation);
+            frames -= accepted;
+            if (accepted < n) break;
+        }
     }
 
     /// <summary>One feeder step in live mode: report the playhead for drift tracking and top the queue up. Lock held.</summary>
@@ -239,6 +293,11 @@ public sealed partial class StemPlayer
         }
         var clock = _audio.Clock;
         if (clock.Generation != _generation) return null;
+        if (_priming)
+        {
+            if (clock.FramesPlayed > 0) FinishPrimingLocked(feed);
+            return null;
+        }
         if (clock.Underruns > _underrunsSeen)
         {
             _underruns += clock.Underruns - _underrunsSeen;

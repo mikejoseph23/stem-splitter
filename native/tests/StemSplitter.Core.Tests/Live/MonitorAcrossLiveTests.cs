@@ -52,18 +52,20 @@ public class MonitorAcrossLiveTests
     /// <summary>
     /// The expected tap for output frames <c>[0, frames)</c> of a live run: the stems of session sample <c>k - D</c>, plus
     /// the input times the monitor gain on the frames where <paramref name="monitorOn"/> says the monitor was on. When the
-    /// engine was reopened at output frame <paramref name="reopenAt"/>, the run rejoins the live edge there:
+    /// engine was reopened at output frame <paramref name="reopenAt"/>, the restarted device first plays
+    /// <paramref name="primeFrames"/> frames of silent stems, then the run rejoins the live edge as it is then:
     /// <paramref name="rejoinSample"/> is the session sample it resumed with.
     /// </summary>
-    private static float[] ExpectedTap(LiveRig rig, long frames, Func<long, bool> monitorOn, long reopenAt = -1, long rejoinSample = 0)
+    private static float[] ExpectedTap(LiveRig rig, long frames, Func<long, bool> monitorOn, long reopenAt = -1, long rejoinSample = 0, long primeFrames = 0)
     {
         float[] expected;
         if (reopenAt < 0) expected = rig.Expected(-rig.D, (int)frames);
         else
         {
             var before = rig.Expected(-rig.D, (int)reopenAt);
-            var after = rig.Expected(rejoinSample, (int)(frames - reopenAt));
-            expected = before.Concat(after).ToArray();
+            var silent = new float[primeFrames * 2];
+            var after = rig.Expected(rejoinSample, (int)(frames - reopenAt - primeFrames));
+            expected = before.Concat(silent).Concat(after).ToArray();
         }
         for (long k = 0; k < frames; k++)
         {
@@ -135,7 +137,7 @@ public class MonitorAcrossLiveTests
     }
 
     [Fact]
-    public async Task Turning_monitoring_on_during_a_live_session_reopens_the_audio_without_a_gap_or_a_repeat()
+    public async Task Turning_monitoring_on_during_a_live_session_reopens_the_audio_at_the_live_edge_without_a_repeat()
     {
         using var rig = new LiveRig(LiveSessionTests.Music(5, seed: 4));
         var monitor = MonitorFor(rig);
@@ -146,20 +148,25 @@ public class MonitorAcrossLiveTests
         run.For(rig.Delay.Seconds + 0.5);
         long onAt = run.Frames;
 
-        long edge = rig.Session.LiveEdge;
         await monitor.SetAsync(new MonitorChange(On: true, GainDb: MonitorDb));
-        AssertSmallRejoin(edge, onAt, rig.D);
         Assert.Equal("fake-in", rig.Audio.OpenConfig!.InputDeviceId);
         Assert.Equal(PlayerMode.Live, rig.Player.Current.Mode);
         Assert.Equal(PlayerStatus.Playing, rig.Player.Current.Status);
 
-        run.For(1.0);
+        // The reopened device starts on silence; once it plays, the stems rejoin the live edge as it is then.
+        run.For(0.01);
+        long primeFrames = run.Frames - onAt;
+        long edge = rig.Player.Current.PositionSamples;
+        Assert.Equal(rig.Session.LiveEdge, edge);
+        AssertSmallRejoin(edge, run.Frames, rig.D);
+
+        run.For(0.99);
         var tap = rig.Tap;
         Assert.Equal(run.Frames, tap.Length / 2);
 
-        // One unbroken run of session samples across the reopen (the stems resume at the live edge, a few milliseconds
-        // back, and carry on from there), with the input joining at the switch and nothing else skipped or repeated.
-        var expected = ExpectedTap(rig, run.Frames, k => k >= onAt, onAt, edge);
+        // The stems resume at the live edge after the device's first period of silence and carry on from there, with
+        // the input joining at the switch and nothing else skipped or repeated.
+        var expected = ExpectedTap(rig, run.Frames, k => k >= onAt, onAt, edge, primeFrames);
         AssertTap(expected, tap, "monitoring turned on mid-session");
         Assert.True(Energy(rig.Expected(-rig.D, (int)run.Frames), onAt, run.Frames) > 1, "the stems should sound after the reopen");
         Assert.Equal(0, rig.Player.Current.Live!.LateWindows);
@@ -178,16 +185,19 @@ public class MonitorAcrossLiveTests
         run.For(rig.Delay.Seconds + 0.5);
         long offAt = run.Frames;
 
-        long edge = rig.Session.LiveEdge;
         await monitor.SetAsync(new MonitorChange(On: false));
-        AssertSmallRejoin(edge, offAt, rig.D);
         Assert.Null(rig.Audio.OpenConfig!.InputDeviceId); // the microphone indicator goes out
         Assert.False(rig.Player.Current.Monitor.On);
         Assert.Equal(PlayerStatus.Playing, rig.Player.Current.Status);
 
-        run.For(1.0);
+        run.For(0.01);
+        long primeFrames = run.Frames - offAt;
+        long edge = rig.Player.Current.PositionSamples;
+        AssertSmallRejoin(edge, run.Frames, rig.D);
+
+        run.For(0.99);
         var tap = rig.Tap;
-        AssertTap(ExpectedTap(rig, run.Frames, k => k < offAt, offAt, edge), tap, "monitoring turned off mid-session");
+        AssertTap(ExpectedTap(rig, run.Frames, k => k < offAt, offAt, edge, primeFrames), tap, "monitoring turned off mid-session");
         Assert.Equal(0, rig.Player.Current.Live!.LateWindows);
     }
 

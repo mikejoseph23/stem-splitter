@@ -346,6 +346,66 @@ public class LiveSessionTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void A_device_that_is_slow_to_start_does_not_add_its_start_up_to_the_live_delay()
+    {
+        var audio = Music(6, seed: 9);
+        using var rig = new LiveRig(audio);
+        rig.Audio.StartDelay = TimeSpan.FromMilliseconds(40); // a real output device takes 20 to 50 ms
+        rig.Start();
+        Assert.True(rig.Audio.IsStarted);
+        Assert.Equal(PlayerStatus.Playing, rig.Player.Current.Status);
+        rig.Run(2.0);
+        // The edge is read once the device plays, so every sample sounds exactly D after it was captured.
+        Assert.Equal(rig.D, rig.Session.CapturedSamples - rig.Player.Current.PositionSamples);
+
+        // Pause and play: the device stops, and starts again just as slowly.
+        rig.Player.Pause();
+        rig.Run(0.5);
+        rig.Player.Play();
+        rig.Run(1.0);
+        Assert.Equal(rig.D, rig.Session.CapturedSamples - rig.Player.Current.PositionSamples);
+
+        // A pause while the device is still starting, then play again.
+        rig.Player.Pause();
+        rig.Run(0.2);
+        rig.Player.Play();
+        rig.Step();
+        rig.Player.Pause();
+        rig.Player.Play();
+        rig.Run(1.0);
+        Assert.Equal(rig.D, rig.Session.CapturedSamples - rig.Player.Current.PositionSamples);
+        Assert.Equal(0, rig.Player.Underruns);
+        Assert.Equal(0, rig.Session.LateWindows);
+    }
+
+    [Fact]
+    public void A_rewound_kept_session_plays_on_from_its_place_when_the_device_is_slow_to_start()
+    {
+        var audio = Music(6, seed: 10);
+        using var rig = new LiveRig(audio, keep: true);
+        rig.Audio.StartDelay = TimeSpan.FromMilliseconds(40);
+        rig.Start();
+        rig.Run(3.0);
+        rig.Player.Seek(0.5);
+        rig.Run(0.5);
+        rig.Player.Pause();
+        rig.Run(0.5);
+        long pausedAt = rig.Player.Current.PositionSamples;
+
+        // Away from the live edge the playhead is a place, not a time: no silence first, nothing skipped.
+        rig.Player.Play();
+        Assert.Equal(pausedAt, rig.Player.Current.PositionSamples);
+        long playFrame = rig.Tap.Length / 2;
+        rig.Run(0.5);
+        var tap = rig.Tap;
+        int frames = (int)(tap.Length / 2 - playFrame);
+        Assert.Equal((int)Math.Round(0.5 * Rate) - 40 * Rate / 1000, frames); // nothing plays while the device starts
+        // Partly from the session folder (int16) and partly from memory, so within int16 steps of the separated stems.
+        AssertClose(rig.Expected(pausedAt, frames), Slice(tap, playFrame, frames), 2e-4f, "after a slow start");
+        Assert.Equal(pausedAt + frames, rig.Player.Current.PositionSamples);
+    }
+
+    [Fact]
     public void Without_kept_stems_nothing_is_written_and_rewind_is_refused()
     {
         var audio = Music(4, seed: 8);
@@ -360,9 +420,14 @@ public class LiveSessionTests(ITestOutputHelper output)
         rig.Player.Pause();
         rig.Run(0.5);
         rig.Player.Play();
+        // The device starts on silence; once it plays, the run takes the live edge as it is then.
+        long primeFrame = rig.Tap.Length / 2;
+        rig.Step();
         long liveFrame = rig.Tap.Length / 2;
+        Assert.True(liveFrame > primeFrame);
+        Assert.All(Slice(rig.Tap, primeFrame, (int)(liveFrame - primeFrame)), v => Assert.Equal(0f, v));
         long anchor = rig.Player.Current.PositionSamples;
-        Assert.InRange(rig.Session.LiveEdge - anchor, 0, 0);
+        Assert.Equal(rig.Session.LiveEdge, anchor);
         rig.Run(0.5);
         var tap = rig.Tap;
         int frames = (int)(tap.Length / 2 - liveFrame);

@@ -55,6 +55,9 @@ public sealed class FakeCaptureProvider : ICaptureProvider, ICaptureCleanup, ICa
     /// <summary>What a stream does after the last frame of <see cref="Audio"/>.</summary>
     public SyntheticEnd AtEnd { get; set; } = SyntheticEnd.Silence;
 
+    /// <summary>Frames per simulated device period: the audio arrives in blocks of this size.</summary>
+    public int PeriodFrames { get; set; } = new SyntheticCaptureOptions().PeriodFrames;
+
     /// <summary>
     /// Kinds whose target is read as the audio engine's input device (as Linux reads the system's sound from a monitor
     /// source). Empty by default: only input devices are, as on macOS and Windows.
@@ -115,7 +118,7 @@ public sealed class FakeCaptureProvider : ICaptureProvider, ICaptureCleanup, ICa
     public ICaptureStream Open(CaptureTarget target, CaptureOptions options)
     {
         if (OpenFailure is { } failure) throw failure;
-        var inner = new SyntheticCaptureSource(Audio, Format, _clock, new SyntheticCaptureOptions { AtEnd = AtEnd });
+        var inner = new SyntheticCaptureSource(Audio, Format, _clock, new SyntheticCaptureOptions { AtEnd = AtEnd, PeriodFrames = PeriodFrames });
         var stream = new FakeCaptureStream(inner, target, options);
         lock (_gate) _opened.Add(stream);
         return stream;

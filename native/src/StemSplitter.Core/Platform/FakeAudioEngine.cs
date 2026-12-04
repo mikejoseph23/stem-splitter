@@ -31,6 +31,7 @@ public sealed class FakeAudioEngine : IAudioEngine
     private bool _started;
     private bool _lost;
     private double _latencySeconds;
+    private TimeSpan _startDelay;
     private DateTimeOffset _lastPump;
     private double _frameRemainder;
     private long _framesPlayed;
@@ -65,6 +66,16 @@ public sealed class FakeAudioEngine : IAudioEngine
     {
         get { lock (_gate) { return _latencySeconds; } }
         set { lock (_gate) { _latencySeconds = value; } }
+    }
+
+    /// <summary>
+    /// How long a stopped device takes to play its first frame after <see cref="Start"/> (default zero). A real output
+    /// device takes 20 to 50 ms; nothing is consumed from the queue until this much clock time has passed.
+    /// </summary>
+    public TimeSpan StartDelay
+    {
+        get { lock (_gate) { return _startDelay; } }
+        set { lock (_gate) { _startDelay = value < TimeSpan.Zero ? TimeSpan.Zero : value; } }
     }
 
     /// <summary>
@@ -143,8 +154,8 @@ public sealed class FakeAudioEngine : IAudioEngine
             RequireOpen();
             before = StatusLocked();
             Pump();
+            if (!_started) _lastPump = _clock.UtcNow + _startDelay; // nothing plays until the device has started
             _started = true;
-            _lastPump = _clock.UtcNow;
             after = StatusLocked();
         }
         if (before != after) StatusChanged?.Invoke(after);
@@ -340,6 +351,7 @@ public sealed class FakeAudioEngine : IAudioEngine
     private void Pump()
     {
         var now = _clock.UtcNow;
+        if (_started && now < _lastPump) return; // still starting (StartDelay)
         var elapsed = now - _lastPump;
         _lastPump = now;
         if (!_started || _config is null || elapsed <= TimeSpan.Zero) return;

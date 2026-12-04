@@ -193,6 +193,7 @@ public sealed partial class StemPlayer
     {
         _wantPlay = false;
         _buffering = false;
+        _priming = false;
         _live = null;
         if (_engineOpen)
         {
