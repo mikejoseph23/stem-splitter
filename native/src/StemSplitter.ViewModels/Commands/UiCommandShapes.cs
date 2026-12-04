@@ -14,6 +14,9 @@ public static class UiCommandNames
     public const string Play = "play";
     public const string Pause = "pause";
     public const string Seek = "seek";
+    public const string LoopSet = "loop.set";
+    public const string LoopToggle = "loop.toggle";
+    public const string LoopClear = "loop.clear";
     public const string StemGain = "stem.gain";
     public const string StemMute = "stem.mute";
     public const string StemSolo = "stem.solo";

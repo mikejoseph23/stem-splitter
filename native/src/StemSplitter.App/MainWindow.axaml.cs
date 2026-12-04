@@ -36,6 +36,7 @@ public sealed partial class MainWindow : Window
         AddHandler(DragDrop.DropEvent, OnDrop);
 
         Waveform.SeekRequested += (_, seconds) => { if (Vm is { } vm) Observe(vm.SeekTo(seconds), "Seeking failed.", "Main.SeekFailed"); };
+        Waveform.LoopRequested += (_, loop) => { if (Vm is { } vm) Observe(vm.SetLoop(loop.Start, loop.End), "Setting the loop failed.", "Main.LoopFailed"); };
         RewindBar.SeekRequested += (_, seconds) => { if (Vm is { } vm) Observe(vm.SeekTo(seconds), "Seeking failed.", "Main.SeekFailed"); };
 
         // Help > Run Benchmark… (M23). On macOS the window's menu shows in the menu bar.
@@ -134,6 +135,9 @@ public sealed partial class MainWindow : Window
             Key.Left => vm.HandleShortcut(Shortcut.SeekBack),
             Key.Right => vm.HandleShortcut(Shortcut.SeekForward),
             Key.L => vm.HandleShortcut(Shortcut.Library),
+            Key.I when !shift => vm.HandleShortcut(Shortcut.LoopStart),
+            Key.O when !shift => vm.HandleShortcut(Shortcut.LoopEnd),
+            Key.R => vm.HandleShortcut(shift ? Shortcut.LoopClear : Shortcut.LoopToggle),
             Key.Escape => vm.HandleShortcut(Shortcut.Close),
             _ when digit == 0 => !shift && vm.HandleShortcut(Shortcut.ClearMutesAndSolos),
             _ when digit > 0 => vm.HandleShortcut(shift ? Shortcut.Solo : Shortcut.Mute, digit),

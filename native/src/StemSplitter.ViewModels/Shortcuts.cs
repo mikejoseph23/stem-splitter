@@ -26,6 +26,18 @@ public enum Shortcut
     /// <summary>L: open or close the library.</summary>
     Library,
 
+    /// <summary>I: the loop starts at the playhead.</summary>
+    LoopStart,
+
+    /// <summary>O: the loop ends at the playhead.</summary>
+    LoopEnd,
+
+    /// <summary>R: turn the loop on or off.</summary>
+    LoopToggle,
+
+    /// <summary>Shift + R: clear the loop.</summary>
+    LoopClear,
+
     /// <summary>Esc: close whatever is open on top.</summary>
     Close,
 }
@@ -44,6 +56,9 @@ public sealed record ShortcutHint(IReadOnlyList<string> Keys, string? Joiner, st
         new(["1", "9"], UiText.Get("Shortcut.To"), UiText.Get("Shortcut.Mute")),
         new(["⇧", "1", "9"], UiText.Get("Shortcut.To"), UiText.Get("Shortcut.Solo")),
         new(["0"], null, UiText.Get("Shortcut.Clear")),
+        new(["I", "O"], null, UiText.Get("Shortcut.LoopPoints")),
+        new(["R"], null, UiText.Get("Shortcut.LoopToggle")),
+        new(["⇧", "R"], null, UiText.Get("Shortcut.LoopClear")),
         new(["L"], null, UiText.Get("Shortcut.Library")),
         new([UiText.Get("Shortcut.EscKey")], null, UiText.Get("Shortcut.Close")),
     ];

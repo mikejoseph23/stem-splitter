@@ -45,6 +45,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
     private TrackInfo? _trackBeforeLive;
     private MonitorSnapshot _monitor = MonitorSnapshot.Off;
     private RecordingSnapshot _recording = RecordingSnapshot.Idle;
+    private LoopSnapshot? _loop;
     private UiSettings _settings = new();
     private PlayerSnapshot _current = PlayerSnapshot.Empty;
 
@@ -170,7 +171,11 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
 
             if (_status == PlayerStatus.Playing)
             {
+                var from = _position;
                 _position += dt;
+                // The loop wraps playback that crosses its end (a run that starts past the end plays on).
+                if (_loop is { On: true } loop && from <= loop.End && _position >= loop.End)
+                    _position = loop.Start + (_position - loop.End) % (loop.End - loop.Start);
                 if (_position >= _track.Duration)
                 {
                     _position = _track.Duration;
@@ -355,6 +360,34 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 return (null, true);
             }
 
+            case UiCommandNames.LoopSet:
+            {
+                RequireTrack();
+                if (_live is not null) throw new MockCommandException(StemSplitter.Core.Player.StemPlayer.LoopNotLive);
+                var d = _track!.Duration;
+                double? start = Num(a, "start"), end = Num(a, "end");
+                if (start is null && end is null) throw new MockCommandException("Give the loop a start, an end or both, in seconds.");
+                double s = start ?? (_loop is { } c1 && end!.Value - c1.Start >= 0.1 ? c1.Start : 0);
+                double e = end ?? (_loop is { } c2 && c2.End - start!.Value >= 0.1 ? c2.End : d);
+                (s, e) = (Math.Clamp(Math.Min(s, e), 0, d), Math.Clamp(Math.Max(s, e), 0, d));
+                if (e - s < 0.1) throw new MockCommandException("A loop must be at least 0.1 seconds long.");
+                _loop = new LoopSnapshot(s, e, true);
+                return (new { loop = _loop }, true);
+            }
+
+            case UiCommandNames.LoopToggle:
+                RequireTrack();
+                if (_live is not null) throw new MockCommandException(StemSplitter.Core.Player.StemPlayer.LoopNotLive);
+                if (_loop is null) throw new MockCommandException("There is no loop to turn on. Set one first.");
+                _loop = _loop with { On = Bool(a, "on") ?? !_loop.On };
+                return (new { loop = _loop }, true);
+
+            case UiCommandNames.LoopClear:
+                RequireTrack();
+                if (_live is not null) throw new MockCommandException(StemSplitter.Core.Player.StemPlayer.LoopNotLive);
+                _loop = null;
+                return (new { loop = _loop }, true);
+
             case UiCommandNames.StemGain:
                 SetMixer(Str(a, "stem"), m => m with { Db = Math.Clamp(Num(a, "db") ?? 0, -60, 6) });
                 return (null, true);
@@ -489,6 +522,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
     private object? Load(string? path, string? id)
     {
         if (_live is not null) StopCapture();
+        _loop = null;
         TrackInfo track;
         if (id is not null)
         {
@@ -770,6 +804,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 },
                 Monitor = _monitor,
                 Recording = _recording,
+                Loop = _live is null ? _loop : null,
                 Error = _status == PlayerStatus.Error ? _error : null,
             };
             Volatile.Write(ref _current, snap);
@@ -866,6 +901,9 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             (UiCommandNames.Play, "Play.", CommandScope.Remote),
             (UiCommandNames.Pause, "Pause.", CommandScope.Remote),
             (UiCommandNames.Seek, "Jump to a position in seconds.", CommandScope.Remote),
+            (UiCommandNames.LoopSet, "Set the A/B loop.", CommandScope.Remote),
+            (UiCommandNames.LoopToggle, "Turn the A/B loop on or off.", CommandScope.Remote),
+            (UiCommandNames.LoopClear, "Remove the A/B loop.", CommandScope.Remote),
             (UiCommandNames.StemGain, "Set a stem's gain in dB.", CommandScope.Remote),
             (UiCommandNames.StemMute, "Mute or unmute a stem.", CommandScope.Remote),
             (UiCommandNames.StemSolo, "Solo or unsolo a stem.", CommandScope.Remote),

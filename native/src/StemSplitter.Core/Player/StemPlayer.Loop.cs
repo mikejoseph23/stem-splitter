@@ -12,6 +12,9 @@ public sealed partial class StemPlayer
     // milliseconds out and in around the jump. A loop changed while playing keeps what is already queued when that audio
     // is still right, and otherwise starts the run again from the playhead, as a seek does.
 
+    /// <summary>Why the loop is not available in live mode (the view models show it).</summary>
+    public static string LoopNotLive => CoreText.Get("Player.LoopNotLive");
+
     private bool _loopSet;
     private bool _loopOn;
     private long _loopStart;

@@ -204,6 +204,43 @@ public class InteractionTests
     }
 
     [AvaloniaFact]
+    public async Task Shift_dragging_the_seek_bar_sets_a_loop_and_dragging_its_edge_moves_it()
+    {
+        var ui = await Loaded();
+        var wave = ui.Find<WaveformControl>("Waveform");
+        ui.Settle(0.1);
+        Point At(double f) => wave.TranslatePoint(new Point(wave.Bounds.Width * f, wave.Bounds.Height / 2), ui.Window)!.Value;
+        var duration = ui.Mock.Current.Duration;
+
+        ui.Window.MouseDown(At(0.2), MouseButton.Left, RawInputModifiers.Shift);
+        ui.Window.MouseMove(At(0.3), RawInputModifiers.Shift | RawInputModifiers.LeftMouseButton);
+        ui.Window.MouseMove(At(0.4), RawInputModifiers.Shift | RawInputModifiers.LeftMouseButton);
+        ui.Window.MouseUp(At(0.4), MouseButton.Left, RawInputModifiers.Shift);
+        ui.Pump();
+        var loop = ui.Mock.Current.Loop!;
+        Assert.Equal(duration * 0.2, loop.Start, 0);
+        Assert.Equal(duration * 0.4, loop.End, 0);
+        Assert.Equal(0, ui.Mock.Current.Position, 3); // a loop drag does not seek
+        Assert.True(wave.HasLoop);
+        Assert.Contains("on", ui.Find<Button>("LoopButton").Classes);
+
+        // Grab the end edge and pull it out.
+        var edge = wave.TranslatePoint(new Point(wave.Bounds.Width * loop.End / duration, wave.Bounds.Height / 2), ui.Window)!.Value;
+        ui.Window.MouseDown(edge, MouseButton.Left);
+        ui.Window.MouseMove(At(0.5), RawInputModifiers.LeftMouseButton);
+        ui.Window.MouseUp(At(0.5), MouseButton.Left);
+        ui.Pump();
+        Assert.Equal(duration * 0.2, ui.Mock.Current.Loop!.Start, 0);
+        Assert.Equal(duration * 0.5, ui.Mock.Current.Loop!.End, 0);
+
+        // R turns it off, Shift R clears it.
+        ui.Window.KeyPress(Key.R, RawInputModifiers.None, PhysicalKey.R, "r");
+        Assert.False(ui.Mock.Current.Loop!.On);
+        ui.Window.KeyPress(Key.R, RawInputModifiers.Shift, PhysicalKey.R, "R");
+        Assert.Null(ui.Mock.Current.Loop);
+    }
+
+    [AvaloniaFact]
     public async Task Clicking_the_seek_bar_seeks_and_its_geometry_is_built_once()
     {
         var ui = await Loaded();

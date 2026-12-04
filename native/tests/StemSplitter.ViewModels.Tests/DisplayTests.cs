@@ -80,7 +80,7 @@ public class DisplayTests
     public void Every_contract_shortcut_is_in_the_legend()
     {
         var texts = ShortcutHint.All.Select(h => h.Text).ToList();
-        foreach (var expected in new[] { "Play or pause", "Seek 5 seconds", "Mute a strip", "Solo a strip", "Clear mutes and solos", "Library", "Close" })
+        foreach (var expected in new[] { "Play or pause", "Seek 5 seconds", "Mute a strip", "Solo a strip", "Clear mutes and solos", "Loop start, end", "Loop on or off", "Clear the loop", "Library", "Close" })
             Assert.Contains(expected, texts);
     }
 }

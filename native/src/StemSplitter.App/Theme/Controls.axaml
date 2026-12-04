@@ -128,6 +128,13 @@
     <Style Selector="^.active /template/ Border#PART_Body">
       <Setter Property="BorderBrush" Value="{StaticResource Ink3Brush}" />
     </Style>
+    <Style Selector="^.loop">
+      <Setter Property="Foreground" Value="{StaticResource Ink3Brush}" />
+    </Style>
+    <Style Selector="^.loop.on">
+      <Setter Property="Foreground" Value="{StaticResource FocusBrush}" />
+      <Setter Property="BorderBrush" Value="#66A9D2FF" />
+    </Style>
   </ControlTheme>
 
   <!-- A flat icon button (close, delete). -->

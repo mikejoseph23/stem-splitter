@@ -308,6 +308,49 @@ public class MainWindowViewModelTests
     }
 
     [Fact]
+    public async Task Loop_keys_set_the_loop_at_the_playhead_toggle_and_clear_it_and_playback_wraps()
+    {
+        var (mock, vm) = await Loaded(new MockScenario { SeparationSpeed = 200 });
+        Assert.False(vm.HasLoop);
+        Assert.Equal("Loop", vm.LoopText);
+        Assert.False(vm.ToggleLoopCommand.CanExecute(null));
+
+        await vm.SeekTo(10);
+        Assert.True(vm.HandleShortcut(Shortcut.LoopStart));
+        await vm.SeekTo(14);
+        Assert.True(vm.HandleShortcut(Shortcut.LoopEnd));
+        Assert.Equal(new LoopSnapshot(10, 14, true), mock.Current.Loop);
+        Assert.True(vm.IsLoopOn);
+        Assert.Equal("0:10 to 0:14", vm.LoopText);
+        Assert.True(vm.ToggleLoopCommand.CanExecute(null));
+
+        await vm.SeekTo(12);
+        await vm.TogglePlay();
+        mock.Advance(2.5);
+        Assert.Equal(10.5, mock.Current.Position, 3); // wrapped at 14
+
+        vm.HandleShortcut(Shortcut.LoopToggle);
+        Assert.False(mock.Current.Loop!.On);
+        Assert.True(vm.HasLoop);
+        vm.HandleShortcut(Shortcut.LoopClear);
+        Assert.Null(mock.Current.Loop);
+        Assert.False(vm.HasLoop);
+
+        await vm.SetLoop(20, 25); // the waveform's Shift-drag
+        Assert.Equal(new LoopSnapshot(20, 25, true), vm.Loop);
+    }
+
+    [Fact]
+    public async Task Loop_keys_do_nothing_without_a_track()
+    {
+        var (mock, vm) = Make();
+        Assert.False(vm.HandleShortcut(Shortcut.LoopStart));
+        Assert.False(vm.HandleShortcut(Shortcut.LoopToggle));
+        Assert.DoesNotContain(Commands.UiCommandNames.LoopSet, mock.Log);
+        await Task.CompletedTask;
+    }
+
+    [Fact]
     public async Task The_offline_session_says_plainly_that_no_player_is_connected()
     {
         var offline = new OfflineSession();

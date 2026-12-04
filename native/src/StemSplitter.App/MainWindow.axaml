@@ -429,12 +429,27 @@
               <StackPanel Grid.Column="1" VerticalAlignment="Center" MinWidth="118">
                 <TextBlock Name="ClockNow" Text="{Binding PositionText}" Classes="gear" FontSize="46" FontWeight="Bold" />
                 <TextBlock Text="{Binding DurationText}" Classes="gear" FontSize="16" FontWeight="Medium" Foreground="{StaticResource Ink3Brush}" Margin="0,4,0,0" />
+                <StackPanel Name="LoopRow" Orientation="Horizontal" Spacing="2" Margin="0,8,0,0">
+                  <Button Name="LoopButton" Theme="{StaticResource GearButton}" Classes="quiet loop" Classes.on="{Binding IsLoopOn}" Height="30" Padding="9,0,11,0"
+                          Command="{Binding ToggleLoopCommand}" AutomationProperties.Name="{l:Tr Main.LoopToggle}" ToolTip.Tip="{l:Tr Main.LoopHint}"
+                          ToolTip.ShowOnDisabled="True">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <c:StrokeIcon Data="{StaticResource IconLoop}" Width="16" Height="16" StrokeThickness="2" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding LoopText}" Classes="gear" FontSize="13" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+                  <Button Name="LoopClearButton" Theme="{StaticResource IconButton}" Width="30" Height="30" IsVisible="{Binding HasLoop}"
+                          Command="{Binding ClearLoopCommand}" AutomationProperties.Name="{l:Tr Main.LoopClear}" ToolTip.Tip="{l:Tr Main.LoopClear}">
+                    <c:StrokeIcon Data="{StaticResource IconClose}" Width="14" Height="14" StrokeThickness="2" />
+                  </Button>
+                </StackPanel>
               </StackPanel>
 
               <Border Name="WaveWell" Grid.Column="2" Classes="well" Height="104" ClipToBounds="True" VerticalAlignment="Center">
                 <Grid>
                   <c:WaveformControl Name="Waveform" Peaks="{Binding Peaks}" ChunksReady="{Binding ChunksReady}" ChunkSeconds="{Binding ChunkSeconds}"
                                      Duration="{Binding Duration}" Position="{Binding Position}"
+                                     HasLoop="{Binding HasLoop}" IsLoopOn="{Binding IsLoopOn}" LoopStart="{Binding LoopStart}" LoopEnd="{Binding LoopEnd}"
                                      IsBuffering="{Binding IsWaiting}" AutomationProperties.Name="{l:Tr Main.Seek}" />
                 </Grid>
               </Border>

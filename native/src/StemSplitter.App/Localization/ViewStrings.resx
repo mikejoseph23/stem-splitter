@@ -620,4 +620,20 @@
     <value>Quit and reopen Stem Splitter to see it in the new language.</value>
     <comment>Settings: shown in amber after the user picked a different language than the one in use now. Stem Splitter is the app's name.</comment>
   </data>
+  <data name="Main.LoopHint" xml:space="preserve">
+    <value>Shift-drag across the waveform, or press I and O at the playhead, to set a loop. Drag an edge to move it. R turns it on or off; Shift R clears it.</value>
+    <comment>Tooltip of the waveform and the loop button: how to set and use the A/B loop.</comment>
+  </data>
+  <data name="Main.LoopToggle" xml:space="preserve">
+    <value>Loop on or off</value>
+    <comment>Accessibility name of the button that turns the A/B loop on or off.</comment>
+  </data>
+  <data name="Main.LoopClear" xml:space="preserve">
+    <value>Clear the loop</value>
+    <comment>Accessibility name and tooltip of the small button that removes the A/B loop.</comment>
+  </data>
+  <data name="Main.LoopFailed" xml:space="preserve">
+    <value>Setting the loop failed. ({0})</value>
+    <comment>Alert bar after setting the A/B loop failed unexpectedly. {0} is the technical reason (may be in English).</comment>
+  </data>
 </root>

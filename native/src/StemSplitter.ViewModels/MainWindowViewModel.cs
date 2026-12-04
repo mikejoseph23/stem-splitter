@@ -197,6 +197,54 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private PlayerStatus _playerStatus;
 
+    // ---------------------------------------------------------------- loop
+
+    /// <summary>The A/B loop of the open track, or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLoop), nameof(IsLoopOn), nameof(LoopStart), nameof(LoopEnd), nameof(LoopText))]
+    [NotifyCanExecuteChangedFor(nameof(ToggleLoopCommand), nameof(ClearLoopCommand))]
+    private LoopSnapshot? _loop;
+
+    /// <summary>A loop is set (on or off).</summary>
+    public bool HasLoop => Loop is not null;
+
+    /// <summary>The loop is set and on.</summary>
+    public bool IsLoopOn => Loop?.On == true;
+
+    /// <summary>Where the loop starts, in seconds (0 when none).</summary>
+    public double LoopStart => Loop?.Start ?? 0;
+
+    /// <summary>Where the loop ends, in seconds (0 when none).</summary>
+    public double LoopEnd => Loop?.End ?? 0;
+
+    /// <summary>The loop button's label: the range, or "Loop".</summary>
+    public string LoopText => Loop is { } l ? UiText.Format("Main.LoopRange", Format.Time(l.Start), Format.Time(l.End)) : UiText.Get("Main.LoopNone");
+
+    /// <summary>Turns the loop on or off (R, the loop button).</summary>
+    [RelayCommand(CanExecute = nameof(HasLoop))]
+    public Task ToggleLoop() => RunLoop(UiCommandNames.LoopToggle, new { on = !IsLoopOn });
+
+    /// <summary>Removes the loop (Shift + R, the loop's clear button).</summary>
+    [RelayCommand(CanExecute = nameof(HasLoop))]
+    public Task ClearLoop() => RunLoop(UiCommandNames.LoopClear);
+
+    /// <summary>Sets the loop to a region (a Shift-drag across the waveform, or dragging one of its edges).</summary>
+    public Task SetLoop(double start, double end) => RunLoop(UiCommandNames.LoopSet, new { start, end });
+
+    /// <summary>The loop starts at the playhead (I).</summary>
+    public Task SetLoopStartHere() => RunLoop(UiCommandNames.LoopSet, new { start = _feed.Current.Position });
+
+    /// <summary>The loop ends at the playhead (O).</summary>
+    public Task SetLoopEndHere() => RunLoop(UiCommandNames.LoopSet, new { end = _feed.Current.Position });
+
+    private async Task RunLoop(string name, object? args = null)
+    {
+        if (IsLiveView) { ShowError(UiText.Core(StemSplitter.Core.Player.StemPlayer.LoopNotLive)); return; }
+        if (_state.Track is null) return;
+        if (await _bus.RunAsync(name, args) is { } error) ShowError(error);
+        Apply(_feed.Current);
+    }
+
     // ---------------------------------------------------------------- alert
 
     [ObservableProperty]
@@ -468,6 +516,16 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 if (Strips.Count == 0) return false;
                 _ = ClearMutesAndSolos();
                 return true;
+            case Shortcut.LoopStart or Shortcut.LoopEnd or Shortcut.LoopToggle or Shortcut.LoopClear:
+                if (_state.Track is null && !IsLiveView) return false;
+                _ = shortcut switch
+                {
+                    Shortcut.LoopStart => SetLoopStartHere(),
+                    Shortcut.LoopEnd => SetLoopEndHere(),
+                    Shortcut.LoopToggle => RunLoop(UiCommandNames.LoopToggle),
+                    _ => RunLoop(UiCommandNames.LoopClear),
+                };
+                return true;
         }
         return false;
     }
@@ -564,6 +622,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         Duration = s.Duration;
         Position = s.Position;
+        Loop = live ? null : s.Loop;
         ChunksReady = s.ChunksReady;
         ChunkSeconds = track?.ChunkSeconds ?? 10;
 
