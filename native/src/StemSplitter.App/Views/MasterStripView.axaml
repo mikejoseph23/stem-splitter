@@ -6,8 +6,12 @@
              x:Class="StemSplitter.App.Views.MasterStripView"
              x:DataType="vm:MasterStripViewModel"
              AutomationProperties.Name="{l:Tr Master.ChannelName}">
-  <Border Classes="panel" CornerRadius="16" Padding="10,10,10,12" BorderBrush="#363C43">
-    <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="10">
+  <!-- The chassis (its fill, edge and shadows) is drawn once into a cached bitmap, so the meters' repaints do not redo its blurred shadow. -->
+  <Panel>
+    <Border Classes="panel" CornerRadius="16" BorderBrush="#363C43" IsHitTestVisible="False">
+      <Border.CacheMode><BitmapCache /></Border.CacheMode>
+    </Border>
+    <Grid Margin="11,11,11,13" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="10">
       <Border Height="{DynamicResource ScribbleHeight}" CornerRadius="9" BorderThickness="1"
               Background="{DynamicResource StemScribble}" BorderBrush="{DynamicResource StemScribbleEdge}"
               BoxShadow="inset 0 1 3 0 #99000000">
@@ -24,15 +28,18 @@
         </Viewbox>
       </Border>
 
-      <Border Grid.Row="1" MinHeight="150" Padding="10,10,8,10" CornerRadius="11" Background="#1A1D21"
-              BoxShadow="inset 0 2 6 0 #99000000, 0 1 0 0 #08FFFFFF">
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+      <!-- The well's recess is drawn once into a cached bitmap: the meter beside it repaints up to 30 times a second, and an inset blur redone on every repaint cost about a quarter of the GPU. -->
+      <Panel Grid.Row="1" MinHeight="150">
+        <Border CornerRadius="11" Background="#1A1D21" BoxShadow="inset 0 2 6 0 #99000000, 0 1 0 0 #08FFFFFF" IsHitTestVisible="False">
+          <Border.CacheMode><BitmapCache /></Border.CacheMode>
+        </Border>
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" Margin="10,10,8,10">
           <c:MeterControl Name="Meter" Width="{DynamicResource MasterMeterWidth}" Source="{Binding}" Margin="{DynamicResource MeterInset}" />
           <c:FaderControl Name="Fader" Grid.Column="1" Value="{Binding GainDb}"
                           CapHeight="{DynamicResource CapHeight}" CapWidth="{DynamicResource CapWidth}" ScaleFontSize="{DynamicResource ScaleFontSize}"
                           AutomationProperties.Name="{l:Tr Master.FaderName}" />
         </Grid>
-      </Border>
+      </Panel>
 
       <Border Grid.Row="2" Height="{DynamicResource ReadoutHeight}" CornerRadius="7" Background="{StaticResource RecessBrush}"
               BoxShadow="inset 0 1 3 0 #99000000">
@@ -51,5 +58,5 @@
         </StackPanel>
       </Button>
     </Grid>
-  </Border>
+  </Panel>
 </UserControl>

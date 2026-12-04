@@ -115,6 +115,22 @@ public class MixerRenderTests
     }
 
     [Fact]
+    public async Task A_hard_panned_stem_meters_as_loud_as_the_same_signal_centered()
+    {
+        await using var e = Offline(3);
+        var peaks = new float[3];
+        e.ReadLevels(peaks, out _, out _);
+
+        // stem 0 hard left, stem 1 hard right, stem 2 centered: the same 0.5 amplitude each
+        e.Write(Frames(3, 64, (_, s, c) => s switch { 0 => c == 0 ? 0.5f : 0f, 1 => c == 1 ? 0.5f : 0f, _ => 0.5f }), 0);
+        Render(e, 64);
+        e.ReadLevels(peaks, out _, out _);
+        Assert.Equal(0.5f, peaks[0], 6);
+        Assert.Equal(0.5f, peaks[1], 6);
+        Assert.Equal(0.5f, peaks[2], 6);
+    }
+
+    [Fact]
     public async Task Meters_are_post_fader_pre_master_and_reset_on_read()
     {
         await using var e = Offline(3);

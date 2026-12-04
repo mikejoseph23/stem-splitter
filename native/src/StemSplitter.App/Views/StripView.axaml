@@ -36,7 +36,7 @@
       <Setter Property="Opacity" Value="0.55" />
     </Style>
     <!-- Another strip is soloed: this one is silent, so it steps back. -->
-    <Style Selector=":is(UserControl).implied Border.stripbody">
+    <Style Selector=":is(UserControl).implied Border.stripbody, :is(UserControl).implied Panel.stripbody">
       <Setter Property="Opacity" Value="0.42" />
     </Style>
     <Style Selector=":is(UserControl).soloed Border#Chassis">
@@ -44,8 +44,12 @@
     </Style>
   </UserControl.Styles>
 
-  <Border Name="Chassis" Classes="panel" CornerRadius="16" Padding="10,10,10,12" BorderBrush="#363C43">
-    <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="10">
+  <!-- The chassis (its fill, edge and shadows) is drawn once into a cached bitmap, so the meters' repaints do not redo its blurred shadow. -->
+  <Panel>
+    <Border Name="Chassis" Classes="panel" CornerRadius="16" BorderBrush="#363C43" IsHitTestVisible="False">
+      <Border.CacheMode><BitmapCache /></Border.CacheMode>
+    </Border>
+    <Grid Margin="11,11,11,13" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="10">
 
       <!-- LCD scribble strip, glowing in the stem's color. -->
       <Border Name="Scribble" Classes="stripbody" Grid.Row="0" Height="{DynamicResource ScribbleHeight}" CornerRadius="9" BorderThickness="1"
@@ -67,10 +71,12 @@
         </Grid>
       </Border>
 
-      <!-- Meter and fader share a recessed well. The meter's travel matches the fader's. -->
-      <Border Classes="stripbody" Grid.Row="1" MinHeight="150" Padding="10,10,8,10" CornerRadius="11" Background="#1A1D21"
-              BoxShadow="inset 0 2 6 0 #99000000, 0 1 0 0 #08FFFFFF">
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+      <!-- Meter and fader share a recessed well. The meter's travel matches the fader's. The recess is drawn once into a cached bitmap: the meter beside it repaints up to 30 times a second, and an inset blur redone on every repaint cost about a quarter of the GPU. -->
+      <Panel Classes="stripbody" Grid.Row="1" MinHeight="150">
+        <Border CornerRadius="11" Background="#1A1D21" BoxShadow="inset 0 2 6 0 #99000000, 0 1 0 0 #08FFFFFF" IsHitTestVisible="False">
+          <Border.CacheMode><BitmapCache /></Border.CacheMode>
+        </Border>
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" Margin="10,10,8,10">
           <c:MeterControl Name="Meter" Width="{DynamicResource MeterWidth}" Source="{Binding}"
                           Margin="{DynamicResource MeterInset}" />
           <c:FaderControl Name="Fader" Grid.Column="1" Value="{Binding GainDb}"
@@ -78,7 +84,7 @@
                           AutomationProperties.Name="{Binding Label, StringFormat={l:Tr Strip.FaderName}}"
                           ToolTip.Tip="{l:Tr Strip.FaderTip}" />
         </Grid>
-      </Border>
+      </Panel>
 
       <!-- The gain, as a readout. -->
       <Border Classes="stripbody" Grid.Row="2" Height="{DynamicResource ReadoutHeight}" CornerRadius="7" Background="{StaticResource RecessBrush}"
@@ -113,5 +119,5 @@
         </Button>
       </Grid>
     </Grid>
-  </Border>
+  </Panel>
 </UserControl>
