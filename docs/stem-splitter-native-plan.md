@@ -422,12 +422,15 @@ The state snapshot mirrors the web player's `getState()` so both UIs behave alik
   "live": { "source": "…", "delaySeconds": 8.6, "keepingStems": false },   // null in file mode
   "monitor": { "device": "…", "on": false, "gainDb": 0 },
   "recording": { "active": false, "path": null, "seconds": 0 },
+  "loop": { "start": 30.0, "end": 45.5, "on": true },   // null when no loop is set; always null in live mode
   "error": null }
 ```
 
-Mixer rules, identical to `stem_splitter/web/mixer-logic.js`: gain from +6 to −60 dB, −60 is silence; any solo silences every non-solo stem; mute wins over solo on the same stem; gain changes ramp over about 15 ms; mixer settings are global and last-used, restored by stem name. Keyboard: Space play or pause, Left and Right seek 5 s, `1` to `9` mute that strip, Shift + number solo, `0` clear mutes and solos, `L` library, Esc close. Double-click a fader to reset to 0 dB.
+Mixer rules, identical to `stem_splitter/web/mixer-logic.js`: gain from +6 to −60 dB, −60 is silence; any solo silences every non-solo stem; mute wins over solo on the same stem; gain changes ramp over about 15 ms; mixer settings are global and last-used, restored by stem name. Keyboard: Space play or pause, Left and Right seek 5 s, `1` to `9` mute that strip, Shift + number solo, `0` clear mutes and solos, `I` and `O` loop start and end at the playhead, `R` loop on or off, Shift + `R` clear the loop, `L` library, Esc close. Double-click a fader to reset to 0 dB.
 
 **Core types (from M10).** `StemSplitter.Core.Player`: `IPlayer`, `StemPlayer`, `PlayerSnapshot` (plus `PositionSamples`), `PlayerRefusedException`. A command that cannot be carried out throws `PlayerRefusedException` with a sentence a user can read. File playback never opens an input device (that would raise the microphone prompt); monitoring opens it (M18).
+
+**A/B loop additions (additive).** The snapshot gains `loop: {start, end, on}` (seconds), null when none is set and always in live mode; `IPlayer` gains `SetLoop(start?, end?)`, `SetLoopOn(on)` and `ClearLoop()`; the catalog gains `loop.set [start] [end]`, `loop.toggle [--on]` and `loop.clear`, each returning `{loop}`. A run that starts at or before the loop's end wraps back to its start, sample-accurate, with about 5 ms fade out and in at the jump; a run that starts past the end (a seek past it) plays on with the loop kept. Live mode refuses loop commands with a sentence.
 
 **Live additions (from M16).** `live` also carries `secondsCaptured`, `atLiveEdge` and `lateWindows`. In live mode `position` and `duration` are on the session timeline (0 is the first captured sample; `duration` is the live edge). A kept session's title is `<source> yyyy-MM-dd HH.mm` in local time.
 
@@ -450,7 +453,7 @@ public interface ICommandBus
 | Scope | Commands |
 |---|---|
 | Batch (work without the app) | `split`, `export`, `library.list`, `library.info`, `library.delete`, `models.list`, `models.install`, `bench`, `doctor` |
-| Remote (need the running app or `stem-splitter host`) | `status`, `levels`, `load`, `play`, `pause`, `seek`, `stem.gain`, `stem.mute`, `stem.solo`, `master.gain`, `mixer.reset`, `devices.list`, `capture.sources`, `capture.start`, `capture.stop`, `monitor.set`, `record.start`, `record.stop` |
+| Remote (need the running app or `stem-splitter host`) | `status`, `levels`, `load`, `play`, `pause`, `seek`, `loop.set`, `loop.toggle`, `loop.clear`, `stem.gain`, `stem.mute`, `stem.solo`, `master.gain`, `mixer.reset`, `devices.list`, `capture.sources`, `capture.start`, `capture.stop`, `monitor.set`, `record.start`, `record.stop` |
 
 - CLI spelling replaces dots with spaces (`stem-splitter stem mute bass on`, `stem-splitter library list`); MCP tool names replace dots with underscores (`stem_mute`). Every CLI verb takes `--json`.
 - Routing: a Remote command needs a running host and otherwise fails with a sentence saying how to start one. A Batch command is sent to the running host when there is one (so only one model is in memory) and runs in-process when there is not.

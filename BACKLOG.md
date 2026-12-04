@@ -2,7 +2,6 @@
 
 ## Now
 
-- A/B loop: loop a section of the track to learn a part.
 - Slow down without changing pitch.
 - Count-in.
 
