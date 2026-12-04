@@ -69,7 +69,7 @@
 | L4 Linux release | Opus (owner go) | ✅ Complete | — | |
 | I1 Internationalization plumbing | Opus | ✅ Complete | 32 | `e6f784e`, `7a00884`; 695 resx keys in 3 catalogs, page JSON |
 | I2 Translations | Fable fan-out | ✅ Complete | — | `f11a806`, `fbf8653`, `6e9cadb`; drafts, needs review |
-| I3 Localized release | Opus (owner go) | ⬜ Not Started | — | |
+| I3 Localized release | Opus (owner go) | 🔄 Ready to publish | 16 | `81c444f`, `ec51034`, `3373d93`; 1.2.0 build 4, drafts unreviewed; dry run green, owner go pending |
 
 **Estimates (agent days):** updater (D3 to D6 plus its share of D2) 4 to 5; model delivery (D7 to D9) 3 to 4.
 
@@ -569,6 +569,8 @@ Questions not settled yet. The plan is written on the defaults.
 [Return to Top](#top)
 
 ## Progress Log / Notes
+
+**2026-12-04 00:25** - I3 ready to publish (`81c444f`, `ec51034`, `3373d93`); dry run green, nothing published. Owner decisions: 1.2.0 build 4, drafts ship unreviewed. Drift was 16 keys per language (L4's Linux page copy, the update button, 4 stale page keys), all drafted; `L check` clean. All three platforms built from `ec51034`: both DMGs notarized, MSI signed (Interapp Development, 1.2.0.4), AppImage with signed feed; 15 satellite resource assemblies in each build. Six pages staged (root plus `fr/ de/ es/ ja/ zh-hans/`, hreflang, switcher); `verify-published.sh` now checks each served language page; `deploy.yaml` gains per-language smoke tests and a 40-URL purge list and must be re-applied. Lanes: fast 43 s, windows 52 s, linux 38 s, release tests 100 passed. MSI and AppImage built from a clean worktree because the uncommitted plan edit made the main tree dirty. Not checked: the language picker itself, fr/es/zh-Hans app windows, Windows and Linux UIs in a language. System output was found unmuted and left muted.
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry`.
 
