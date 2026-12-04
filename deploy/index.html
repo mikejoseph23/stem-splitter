@@ -29,7 +29,7 @@
   .shot img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); }
   .shot figcaption { color: var(--ink3); font-size: 0.85rem; text-align: center; margin-top: 10px; }
   h2 { font-size: 1.2rem; margin: 48px 0 14px; letter-spacing: -0.005em; }
-  .downloads { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .downloads { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
   .card h3 { margin: 0 0 4px; font-size: 1.05rem; }
   .card .os { display: block; color: var(--ink3); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 6px; }
@@ -48,7 +48,7 @@
   .mode p { margin: 14px 0 0; color: var(--ink2); font-size: 0.93rem; }
   .mode ul { margin: 10px 0 0; padding-left: 1.2em; color: var(--ink2); font-size: 0.88rem; }
   .mode strong { color: var(--ink); }
-  .features.live-notes { margin-top: 16px; grid-template-columns: repeat(3, 1fr); --c: var(--ink3); }
+  .features.live-notes { margin-top: 16px; grid-template-columns: repeat(2, 1fr); --c: var(--ink3); }
   .flow { display: block; width: 100%; max-width: 440px; height: auto; margin: 0 auto; }
   .flow text { font-size: 12px; fill: var(--ink2); }
   .flow .dim { fill: var(--ink3); }
@@ -126,6 +126,7 @@
   <ul class="features live-notes">
     <li><strong>{{t:liveNotes.mac.title}}</strong><span>{{t:liveNotes.mac.body}}</span></li>
     <li><strong>{{t:liveNotes.windows.title}}</strong><span>{{t:liveNotes.windows.body}}</span></li>
+    <li><strong>{{t:liveNotes.linux.title}}</strong><span>{{t:liveNotes.linux.body}}</span></li>
     <li><strong>{{t:liveNotes.rights.title}}</strong><span>{{t:liveNotes.rights.body}}</span></li>
   </ul>
 
@@ -152,6 +153,13 @@
       <a class="btn" id="download-win-x64" href="{{i18n:root}}{{WIN_X64_FILE}}" data-bytes="{{WIN_X64_BYTES}}">{{t:download.button|size=WIN_X64_SIZE}}</a>
       <div class="meta">{{WIN_X64_FILE}}<br>SHA-256 <code id="sha256-win-x64">{{WIN_X64_SHA}}</code></div>
     </div>
+    <div class="card" id="card-linux-x64">
+      <span class="os">Linux<span class="yours">· {{t:download.yourComputer}}</span></span>
+      <h3>{{t:download.linux.heading}}</h3>
+      <p>{{t:download.linux.body}}</p>
+      <a class="btn" id="download-linux-x64" href="{{i18n:root}}{{LINUX_X64_FILE}}" data-bytes="{{LINUX_X64_BYTES}}">{{t:download.button|size=LINUX_X64_SIZE}}</a>
+      <div class="meta">{{LINUX_X64_FILE}}<br>SHA-256 <code id="sha256-linux-x64">{{LINUX_X64_SHA}}</code></div>
+    </div>
   </div>
 
   <h2>{{t:whichMac.heading}}</h2>
@@ -169,6 +177,7 @@
   <ul class="plain">
     <li>{{t:requirements.mac}}</li>
     <li>{{t:requirements.windows}}</li>
+    <li>{{t:requirements.linux}}</li>
     <li>{{t:requirements.ffmpeg}}</li>
   </ul>
 
@@ -187,6 +196,17 @@
     <li>{{t:install.ffmpeg}}</li>
   </ol>
 
+  <h2>{{t:installLinux.heading}}</h2>
+  <ol>
+    <li>{{t:installLinux.chmod}}</li>
+    <li>{{t:installLinux.start}}</li>
+    <li>{{t:install.ffmpeg}}</li>
+  </ol>
+  <ul class="plain">
+    <li>{{t:installLinux.fuse}}</li>
+    <li>{{t:installLinux.remove}}</li>
+  </ul>
+
   <p class="note">{{t:model.note}}</p>
 
   <h2>{{t:source.heading}}</h2>
@@ -201,6 +221,8 @@
     var ids = [];
     if (/Win/i.test(platform) || /Windows NT/.test(ua)) {
       ids = ["win-x64"];
+    } else if (/Linux/i.test(platform) && !/Android|CrOS/i.test(ua)) {
+      ids = ["linux-x64"];
     } else if (/Mac/i.test(platform) && !/iPhone|iPad/.test(ua) && !(navigator.maxTouchPoints > 1)) {
       ids = ["arm64", "x64"];
       try {

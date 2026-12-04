@@ -1,12 +1,12 @@
 {
   "page": {
-    "title": "Stem Splitter {version} for Mac and Windows",
+    "title": "Stem Splitter {version} for Mac, Windows and Linux",
     "@title": "The browser tab title. Keep {version} as is: the release script puts the version there."
   },
   "hero": {
     "pitch": "Practice along with any song by splitting it into drums, bass, vocals and other.",
     "@pitch": "The one-line pitch under the name. US English spelling of practice (the verb).",
-    "version": "Version {version} (build {build}) for Mac and Windows. Needs macOS {min_macos} or later, or 64-bit Windows 10 or 11.",
+    "version": "Version {version} (build {build}) for Mac, Windows and Linux. Needs macOS {min_macos} or later, 64-bit Windows 10 or 11, or a 64-bit Linux desktop.",
     "@version": "Keep {version}, {build} and {min_macos} as they are; the release script fills them in.",
     "skipToDownloads": "Skip to the downloads"
   },
@@ -84,6 +84,11 @@
       "title": "Listening live on Windows",
       "body": "A captured app is turned down by 60 dB while you listen and put back when you stop. Capturing the whole system leaves the original playing as well."
     },
+    "linux": {
+      "title": "Listening live on Linux",
+      "body": "Capture the whole system or an input device; capturing a single app is not available on Linux. The separation runs on the processor there, so listening live needs one fast enough to split at least three times faster than real time.",
+      "@body": "Linux is a name. \"Three times faster than real time\" is the speed the app requires: keep the number."
+    },
     "rights": {
       "title": "What you listen to",
       "body": "Listen live is for practicing along with music you already have access to. You are responsible for respecting the terms of whatever you play through it.",
@@ -105,6 +110,11 @@
     "windows": {
       "heading": "Windows 10 or 11",
       "body": "64-bit PCs. Installs for your user only."
+    },
+    "linux": {
+      "heading": "AppImage, 64-bit",
+      "@heading": "The Linux download card's title. AppImage is a file format name, never translated; 64-bit means x86_64 PCs.",
+      "body": "x86_64 PCs with a desktop. One file, nothing to install."
     }
   },
   "whichMac": {
@@ -124,8 +134,8 @@
     },
     "gpu": {
       "title": "Fast on the GPU",
-      "body": "The separation runs on the graphics chip, without Python: Core ML on a Mac, DirectML on Windows. An M-series Mac or a gaming PC splits many times faster than real time.",
-      "@body": "Core ML, DirectML and Python are product names."
+      "body": "The separation runs on the graphics chip, without Python: Core ML on a Mac, DirectML on Windows. An M-series Mac or a gaming PC splits many times faster than real time. On Linux it runs on the processor, more slowly.",
+      "@body": "Core ML, DirectML, Python and Linux are product names."
     },
     "benchmark": {
       "title": "Built-in benchmark",
@@ -138,8 +148,9 @@
     "mac": "<strong>Mac:</strong> macOS {min_macos} or later, on an Apple Silicon or an Intel Mac.",
     "@mac": "Keep {min_macos} as is.",
     "windows": "<strong>Windows:</strong> Windows 10 (version 2004 or later) or Windows 11, 64-bit. A graphics card makes it much faster; without one the processor does the work, more slowly.",
-    "ffmpeg": "<strong>ffmpeg</strong>, a free tool that reads your song files. On a Mac, with <a href=\"https://brew.sh\">Homebrew</a>: <code>brew install ffmpeg</code>. On Windows, in a terminal: <code>winget install --id Gyan.FFmpeg -e</code>.",
-    "@ffmpeg": "Keep the link, and the two commands inside <code> exactly as they are."
+    "linux": "<strong>Linux:</strong> a 64-bit (x86_64) PC with a desktop that plays sound through PulseAudio or PipeWire, as most distributions do. The separation runs on the processor, so on most computers a song is split first and played when it is done.",
+    "ffmpeg": "<strong>ffmpeg</strong>, a free tool that reads your song files. On a Mac, with <a href=\"https://brew.sh\">Homebrew</a>: <code>brew install ffmpeg</code>. On Windows, in a terminal: <code>winget install --id Gyan.FFmpeg -e</code>. On Linux, from your distribution's packages, for example <code>sudo apt install ffmpeg</code> on Ubuntu or Debian.",
+    "@ffmpeg": "Keep the link, and the three commands inside <code> exactly as they are."
   },
   "installMac": {
     "heading": "Install on a Mac",
@@ -157,6 +168,17 @@
     "smartScreen": "Windows may show <strong>Windows protected your PC</strong>, because the app is new and few people have downloaded it yet. Choose <strong>More info</strong>, check that the publisher is Interapp Development, Inc., then choose <strong>Run anyway</strong>.",
     "@smartScreen": "Windows protected your PC, More info and Run anyway are what Windows shows: use Windows' own wording in this language. Interapp Development, Inc. is a company name.",
     "start": "Start <strong>Stem Splitter</strong> from the Start menu."
+  },
+  "installLinux": {
+    "heading": "Install on Linux",
+    "chmod": "Make the downloaded file executable: <code>chmod +x {linux_x64_file}</code> in a terminal, or tick <strong>Allow executing file as program</strong> in its properties.",
+    "@chmod": "Keep the command inside <code> exactly as it is ({linux_x64_file} becomes the file name). \"Allow executing file as program\" is the wording of GNOME's file properties: use the desktop's own wording in this language.",
+    "start": "Double-click it, or run <code>./{linux_x64_file}</code>. The first start adds <strong>Stem Splitter</strong> to your applications menu.",
+    "@start": "Keep the command inside <code> exactly as it is.",
+    "fuse": "AppImages need FUSE, which most desktops have. If it does not start, install it (<code>sudo apt install fuse3</code> on Ubuntu or Debian), or run the file with <code>--appimage-extract-and-run</code>.",
+    "@fuse": "FUSE and AppImage are names. Keep the two commands inside <code> exactly as they are.",
+    "remove": "To remove it, delete the file, then <code>~/.local/share/applications/net.iadev.stem-splitter.desktop</code> and its icon in <code>~/.local/share/icons/hicolor/256x256/apps/</code>.",
+    "@remove": "Keep the two paths inside <code> exactly as they are."
   },
   "model": {
     "note": "<strong>About the model.</strong> On first run the app asks to download Meta's Demucs research model and builds it on your computer. The model isn't ours and isn't covered by this app's licence.",

@@ -10,8 +10,9 @@ Get it from **<https://www.iadev.net/stem-splitter/>**.
 
 - **macOS 14.2 or later**, Apple Silicon or Intel: a notarized DMG for each, with automatic updates.
 - **Windows 10 or 11, x64**: a signed per-user MSI (no admin prompt), with automatic updates.
+- **Linux, x86_64**: an AppImage (`chmod +x`, then run; it adds itself to the applications menu on first start), with automatic updates. It needs a desktop with PulseAudio or PipeWire and FUSE (or run it with `--appimage-extract-and-run`). The model runs on the processor, so most machines split a song before playing it, and capturing a single app is not available (the whole system and inputs are).
 
-Both need [ffmpeg](https://ffmpeg.org) installed separately to read your song files: `brew install ffmpeg` on a Mac, `winget install --id Gyan.FFmpeg -e` on Windows. The app runs it as a separate program and never bundles it.
+All need [ffmpeg](https://ffmpeg.org) installed separately to read your song files: `brew install ffmpeg` on a Mac, `winget install --id Gyan.FFmpeg -e` on Windows, your distribution's package on Linux (`sudo apt install ffmpeg`). The app runs it as a separate program and never bundles it.
 
 ## The model
 
@@ -67,11 +68,13 @@ The Mac Studio runs were taken with other work on the machine, so they are floor
 
 Windows numbers so far come from the engine spike (`onnx-engine-spike.md`), on a 339 s track, not from the shipped app's benchmark: 52.4x on an NVIDIA RTX 4070 Ti Super with DirectML, 6.1x to 6.4x on the CPU of a 16-core Ryzen 9 7950X3D, and about 3.1x on a 4 vCPU virtual machine with no GPU. Other GPUs are untested; the app checks DirectML's output on one known window at load and falls back to the CPU when it does not match.
 
+Linux runs ONNX Runtime on the CPU only. The app measured 2.6x to 2.9x in WSL on that same Ryzen, so it splits a track first and then plays it, and live capture (which needs 3x) is refused there. No real Linux desktop has been measured.
+
 If your machine is not listed, a benchmark report is the most useful thing you can send. In the app choose **Help > Run Benchmark...**, or run `stem-splitter bench --report report.json`, and attach the report to a GitHub issue. It holds hardware and timing only, no user name, computer name or file path.
 
 ## How it works
 
-The model runs on the GPU without Python: Core ML through a small Swift library on macOS, ONNX Runtime with DirectML on Windows. The STFT, normalization, window grid, blending, library, player and live capture are portable C# on .NET 10 with an Avalonia UI. Audio goes through miniaudio, and live capture uses Core Audio process taps on macOS and WASAPI loopback on Windows.
+The model runs without Python: Core ML on the GPU through a small Swift library on macOS, ONNX Runtime with DirectML on Windows and on the CPU on Linux. The STFT, normalization, window grid, blending, library, player and live capture are portable C# on .NET 10 with an Avalonia UI. Audio goes through miniaudio, and live capture uses Core Audio process taps on macOS, WASAPI loopback on Windows and the PulseAudio or PipeWire monitor source on Linux.
 
 There is also an older **web version** in Python (`stem_splitter/`): `stem-player`, a local browser app that plays stems while they separate, and `stem-split`, a whole-file splitter. It runs PyTorch on Apple Silicon (MPS). Both versions read and write the same library folder, whose format is pinned in `library-format.md`, so a track started in one opens in the other.
 
