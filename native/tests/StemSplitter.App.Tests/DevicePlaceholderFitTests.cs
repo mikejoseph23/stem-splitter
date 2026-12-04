@@ -67,6 +67,12 @@ public class DevicePlaceholderFitTests
             var panelTop = panel.TranslatePoint(new Point(0, 0), ui.Window)!.Value.Y;
             Assert.True(comboBottom <= panelTop + 0.5, $"{lang} at {width}x{height}: the fader panel overlaps the device list by {comboBottom - panelTop:0.0}");
 
+            // The fader beside it stays readable: no two of its scale labels touch, and 0 dB and a second mark still print.
+            var marks = strip.GetVisualDescendants().OfType<Controls.FaderControl>().Single().ScaleLayout();
+            Assert.True(marks.Count >= 3, $"{lang} at {width}x{height}: the input fader prints only {marks.Count} scale marks");
+            for (var i = 1; i < marks.Count; i++)
+                Assert.True(marks[i].Y - marks[i - 1].Y >= marks[i].Height, $"{lang} at {width}x{height}: input fader scale labels overlap ({marks[i - 1].Y:0.0} and {marks[i].Y:0.0})");
+
             // It stays inside the list, clear of the chevron key.
             Assert.True(text.Bounds.Height + 4 <= combo.Bounds.Height, $"{lang}: the placeholder is taller than its list ({text.Bounds.Width:0}x{text.Bounds.Height:0} in {combo.Bounds.Width:0}x{combo.Bounds.Height:0})");
 

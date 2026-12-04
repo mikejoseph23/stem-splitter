@@ -377,7 +377,7 @@ public sealed class FaderControl : Control
         }
     }
 
-    private void DrawScale(DrawingContext ctx)
+    private FormattedText[] EnsureScaleText()
     {
         var scale = FaderLaw.Scale;
         if (_scaleText is null || Math.Abs(_scaleTextSize - ScaleFontSize) > 0.01)
@@ -388,25 +388,46 @@ public sealed class FaderControl : Control
                 s.Label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, face, ScaleFontSize,
                 new SolidColorBrush(s.Db == 0 ? Color.Parse("#b6b4ae") : Color.Parse("#6a6f76")))).ToArray();
         }
+        return _scaleText;
+    }
 
-        // Top to bottom; a label that would touch the one above is left out (0 dB and the ends always print), so a
-        // short fader on a laptop still reads cleanly.
-        var lastY = double.NegativeInfinity;
-        for (var i = 0; i < scale.Count; i++)
+    private void DrawScale(DrawingContext ctx)
+    {
+        var scale = FaderLaw.Scale;
+        var labels = EnsureScaleText();
+        foreach (var (i, y, _) in ScaleLayout())
         {
-            var y = YOf(FaderLaw.DbToPosition(scale[i].Db));
-            var text = _scaleText[i];
-            var keep = scale[i].Db == 0 || i == 0 || i == scale.Count - 1;
-            var nextY = i + 1 < scale.Count ? YOf(FaderLaw.DbToPosition(scale[i + 1].Db)) : double.PositiveInfinity;
-            var zeroY = YOf(FaderLaw.DbToPosition(0));
-            var crowded = y - lastY < text.Height + 2 || (scale[i].Db != 0 && Math.Abs(y - zeroY) < text.Height + 2)
-                || (i + 1 == scale.Count - 1 && nextY - y < text.Height + 2);
-            if (!keep && crowded) continue;
-            lastY = y;
+            var text = labels[i];
             ctx.DrawText(text, new Point(ScaleWidth - 12 - text.Width, y - text.Height / 2));
             var tickPen = scale[i].Db == 0 ? ZeroTick : Tick;
             ctx.DrawLine(tickPen, new Point(ScaleWidth - 9, Math.Round(y) + 0.5), new Point(ScaleWidth - 3, Math.Round(y) + 0.5));
         }
+    }
+
+    /// <summary>
+    /// The scale marks that are printed, top to bottom, as an index into <see cref="FaderLaw.Scale"/> and a y. A label that
+    /// would touch the one above, or the 0 dB one, is left out, so a short fader on a laptop still reads cleanly; 0 dB
+    /// always prints.
+    /// </summary>
+    public IReadOnlyList<(int Index, double Y, double Height)> ScaleLayout()
+    {
+        var scale = FaderLaw.Scale;
+        var result = new List<(int, double, double)>();
+        var labels = EnsureScaleText();
+        var lastY = double.NegativeInfinity;
+        var zeroY = YOf(FaderLaw.DbToPosition(0));
+        for (var i = 0; i < scale.Count; i++)
+        {
+            var y = YOf(FaderLaw.DbToPosition(scale[i].Db));
+            var h = labels[i].Height;
+            var nextY = i + 1 < scale.Count ? YOf(FaderLaw.DbToPosition(scale[i + 1].Db)) : double.PositiveInfinity;
+            var crowded = y - lastY < h + 2 || (scale[i].Db != 0 && Math.Abs(y - zeroY) < h + 2)
+                || (i + 1 == scale.Count - 1 && nextY - y < h + 2);
+            if (scale[i].Db != 0 && crowded) continue;
+            lastY = y;
+            result.Add((i, y, h));
+        }
+        return result;
     }
 
     private static readonly IPen Tick = new Pen(new SolidColorBrush(Color.Parse("#585d63")), 1).ToImmutable();
