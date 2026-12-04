@@ -59,6 +59,8 @@ public sealed partial class StemPlayer
             _liveAtEdge = true;
             _rest = Rest.Paused;
             _wantPlay = true;
+            _speed = PlaybackSpeed.Normal; // live audio cannot be slowed down: it has to keep up with what arrives
+            ApplySpeedLocked();
             try { BeginLiveRunLocked(feed.LiveEdge); }
             catch (PlayerRefusedException ex)
             {

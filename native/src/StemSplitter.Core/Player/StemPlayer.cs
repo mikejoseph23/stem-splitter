@@ -81,6 +81,7 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
     // Mixer.
     private MixerStem[] _stems = [];
     private double _masterDb;
+    private double _speed = PlaybackSpeed.Normal;   // file mode only; live mode plays at 1
     private JsonNode? _savedMixer;
 
     // Engine.
@@ -184,13 +185,15 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
     /// <summary>How many times the audio device ran dry while playing since this player started (also in the snapshot).</summary>
     public long Underruns => Volatile.Read(ref _underruns);
 
-    /// <summary>The playhead from the audio clock: the anchor plus the frames played, less the output latency, never before the anchor.</summary>
+    /// <summary>
+    /// The playhead from the audio clock: the anchor plus the frames played, less what the time stretcher holds and the
+    /// output latency (in source frames at the current speed), never before the anchor.
+    /// </summary>
     private long LivePosition(LiveRun live)
     {
         var clock = _audio.Clock;
         if (clock.Generation != live.Generation) return _snapshot.PositionSamples;
-        long latency = (long)Math.Round(clock.OutputLatencySeconds * live.SampleRate);
-        long consumed = clock.FramesPlayed - latency - live.FrameBase - live.LeadFrames;
+        long consumed = PlaybackSpeed.Heard(0, clock, live.SampleRate) - live.FrameBase - live.LeadFrames;
         if (!live.Looping) return Math.Clamp(live.Anchor + consumed, live.Anchor, live.NumSamples);
         return Math.Clamp(LoopMath.SourceAt(live.Anchor, consumed, live.LoopStart, live.LoopEnd, engaged: true), 0, live.NumSamples);
     }
@@ -245,6 +248,7 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
             ChunksReady = track?.ChunksReady ?? [],
             Stems = _stems.Select(s => new PlayerStem(s.Name, s.GainDb, s.Mute, s.Solo)).ToArray(),
             MasterDb = _masterDb,
+            Speed = _speed,
             Tier = policy.Tier ?? HardwareTier.Cpu,
             Live = feed is not null ? LiveInfo(feed, _liveAtEdge) : _liveInfo,
             Loop = LoopInfoLocked(),

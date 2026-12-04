@@ -35,6 +35,7 @@ internal static class Formatter
             }
             case CommandNames.StemGain or CommandNames.StemMute or CommandNames.StemSolo or CommandNames.MasterGain or CommandNames.MixerReset:
                 Mixer(Read<MixerResult>(result), output); break;
+            case CommandNames.PlaybackSpeed: output.WriteLine($"Speed {Read<PlaybackSpeedResult>(result).Percent} %"); break;
             case CommandNames.DevicesList: Devices(Read<DevicesResult>(result), output); break;
             case CommandNames.SettingsGet or CommandNames.SettingsSet: Settings(Read<SettingsResult>(result), output); break;
             case CommandNames.ShellReveal: output.WriteLine("Shown in the file manager."); break;
@@ -151,6 +152,7 @@ internal static class Formatter
             o.WriteLine($"Time:   {Clock(s.Position)} of {Clock(s.Duration)}");
             if (s.Loop is not null) o.WriteLine($"Loop:   {Loop(s.Loop)}");
             if (s.CountIn is { On: true } ci) o.WriteLine($"Count-in: {CountIn(ci)}");
+            if (Math.Abs(s.Speed - 1) > 1e-9) o.WriteLine($"Speed:  {Math.Round(s.Speed * 100)} %");
             o.WriteLine($"Parts:  {s.ChunksReady.Count(x => x)} of {s.ChunksReady.Count} separated");
             foreach (var stem in s.Stems)
                 o.WriteLine($"  {stem.Name,-8} {Db(stem.GainDb),9}{(stem.Mute ? "  muted" : "")}{(stem.Solo ? "  solo" : "")}");

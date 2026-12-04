@@ -90,8 +90,7 @@ public sealed partial class StemPlayer
         if (live is null || live.LeadFrames <= 0) return 0;
         var clock = _audio.Clock;
         if (clock.Generation != live.Generation) return 0;
-        long latency = (long)Math.Round(clock.OutputLatencySeconds * live.SampleRate);
-        long elapsed = clock.FramesPlayed - latency - live.FrameBase;
+        long elapsed = PlaybackSpeed.Heard(0, clock, live.SampleRate) - live.FrameBase;
         return CountInMath.BeatAt(elapsed, live.BeatFrames, (int)(live.LeadFrames / live.BeatFrames));
     }
 

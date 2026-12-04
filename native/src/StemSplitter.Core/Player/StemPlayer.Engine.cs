@@ -61,6 +61,40 @@ public sealed partial class StemPlayer
         _underrunsSeen = _audio.Clock.Underruns;
         ApplyGainsLocked();
         ApplyMonitorToEngineLocked();
+        ApplySpeedLocked();
+    }
+
+    /// <summary>Pushes the speed to the engine. Lock held.</summary>
+    private void ApplySpeedLocked()
+    {
+        if (!_engineOpen) return;
+        try { _audio.SetSpeed(_speed); }
+        catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException or ArgumentException)
+        {
+            _log.LogWarning(ex, "could not set the speed to {Speed}", _speed);
+        }
+    }
+
+    /// <inheritdoc />
+    public void SetSpeed(double speed)
+    {
+        (PlayerSnapshot, long) published;
+        lock (_gate)
+        {
+            ThrowIfDisposed();
+            if (_liveFeed is not null || _liveInfo is not null) throw new PlayerRefusedException(CoreText.Get("Player.SpeedNotLive"));
+            if (!PlaybackSpeed.IsAllowed(speed))
+                throw new PlayerRefusedException(CoreText.Format("Player.SpeedRange",
+                    PlaybackSpeed.ToPercent(PlaybackSpeed.Min), PlaybackSpeed.ToPercent(PlaybackSpeed.Max), PlaybackSpeed.ToPercent(PlaybackSpeed.Step)));
+            speed = PlaybackSpeed.Snap(speed);
+            if (speed != PlaybackSpeed.Normal && _audio.TimeStretch is { Supported: false } stretch)
+                throw new PlayerRefusedException(stretch.Reason ?? CoreText.Get("Player.SpeedUnavailable"));
+            if (speed == _speed) return;
+            _speed = speed;
+            ApplySpeedLocked();
+            published = PublishLocked();
+        }
+        Raise(published);
     }
 
     /// <summary>Pushes the resolved stem gains and the master fader to the engine. Lock held.</summary>

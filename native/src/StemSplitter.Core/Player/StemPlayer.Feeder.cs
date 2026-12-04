@@ -111,7 +111,8 @@ public sealed partial class StemPlayer
         if (queued < TargetFrames && (_fed < _numSamples || _runLooping)) FeedLocked(TargetFrames - queued);
         if (_failure is not null) return PublishLocked();
 
-        bool drained = _outFed - played <= 0;
+        // Everything queued has been taken, and the time stretcher (at a speed other than 1) has played what it held.
+        bool drained = _outFed - played <= 0 && clock.HeldFrames < 1;
         if (!_runLooping && _fed >= _numSamples && drained)
         {
             FinishLocked();

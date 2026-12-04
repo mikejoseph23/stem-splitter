@@ -149,6 +149,13 @@ public sealed record PlayerSnapshot
     /// <summary>The master fader in dB.</summary>
     public double MasterDb { get; init; }
 
+    /// <summary>
+    /// Playback speed as a ratio (0.75 is 75 %), pitch unchanged: <see cref="PlaybackSpeed.Min"/> to
+    /// <see cref="PlaybackSpeed.Max"/> in steps of <see cref="PlaybackSpeed.Step"/>. Always 1 in live mode. Position,
+    /// duration and chunks stay in seconds of the track.
+    /// </summary>
+    public double Speed { get; init; } = PlaybackSpeed.Normal;
+
     /// <summary>The hardware tier (the CPU tier until the machine has been measured).</summary>
     public HardwareTier Tier { get; init; } = HardwareTier.Cpu;
 

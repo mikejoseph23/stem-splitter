@@ -222,6 +222,22 @@ public sealed class TempoTapHandler : CommandHandler<NoArgs, TapTempoResult>
     }
 }
 
+/// <summary><c>playback.speed</c>: sets the speed in percent, or with none given shows it.</summary>
+public sealed class PlaybackSpeedHandler : CommandHandler<PlaybackSpeedArgs, PlaybackSpeedResult>
+{
+    private readonly Lazy<IPlayer> _player;
+
+    public PlaybackSpeedHandler(Lazy<IPlayer> player) : base(CommandNames.PlaybackSpeed) => _player = player;
+
+    protected override Task<PlaybackSpeedResult> RunAsync(PlaybackSpeedArgs args, CommandContext context)
+    {
+        var player = _player.Value;
+        if (args.Percent is { } percent) player.SetSpeed(percent / 100.0);
+        double speed = player.Current.Speed;
+        return Task.FromResult(new PlaybackSpeedResult(PlaybackSpeed.ToPercent(speed), speed));
+    }
+}
+
 /// <summary>The mixer commands share one shape of result.</summary>
 internal static class MixerResults
 {

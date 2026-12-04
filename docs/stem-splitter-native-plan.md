@@ -381,6 +381,8 @@ Done in M10: `AudioEngineStatus` lives in `StemSplitter.Core.Platform` (the Plat
 
 All stems travel in one interleaved frame, so they can never drift apart. Stem meters are post-fader, pre-master, as in the web version. `FakeAudioEngine` in the core consumes frames against a manual clock for tests.
 
+**Speed addition (additive).** `IAudioEngine` gains `Capability TimeStretch { get; }` and `void SetSpeed(double speed)` (0.25 to 2; 1 is normal): the shim stretches the summed stem mix after the faders with Signalsmith Stretch (MIT), pitch unchanged, and bypasses it at 1. `PlaybackClock` gains `HeldFrames` (stem frames taken from the ring that the stretcher has not played) and `Speed`, both defaulted (0 and 1); `FramesPlayed` still counts stem frames taken, so the heard frame is `FramesPlayed - HeldFrames - OutputLatencySeconds * rate * Speed` (`PlaybackSpeed.Heard`). The shim's ABI is 2. Details in `native/shim/stemaudio/README.md`.
+
 ### Capture Seam
 
 ```csharp
@@ -435,6 +437,8 @@ Mixer rules, identical to `stem_splitter/web/mixer-logic.js`: gain from +6 to âˆ
 
 **Count-in additions (additive).** The snapshot gains `countIn: {on, beats, bpm, fromLoopStart, beat}`, null in live mode; `beat` moves with the position (no change event) and is 0 unless a count-in is sounding. `IPlayer` gains `SetCountIn(on?, beats?, bpm?, fromLoopStart?)`; the catalog gains `countin.set [--on] [--beats 1..16] [--bpm 30..300] [--from-loop-start]` and `tempo.tap` (one tap per call; the average of the last eight taps becomes the open track's tempo), each returning `{countIn}` (`tempo.tap` also `bpm` and `taps`). Pressing play with the count-in on queues `beats` clicks (a short tick, the first accented) ahead of the music in the same output stream, so the music starts on the beat after the last click, to the sample; the click timing is output time and does not depend on a playback rate. The clicks ride on one extra engine channel after the stems (the engine opens with stems + 1 in file mode), so no fader, mute or solo moves them and nothing reaches the stems or the library. Only an explicit play counts in: a seek, a loop wrap, a resume after a stall and a loop change do not. With a loop on and the playhead inside it, `fromLoopStart` makes play start from the loop's start. The tempo is per track and lives in `settings.json` (`countIn.tempos` by track id; `countIn.on`, `countIn.beats`, `countIn.bpm` for the default, `countIn.fromLoopStart`), not in the library, so `library-format.md` is untouched. Live mode refuses the commands with a sentence.
 
+**Speed addition (additive).** The snapshot gains `"speed": 1.0`, the playback speed as a ratio (0.5 to 1.25 in steps of 0.05, pitch unchanged; always 1 in live mode). `position`, `duration` and `chunksReady` stay in seconds of the track at any speed. `IPlayer` gains `SetSpeed(double)`. Keyboard: `-` slower, `+` (the `=` key) faster, 5 % a step; clicking the readout returns to 100 %.
+
 **Live additions (from M16).** `live` also carries `secondsCaptured`, `atLiveEdge` and `lateWindows`. In live mode `position` and `duration` are on the session timeline (0 is the first captured sample; `duration` is the live edge). A kept session's title is `<source> yyyy-MM-dd HH.mm` in local time.
 
 ### Command Catalog and Control Channel
@@ -456,7 +460,7 @@ public interface ICommandBus
 | Scope | Commands |
 |---|---|
 | Batch (work without the app) | `split`, `export`, `library.list`, `library.info`, `library.delete`, `models.list`, `models.install`, `bench`, `doctor` |
-| Remote (need the running app or `stem-splitter host`) | `status`, `levels`, `load`, `play`, `pause`, `seek`, `loop.set`, `loop.toggle`, `loop.clear`, `countin.set`, `tempo.tap`, `stem.gain`, `stem.mute`, `stem.solo`, `master.gain`, `mixer.reset`, `devices.list`, `capture.sources`, `capture.start`, `capture.stop`, `monitor.set`, `record.start`, `record.stop` |
+| Remote (need the running app or `stem-splitter host`) | `status`, `levels`, `load`, `play`, `pause`, `seek`, `loop.set`, `loop.toggle`, `loop.clear`, `countin.set`, `tempo.tap`, `stem.gain`, `stem.mute`, `stem.solo`, `master.gain`, `mixer.reset`, `playback.speed`, `devices.list`, `capture.sources`, `capture.start`, `capture.stop`, `monitor.set`, `record.start`, `record.stop` |
 
 - CLI spelling replaces dots with spaces (`stem-splitter stem mute bass on`, `stem-splitter library list`); MCP tool names replace dots with underscores (`stem_mute`). Every CLI verb takes `--json`.
 - Routing: a Remote command needs a running host and otherwise fails with a sentence saying how to start one. A Batch command is sent to the running host when there is one (so only one model is in memory) and runs in-process when there is not.

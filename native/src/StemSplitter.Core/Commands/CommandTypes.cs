@@ -82,6 +82,10 @@ public sealed record PlayerSnapshotWire
     public IReadOnlyList<bool> ChunksReady { get; init; } = [];
     public IReadOnlyList<Player.PlayerStem> Stems { get; init; } = [];
     public double MasterDb { get; init; }
+
+    /// <summary>Playback speed as a ratio (0.75 is 75 %), pitch unchanged; 1 in live mode.</summary>
+    public double Speed { get; init; } = 1;
+
     public HardwareTier Tier { get; init; }
     public Player.PlayerLive? Live { get; init; }
     public Player.PlayerMonitor Monitor { get; init; } = Player.PlayerMonitor.Off;
@@ -409,6 +413,18 @@ public sealed record MasterGainArgs
     [CommandArg("Master fader in dB, +6 to -60.", Position = 0, Required = true)]
     public double? Db { get; init; }
 }
+
+/// <summary><c>playback.speed</c>.</summary>
+public sealed record PlaybackSpeedArgs
+{
+    [CommandArg("Speed in percent, 50 to 125 in steps of 5 (100 is normal). Leave it out to show the speed.", Position = 0)]
+    public int? Percent { get; init; }
+}
+
+/// <summary>The speed after <c>playback.speed</c>.</summary>
+/// <param name="Percent">The speed in percent (100 is normal).</param>
+/// <param name="Speed">The same as a ratio (0.75).</param>
+public sealed record PlaybackSpeedResult(int Percent, double Speed);
 
 /// <summary>The mixer after a mixer command.</summary>
 public sealed record MixerResult(IReadOnlyList<Player.PlayerStem> Stems, double MasterDb);

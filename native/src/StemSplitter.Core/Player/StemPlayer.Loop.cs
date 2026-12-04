@@ -158,7 +158,7 @@ public sealed partial class StemPlayer
 
         long consumed = -1;
         if (clock.Generation == run.Generation)
-            consumed = clock.FramesPlayed - (long)Math.Round(clock.OutputLatencySeconds * _sampleRate);
+            consumed = PlaybackSpeed.Heard(0, clock, _sampleRate);
         bool wrapQueued = _lastWrapOut >= 0 && _lastWrapOut > consumed;
         // Still in the count-in: the position is the anchor and the queue holds clicks, so the run keeps its clicks and
         // only follows the new loop (or, when it must start again, counts in again).

@@ -78,6 +78,14 @@ public interface IPlayer
     /// <summary>Sets the master fader (dB, clamped).</summary>
     void SetMasterGain(double db);
 
+    /// <summary>
+    /// Plays slower or faster without changing the pitch: a ratio from <see cref="PlaybackSpeed.Min"/> to
+    /// <see cref="PlaybackSpeed.Max"/> on a <see cref="PlaybackSpeed.Step"/>. Takes effect at once, playing or not, and
+    /// stays for the next track. The playhead stays in seconds of the track.
+    /// </summary>
+    /// <exception cref="PlayerRefusedException">Live mode, a speed off the steps or out of range, or no time stretcher here.</exception>
+    void SetSpeed(double speed);
+
     /// <summary>Every fader to 0 dB, no mutes, no solos, master to 0 dB.</summary>
     void ResetMixer();
 

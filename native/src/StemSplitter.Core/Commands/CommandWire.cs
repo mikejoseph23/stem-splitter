@@ -57,6 +57,7 @@ public static class CommandWire
         ChunksReady = s.ChunksReady,
         Stems = s.Stems,
         MasterDb = s.MasterDb,
+        Speed = s.Speed,
         Tier = s.Tier,
         Live = s.Live,
         Monitor = s.Monitor,

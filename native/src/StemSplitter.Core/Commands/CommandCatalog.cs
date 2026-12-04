@@ -32,6 +32,7 @@ public static class CommandNames
     public const string StemSolo = "stem.solo";
     public const string MasterGain = "master.gain";
     public const string MixerReset = "mixer.reset";
+    public const string PlaybackSpeed = "playback.speed";
     public const string DevicesList = "devices.list";
     public const string SettingsGet = "settings.get";
     public const string SettingsSet = "settings.set";
@@ -81,6 +82,7 @@ public static class CommandCatalog
         new(CommandNames.StemSolo, "Solo or unsolo a stem.", CommandScope.Remote, typeof(StemSwitchArgs), typeof(MixerResult)),
         new(CommandNames.MasterGain, "Set the master fader.", CommandScope.Remote, typeof(MasterGainArgs), typeof(MixerResult)),
         new(CommandNames.MixerReset, "Put every fader at 0 dB and clear every mute and solo.", CommandScope.Remote, typeof(NoArgs), typeof(MixerResult)),
+        new(CommandNames.PlaybackSpeed, "Play slower or faster without changing the pitch (50 to 125 percent). With no value, shows the speed.", CommandScope.Remote, typeof(PlaybackSpeedArgs), typeof(PlaybackSpeedResult)),
         new(CommandNames.DevicesList, "List the audio devices.", CommandScope.Remote, typeof(DevicesArgs), typeof(DevicesResult)),
         new(CommandNames.SettingsGet, "Show the user settings.", CommandScope.Remote, typeof(NoArgs), typeof(SettingsResult)),
         new(CommandNames.SettingsSet, "Change user settings (only the ones given).", CommandScope.Remote, typeof(SettingsSetArgs), typeof(SettingsResult)),
