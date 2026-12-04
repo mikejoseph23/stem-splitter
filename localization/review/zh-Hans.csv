@@ -412,6 +412,9 @@ app-core,Player.LoopNeedsPoint,,Error when loop.set is sent with neither end.,"G
 app-core,Player.LoopNotLive,,Why the A/B loop is not available in live mode (also the disabled control's tooltip).,"Looping works on a track, not on a live session.",循环只能用于曲目，不能用于实时会话。,needs_review,,aa99c0ea2dd8-f4d34b97
 app-core,Player.LoopTooShort,,"Error when the A/B loop would be too short. {0} is a number of seconds, like 0.1.",A loop must be at least {0} seconds long.,循环至少要有 {0} 秒长。,needs_review,,33735ae1d0bf-4f217114
 app-core,Player.NoLoop,,Error when the loop is toggled with no loop set.,There is no loop to turn on. Set one first.,没有可开启的循环。请先设置一个。,needs_review,,7408d5edd53b-8262538d
+app-core,Player.CountInNotLive,,Why the count-in is not available in live mode (also the disabled control's tooltip).,"A count-in works on a track, not on a live session.",预备拍适用于曲目，不适用于现场会话。,needs_review,,ee92984ad8cb-ae1441de
+app-core,Player.CountInBeatsRange,,"Error when the number of count-in clicks is out of range. {0} and {1} are whole numbers, like 1 and 16.",The count-in needs between {0} and {1} clicks.,预备拍需要 {0} 到 {1} 下点击声。,needs_review,,48ab27acfec1-d7812787
+app-core,Player.CountInBpmRange,,"Error when the count-in tempo is out of range. {0} and {1} are whole numbers, like 30 and 300.",The tempo must be between {0} and {1} beats per minute.,速度必须在每分钟 {0} 到 {1} 拍之间。,needs_review,,962a62886af8-9b2276bf
 app-ui,Format.Seconds.One,,"A delay length used inside other sentences, singular (about 1.0). {0} is the number of seconds with one decimal.",{0:0.0} second,{0:0.0} 秒,needs_review,,d36a62e34cc4-036c5b70
 app-ui,Format.Seconds.Other,,"A delay length used inside other sentences, e.g. '8.6 seconds'. {0} is the number of seconds with one decimal.",{0:0.0} seconds,{0:0.0} 秒,needs_review,,ab50682c2f54-036c5b70
 app-ui,Format.JustNow,,"Library: when a song was last opened, under a minute ago. Lower case, shown on its own in a small line.",just now,刚刚,needs_review,,9ea7db339a76-de6785d9
@@ -578,6 +581,9 @@ app-ui,Shortcut.LoopToggle,,Keyboard legend: key R turns the A/B loop on or off.
 app-ui,Shortcut.LoopClear,,Keyboard legend: Shift + R removes the A/B loop. Short.,Clear the loop,清除循环,needs_review,,005d228de8fa-d081bcd1
 app-ui,Main.LoopRange,,"The A/B loop's start and end on the loop button, as in '0:30 to 0:45'. {0} and {1} are times. Very short.",{0} to {1},{0} 至 {1},needs_review,,e5f0bf84b162-d884d6af
 app-ui,Main.LoopNone,,The loop button's label when no A/B loop is set. One short word.,Loop,循环,needs_review,,5d75425ee158-ad3221dd
+app-ui,Shortcut.CountIn,,"Keyboard legend: key C turns the count-in (clicks before the music) on or off, key T taps the tempo for it. Short.","Count-in, tap tempo",预备拍，敲击速度,needs_review,,16f1daf85b75-a9e28355
+app-ui,Main.CountInHint,,Tooltip of the count-in button under the clock.,"Play a few clicks before the music starts. Tap the tempo (T) or type it, and press C to turn the count-in on or off.",在音乐开始前先播放几下点击声。可敲击（T）或输入速度，按 C 开启或关闭预备拍。,needs_review,,0279f89b485b-81f3ce44
+app-ui,Main.CountInOf,,"Under the big count-in number over the waveform, as in ""of 4"": {0} is how many clicks the count-in has. Very short.",of {0},共 {0} 拍,needs_review,,56334f62b0d0-758240fb
 app-views,Settings.NeedsSection,,"Settings sheet: section heading over the model, ffmpeg and audio checks. Stem Splitter is the app's name; do not translate.",What Stem Splitter needs,Stem Splitter 需要什么,needs_review,,32b18a789156-d3e75987
 app-views,Main.AppName,,Top bar: the app's name next to its logo. Product name; do not translate.,Stem Splitter,Stem Splitter,needs_review,,e4d9a29dd949-3dc877ec
 app-views,Main.ListenLive,,"Top bar button (and its accessibility name) that opens the live source picker. Short, about 12 characters; the button can hide this text on narrow windows.",Listen live,实时聆听,needs_review,,2f3b97933e54-9d1b520b
@@ -733,6 +739,15 @@ app-views,Main.LoopHint,,Tooltip of the waveform and the loop button: how to set
 app-views,Main.LoopToggle,,Accessibility name of the button that turns the A/B loop on or off.,Loop on or off,开启或关闭循环,needs_review,,617eefdbaca8-c9ba535b
 app-views,Main.LoopClear,,Accessibility name and tooltip of the small button that removes the A/B loop.,Clear the loop,清除循环,needs_review,,f383315dc327-d081bcd1
 app-views,Main.LoopFailed,,Alert bar after setting the A/B loop failed unexpectedly. {0} is the technical reason (may be in English).,Setting the loop failed. ({0}),设置循环失败。({0}),needs_review,,9e1f78d85d58-b63315fb
+app-views,Main.CountIn,,"Label of the button under the clock that opens the count-in settings, and the heading of the big count over the waveform while it counts in. One short word.",Count-in,预备拍,needs_review,,07b28613fffe-1de94fa6
+app-views,Main.CountInOn,,"Switch in the count-in settings: when on, pressing play first plays a few clicks, then the music.",Count in before playing,播放前先打预备拍,needs_review,,c8950616970f-d96dd034
+app-views,Main.CountInClicks,,"Count-in settings: the label of the 2, 4 and 8 buttons that choose how many clicks come before the music.",Clicks,点击数,needs_review,,b8a095e0ae86-95b8637c
+app-views,Main.CountInTempo,,Count-in settings: the label of the tempo field.,Tempo,速度,needs_review,,e0d1d743d326-0e14d148
+app-views,Main.CountInBpm,,"Count-in settings: beats per minute, shown after the tempo number. Short unit.",bpm,bpm,needs_review,,4c188777d303-1072d2ef
+app-views,Main.CountInTap,,Count-in settings: the button you tap along to the beat to set the tempo. One short word.,Tap,敲击,needs_review,,348793032844-891469d4
+app-views,Main.CountInTapHint,,Tooltip of the Tap button in the count-in settings.,Tap along to the beat; the tempo is the average of your last taps. The T key taps too.,跟着节拍敲击；速度取最近几次敲击的平均值。按 T 键也可敲击。,needs_review,,64fe875b1b07-a86c70d4
+app-views,Main.CountInFromLoop,,"Count-in settings: switch. When on, with a loop on and the playhead inside it, pressing play starts from the loop's start.",Start from the loop's start,从循环起点开始,needs_review,,95d5ce367d43-49fbc195
+app-views,Main.CountInFailed,,Alert bar after changing the count-in failed unexpectedly. {0} is the technical reason (may be in English).,Setting the count-in failed. ({0}),设置预备拍失败。（{0}）,needs_review,,084ca3256231-b8de5c7c
 page,page.title,,The browser tab title. Keep {version} as is: the release script puts the version there.,"Stem Splitter {version} for Mac, Windows and Linux",Stem Splitter {version}（Mac、Windows 和 Linux 版）,needs_review,,e8b8187db96a-6278085b
 page,hero.pitch,,The one-line pitch under the name. US English spelling of practice (the verb).,"Practice along with any song by splitting it into drums, bass, vocals and other.",把任何歌曲分离成鼓、贝斯、人声和其他声部，跟着一起练习。,needs_review,,bc9788d4a35e-dfb65058
 page,hero.version,,"Keep {version}, {build} and {min_macos} as they are; the release script fills them in.","Version {version} (build {build}) for Mac, Windows and Linux. Needs macOS {min_macos} or later, 64-bit Windows 10 or 11, or a 64-bit Linux desktop.",版本 {version}（构建 {build}），适用于 Mac、Windows 和 Linux。需要 macOS {min_macos} 或更高版本、64 位 Windows 10 或 11，或 64 位 Linux 桌面系统。,needs_review,,fa4a7c2b5878-c20f6b04

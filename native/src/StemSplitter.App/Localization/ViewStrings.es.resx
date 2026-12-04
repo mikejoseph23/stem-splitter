@@ -632,4 +632,40 @@
     <value>No se pudo definir el bucle. ({0})</value>
     <comment>Alert bar after setting the A/B loop failed unexpectedly. {0} is the technical reason (may be in English).</comment>
   </data>
+  <data name="Main.CountIn" xml:space="preserve">
+    <value>Cuenta atrás</value>
+    <comment>Label of the button under the clock that opens the count-in settings, and the heading of the big count over the waveform while it counts in. One short word.</comment>
+  </data>
+  <data name="Main.CountInOn" xml:space="preserve">
+    <value>Contar antes de reproducir</value>
+    <comment>Switch in the count-in settings: when on, pressing play first plays a few clicks, then the music.</comment>
+  </data>
+  <data name="Main.CountInClicks" xml:space="preserve">
+    <value>Clics</value>
+    <comment>Count-in settings: the label of the 2, 4 and 8 buttons that choose how many clicks come before the music.</comment>
+  </data>
+  <data name="Main.CountInTempo" xml:space="preserve">
+    <value>Tempo</value>
+    <comment>Count-in settings: the label of the tempo field.</comment>
+  </data>
+  <data name="Main.CountInBpm" xml:space="preserve">
+    <value>bpm</value>
+    <comment>Count-in settings: beats per minute, shown after the tempo number. Short unit.</comment>
+  </data>
+  <data name="Main.CountInTap" xml:space="preserve">
+    <value>Marcar</value>
+    <comment>Count-in settings: the button you tap along to the beat to set the tempo. One short word.</comment>
+  </data>
+  <data name="Main.CountInTapHint" xml:space="preserve">
+    <value>Marca el compás con toques; el tempo es la media de tus últimos toques. La tecla T también marca.</value>
+    <comment>Tooltip of the Tap button in the count-in settings.</comment>
+  </data>
+  <data name="Main.CountInFromLoop" xml:space="preserve">
+    <value>Empezar desde el inicio del bucle</value>
+    <comment>Count-in settings: switch. When on, with a loop on and the playhead inside it, pressing play starts from the loop's start.</comment>
+  </data>
+  <data name="Main.CountInFailed" xml:space="preserve">
+    <value>No se pudo ajustar la cuenta atrás. ({0})</value>
+    <comment>Alert bar after changing the count-in failed unexpectedly. {0} is the technical reason (may be in English).</comment>
+  </data>
 </root>

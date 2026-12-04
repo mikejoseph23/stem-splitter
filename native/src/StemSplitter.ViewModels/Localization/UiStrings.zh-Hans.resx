@@ -676,4 +676,16 @@
     <value>循环</value>
     <comment>The loop button's label when no A/B loop is set. One short word.</comment>
   </data>
+  <data name="Shortcut.CountIn" xml:space="preserve">
+    <value>预备拍，敲击速度</value>
+    <comment>Keyboard legend: key C turns the count-in (clicks before the music) on or off, key T taps the tempo for it. Short.</comment>
+  </data>
+  <data name="Main.CountInHint" xml:space="preserve">
+    <value>在音乐开始前先播放几下点击声。可敲击（T）或输入速度，按 C 开启或关闭预备拍。</value>
+    <comment>Tooltip of the count-in button under the clock.</comment>
+  </data>
+  <data name="Main.CountInOf" xml:space="preserve">
+    <value>共 {0} 拍</value>
+    <comment>Under the big count-in number over the waveform, as in "of 4": {0} is how many clicks the count-in has. Very short.</comment>
+  </data>
 </root>

@@ -676,4 +676,16 @@
     <value>ループ</value>
     <comment>The loop button's label when no A/B loop is set. One short word.</comment>
   </data>
+  <data name="Shortcut.CountIn" xml:space="preserve">
+    <value>カウントイン、テンポ入力</value>
+    <comment>Keyboard legend: key C turns the count-in (clicks before the music) on or off, key T taps the tempo for it. Short.</comment>
+  </data>
+  <data name="Main.CountInHint" xml:space="preserve">
+    <value>音楽が始まる前にクリックを数回鳴らします。テンポはタップ（T）または入力で設定し、Cキーでカウントインのオン／オフを切り替えます。</value>
+    <comment>Tooltip of the count-in button under the clock.</comment>
+  </data>
+  <data name="Main.CountInOf" xml:space="preserve">
+    <value>／{0}</value>
+    <comment>Under the big count-in number over the waveform, as in "of 4": {0} is how many clicks the count-in has. Very short.</comment>
+  </data>
 </root>

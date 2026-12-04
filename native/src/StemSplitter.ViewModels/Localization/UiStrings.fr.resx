@@ -676,4 +676,16 @@
     <value>Boucle</value>
     <comment>The loop button's label when no A/B loop is set. One short word.</comment>
   </data>
+  <data name="Shortcut.CountIn" xml:space="preserve">
+    <value>Décompte, tempo au doigt</value>
+    <comment>Keyboard legend: key C turns the count-in (clicks before the music) on or off, key T taps the tempo for it. Short.</comment>
+  </data>
+  <data name="Main.CountInHint" xml:space="preserve">
+    <value>Joue quelques clics avant le début de la musique. Tapez le tempo (T) ou saisissez-le, et appuyez sur C pour activer ou désactiver le décompte.</value>
+    <comment>Tooltip of the count-in button under the clock.</comment>
+  </data>
+  <data name="Main.CountInOf" xml:space="preserve">
+    <value>sur {0}</value>
+    <comment>Under the big count-in number over the waveform, as in "of 4": {0} is how many clicks the count-in has. Very short.</comment>
+  </data>
 </root>

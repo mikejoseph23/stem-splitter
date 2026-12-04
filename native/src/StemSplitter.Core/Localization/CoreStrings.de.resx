@@ -1580,4 +1580,16 @@ Um zuzustimmen und die Einrichtung zu starten, führen Sie aus: stem-splitter mo
     <value>Es gibt keine Schleife zum Einschalten. Lege zuerst eine fest.</value>
     <comment>Error when the loop is toggled with no loop set.</comment>
   </data>
+  <data name="Player.CountInNotLive" xml:space="preserve">
+    <value>Ein Vorzähler funktioniert bei einem Titel, nicht in einer Live-Sitzung.</value>
+    <comment>Why the count-in is not available in live mode (also the disabled control's tooltip).</comment>
+  </data>
+  <data name="Player.CountInBeatsRange" xml:space="preserve">
+    <value>Der Vorzähler braucht zwischen {0} und {1} Klicks.</value>
+    <comment>Error when the number of count-in clicks is out of range. {0} and {1} are whole numbers, like 1 and 16.</comment>
+  </data>
+  <data name="Player.CountInBpmRange" xml:space="preserve">
+    <value>Das Tempo muss zwischen {0} und {1} Schlägen pro Minute liegen.</value>
+    <comment>Error when the count-in tempo is out of range. {0} and {1} are whole numbers, like 30 and 300.</comment>
+  </data>
 </root>

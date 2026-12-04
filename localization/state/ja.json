@@ -1120,6 +1120,18 @@
       "source": "This computer",
       "state": "needs_review"
     },
+    "Player.CountInBeatsRange": {
+      "source": "The count-in needs between {0} and {1} clicks.",
+      "state": "needs_review"
+    },
+    "Player.CountInBpmRange": {
+      "source": "The tempo must be between {0} and {1} beats per minute.",
+      "state": "needs_review"
+    },
+    "Player.CountInNotLive": {
+      "source": "A count-in works on a track, not on a live session.",
+      "state": "needs_review"
+    },
     "Player.LoopNeedsPoint": {
       "source": "Give the loop a start, an end or both, in seconds.",
       "state": "needs_review"
@@ -1738,6 +1750,14 @@
       "source": "Stem Splitter",
       "state": "needs_review"
     },
+    "Main.CountInHint": {
+      "source": "Play a few clicks before the music starts. Tap the tempo (T) or type it, and press C to turn the count-in on or off.",
+      "state": "needs_review"
+    },
+    "Main.CountInOf": {
+      "source": "of {0}",
+      "state": "needs_review"
+    },
     "Main.LiveMeta.One": {
       "source": "{0} stem, separated as it plays",
       "state": "needs_review"
@@ -1992,6 +2012,10 @@
     },
     "Shortcut.Close": {
       "source": "Close",
+      "state": "needs_review"
+    },
+    "Shortcut.CountIn": {
+      "source": "Count-in, tap tempo",
       "state": "needs_review"
     },
     "Shortcut.EscKey": {
@@ -2370,6 +2394,42 @@
     },
     "Main.CouldNotStart": {
       "source": "Stem Splitter could not start: {0}",
+      "state": "needs_review"
+    },
+    "Main.CountIn": {
+      "source": "Count-in",
+      "state": "needs_review"
+    },
+    "Main.CountInBpm": {
+      "source": "bpm",
+      "state": "needs_review"
+    },
+    "Main.CountInClicks": {
+      "source": "Clicks",
+      "state": "needs_review"
+    },
+    "Main.CountInFailed": {
+      "source": "Setting the count-in failed. ({0})",
+      "state": "needs_review"
+    },
+    "Main.CountInFromLoop": {
+      "source": "Start from the loop's start",
+      "state": "needs_review"
+    },
+    "Main.CountInOn": {
+      "source": "Count in before playing",
+      "state": "needs_review"
+    },
+    "Main.CountInTap": {
+      "source": "Tap",
+      "state": "needs_review"
+    },
+    "Main.CountInTapHint": {
+      "source": "Tap along to the beat; the tempo is the average of your last taps. The T key taps too.",
+      "state": "needs_review"
+    },
+    "Main.CountInTempo": {
+      "source": "Tempo",
       "state": "needs_review"
     },
     "Main.DismissMessage": {
