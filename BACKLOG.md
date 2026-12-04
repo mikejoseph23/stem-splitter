@@ -3,7 +3,6 @@
 ## Now
 
 - Slow down without changing pitch.
-- Count-in.
 
 ## Next
 
