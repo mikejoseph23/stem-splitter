@@ -48,12 +48,14 @@
 # package carries as a subfolder (pack-for-lymedeploy.sh packs the staged tree; publish-files creates the folder). Those
 # pages are manifests too ('*/index.html' in publishLast, ahead of the root page that links to them). When a language
 # ships (I3), add a smoke test for https://www.iadev.net/stem-splitter/<lang>/ and its two URLs (www and apex, with and
-# without index.html) to the purge list below. verify-published.sh already compares every staged language page.
-# 1.1.0.2 and 1.1.0.3 publish the English page only (stage-release.sh --languages en): no <lang>/ folder goes out.
+# without index.html) to the purge list below. verify-published.sh compares every staged language page and checks its
+# lang, hreflang links and downloads. 1.1.0.2 and 1.1.0.3 published the English page only (stage-release.sh
+# --languages en). From 1.2.0 (I3) every language ships: fr/, de/, es/, ja/ and zh-hans/ each have a smoke test and
+# their two URLs on both hosts in the purge list.
 #
 # Package and release versions: <app version> for a new release; <app version>.<N> (1.1.0.1, 1.1.0.2) to republish an
 # app version that is already live with new content (1.1.0.1 added the Windows build, 1.1.0.2 the page's modes section,
-# 1.1.0.3 the Linux build).
+# 1.1.0.3 the Linux build). 1.2.0 is the first release built with the six languages on every platform.
 # See native/README.md "Releasing".
 
 schema: 1
@@ -61,7 +63,7 @@ schema: 1
 project:
   slug: stem-splitter-downloads
   name: Stem Splitter Downloads
-  description: 'Publishes the Stem Splitter macOS DMGs (Apple Silicon and Intel), the Windows MSI, the Linux AppImage, their update feeds and the download page to iadev.net/stem-splitter/ on IADEV-2025. Packed on the Mac by native/build/pack-for-lymedeploy.sh; a notarized DMG cannot be built on a Windows agent.'
+  description: 'Publishes the Stem Splitter macOS DMGs (Apple Silicon and Intel), the Windows MSI, the Linux AppImage, their update feeds and the download page in six languages to iadev.net/stem-splitter/ on IADEV-2025. Packed on the Mac by native/build/pack-for-lymedeploy.sh; a notarized DMG cannot be built on a Windows agent.'
   group: Software Updates
   enabled: true
   active: true
@@ -192,6 +194,76 @@ steps:
       retryDelaySeconds: 5
       requestTimeoutSeconds: 30
 
+  - name: Verify the French download page is served
+    type: smoke-test
+    sortOrder: 8
+    enabled: true
+    targetRole: webserver
+    config:
+      url: https://www.iadev.net/stem-splitter/fr/
+      expectedStatus: 200
+      cacheBust: true
+      followRedirects: true
+      retries: 3
+      retryDelaySeconds: 5
+      requestTimeoutSeconds: 30
+
+  - name: Verify the German download page is served
+    type: smoke-test
+    sortOrder: 9
+    enabled: true
+    targetRole: webserver
+    config:
+      url: https://www.iadev.net/stem-splitter/de/
+      expectedStatus: 200
+      cacheBust: true
+      followRedirects: true
+      retries: 3
+      retryDelaySeconds: 5
+      requestTimeoutSeconds: 30
+
+  - name: Verify the Spanish download page is served
+    type: smoke-test
+    sortOrder: 10
+    enabled: true
+    targetRole: webserver
+    config:
+      url: https://www.iadev.net/stem-splitter/es/
+      expectedStatus: 200
+      cacheBust: true
+      followRedirects: true
+      retries: 3
+      retryDelaySeconds: 5
+      requestTimeoutSeconds: 30
+
+  - name: Verify the Japanese download page is served
+    type: smoke-test
+    sortOrder: 11
+    enabled: true
+    targetRole: webserver
+    config:
+      url: https://www.iadev.net/stem-splitter/ja/
+      expectedStatus: 200
+      cacheBust: true
+      followRedirects: true
+      retries: 3
+      retryDelaySeconds: 5
+      requestTimeoutSeconds: 30
+
+  - name: Verify the Simplified Chinese download page is served
+    type: smoke-test
+    sortOrder: 12
+    enabled: true
+    targetRole: webserver
+    config:
+      url: https://www.iadev.net/stem-splitter/zh-hans/
+      expectedStatus: 200
+      cacheBust: true
+      followRedirects: true
+      retries: 3
+      retryDelaySeconds: 5
+      requestTimeoutSeconds: 30
+
   # Not needed unless Cloudflare caches /stem-splitter/. To tell, after a publish:
   #   curl -sI "https://www.iadev.net/stem-splitter/" | grep -i -E 'cf-cache-status|cache-control'
   # DYNAMIC (or no cf-cache-status) with no-cache means nothing to purge. HIT, or a page that still shows the old
@@ -208,7 +280,7 @@ steps:
   # snapshotted at release creation: pack-for-lymedeploy.sh --release-version <v>-r2 --from-release).
   - name: Purge Cloudflare cache for the download page
     type: http-request
-    sortOrder: 8
+    sortOrder: 13
     enabled: false
     targetRole: webserver
     config:
@@ -217,7 +289,7 @@ steps:
       headers:
         - 'Authorization: Bearer #{CloudflareToken}'
       contentType: application/json
-      body: '{"files": ["https://www.iadev.net/stem-splitter/", "https://www.iadev.net/stem-splitter/index.html", "https://www.iadev.net/stem-splitter/screenshot.png", "https://www.iadev.net/stem-splitter/icon.png", "https://www.iadev.net/stem-splitter/appcast-osx-arm64.xml", "https://www.iadev.net/stem-splitter/appcast-osx-x64.xml", "https://www.iadev.net/stem-splitter/latest-win-x64.json", "https://www.iadev.net/stem-splitter/StemSplitter-1.1.0-x64.msi", "https://www.iadev.net/stem-splitter/latest-linux-x64.json", "https://www.iadev.net/stem-splitter/StemSplitter-1.1.0-x86_64.AppImage", "https://iadev.net/stem-splitter/", "https://iadev.net/stem-splitter/index.html", "https://iadev.net/stem-splitter/screenshot.png", "https://iadev.net/stem-splitter/icon.png", "https://iadev.net/stem-splitter/appcast-osx-arm64.xml", "https://iadev.net/stem-splitter/appcast-osx-x64.xml", "https://iadev.net/stem-splitter/latest-win-x64.json", "https://iadev.net/stem-splitter/StemSplitter-1.1.0-x64.msi", "https://iadev.net/stem-splitter/latest-linux-x64.json", "https://iadev.net/stem-splitter/StemSplitter-1.1.0-x86_64.AppImage"]}'
+      body: '{"files": ["https://www.iadev.net/stem-splitter/", "https://www.iadev.net/stem-splitter/index.html", "https://www.iadev.net/stem-splitter/screenshot.png", "https://www.iadev.net/stem-splitter/icon.png", "https://www.iadev.net/stem-splitter/appcast-osx-arm64.xml", "https://www.iadev.net/stem-splitter/appcast-osx-x64.xml", "https://www.iadev.net/stem-splitter/latest-win-x64.json", "https://www.iadev.net/stem-splitter/StemSplitter-1.1.0-x64.msi", "https://www.iadev.net/stem-splitter/latest-linux-x64.json", "https://www.iadev.net/stem-splitter/StemSplitter-1.1.0-x86_64.AppImage", "https://www.iadev.net/stem-splitter/fr/", "https://www.iadev.net/stem-splitter/fr/index.html", "https://www.iadev.net/stem-splitter/de/", "https://www.iadev.net/stem-splitter/de/index.html", "https://www.iadev.net/stem-splitter/es/", "https://www.iadev.net/stem-splitter/es/index.html", "https://www.iadev.net/stem-splitter/ja/", "https://www.iadev.net/stem-splitter/ja/index.html", "https://www.iadev.net/stem-splitter/zh-hans/", "https://www.iadev.net/stem-splitter/zh-hans/index.html", "https://iadev.net/stem-splitter/", "https://iadev.net/stem-splitter/index.html", "https://iadev.net/stem-splitter/screenshot.png", "https://iadev.net/stem-splitter/icon.png", "https://iadev.net/stem-splitter/appcast-osx-arm64.xml", "https://iadev.net/stem-splitter/appcast-osx-x64.xml", "https://iadev.net/stem-splitter/latest-win-x64.json", "https://iadev.net/stem-splitter/StemSplitter-1.1.0-x64.msi", "https://iadev.net/stem-splitter/latest-linux-x64.json", "https://iadev.net/stem-splitter/StemSplitter-1.1.0-x86_64.AppImage", "https://iadev.net/stem-splitter/fr/", "https://iadev.net/stem-splitter/fr/index.html", "https://iadev.net/stem-splitter/de/", "https://iadev.net/stem-splitter/de/index.html", "https://iadev.net/stem-splitter/es/", "https://iadev.net/stem-splitter/es/index.html", "https://iadev.net/stem-splitter/ja/", "https://iadev.net/stem-splitter/ja/index.html", "https://iadev.net/stem-splitter/zh-hans/", "https://iadev.net/stem-splitter/zh-hans/index.html"]}'
       expectedStatus: 200
       successBodyContains: '"success":true'
       retries: 1

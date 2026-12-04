@@ -206,8 +206,8 @@ def test_the_published_windows_feed_in_deploy_names_the_live_msi():
 DOWNLOADS = {"arm64": "StemSplitter-1.1.0-arm64.dmg", "x64": "StemSplitter-1.1.0-x64.dmg", "win-x64": MSI_NAME,
              "linux-x64": APPIMAGE_NAME}
 FEEDS = ["appcast-osx-arm64.xml", "appcast-osx-x64.xml", "latest-win-x64.json", "latest-linux-x64.json"]
-# What L4 ships: the English page only (languages.json keeps every language; the others are drafts with drift).
-SHIPPED = ["en"]
+# What ships from 1.2.0 (I3): every language in languages.json (None renders and checks them all). L4 shipped ["en"].
+SHIPPED = None
 
 
 @pytest.fixture
@@ -300,9 +300,9 @@ def test_the_english_catalog_has_exactly_the_keys_the_page_uses_and_notes_only_r
 def test_the_english_page_is_the_old_page_word_for_word(staged, tmp_path):
     html = (staged / "index.html").read_text(encoding="utf-8")
     assert '<html lang="en">' in html
-    # English only: no language links and no language folders, though languages.json lists six.
-    assert "hreflang" not in html and 'class="langs"' not in html
-    assert not [d for d in staged.iterdir() if d.is_dir()]
+    # Six languages ship: the root page links the other five, each in its own folder.
+    assert 'class="langs"' in html and html.count('<link rel="alternate" hreflang=') == 7
+    assert sorted(d.name for d in staged.iterdir() if d.is_dir()) == ["de", "es", "fr", "ja", "zh-hans"]
     alone = rs.render_site(TEMPLATE, write_i18n(tmp_path / "i18n", [{"code": "en", "name": "English"}], {"en": english_tree()}),
                            BASE)["index.html"]
     assert '<html lang="en">' in alone and "hreflang" not in alone and 'class="langs"' not in alone  # one language: no switcher
@@ -446,3 +446,49 @@ def test_a_language_left_out_of_this_release_may_have_drifted_but_a_rendered_one
 def test_more_than_one_language_needs_the_public_url_for_hreflang(tmp_path):
     with pytest.raises(ValueError, match="base-url"):
         rs.render_site(TEMPLATE, two_languages(tmp_path))
+
+
+def test_every_language_ships_complete_with_its_own_page():
+    langs = [lang.code for lang in rs.load_languages(rs.I18N_DIR)[1]]
+    assert langs == ["en", "fr", "de", "es", "ja", "zh-Hans"]
+    assert rs.check_catalogs(rs.I18N_DIR, TEMPLATE) == []  # no drift from English in any language
+
+
+def served(staged: Path, tmp_path: Path, rel: str) -> Path:
+    """A copy of a staged page as the site would serve it."""
+    page = tmp_path / "served.html"
+    shutil.copy(staged / rel, page)
+    return page
+
+
+@pytest.mark.parametrize("path, lang", [("", "en"), ("fr", "fr"), ("ja", "ja"), ("zh-hans", "zh-Hans")])
+def test_a_served_language_page_says_its_language_and_links_the_staged_downloads(staged, tmp_path, path, lang):
+    rel = f"{path}/index.html" if path else "index.html"
+    page = served(staged, tmp_path, rel)
+    assert f'<html lang="{lang}">' in page.read_text(encoding="utf-8")
+    assert rs.check_served_page(page, staged, path=path, version="1.1.0", downloads=DOWNLOADS) == []
+
+
+def test_a_served_page_with_the_wrong_language_or_a_stale_download_is_refused(staged, tmp_path):
+    # The German page served at /fr/ (a misrouted folder) is not the French page.
+    wrong = rs.check_served_page(served(staged, tmp_path, "de/index.html"), staged, path="fr", version="1.1.0",
+                                 downloads=DOWNLOADS)
+    assert any("expected 'fr'" in p for p in wrong)
+    # A page from an earlier release links another MSI than the staged one.
+    stale = served(staged, tmp_path, "es/index.html")
+    (staged / MSI_NAME).write_bytes(b"a newer msi")
+    problems = rs.check_served_page(stale, staged, path="es", version="1.1.0", downloads=DOWNLOADS)
+    assert any("sha256-win-x64" in p for p in problems)
+    # A page missing a language's hreflang link.
+    page = served(staged, tmp_path, "ja/index.html")
+    page.write_text(page.read_text(encoding="utf-8").replace('hreflang="de"', 'hreflang="xx"', 1), encoding="utf-8")
+    assert any("hreflang" in p for p in rs.check_served_page(page, staged, path="ja", version="1.1.0",
+                                                             downloads=DOWNLOADS))
+
+
+def test_a_served_page_is_checked_against_the_languages_actually_staged(staged, tmp_path):
+    shutil.rmtree(staged / "de")  # a release that leaves German out: the others must not expect a German link
+    assert rs.check_served_page(served(staged, tmp_path, "fr/index.html"), staged, path="fr", version="1.1.0",
+                                downloads=DOWNLOADS) != []  # this French page still links German
+    assert any("no staged language" in p for p in rs.check_served_page(
+        served(staged, tmp_path, "fr/index.html"), staged, path="de", version="1.1.0", downloads=DOWNLOADS))

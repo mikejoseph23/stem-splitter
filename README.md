@@ -12,6 +12,8 @@ Get it from **<https://www.iadev.net/stem-splitter/>**.
 - **Windows 10 or 11, x64**: a signed per-user MSI (no admin prompt), with automatic updates.
 - **Linux, x86_64**: an AppImage (`chmod +x`, then run; it adds itself to the applications menu on first start), with automatic updates. It needs a desktop with PulseAudio or PipeWire and FUSE (or run it with `--appimage-extract-and-run`). The model runs on the processor, so most machines split a song before playing it, and capturing a single app is not available (the whole system and inputs are).
 
+The app and the download page are in English, French, German, Spanish, Japanese and Simplified Chinese. The app follows the system language, and Settings > Language picks another. The translations are drafts not yet reviewed by native speakers; corrections are welcome (`localization/review/<language>.csv`).
+
 All need [ffmpeg](https://ffmpeg.org) installed separately to read your song files: `brew install ffmpeg` on a Mac, `winget install --id Gyan.FFmpeg -e` on Windows, your distribution's package on Linux (`sudo apt install ffmpeg`). The app runs it as a separate program and never bundles it.
 
 ## The model

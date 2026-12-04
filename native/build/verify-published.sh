@@ -6,7 +6,9 @@
 #
 # Through the www form (redirects followed, cache-busted) it checks:
 #   - the page answers 200 and is byte-identical to the staged index.html, and so does each language's page
-#     (<lang>/, from the staged <lang>/index.html);
+#     (<lang>/, from the staged <lang>/index.html); each served page also says its own language (<html lang>), carries
+#     the hreflang links and the switcher for every staged language, and links each installer with the staged file's
+#     size and SHA-256 (release_staging.py check-page);
 #   - the page's images (screenshot.png, icon.png) answer 200 with the staged bytes;
 #   - each installer (the arm64 and x64 DMGs, the x64 MSI, the x86_64 AppImage) answers 200 with a Content-Length equal
 #     to the staged size,
@@ -59,19 +61,32 @@ CURL=(curl -sS -L --max-time 300 -A "StemSplitter-verify/1")
 
 step "Verifying $PRODUCT $VERSION at $BASE"
 
-check_page() { # <label> <url> [<staged page>]
-  local code want="${3:-$STAGED_PAGE}"
+MSI_FILE="$(msi_filename "$VERSION")"; WIN_FEED="$(win_feed_filename)"
+APPIMAGE_FILE="$(appimage_filename "$VERSION")"; LINUX_FEED="$(linux_feed_filename)"
+PAGE_DOWNLOADS=(--download "arm64=$(dmg_filename "$VERSION" osx-arm64)" --download "x64=$(dmg_filename "$VERSION" osx-x64)"
+                --download "win-x64=$MSI_FILE" --download "linux-x64=$APPIMAGE_FILE")
+
+check_page() { # <label> <url> [<staged page> [<language folder>]]
+  local code out want="${3:-$STAGED_PAGE}" path="${4:-}"
   code="$("${CURL[@]}" -o "$TMP/page.html" -w '%{http_code}' "$2?$CB" 2>"$TMP/err" || true)"
   if [[ "$code" != 200 ]]; then bad "$1 page: HTTP $code $(cat "$TMP/err")"; return; fi
   if [[ "$(sha256_of "$TMP/page.html")" == "$(sha256_of "$want")" ]]; then ok "$1 page: 200, identical to the staged ${want#"$UPLOAD/"}"
   else bad "$1 page: 200 but differs from the staged ${want#"$UPLOAD/"} (stale edge cache or an old release?)"; fi
+  # What the served page says, read on its own: its language, the hreflang set and switcher for every staged language,
+  # and each download link with the staged file's size and SHA-256.
+  if out="$(python3 -I "$STAGING_PY" check-page "$TMP/page.html" --upload "$UPLOAD" --path "$path" --version "$VERSION" \
+              "${PAGE_DOWNLOADS[@]}" --i18n "$DEPLOY_DIR/i18n" 2>&1)"; then
+    ok "$1 page: lang $(sed -n 's/.*<html[^>]* lang="\([^"]*\)".*/\1/p' "$TMP/page.html" | head -1), hreflang links and downloads match the staged files"
+  else
+    bad "$1 page: $(tr '\n' ' ' <<<"$out")"
+  fi
 }
 check_page www "$BASE"
 # The page in each further language (deploy/i18n/languages.json): <lang>/index.html in the staged folder.
 for lang_page in "$UPLOAD"/*/index.html; do
   [[ -f "$lang_page" ]] || continue
   lang_dir="$(basename "$(dirname "$lang_page")")"
-  check_page "www $lang_dir/" "$BASE$lang_dir/" "$lang_page"
+  check_page "www $lang_dir/" "$BASE$lang_dir/" "$lang_page" "$lang_dir"
 done
 
 for img in screenshot.png icon.png; do
@@ -82,8 +97,6 @@ for img in screenshot.png icon.png; do
   else bad "$img: 200 but differs from the staged file (stale edge cache?)"; fi
 done
 
-MSI_FILE="$(msi_filename "$VERSION")"; WIN_FEED="$(win_feed_filename)"
-APPIMAGE_FILE="$(appimage_filename "$VERSION")"; LINUX_FEED="$(linux_feed_filename)"
 INSTALLERS=()
 for rid in "${RIDS[@]}"; do INSTALLERS+=("$(dmg_filename "$VERSION" "$rid")"); done
 INSTALLERS+=("$MSI_FILE" "$APPIMAGE_FILE")

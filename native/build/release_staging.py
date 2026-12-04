@@ -30,6 +30,10 @@ Subcommands:
                   the staged folder holds exactly the downloads, the feeds, the page (and one folder per extra
                   language holding only its page), its images and web.config, and every page links each download with
                   its true size and SHA-256
+  check-page      PAGE --upload DIR [--path fr] --version V --download ID=FILE ... [--i18n DIR]
+                  a page as the site serves it at /<path>/ (verify-published.sh): the right <html lang>, hreflang links
+                  and switcher for every language staged in DIR, and each download's link, size and SHA-256 equal to the
+                  staged file's
 
 A download ID is the page's id suffix: ``download-<ID>`` on the link, ``sha256-<ID>`` on its hash (arm64, x64, win-x64,
 linux-x64). In the page template the placeholders are ``{{<KEY>_FILE}}``, ``_BYTES``, ``_SIZE`` and ``_SHA`` with KEY the
@@ -495,10 +499,12 @@ class _Page(HTMLParser):
 
 
 def _check_page(upload: Path, rel: str, *, lang: Language, languages: list[Language], version: str,
-                downloads: dict[str, str]) -> list[str]:
-    """Problems with one language's staged page (rel is its path in the folder)."""
+                downloads: dict[str, str], text: str | None = None) -> list[str]:
+    """Problems with one language's page (rel is its path in the folder): the staged copy, or ``text`` (a served copy)
+    checked against the staged downloads."""
     problems = []
-    text = (upload / rel).read_text(encoding="utf-8")
+    if text is None:
+        text = (upload / rel).read_text(encoding="utf-8")
     root = "../" if lang.path else ""
     page = _Page()
     page.feed(text)
@@ -581,6 +587,25 @@ def check_staged(upload: Path, *, version: str, downloads: dict[str, str], feeds
     return problems
 
 
+def check_served_page(page: Path, upload: Path, *, path: str, version: str, downloads: dict[str, str],
+                      i18n: Path = I18N_DIR) -> list[str]:
+    """Problems with a page as the site serves it at /<path>/ ("" for the root): the language at that path, its
+    <html lang>, the hreflang set and the switcher for every language staged in ``upload``, and each download's link,
+    size and SHA-256 equal to the staged file's. Reports, never raises."""
+    try:
+        _, everyone = load_languages(i18n)
+        staged = [lang.code for lang in everyone if not lang.path or (upload / lang.path / "index.html").is_file()]
+        _, languages = load_languages(i18n, staged)
+        text = page.read_text(encoding="utf-8")
+    except (OSError, ValueError, KeyError) as ex:
+        return [f"cannot check the page ({ex})"]
+    lang = next((lang for lang in languages if lang.path == path), None)
+    if lang is None:
+        return [f"no staged language is rendered at /{path + '/' if path else ''}"]
+    rel = f"{path}/index.html" if path else "index.html"
+    return _check_page(upload, rel, lang=lang, languages=languages, version=version, downloads=downloads, text=text)
+
+
 # ---- command line -------------------------------------------------------------------------------------------------------
 def _downloads(pairs: list[str]) -> dict[str, str]:
     out = {}
@@ -651,6 +676,13 @@ def main(argv: list[str]) -> int:
     a.add_argument("--feed", action="append", default=[])
     a.add_argument("--i18n", type=Path, default=I18N_DIR)
     a.add_argument("--languages")
+    a = sub.add_parser("check-page")
+    a.add_argument("page", type=Path)
+    a.add_argument("--upload", type=Path, required=True)
+    a.add_argument("--path", default="")
+    a.add_argument("--version", required=True)
+    a.add_argument("--download", action="append", default=[])
+    a.add_argument("--i18n", type=Path, default=I18N_DIR)
     args = ap.parse_args(argv)
 
     if args.cmd == "check-msi":
@@ -705,6 +737,10 @@ def main(argv: list[str]) -> int:
         return _report(str(args.upload), check_staged(args.upload, version=args.version,
                                                       downloads=_downloads(args.download), feeds=args.feed,
                                                       i18n=args.i18n, only=parse_languages(args.languages)))
+    if args.cmd == "check-page":
+        return _report(f"/{args.path + '/' if args.path else ''}", check_served_page(
+            args.page, args.upload, path=args.path, version=args.version, downloads=_downloads(args.download),
+            i18n=args.i18n))
     return 2
 
 
