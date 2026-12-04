@@ -27,5 +27,4 @@
 
 ## Bugs
 
-- The playback position runs slightly ahead of what you hear (output latency isn't subtracted).
-- Restarting at the live edge adds 20 to 50 ms of delay.
+- Web player (`stem-player`): the playback position runs slightly ahead of what you hear (output latency isn't subtracted). The native player already subtracts it.
