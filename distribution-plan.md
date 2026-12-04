@@ -69,7 +69,7 @@
 | L4 Linux release | Opus (owner go) | ✅ Complete | — | |
 | I1 Internationalization plumbing | Opus | ✅ Complete | 32 | `e6f784e`, `7a00884`; 695 resx keys in 3 catalogs, page JSON |
 | I2 Translations | Fable fan-out | ✅ Complete | — | `f11a806`, `fbf8653`, `6e9cadb`; drafts, needs review |
-| I3 Localized release | Opus (owner go) | 🔄 Ready to publish | 40 | 1.2.0 build 4 built from `67a5631`; localized screenshots `caaaebe`; drafts unreviewed; dry run green, owner go pending |
+| I3 Localized release | Opus (owner go) | ✅ Complete | 40 | 1.2.0 build 4 live in six languages (release `1.2.0`); built from `67a5631`; drafts unreviewed |
 
 **Estimates (agent days):** updater (D3 to D6 plus its share of D2) 4 to 5; model delivery (D7 to D9) 3 to 4.
 
@@ -518,7 +518,7 @@ Decided 2026-12-03: the app and the download page in French, German, Spanish, Ja
 
 **Model:** Opus (owner go). **Depends on:** I2.
 
-- [ ] A release with the six languages in the Mac, Windows and Linux builds and on the download page; owner go before publishing.
+- [x] A release with the six languages in the Mac, Windows and Linux builds and on the download page; owner go before publishing.
 
 [Return to Top](#top)
 
@@ -569,6 +569,8 @@ Questions not settled yet. The plan is written on the defaults.
 [Return to Top](#top)
 
 ## Progress Log / Notes
+
+**2026-12-04 01:35** - **1.2.0 (build 4) is live** in six languages at https://www.iadev.net/stem-splitter/ (LymeDeploy release `1.2.0`, owner's go): Mac DMGs and appcasts, signed MSI and `latest-win-x64.json`, AppImage and signed `latest-linux-x64.json`, root English page plus `fr/ de/ es/ ja/ zh-hans/` with localized screenshots. `deploy.yaml` re-applied (10 created, 2 updated). `verify-published.sh` passed every check (pages, hreflang, images, installer SHA-256s, feeds and signatures, apex). Feeds committed to `deploy/`. Left for the owner: Cloudflare purge by hand, tag `v1.2.0` and push. The translations still ship marked needs review.
 
 **2026-12-04 01:20** - Owner: fix the clipped Input header before publishing. Strip names now sit in a down-only `Viewbox` (`67a5631`): "Eingang", "Entrée", "Entrada" whole, English unchanged; the same fix covers es "Batería" and ja "ボーカル" at the minimum window size; new `StripLabelFitTests` (7 cultures, 2 sizes). Still cut, not changed: the device list placeholder "Choose a device" in every language. Rebuilt 1.2.0 build 4 on all three platforms from `67a5631` (DMGs notarized, MSI signed, AppImage feed signed; appcasts hold 1.1.0 build 3 plus the new build 4 only), full `stage-release.sh` with six languages, screenshots retaken (`caaaebe`). Fast 40 s, windows 50 s, linux 36 s, release tests 103 passed; dry run and local verify green. `deploy.yaml` (changed in `3373d93` and `a5ffcb4`) has not been applied yet.
 
