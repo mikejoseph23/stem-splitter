@@ -10,6 +10,7 @@ using StemSplitter.ViewModels.Localization;
 using StemSplitter.ViewModels.Mock;
 using StemSplitter.ViewModels.State;
 using PlaybackSpeed = StemSplitter.Core.Player.PlaybackSpeed;
+using PlaybackTranspose = StemSplitter.Core.Player.PlaybackTranspose;
 
 namespace StemSplitter.ViewModels;
 
@@ -201,8 +202,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>A track is open in file mode, so the speed can change (live audio always plays at normal speed).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SpeedTip))]
-    [NotifyCanExecuteChangedFor(nameof(SlowerCommand), nameof(FasterCommand), nameof(ResetSpeedCommand))]
+    [NotifyPropertyChangedFor(nameof(SpeedTip), nameof(TransposeTip))]
+    [NotifyCanExecuteChangedFor(nameof(SlowerCommand), nameof(FasterCommand), nameof(ResetSpeedCommand),
+        nameof(TransposeDownCommand), nameof(TransposeUpCommand), nameof(ResetTransposeCommand))]
     private bool _canChangeSpeed;
 
     /// <summary>The speed readout: "75 %".</summary>
@@ -233,6 +235,44 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private async Task SetSpeed(double speed)
     {
         if (await _bus.RunAsync(UiCommandNames.PlaybackSpeed, new { percent = PlaybackSpeed.ToPercent(speed) }) is { } error) ShowError(error);
+    }
+
+    // ---------------------------------------------------------------- transpose
+
+    /// <summary>Transpose in semitones (tempo unchanged), from the snapshot.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TransposeText), nameof(IsTransposed))]
+    [NotifyCanExecuteChangedFor(nameof(TransposeDownCommand), nameof(TransposeUpCommand), nameof(ResetTransposeCommand))]
+    private int _transpose;
+
+    /// <summary>The transpose readout: "+2", "−1", "0".</summary>
+    public string TransposeText => PlaybackTranspose.Format(Transpose);
+
+    /// <summary>Transposed (the readout lights up).</summary>
+    public bool IsTransposed => Transpose != PlaybackTranspose.None;
+
+    /// <summary>What the transpose control does, or why it cannot be used now.</summary>
+    public string TransposeTip => CanChangeSpeed || !IsLiveView ? UiText.Get("Main.TransposeTip") : UiText.Get("Main.TransposeNotLive");
+
+    private bool CanTransposeDown => CanChangeSpeed && Transpose > PlaybackTranspose.Min;
+    private bool CanTransposeUp => CanChangeSpeed && Transpose < PlaybackTranspose.Max;
+    private bool CanResetTranspose => CanChangeSpeed && IsTransposed;
+
+    /// <summary>One semitone down (the [ key).</summary>
+    [RelayCommand(CanExecute = nameof(CanTransposeDown))]
+    public Task TransposeDown() => SetTranspose(PlaybackTranspose.Down(Transpose));
+
+    /// <summary>One semitone up (the ] key).</summary>
+    [RelayCommand(CanExecute = nameof(CanTransposeUp))]
+    public Task TransposeUp() => SetTranspose(PlaybackTranspose.Up(Transpose));
+
+    /// <summary>Back to no transpose (clicking the readout).</summary>
+    [RelayCommand(CanExecute = nameof(CanResetTranspose))]
+    public Task ResetTranspose() => SetTranspose(PlaybackTranspose.None);
+
+    private async Task SetTranspose(int semitones)
+    {
+        if (await _bus.RunAsync(UiCommandNames.PlaybackTranspose, new { semitones }) is { } error) ShowError(error);
     }
 
     /// <summary>When play is refused (CPU tier splitting first), why; otherwise null.</summary>
@@ -651,6 +691,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 if (!CanChangeSpeed) return false;
                 _ = shortcut == Shortcut.Slower ? Slower() : Faster();
                 return true;
+            case Shortcut.TransposeDown:
+            case Shortcut.TransposeUp:
+                if (IsLiveView) { ShowError(UiText.Get("Main.TransposeNotLive")); return true; }
+                if (!CanChangeSpeed) return false;
+                _ = shortcut == Shortcut.TransposeDown ? TransposeDown() : TransposeUp();
+                return true;
             case Shortcut.Mute:
             case Shortcut.Solo:
             {
@@ -792,8 +838,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         IsWaiting = s.Status == PlayerStatus.Buffering || (s.Status == PlayerStatus.Loading && _playIntent);
         CanPlay = (track is not null || (live && Live.CanRewind)) && s.Status != PlayerStatus.Error;
         Speed = s.Speed;
+        Transpose = s.Transpose;
         CanChangeSpeed = track is not null && !live;
         OnPropertyChanged(nameof(SpeedTip));
+        OnPropertyChanged(nameof(TransposeTip));
         PlayBlockedReason = s.Status == PlayerStatus.Splitting
             ? UiText.Get(PlatformWording.Current == PlatformKind.MacOS ? "Main.SplitsFirst.Mac" : "Main.SplitsFirst.Other")
             : null;

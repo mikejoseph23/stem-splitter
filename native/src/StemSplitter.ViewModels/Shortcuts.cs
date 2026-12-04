@@ -20,6 +20,12 @@ public enum Shortcut
     /// <summary>Plus (the = key): 5 % faster.</summary>
     Faster,
 
+    /// <summary>[: one semitone down (tempo unchanged).</summary>
+    TransposeDown,
+
+    /// <summary>]: one semitone up.</summary>
+    TransposeUp,
+
     /// <summary>1 to 9: mute that strip.</summary>
     Mute,
 
@@ -66,6 +72,7 @@ public sealed record ShortcutHint(IReadOnlyList<string> Keys, string? Joiner, st
         new([UiText.Get("Shortcut.SpaceKey")], null, UiText.Get("Shortcut.PlayPause")),
         new(["←", "→"], null, UiText.Get("Shortcut.Seek")),
         new(["−", "+"], null, UiText.Get("Shortcut.Speed")),
+        new(["[", "]"], null, UiText.Get("Shortcut.Transpose")),
         new(["1", "9"], UiText.Get("Shortcut.To"), UiText.Get("Shortcut.Mute")),
         new(["⇧", "1", "9"], UiText.Get("Shortcut.To"), UiText.Get("Shortcut.Solo")),
         new(["0"], null, UiText.Get("Shortcut.Clear")),

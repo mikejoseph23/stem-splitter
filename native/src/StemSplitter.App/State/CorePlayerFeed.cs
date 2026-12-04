@@ -97,6 +97,7 @@ public sealed class CorePlayerFeed : IPlayerStateFeed
             Stems = stems,
             MasterDb = s.MasterDb,
             Speed = s.Speed,
+            Transpose = s.Transpose,
             Tier = s.Tier == Core.Hardware.HardwareTier.Gpu ? HardwareTier.Gpu : HardwareTier.Cpu,
             Live = s.Live is { } live ? MapLive(live) : null,
             Monitor = new MonitorSnapshot(s.Monitor.Device, s.Monitor.On, s.Monitor.GainDb),

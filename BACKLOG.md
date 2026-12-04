@@ -5,7 +5,6 @@
 ## Next
 
 - Six-stem model with guitar and piano strips (planned in `six-stem-plan.md`, not started).
-- Transpose.
 - Record yourself over the mix and export it.
 - Drop the `ffmpeg` requirement by using the OS's own decoder.
 - Family Hub integration: stem splitting for family and friends.

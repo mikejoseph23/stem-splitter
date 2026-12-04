@@ -44,18 +44,37 @@
     <Style Selector="Border#LiveWell">
       <Setter Property="Height" Value="104" />
     </Style>
-    <Style Selector="TextBlock#SpeedText">
+    <Style Selector="TextBlock#SpeedText, TextBlock#TransposeText">
       <Setter Property="Foreground" Value="{StaticResource Ink2Brush}" />
       <Setter Property="FontSize" Value="21" />
     </Style>
-    <Style Selector="Border#SpeedGroup">
+    <Style Selector="Border#SpeedGroup, Border#TransposeGroup">
       <Setter Property="Padding" Value="14,0,0,0" />
       <Setter Property="Margin" Value="4,0,0,0" />
+    </Style>
+    <Style Selector="StackPanel#PracticePanel">
+      <Setter Property="Orientation" Value="Horizontal" />
+      <Setter Property="Spacing" Value="12" />
+    </Style>
+    <Style Selector="Grid.stepper">
+      <Setter Property="RowSpacing" Value="7" />
+      <Setter Property="Margin" Value="0,13,0,0" />
+    </Style>
+    <Style Selector="TextBlock.stepcaption">
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button#SpeedReadout, Button#TransposeReadout">
+      <Setter Property="Height" Value="58" />
     </Style>
     <Style Selector="Button#SpeedReadout">
       <Setter Property="Width" Value="74" />
     </Style>
-    <Style Selector="Button#SlowerButton, Button#FasterButton">
+    <Style Selector="Button#TransposeReadout">
+      <Setter Property="Width" Value="54" />
+    </Style>
+    <Style Selector="Button#SlowerButton, Button#FasterButton, Button#TransposeDownButton, Button#TransposeUpButton">
       <Setter Property="Width" Value="40" />
     </Style>
     <Style Selector="Border#Legend">
@@ -65,7 +84,7 @@
       <Setter Property="ItemSpacing" Value="26" />
       <Setter Property="LineSpacing" Value="8" />
     </Style>
-    <Style Selector="TextBlock#SpeedText.slowed">
+    <Style Selector="TextBlock#SpeedText.slowed, TextBlock#TransposeText.slowed">
       <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
     </Style>
     <Style Selector="Border#LiveTransport">
@@ -116,19 +135,41 @@
       <Setter Property="ItemSpacing" Value="16" />
       <Setter Property="LineSpacing" Value="3" />
     </Style>
-    <!-- Narrow windows: a slimmer speed control, so the waveform keeps some width. -->
-    <Style Selector="Window.narrow Border#SpeedGroup">
+    <!-- Narrow windows: speed over transpose as two slim rows, each caption inside its readout and the key caps left to
+         the legend, so the waveform keeps its width. -->
+    <Style Selector="Window.narrow StackPanel#PracticePanel">
+      <Setter Property="Orientation" Value="Vertical" />
+      <Setter Property="Spacing" Value="6" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Window.narrow Border#SpeedGroup, Window.narrow Border#TransposeGroup">
       <Setter Property="Padding" Value="10,0,0,0" />
       <Setter Property="Margin" Value="0" />
     </Style>
-    <Style Selector="Window.narrow Button#SpeedReadout">
+    <Style Selector="Window.narrow Grid.stepper">
+      <Setter Property="RowSpacing" Value="0" />
+      <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="Window.narrow ContentControl.stepkey">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Window.narrow TextBlock.stepcaption">
+      <Setter Property="Grid.Row" Value="0" />
+      <Setter Property="FontSize" Value="10" />
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+      <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+    <Style Selector="Window.narrow Button#SpeedReadout, Window.narrow Button#TransposeReadout">
       <Setter Property="Width" Value="56" />
+      <Setter Property="Height" Value="42" />
     </Style>
-    <Style Selector="Window.narrow TextBlock#SpeedText">
+    <Style Selector="Window.narrow TextBlock#SpeedText, Window.narrow TextBlock#TransposeText">
       <Setter Property="FontSize" Value="16" />
+      <Setter Property="Margin" Value="0,0,0,13" />
     </Style>
-    <Style Selector="Window.narrow Button#SlowerButton, Window.narrow Button#FasterButton">
+    <Style Selector="Window.narrow Button#SlowerButton, Window.narrow Button#FasterButton, Window.narrow Button#TransposeDownButton, Window.narrow Button#TransposeUpButton">
       <Setter Property="Width" Value="34" />
+      <Setter Property="Height" Value="42" />
     </Style>
     <Style Selector="Window.big Button#PlayButton">
       <Setter Property="Width" Value="96" />
@@ -476,29 +517,55 @@
                   </Button>
                   <ContentControl Theme="{StaticResource KeyCap}" Content="&#x2192;" HorizontalAlignment="Center" />
                 </StackPanel>
-                <!-- Speed: slower or faster without changing the pitch; clicking the readout returns to normal speed. -->
-                <Border Name="SpeedGroup" BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="1,0,0,0"
-                        VerticalAlignment="Top" ToolTip.Tip="{Binding SpeedTip}">
-                  <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="Auto,Auto" RowSpacing="7" Margin="0,13,0,0">
-                    <Button Name="SlowerButton" Theme="{StaticResource TransportButton}" CornerRadius="12" Command="{Binding SlowerCommand}"
-                            AutomationProperties.Name="{l:Tr Main.Slower}">
-                      <TextBlock Text="&#x2212;" FontSize="24" FontWeight="Medium" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Button>
-                    <Button Name="SpeedReadout" Grid.Column="1" Theme="{StaticResource IconButton}" Height="58" Command="{Binding ResetSpeedCommand}"
-                            AutomationProperties.Name="{l:Tr Main.SpeedNormal}">
-                      <TextBlock Name="SpeedText" Text="{Binding SpeedText}" Classes="gear" FontWeight="Bold"
-                                 Classes.slowed="{Binding IsSlowed}" HorizontalAlignment="Center" />
-                    </Button>
-                    <Button Name="FasterButton" Grid.Column="2" Theme="{StaticResource TransportButton}" CornerRadius="12" Command="{Binding FasterCommand}"
-                            AutomationProperties.Name="{l:Tr Main.Faster}">
-                      <TextBlock Text="+" FontSize="22" FontWeight="Medium" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Button>
-                    <ContentControl Grid.Row="1" Theme="{StaticResource KeyCap}" Content="&#x2212;" HorizontalAlignment="Center" />
-                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{l:Tr Main.SpeedLabel}" FontSize="12" Foreground="{StaticResource Ink3Brush}"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    <ContentControl Grid.Row="1" Grid.Column="2" Theme="{StaticResource KeyCap}" Content="+" HorizontalAlignment="Center" />
-                  </Grid>
-                </Border>
+                <!-- Speed and transpose, side by side; narrow windows stack them as two slim rows (PracticePanel styles). -->
+                <StackPanel Name="PracticePanel">
+                  <!-- Speed: slower or faster without changing the pitch; clicking the readout returns to normal speed. -->
+                  <Border Name="SpeedGroup" BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="1,0,0,0"
+                          VerticalAlignment="Top" ToolTip.Tip="{Binding SpeedTip}">
+                    <Grid Classes="stepper" ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="Auto,Auto">
+                      <Button Name="SlowerButton" Theme="{StaticResource TransportButton}" CornerRadius="12" Command="{Binding SlowerCommand}"
+                              AutomationProperties.Name="{l:Tr Main.Slower}">
+                        <TextBlock Text="&#x2212;" FontSize="24" FontWeight="Medium" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Button>
+                      <Button Name="SpeedReadout" Grid.Column="1" Theme="{StaticResource IconButton}" Command="{Binding ResetSpeedCommand}"
+                              AutomationProperties.Name="{l:Tr Main.SpeedNormal}">
+                        <TextBlock Name="SpeedText" Text="{Binding SpeedText}" Classes="gear" FontWeight="Bold"
+                                   Classes.slowed="{Binding IsSlowed}" HorizontalAlignment="Center" />
+                      </Button>
+                      <Button Name="FasterButton" Grid.Column="2" Theme="{StaticResource TransportButton}" CornerRadius="12" Command="{Binding FasterCommand}"
+                              AutomationProperties.Name="{l:Tr Main.Faster}">
+                        <TextBlock Text="+" FontSize="22" FontWeight="Medium" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Button>
+                      <ContentControl Grid.Row="1" Classes="stepkey" Theme="{StaticResource KeyCap}" Content="&#x2212;" HorizontalAlignment="Center" />
+                      <TextBlock Name="SpeedCaption" Grid.Column="1" Classes="stepcaption" Text="{l:Tr Main.SpeedLabel}" Foreground="{StaticResource Ink3Brush}"
+                                 HorizontalAlignment="Center" IsHitTestVisible="False" />
+                      <ContentControl Grid.Row="1" Grid.Column="2" Classes="stepkey" Theme="{StaticResource KeyCap}" Content="+" HorizontalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                  <!-- Transpose: the pitch a semitone at a time, tempo unchanged; clicking the readout returns to the original key. -->
+                  <Border Name="TransposeGroup" BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="1,0,0,0"
+                          VerticalAlignment="Top" ToolTip.Tip="{Binding TransposeTip}">
+                    <Grid Classes="stepper" ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="Auto,Auto">
+                      <Button Name="TransposeDownButton" Theme="{StaticResource TransportButton}" CornerRadius="12" Command="{Binding TransposeDownCommand}"
+                              AutomationProperties.Name="{l:Tr Main.TransposeDown}">
+                        <TextBlock Text="&#x2212;" FontSize="24" FontWeight="Medium" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Button>
+                      <Button Name="TransposeReadout" Grid.Column="1" Theme="{StaticResource IconButton}" Command="{Binding ResetTransposeCommand}"
+                              AutomationProperties.Name="{l:Tr Main.TransposeNone}">
+                        <TextBlock Name="TransposeText" Text="{Binding TransposeText}" Classes="gear" FontWeight="Bold"
+                                   Classes.slowed="{Binding IsTransposed}" HorizontalAlignment="Center" />
+                      </Button>
+                      <Button Name="TransposeUpButton" Grid.Column="2" Theme="{StaticResource TransportButton}" CornerRadius="12" Command="{Binding TransposeUpCommand}"
+                              AutomationProperties.Name="{l:Tr Main.TransposeUp}">
+                        <TextBlock Text="+" FontSize="22" FontWeight="Medium" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Button>
+                      <ContentControl Grid.Row="1" Classes="stepkey" Theme="{StaticResource KeyCap}" Content="[" HorizontalAlignment="Center" />
+                      <TextBlock Name="TransposeCaption" Grid.Column="1" Classes="stepcaption" Text="{l:Tr Main.TransposeLabel}" Foreground="{StaticResource Ink3Brush}"
+                                 HorizontalAlignment="Center" IsHitTestVisible="False" />
+                      <ContentControl Grid.Row="1" Grid.Column="2" Classes="stepkey" Theme="{StaticResource KeyCap}" Content="]" HorizontalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                </StackPanel>
               </StackPanel>
 
               <StackPanel Grid.Column="1" VerticalAlignment="Center" MinWidth="118">

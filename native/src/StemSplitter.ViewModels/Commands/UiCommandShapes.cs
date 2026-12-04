@@ -24,6 +24,7 @@ public static class UiCommandNames
     public const string StemSolo = "stem.solo";
     public const string MasterGain = "master.gain";
     public const string PlaybackSpeed = "playback.speed";
+    public const string PlaybackTranspose = "playback.transpose";
     public const string LibraryList = "library.list";
     public const string LibraryInfo = "library.info";
     public const string LibraryDelete = "library.delete";

@@ -37,6 +37,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
     private string? _error;
     private double _masterDb;
     private double _speed = 1;
+    private int _transpose;
     private LiveSnapshot? _live;
     private double _liveElapsed;
     private bool _liveAtEdge = true;
@@ -450,6 +451,9 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             case UiCommandNames.PlaybackSpeed:
                 if (Num(a, "percent") is { } percent && _live is null) _speed = Math.Clamp(Math.Round(percent / 5) * 0.05, 0.5, 1.25);
                 return (null, true);
+            case UiCommandNames.PlaybackTranspose:
+                if (Num(a, "semitones") is { } semitones && _live is null) _transpose = (int)Math.Clamp(Math.Round(semitones), -6, 6);
+                return (null, true);
 
             case UiCommandNames.LibraryList:
                 return (new LibraryListResult(_library.OrderByDescending(t => t.LastUsed).ToList()), false);
@@ -845,6 +849,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 }).ToList(),
                 MasterDb = _masterDb,
                 Speed = _live is null ? _speed : 1,
+                Transpose = _live is null ? _transpose : 0,
                 Tier = Scenario.Tier,
                 Live = _live is null ? null : _live with
                 {
@@ -970,6 +975,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             (UiCommandNames.StemSolo, "Solo or unsolo a stem.", CommandScope.Remote),
             (UiCommandNames.MasterGain, "Set the master gain in dB.", CommandScope.Remote),
             (UiCommandNames.PlaybackSpeed, "Play slower or faster without changing the pitch.", CommandScope.Remote),
+            (UiCommandNames.PlaybackTranspose, "Shift the pitch in semitones without changing the tempo.", CommandScope.Remote),
             (UiCommandNames.LibraryList, "List the library.", CommandScope.Batch),
             (UiCommandNames.LibraryInfo, "Describe one library track.", CommandScope.Batch),
             (UiCommandNames.LibraryDelete, "Delete a track from the library.", CommandScope.Batch),

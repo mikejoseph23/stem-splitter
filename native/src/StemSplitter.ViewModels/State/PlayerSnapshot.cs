@@ -170,6 +170,9 @@ public sealed record PlayerSnapshot
     /// <summary>Playback speed as a ratio (0.75 is 75 %), pitch unchanged; 1 in live mode.</summary>
     public double Speed { get; init; } = 1;
 
+    /// <summary>Transpose in whole semitones (-6 to +6), tempo unchanged; 0 for none and in live mode.</summary>
+    public int Transpose { get; init; }
+
     public HardwareTier Tier { get; init; } = HardwareTier.Gpu;
     public LiveSnapshot? Live { get; init; }
     public MonitorSnapshot Monitor { get; init; } = MonitorSnapshot.Off;

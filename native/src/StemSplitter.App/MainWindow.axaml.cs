@@ -164,6 +164,8 @@ public sealed partial class MainWindow : Window
             Key.Right => vm.HandleShortcut(Shortcut.SeekForward),
             Key.OemMinus or Key.Subtract => !shift && vm.HandleShortcut(Shortcut.Slower),
             Key.OemPlus or Key.Add => vm.HandleShortcut(Shortcut.Faster),
+            Key.OemOpenBrackets when !shift => vm.HandleShortcut(Shortcut.TransposeDown),
+            Key.OemCloseBrackets when !shift => vm.HandleShortcut(Shortcut.TransposeUp),
             Key.L => vm.HandleShortcut(Shortcut.Library),
             Key.I when !shift => vm.HandleShortcut(Shortcut.LoopStart),
             Key.O when !shift => vm.HandleShortcut(Shortcut.LoopEnd),
