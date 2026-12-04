@@ -49,10 +49,11 @@
 # pages are manifests too ('*/index.html' in publishLast, ahead of the root page that links to them). When a language
 # ships (I3), add a smoke test for https://www.iadev.net/stem-splitter/<lang>/ and its two URLs (www and apex, with and
 # without index.html) to the purge list below. verify-published.sh already compares every staged language page.
-# 1.1.0.2 publishes the English page only (stage-release.sh --languages en): no <lang>/ folder goes out.
+# 1.1.0.2 and 1.1.0.3 publish the English page only (stage-release.sh --languages en): no <lang>/ folder goes out.
 #
 # Package and release versions: <app version> for a new release; <app version>.<N> (1.1.0.1, 1.1.0.2) to republish an
-# app version that is already live with new content (1.1.0.1 added the Windows build, 1.1.0.2 the Linux build).
+# app version that is already live with new content (1.1.0.1 added the Windows build, 1.1.0.2 the page's modes section,
+# 1.1.0.3 the Linux build).
 # See native/README.md "Releasing".
 
 schema: 1

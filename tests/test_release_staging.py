@@ -199,7 +199,7 @@ def test_a_linux_feed_signed_with_another_key_is_refused(tmp_path):
 def test_the_published_windows_feed_in_deploy_names_the_live_msi():
     doc = json.loads((REPO / "deploy" / "latest-win-x64.json").read_text(encoding="utf-8"))
     assert doc["url"] == BASE + MSI_NAME and doc["build"] == 3 and doc["version"] == "1.1.0"
-    assert doc["sha256"] == "6143266c926907e4079fdd2673360b629281a6aee6b3fc52cee15fd6967d6d8c"  # 1.1.0.1, live
+    assert doc["sha256"] == "6143266c926907e4079fdd2673360b629281a6aee6b3fc52cee15fd6967d6d8c"  # the live MSI (1.1.0.1 onwards)
 
 
 
