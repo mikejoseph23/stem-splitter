@@ -17,6 +17,7 @@
  */
 
 import * as defaultApi from './api.js';
+import { heardSample, outputLatencySeconds } from './latency.js';
 import {
   SCHEDULE_AHEAD_CHUNKS,
   RAMP_SECONDS,
@@ -234,6 +235,17 @@ export function createPlayer({
       anchorFrame: playing.anchorFrame,
       anchorSample: playing.anchorSample,
       scheduledEnd: playing.scheduledEnd,
+    });
+  }
+
+  /** The sample you are hearing: the scheduled one minus the output latency. Display only. */
+  function heardPosition() {
+    if (!playing || !ctx) return positionSample;
+    return heardSample({
+      sample: currentSample(),
+      samplerate: ctx.sampleRate,
+      latencySeconds: outputLatencySeconds(ctx),
+      floorSample: playing.anchorSample,
     });
   }
 
@@ -685,7 +697,7 @@ export function createPlayer({
   }
 
   function getState() {
-    const position = info ? (status === 'playing' ? currentSample() : positionSample) / sr() : 0;
+    const position = info ? (status === 'playing' ? heardPosition() : positionSample) / sr() : 0;
     const state = {
       status,
       position,

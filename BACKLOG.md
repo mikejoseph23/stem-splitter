@@ -24,7 +24,3 @@
 - Use from another machine on the LAN, with sign-in.
 - One-button benchmark upload.
 - Licensing (blocked by the licence gate, G1 in `distribution-plan.md`).
-
-## Bugs
-
-- Web player (`stem-player`): the playback position runs slightly ahead of what you hear (output latency isn't subtracted). The native player already subtracts it.
