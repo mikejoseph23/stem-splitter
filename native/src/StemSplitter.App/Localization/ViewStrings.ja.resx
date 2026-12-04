@@ -268,6 +268,10 @@
     <value>1日に1回新しいバージョンを探し、インストールする前に確認します。自動ダウンロードを許可したアップデートは終了時にインストールされ、セッション中にインストールされることはありません。</value>
     <comment>Settings: explanation under Check for updates automatically.</comment>
   </data>
+  <data name="Settings.CheckNow" xml:space="preserve">
+    <value>今すぐアップデートを確認</value>
+    <comment>Settings, Updates group: button that checks for a new version right away (and its accessibility name). Linux has no application menu with Check for Updates, so this is the only way there.</comment>
+  </data>
   <data name="SourcePicker.ListenTo" xml:space="preserve">
     <value>{0}を聴く</value>
     <comment>Accessibility name of a source row in the live picker. {0} is an app, device or system audio name.</comment>

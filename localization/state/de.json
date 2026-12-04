@@ -2150,6 +2150,10 @@
       "source": "Off (solo)",
       "state": "needs_review"
     },
+    "Updates.Checking": {
+      "source": "Checking for updates…",
+      "state": "needs_review"
+    },
     "Updates.Downloaded": {
       "source": "Version {0} has downloaded and installs when you quit Stem Splitter.",
       "state": "needs_review"
@@ -2616,6 +2620,10 @@
       "source": "Looks for a new version once a day and asks before installing it. Updates you let download on their own install when you quit, never during a session.",
       "state": "needs_review"
     },
+    "Settings.CheckNow": {
+      "source": "Check for updates now",
+      "state": "needs_review"
+    },
     "Settings.Close": {
       "source": "Close settings",
       "state": "needs_review"
@@ -2798,6 +2806,14 @@
       "source": "Download",
       "state": "needs_review"
     },
+    "download.linux.body": {
+      "source": "x86_64 PCs with a desktop. One file, nothing to install.",
+      "state": "needs_review"
+    },
+    "download.linux.heading": {
+      "source": "AppImage, 64-bit",
+      "state": "needs_review"
+    },
     "download.windows.body": {
       "source": "64-bit PCs. Installs for your user only.",
       "state": "needs_review"
@@ -2823,7 +2839,7 @@
       "state": "needs_review"
     },
     "features.gpu.body": {
-      "source": "The separation runs on the graphics chip, without Python: Core ML on a Mac, DirectML on Windows. An M-series Mac or a gaming PC splits many times faster than real time.",
+      "source": "The separation runs on the graphics chip, without Python: Core ML on a Mac, DirectML on Windows. An M-series Mac or a gaming PC splits many times faster than real time. On Linux it runs on the processor, more slowly.",
       "state": "needs_review"
     },
     "features.gpu.title": {
@@ -2867,11 +2883,31 @@
       "state": "needs_review"
     },
     "hero.version": {
-      "source": "Version {version} (build {build}) for Mac and Windows. Needs macOS {min_macos} or later, or 64-bit Windows 10 or 11.",
+      "source": "Version {version} (build {build}) for Mac, Windows and Linux. Needs macOS {min_macos} or later, 64-bit Windows 10 or 11, or a 64-bit Linux desktop.",
       "state": "needs_review"
     },
     "install.ffmpeg": {
       "source": "Install ffmpeg as above if you have not.",
+      "state": "needs_review"
+    },
+    "installLinux.chmod": {
+      "source": "Make the downloaded file executable: <code>chmod +x {linux_x64_file}</code> in a terminal, or tick <strong>Allow executing file as program</strong> in its properties.",
+      "state": "needs_review"
+    },
+    "installLinux.fuse": {
+      "source": "AppImages need FUSE, which most desktops have. If it does not start, install it (<code>sudo apt install fuse3</code> on Ubuntu or Debian), or run the file with <code>--appimage-extract-and-run</code>.",
+      "state": "needs_review"
+    },
+    "installLinux.heading": {
+      "source": "Install on Linux",
+      "state": "needs_review"
+    },
+    "installLinux.remove": {
+      "source": "To remove it, delete the file, then <code>~/.local/share/applications/net.iadev.stem-splitter.desktop</code> and its icon in <code>~/.local/share/icons/hicolor/256x256/apps/</code>.",
+      "state": "needs_review"
+    },
+    "installLinux.start": {
+      "source": "Double-click it, or run <code>./{linux_x64_file}</code>. The first start adds <strong>Stem Splitter</strong> to your applications menu.",
       "state": "needs_review"
     },
     "installMac.drag": {
@@ -2904,6 +2940,14 @@
     },
     "languages.label": {
       "source": "Language",
+      "state": "needs_review"
+    },
+    "liveNotes.linux.body": {
+      "source": "Capture the whole system or an input device; capturing a single app is not available on Linux. The separation runs on the processor there, so listening live needs one fast enough to split at least three times faster than real time.",
+      "state": "needs_review"
+    },
+    "liveNotes.linux.title": {
+      "source": "Listening live on Linux",
       "state": "needs_review"
     },
     "liveNotes.mac.body": {
@@ -3027,15 +3071,19 @@
       "state": "needs_review"
     },
     "page.title": {
-      "source": "Stem Splitter {version} for Mac and Windows",
+      "source": "Stem Splitter {version} for Mac, Windows and Linux",
       "state": "needs_review"
     },
     "requirements.ffmpeg": {
-      "source": "<strong>ffmpeg</strong>, a free tool that reads your song files. On a Mac, with <a href=\"https://brew.sh\">Homebrew</a>: <code>brew install ffmpeg</code>. On Windows, in a terminal: <code>winget install --id Gyan.FFmpeg -e</code>.",
+      "source": "<strong>ffmpeg</strong>, a free tool that reads your song files. On a Mac, with <a href=\"https://brew.sh\">Homebrew</a>: <code>brew install ffmpeg</code>. On Windows, in a terminal: <code>winget install --id Gyan.FFmpeg -e</code>. On Linux, from your distribution's packages, for example <code>sudo apt install ffmpeg</code> on Ubuntu or Debian.",
       "state": "needs_review"
     },
     "requirements.heading": {
       "source": "Requirements",
+      "state": "needs_review"
+    },
+    "requirements.linux": {
+      "source": "<strong>Linux:</strong> a 64-bit (x86_64) PC with a desktop that plays sound through PulseAudio or PipeWire, as most distributions do. The separation runs on the processor, so on most computers a song is split first and played when it is done.",
       "state": "needs_review"
     },
     "requirements.mac": {

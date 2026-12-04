@@ -1,10 +1,10 @@
 {
   "page": {
-    "title": "Stem Splitter {version} para Mac y Windows"
+    "title": "Stem Splitter {version} para Mac, Windows y Linux"
   },
   "hero": {
     "pitch": "Practique con cualquier canción separándola en batería, bajo, voz y otros.",
-    "version": "Versión {version} (compilación {build}) para Mac y Windows. Requiere macOS {min_macos} o posterior, o Windows 10 u 11 de 64 bits.",
+    "version": "Versión {version} (compilación {build}) para Mac, Windows y Linux. Requiere macOS {min_macos} o posterior, Windows 10 u 11 de 64 bits, o un escritorio Linux de 64 bits.",
     "skipToDownloads": "Ir a las descargas"
   },
   "screenshot": {
@@ -62,6 +62,10 @@
       "title": "Escuchar en vivo en Windows",
       "body": "Una app capturada baja su volumen 60 dB mientras usted escucha y lo recupera cuando se detiene. Si captura todo el sistema, el original también sigue sonando."
     },
+    "linux": {
+      "title": "Escuchar en vivo en Linux",
+      "body": "Capture todo el sistema o un dispositivo de entrada; en Linux no se puede capturar una sola app. Allí la separación se hace en el procesador, así que para escuchar en vivo necesita uno lo bastante rápido para separar al menos tres veces más rápido que en tiempo real."
+    },
     "rights": {
       "title": "Lo que usted escucha",
       "body": "Escuchar en vivo sirve para practicar con música a la que usted ya tiene acceso. Usted es responsable de respetar las condiciones de todo lo que reproduzca con esta función."
@@ -80,6 +84,10 @@
     "windows": {
       "heading": "Windows 10 u 11",
       "body": "PC de 64 bits. Se instala solo para su usuario."
+    },
+    "linux": {
+      "heading": "AppImage, 64 bits",
+      "body": "PC x86_64 con escritorio. Un solo archivo, sin instalación."
     }
   },
   "whichMac": {
@@ -98,7 +106,7 @@
     },
     "gpu": {
       "title": "Rápido en la GPU",
-      "body": "La separación se hace en el chip gráfico, sin Python: Core ML en una Mac y DirectML en Windows. Una Mac con chip de la serie M o una PC gamer separa muchas veces más rápido que en tiempo real."
+      "body": "La separación se hace en el chip gráfico, sin Python: Core ML en una Mac y DirectML en Windows. Una Mac con chip de la serie M o una PC gamer separa muchas veces más rápido que en tiempo real. En Linux se hace en el procesador, más despacio."
     },
     "benchmark": {
       "title": "Prueba de rendimiento integrada",
@@ -109,7 +117,8 @@
     "heading": "Requisitos",
     "mac": "<strong>Mac:</strong> macOS {min_macos} o posterior, en una Mac con Apple Silicon o Intel.",
     "windows": "<strong>Windows:</strong> Windows 10 (versión 2004 o posterior) o Windows 11, de 64 bits. Con una tarjeta gráfica es mucho más rápido; sin ella, el procesador hace el trabajo, más despacio.",
-    "ffmpeg": "<strong>ffmpeg</strong>, una herramienta gratuita que lee sus archivos de canciones. En una Mac, con <a href=\"https://brew.sh\">Homebrew</a>: <code>brew install ffmpeg</code>. En Windows, en una terminal: <code>winget install --id Gyan.FFmpeg -e</code>."
+    "linux": "<strong>Linux:</strong> una PC de 64 bits (x86_64) con un escritorio que reproduzca el sonido mediante PulseAudio o PipeWire, como la mayoría de las distribuciones. La separación se hace en el procesador, así que en la mayoría de las computadoras una canción se separa primero y se reproduce cuando termina.",
+    "ffmpeg": "<strong>ffmpeg</strong>, una herramienta gratuita que lee sus archivos de canciones. En una Mac, con <a href=\"https://brew.sh\">Homebrew</a>: <code>brew install ffmpeg</code>. En Windows, en una terminal: <code>winget install --id Gyan.FFmpeg -e</code>. En Linux, desde los paquetes de su distribución, por ejemplo <code>sudo apt install ffmpeg</code> en Ubuntu o Debian."
   },
   "installMac": {
     "heading": "Instalar en una Mac",
@@ -124,6 +133,13 @@
     "open": "Abra el archivo <strong>.msi</strong> descargado. Se instala solo para su usuario, así que Windows no pide permisos de administrador.",
     "smartScreen": "Es posible que Windows muestre <strong>Windows protegió su PC</strong>, porque la app es nueva y todavía pocas personas la han descargado. Elija <strong>Más información</strong>, verifique que el editor sea Interapp Development, Inc. y después elija <strong>Ejecutar de todas formas</strong>.",
     "start": "Abra <strong>Stem Splitter</strong> desde el menú Inicio."
+  },
+  "installLinux": {
+    "heading": "Instalar en Linux",
+    "chmod": "Haga ejecutable el archivo descargado: <code>chmod +x {linux_x64_file}</code> en una terminal, o marque <strong>Permitir ejecutar el archivo como un programa</strong> en sus propiedades.",
+    "start": "Haga doble clic en él o ejecute <code>./{linux_x64_file}</code>. La primera vez que se abre, <strong>Stem Splitter</strong> se agrega al menú de aplicaciones.",
+    "fuse": "Los archivos AppImage necesitan FUSE, que la mayoría de los escritorios ya incluye. Si no se abre, instálelo (<code>sudo apt install fuse3</code> en Ubuntu o Debian) o ejecute el archivo con <code>--appimage-extract-and-run</code>.",
+    "remove": "Para quitarla, elimine el archivo y después <code>~/.local/share/applications/net.iadev.stem-splitter.desktop</code> y su ícono en <code>~/.local/share/icons/hicolor/256x256/apps/</code>."
   },
   "model": {
     "note": "<strong>Sobre el modelo.</strong> La primera vez que se ejecuta, la app pide permiso para descargar el modelo de investigación Demucs de Meta y lo genera en su computadora. El modelo no es nuestro y no está cubierto por la licencia de esta app."

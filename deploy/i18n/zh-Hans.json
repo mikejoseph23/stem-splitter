@@ -1,10 +1,10 @@
 {
   "page": {
-    "title": "Stem Splitter {version}（Mac 和 Windows 版）"
+    "title": "Stem Splitter {version}（Mac、Windows 和 Linux 版）"
   },
   "hero": {
     "pitch": "把任何歌曲分离成鼓、贝斯、人声和其他声部，跟着一起练习。",
-    "version": "版本 {version}（构建 {build}），适用于 Mac 和 Windows。需要 macOS {min_macos} 或更高版本，或 64 位 Windows 10 或 11。",
+    "version": "版本 {version}（构建 {build}），适用于 Mac、Windows 和 Linux。需要 macOS {min_macos} 或更高版本、64 位 Windows 10 或 11，或 64 位 Linux 桌面系统。",
     "skipToDownloads": "直接前往下载"
   },
   "screenshot": {
@@ -62,6 +62,10 @@
       "title": "在 Windows 上实时聆听",
       "body": "你聆听时，被捕获的应用音量会调低 60 dB，停止后恢复原样。捕获整个系统时，原声会同时继续播放。"
     },
+    "linux": {
+      "title": "在 Linux 上实时聆听",
+      "body": "可以捕获整个系统或某个输入设备；Linux 上不支持捕获单个应用。在 Linux 上，分离由处理器运行，因此实时聆听需要处理器足够快，分离速度至少达到实时的三倍。"
+    },
     "rights": {
       "title": "你聆听的内容",
       "body": "实时聆听用于跟着你已有权访问的音乐练习。你有责任遵守你通过它播放的任何内容的使用条款。"
@@ -80,6 +84,10 @@
     "windows": {
       "heading": "Windows 10 或 11",
       "body": "64 位电脑。仅为你自己的用户账户安装。"
+    },
+    "linux": {
+      "heading": "AppImage，64 位",
+      "body": "带桌面的 x86_64 电脑。只有一个文件，无需安装。"
     }
   },
   "whichMac": {
@@ -98,7 +106,7 @@
     },
     "gpu": {
       "title": "在 GPU 上飞速运行",
-      "body": "分离在图形芯片上运行，无需 Python：Mac 上用 Core ML，Windows 上用 DirectML。搭载 M 系列芯片的 Mac 或游戏电脑，分离速度可达实时的许多倍。"
+      "body": "分离在图形芯片上运行，无需 Python：Mac 上用 Core ML，Windows 上用 DirectML。搭载 M 系列芯片的 Mac 或游戏电脑，分离速度可达实时的许多倍。在 Linux 上由处理器运行，速度较慢。"
     },
     "benchmark": {
       "title": "内置基准测试",
@@ -109,7 +117,8 @@
     "heading": "系统要求",
     "mac": "<strong>Mac：</strong>macOS {min_macos} 或更高版本，Apple Silicon 或 Intel Mac 均可。",
     "windows": "<strong>Windows：</strong>Windows 10（2004 版或更高）或 Windows 11，64 位。有显卡会快得多；没有显卡时由处理器承担运算，速度较慢。",
-    "ffmpeg": "<strong>ffmpeg</strong>，一个读取歌曲文件的免费工具。在 Mac 上通过 <a href=\"https://brew.sh\">Homebrew</a> 安装：<code>brew install ffmpeg</code>。在 Windows 上，在终端中运行：<code>winget install --id Gyan.FFmpeg -e</code>。"
+    "linux": "<strong>Linux：</strong>一台 64 位 (x86_64) 电脑，桌面通过 PulseAudio 或 PipeWire 播放声音（大多数发行版都是如此）。分离由处理器运行，因此在大多数电脑上，歌曲会先分离完，然后再播放。",
+    "ffmpeg": "<strong>ffmpeg</strong>，一个读取歌曲文件的免费工具。在 Mac 上通过 <a href=\"https://brew.sh\">Homebrew</a> 安装：<code>brew install ffmpeg</code>。在 Windows 上，在终端中运行：<code>winget install --id Gyan.FFmpeg -e</code>。在 Linux 上，从发行版的软件包安装，例如在 Ubuntu 或 Debian 上运行 <code>sudo apt install ffmpeg</code>。"
   },
   "installMac": {
     "heading": "在 Mac 上安装",
@@ -124,6 +133,13 @@
     "open": "打开下载的 <strong>.msi</strong> 文件。它只为你的用户账户安装，因此 Windows 不会要求管理员权限。",
     "smartScreen": "Windows 可能会显示 <strong>Windows 已保护你的电脑</strong>，因为这个应用刚发布，下载的人还不多。选择<strong>更多信息</strong>，确认发布者是 Interapp Development, Inc.，然后选择<strong>仍要运行</strong>。",
     "start": "从“开始”菜单启动 <strong>Stem Splitter</strong>。"
+  },
+  "installLinux": {
+    "heading": "在 Linux 上安装",
+    "chmod": "让下载的文件可执行：在终端中运行 <code>chmod +x {linux_x64_file}</code>，或在文件属性中勾选<strong>允许作为程序执行文件</strong>。",
+    "start": "双击它，或运行 <code>./{linux_x64_file}</code>。首次启动时，<strong>Stem Splitter</strong> 会被添加到应用程序菜单。",
+    "fuse": "AppImage 需要 FUSE，大多数桌面系统都已自带。如果无法启动，请安装 FUSE（在 Ubuntu 或 Debian 上运行 <code>sudo apt install fuse3</code>），或用 <code>--appimage-extract-and-run</code> 运行该文件。",
+    "remove": "要删除它，先删除该文件，再删除 <code>~/.local/share/applications/net.iadev.stem-splitter.desktop</code> 以及 <code>~/.local/share/icons/hicolor/256x256/apps/</code> 中的图标。"
   },
   "model": {
     "note": "<strong>关于模型。</strong>首次运行时，应用会请求下载 Meta 的 Demucs 研究模型，并在你的电脑上构建它。该模型不属于我们，也不在本应用的许可证涵盖范围内。"

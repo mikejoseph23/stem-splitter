@@ -316,6 +316,10 @@
     <value>Rechercher les mises à jour…</value>
     <comment>Application menu item (macOS app menu). Ends with an ellipsis because it opens a window. Use the platform's usual wording in your language.</comment>
   </data>
+  <data name="Updates.Checking" xml:space="preserve">
+    <value>Recherche des mises à jour…</value>
+    <comment>Settings, Updates group status line while a check the user started runs. Ends with an ellipsis: it is in progress.</comment>
+  </data>
   <data name="Updates.DownloadsWait" xml:space="preserve">
     <value>Vous avez choisi de télécharger les mises à jour automatiquement, mais cela n'a lieu que lorsque les recherches automatiques sont activées.</value>
     <comment>Settings, Updates group: warning under the automatic-checks switch when it is off but automatic downloads were chosen.</comment>

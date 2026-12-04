@@ -268,6 +268,10 @@
     <value>每天检查一次新版本，安装前会先询问你。你允许自动下载的更新会在退出时安装，绝不会在会话期间安装。</value>
     <comment>Settings: explanation under Check for updates automatically.</comment>
   </data>
+  <data name="Settings.CheckNow" xml:space="preserve">
+    <value>立即检查更新</value>
+    <comment>Settings, Updates group: button that checks for a new version right away (and its accessibility name). Linux has no application menu with Check for Updates, so this is the only way there.</comment>
+  </data>
   <data name="SourcePicker.ListenTo" xml:space="preserve">
     <value>聆听 {0}</value>
     <comment>Accessibility name of a source row in the live picker. {0} is an app, device or system audio name.</comment>

@@ -268,6 +268,10 @@
     <value>Cherche une nouvelle version une fois par jour et demande avant de l'installer. Les mises à jour que vous laissez se télécharger seules s'installent à la fermeture de l'app, jamais pendant une session.</value>
     <comment>Settings: explanation under Check for updates automatically.</comment>
   </data>
+  <data name="Settings.CheckNow" xml:space="preserve">
+    <value>Rechercher les mises à jour maintenant</value>
+    <comment>Settings, Updates group: button that checks for a new version right away (and its accessibility name). Linux has no application menu with Check for Updates, so this is the only way there.</comment>
+  </data>
   <data name="SourcePicker.ListenTo" xml:space="preserve">
     <value>Écouter {0}</value>
     <comment>Accessibility name of a source row in the live picker. {0} is an app, device or system audio name.</comment>

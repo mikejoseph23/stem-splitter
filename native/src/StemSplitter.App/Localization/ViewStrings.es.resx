@@ -268,6 +268,10 @@
     <value>Busca una versión nueva una vez al día y pregunta antes de instalarla. Las actualizaciones que deje descargar por su cuenta se instalan al salir, nunca durante una sesión.</value>
     <comment>Settings: explanation under Check for updates automatically.</comment>
   </data>
+  <data name="Settings.CheckNow" xml:space="preserve">
+    <value>Buscar actualizaciones ahora</value>
+    <comment>Settings, Updates group: button that checks for a new version right away (and its accessibility name). Linux has no application menu with Check for Updates, so this is the only way there.</comment>
+  </data>
   <data name="SourcePicker.ListenTo" xml:space="preserve">
     <value>Escuchar {0}</value>
     <comment>Accessibility name of a source row in the live picker. {0} is an app, device or system audio name.</comment>
