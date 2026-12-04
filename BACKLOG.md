@@ -32,4 +32,3 @@
 - The playback position runs slightly ahead of what you hear (output latency isn't subtracted).
 - High GPU use while playing (about 40 percent on the Mac Studio), mostly from the blurred shadows behind the meters.
 - Restarting at the live edge adds 20 to 50 ms of delay.
-- A crash during a live session leaves a `.live-*` folder in the library that nothing cleans up.

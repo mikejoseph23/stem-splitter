@@ -45,6 +45,7 @@ public sealed class LiveSessionFolder : IDisposable
     private readonly int _width;
     private readonly FileStream _stems;
     private readonly FileStream _source;
+    private readonly LiveFolderLock _lock;
     private SafeFileHandle? _reader;
     private byte[] _scratch = [];
     private long _stemFrames;
@@ -63,15 +64,28 @@ public sealed class LiveSessionFolder : IDisposable
         _width = stems * Channels;
         Path = System.IO.Path.Combine(libraryRoot, Prefix + trackId);
         Directory.CreateDirectory(Path);
-        _stems = new FileStream(System.IO.Path.Combine(Path, StemsFile), FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete, 1 << 16);
-        _source = new FileStream(System.IO.Path.Combine(Path, SourceFile), FileMode.Create, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete, 1 << 16);
-        _source.Write(WavHeaderBytes(0, sampleRate));
-        _source.Flush();
-        if (meta is not null) File.WriteAllText(System.IO.Path.Combine(Path, MetaFile), JsonSerializer.Serialize(meta));
+        // The lock goes first: another process's recovery pass skips the folder from here on.
+        _lock = LiveFolderLock.TryAcquire(Path) ?? throw new IOException($"The live session folder {Path} is held by another session.");
+        try
+        {
+            _stems = new FileStream(System.IO.Path.Combine(Path, StemsFile), FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete, 1 << 16);
+            _source = new FileStream(System.IO.Path.Combine(Path, SourceFile), FileMode.Create, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete, 1 << 16);
+            _source.Write(WavHeaderBytes(0, sampleRate));
+            _source.Flush();
+            if (meta is not null) File.WriteAllText(System.IO.Path.Combine(Path, MetaFile), JsonSerializer.Serialize(meta));
+        }
+        catch
+        {
+            _stems?.Dispose();
+            _source?.Dispose();
+            _lock.Dispose();
+            throw;
+        }
     }
 
-    private LiveSessionFolder(string path, string trackId, LiveSessionMeta meta, long frames)
+    private LiveSessionFolder(string path, string trackId, LiveSessionMeta meta, long frames, LiveFolderLock folderLock)
     {
+        _lock = folderLock;
         Path = path;
         TrackId = trackId;
         StemCount = meta.Sources.Count;
@@ -111,7 +125,10 @@ public sealed class LiveSessionFolder : IDisposable
 
         long stemFrames = new FileInfo(stemsPath).Length / (meta.Sources.Count * Channels * 2);
         long mixFrames = Math.Max(0, (new FileInfo(sourcePath).Length - WavHeader) / (Channels * 2));
-        return new LiveSessionFolder(folderPath, trackId, meta, Math.Min(stemFrames, mixFrames));
+        // Hold the folder while it is opened: a second process recovering it at the same moment gets "held" instead.
+        var folderLock = LiveFolderLock.TryAcquire(folderPath) ?? throw new IOException($"The live session folder {folderPath} is held by another session.");
+        try { return new LiveSessionFolder(folderPath, trackId, meta, Math.Min(stemFrames, mixFrames), folderLock); }
+        catch { folderLock.Dispose(); throw; }
     }
 
     /// <summary>The folder.</summary>
@@ -232,6 +249,7 @@ public sealed class LiveSessionFolder : IDisposable
             _source.Seek(0, SeekOrigin.Begin);
             _source.Write(WavHeaderBytes(_mixFrames, SampleRate));
             _source.Dispose();
+            _lock.Dispose();
         }
     }
 

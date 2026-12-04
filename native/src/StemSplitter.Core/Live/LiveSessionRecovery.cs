@@ -8,7 +8,8 @@ namespace StemSplitter.Core.Live;
 /// <param name="Recovered">Track ids of the folders finalized as kept sessions.</param>
 /// <param name="Deleted">Folder names removed (too little audio, no recovery notes, or already finalized).</param>
 /// <param name="Failed">Folder names left alone because recovering them failed; the next start tries again.</param>
-public sealed record LiveRecoveryResult(IReadOnlyList<string> Recovered, IReadOnlyList<string> Deleted, IReadOnlyList<string> Failed)
+/// <param name="Skipped">Folder names left alone because a live session (in another process) still holds them.</param>
+public sealed record LiveRecoveryResult(IReadOnlyList<string> Recovered, IReadOnlyList<string> Deleted, IReadOnlyList<string> Failed, IReadOnlyList<string>? Skipped = null)
 {
     /// <summary>Nothing was found.</summary>
     public static LiveRecoveryResult None { get; } = new([], [], []);
@@ -24,7 +25,10 @@ public sealed record LiveRecoveryResult(IReadOnlyList<string> Recovered, IReadOn
 /// <remarks>
 /// Run it once at startup, by the one process that owns the library root (the app or the headless host). It runs in the
 /// background, so a capture can start before it has looked: every folder this process creates is <see cref="Claim"/>ed
-/// first, and the pass leaves claimed folders alone (on a slow machine it once removed a running session's folder).
+/// first, and the pass leaves claimed folders alone (on a slow machine it once removed a running session's folder). A
+/// session in another process (the app, the CLI host and the MCP server can run at once) is known by the folder's
+/// <c>writer.lock</c>, see <see cref="LiveFolderLock"/>: the pass leaves a folder whose lock is live alone, and removes
+/// one whose lock is stale or whose holder's process is gone.
 /// </remarks>
 public sealed class LiveSessionRecovery
 {
@@ -71,10 +75,17 @@ public sealed class LiveSessionRecovery
         var recovered = new List<string>();
         var deleted = new List<string>();
         var failed = new List<string>();
+        var skipped = new List<string>();
         foreach (string folder in folders)
         {
             string name = Path.GetFileName(folder);
             if (_claimed.ContainsKey(name)) continue;
+            if (LiveFolderLock.IsLive(folder))
+            {
+                _log.LogInformation("leaving {Folder}: a live session still holds it", name);
+                skipped.Add(name);
+                continue;
+            }
             try
             {
                 switch (RecoverOne(folder, out string? trackId))
@@ -89,8 +100,8 @@ public sealed class LiveSessionRecovery
                 failed.Add(name);
             }
         }
-        _log.LogInformation("unfinished live sessions: {Recovered} recovered, {Deleted} deleted, {Failed} left", recovered.Count, deleted.Count, failed.Count);
-        return new LiveRecoveryResult(recovered, deleted, failed);
+        _log.LogInformation("unfinished live sessions: {Recovered} recovered, {Deleted} deleted, {Failed} left, {Skipped} in use", recovered.Count, deleted.Count, failed.Count, skipped.Count);
+        return new LiveRecoveryResult(recovered, deleted, failed, skipped);
     }
 
     private enum Outcome { Recovered, Deleted }

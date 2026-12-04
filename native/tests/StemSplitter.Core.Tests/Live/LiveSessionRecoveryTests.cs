@@ -187,4 +187,87 @@ public class LiveSessionRecoveryTests : IDisposable
         Assert.Equal(1000, reopened.MixFrames);
         Assert.Equal(id, reopened.TrackId);
     }
+
+    private static void WriteLock(string folder, int pid, TimeSpan age)
+    {
+        string path = Path.Combine(folder, "writer.lock");
+        File.WriteAllText(path, JsonSerializer.Serialize(new { pid, app = "stem-splitter", started = 0, token = "t" }));
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow - age);
+    }
+
+    [Fact]
+    public void A_folder_whose_writer_lock_went_stale_is_recovered_like_any_crashed_one()
+    {
+        string id = "live8888888888aa-htdemucs";
+        string folder = CrashedFolder(id, 12 * Rate, 12 * Rate);
+        WriteLock(folder, Environment.ProcessId, TimeSpan.FromMinutes(5));
+
+        var result = Recovery().Run();
+
+        Assert.Equal(new[] { id }, result.Recovered);
+        Assert.Empty(result.Skipped!);
+        Assert.False(Directory.Exists(folder));
+    }
+
+    [Fact]
+    public void A_fresh_lock_whose_holder_process_is_gone_does_not_make_a_crash_wait_for_the_next_start()
+    {
+        string folder = CrashedFolder("live9999999999aa-htdemucs", 3 * Rate, 3 * Rate);
+        WriteLock(folder, int.MaxValue, TimeSpan.FromSeconds(2)); // the heartbeat was a moment ago, but nobody is left to refresh it
+
+        var result = Recovery().Run();
+
+        Assert.Equal(new[] { Path.GetFileName(folder) }, result.Deleted);
+        Assert.False(Directory.Exists(folder));
+    }
+
+    [Fact]
+    public void A_folder_a_running_session_holds_is_kept_whoever_runs_the_pass()
+    {
+        // Another process's session looks exactly like this one: an unclaimed folder with a live lock. A pass that does not
+        // know the session (a second Recovery instance has no claims) must leave it alone.
+        string id = "live0a0a0a0a0a0a-htdemucs";
+        var meta = new LiveSessionMeta("Source 2026-12-01 10.00", "htdemucs", Names, Rate);
+        using var running = new LiveSessionFolder(_library.Root, id, 4, Rate, meta);
+        running.AppendStems(new float[8 * 100], 100);
+        running.AppendMix(new float[2 * 100]);
+
+        var result = Recovery().Run();
+
+        Assert.Equal(new[] { Path.GetFileName(running.Path) }, result.Skipped);
+        Assert.Empty(result.Deleted);
+        Assert.Empty(result.Recovered);
+        Assert.True(File.Exists(Path.Combine(running.Path, LiveSessionFolder.StemsFile)));
+        running.AppendStems(new float[8 * 100], 100); // still writable
+        Assert.Equal(200, running.StemFrames);
+    }
+
+    [Fact]
+    public void A_stopped_session_releases_its_folder_lock_and_a_held_folder_cannot_be_reopened()
+    {
+        string id = "live0b0b0b0b0b0b-htdemucs";
+        var meta = new LiveSessionMeta("Source 2026-12-01 10.00", "htdemucs", Names, Rate);
+        var first = new LiveSessionFolder(_library.Root, id, 4, Rate, meta);
+        Assert.True(File.Exists(Path.Combine(first.Path, "writer.lock")));
+        Assert.Throws<IOException>(() => LiveSessionFolder.Reopen(first.Path, out _));
+
+        first.Dispose();
+
+        Assert.False(File.Exists(Path.Combine(first.Path, "writer.lock")));
+    }
+
+    [Fact]
+    public void A_track_folder_is_never_touched_even_with_a_stale_writer_lock()
+    {
+        string source = LibraryKit.WriteSource(_temp.Path, "song.bin", "song");
+        string id = StemLibrary.TrackIdForFile(source, "htdemucs");
+        _library.CreateTrack(new NewTrack(id, "song", "htdemucs", Names, 1000, source, 1000));
+        string trackFolder = Path.Combine(_library.Root, id);
+        WriteLock(trackFolder, int.MaxValue, TimeSpan.FromMinutes(5));
+
+        Recovery().Run();
+
+        Assert.True(Directory.Exists(trackFolder));
+        Assert.True(File.Exists(Path.Combine(trackFolder, "writer.lock")));
+    }
 }
