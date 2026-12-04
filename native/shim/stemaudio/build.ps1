@@ -49,7 +49,7 @@ try {
     # cl writes its objects to the current directory, so build in a scratch folder and move the DLL when it is whole.
     $cmd = "`"$vcvars`" >nul && " +
            "cl /nologo /c /std:c11 /experimental:c11atomics /O2 /MT /utf-8 /D_CRT_SECURE_NO_WARNINGS /W3 /wd4244 /wd4267 /wd4090 `"$here\stemaudio.c`" && " +
-           "cl /nologo /c /std:c++17 /EHsc /O2 /MT /utf-8 /W3 /wd4244 /wd4267 /I`"$here\signalsmith`" `"$here\stretch.cpp`" && " +
+           "cl /nologo /c /std:c++17 /EHsc /O2 /MT /utf-8 /W3 /wd4244 /wd4267 /wd4305 /I`"$here\signalsmith`" `"$here\stretch.cpp`" && " +
            "cl /nologo /LD /MT /Fe:stemaudio.dll stemaudio.obj stretch.obj /link /INCREMENTAL:NO"
     Push-Location $tmp
     try { cmd.exe /c $cmd; $rc = $LASTEXITCODE } finally { Pop-Location }
