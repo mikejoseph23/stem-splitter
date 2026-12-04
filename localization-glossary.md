@@ -101,6 +101,9 @@ Fragments. `Model.ServerName.*` are masculine nouns without an article (`serveur
 | model manifest | manifeste des modèles | |
 | chunk | segment | |
 | playhead | tête de lecture | |
+| transpose | transposer, transposition | Pitch shift in semitones, tempo unchanged. |
+| semitone | demi-ton | |
+| key (musical) | tonalité | Caption of the transpose readout. « original key »: tonalité d'origine. Pitch is « hauteur ». |
 | play, playback | lire, lecture | |
 | graphics card | carte graphique | « chip » (Mac): puce. |
 | computer | ordinateur | « this machine »: cet ordinateur. |
@@ -178,6 +181,9 @@ Fragments. `Model.ServerName.*` are masculine nouns without an article (`Meta-Se
 | model manifest | Modellmanifest | |
 | chunk | Abschnitt | |
 | playhead | Abspielposition | |
+| transpose | transponieren, Transposition | Pitch shift in semitones, tempo unchanged. |
+| semitone | Halbton | |
+| key (musical) | Tonart | Caption of the transpose readout. „original key“: Originaltonart. Pitch is „Tonhöhe“. |
 | play, playback | abspielen, Wiedergabe | |
 | graphics card | Grafikkarte | „chip“ (Mac): Chip. |
 | computer | Computer | „this machine“: dieser Computer. |
@@ -255,6 +261,9 @@ Fragments. `Model.ServerName.*` are masculine nouns without an article (`servido
 | model manifest | manifiesto de modelos | |
 | chunk | fragmento | |
 | playhead | cursor de reproducción | |
+| transpose | transponer, transposición | Pitch shift in semitones, tempo unchanged. |
+| semitone | semitono | |
+| key (musical) | tonalidad | Caption of the transpose readout. Not «tono», which is pitch here. «original key»: tonalidad original. |
 | play, playback | reproducir, reproducción | |
 | graphics card | tarjeta gráfica | «chip» (Mac): chip. |
 | computer | computadora | «this machine»: esta computadora. Never ordenador. |
@@ -330,6 +339,9 @@ Fragments. Pieces inserted into other sentences (`Model.ServerName.*`, `Platform
 | model manifest | モデルマニフェスト | |
 | chunk | チャンク | |
 | playhead | 再生ヘッド | |
+| transpose | 移調 | Pitch shift in semitones, tempo unchanged. Buttons: 半音上げる, 半音下げる. |
+| semitone | 半音 | |
+| key (musical) | キー | Caption of the transpose readout. "original key": 原曲キー. Pitch is 音程. |
 | play, playback | 再生する, 再生 | |
 | graphics card | グラフィックカード | "chip" (Mac): チップ. |
 | computer | コンピューター | "this machine": このコンピューター; "this Mac": このMac. |
@@ -405,6 +417,9 @@ Fragments. Pieces inserted into other sentences (`Model.ServerName.*`, `Platform
 | model manifest | 模型清单 | |
 | chunk | 片段 | |
 | playhead | 播放头 | |
+| transpose | 移调 | Pitch shift in semitones, tempo unchanged. Also the caption of the transpose readout. |
+| semitone | 半音 | |
+| key (musical) | 调 | "original key": 原调. Pitch is 音高. |
 | play, playback | 播放 | |
 | graphics card | 显卡 | "chip" (Mac): 芯片. |
 | computer | 电脑 | "this machine": 这台电脑; "this Mac": 这台 Mac. |

@@ -864,6 +864,18 @@
     <value>此电脑无法更改播放速度。</value>
     <comment>Player error when the time stretcher could not be loaded.</comment>
   </data>
+  <data name="Player.TransposeNotLive" xml:space="preserve">
+    <value>实时音频不能移调。</value>
+    <comment>Player error when someone tries to transpose (shift the pitch of) the music during a live capture.</comment>
+  </data>
+  <data name="Player.TransposeRange" xml:space="preserve">
+    <value>请选择 {0} 到 {1} 个半音之间的移调。</value>
+    <comment>Player error for a transpose out of range. {0} the lowest (−6), {1} the highest (+6), signs included.</comment>
+  </data>
+  <data name="Player.TransposeUnavailable" xml:space="preserve">
+    <value>此电脑无法移调。</value>
+    <comment>Player error when the pitch shifter (the time stretcher) could not be loaded.</comment>
+  </data>
   <data name="Player.NoSuchStem" xml:space="preserve">
     <value>此曲目没有名为“{0}”的分轨。它的分轨为 {1}。</value>
     <comment>Player error. {0} the stem asked for; {1} a list of stem names (vocals, drums, bass, other), kept as is.</comment>

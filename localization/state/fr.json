@@ -1196,6 +1196,18 @@
       "source": "The track is no longer in the library.",
       "state": "needs_review"
     },
+    "Player.TransposeNotLive": {
+      "source": "Live audio is never transposed.",
+      "state": "needs_review"
+    },
+    "Player.TransposeRange": {
+      "source": "Choose a transpose from {0} to {1} semitones.",
+      "state": "needs_review"
+    },
+    "Player.TransposeUnavailable": {
+      "source": "Transposing is not available on this machine.",
+      "state": "needs_review"
+    },
     "Recording.Already": {
       "source": "Already recording to {0}.",
       "state": "needs_review"
@@ -1838,6 +1850,14 @@
       "source": "{0} stems, separated by {1}",
       "state": "needs_review"
     },
+    "Main.TransposeNotLive": {
+      "source": "Live audio is never transposed.",
+      "state": "needs_review"
+    },
+    "Main.TransposeTip": {
+      "source": "Transpose: shift the pitch a semitone at a time without changing the tempo. Click the number to go back to the original key.",
+      "state": "needs_review"
+    },
     "Main.WindowTitle": {
       "source": "{0} — Stem Splitter",
       "state": "needs_review"
@@ -2088,6 +2108,10 @@
     },
     "Shortcut.To": {
       "source": "to",
+      "state": "needs_review"
+    },
+    "Shortcut.Transpose": {
+      "source": "Transpose",
       "state": "needs_review"
     },
     "Status.Behind": {
@@ -2638,6 +2662,22 @@
     },
     "Main.StopListeningTip": {
       "source": "Stop, and let the original play again",
+      "state": "needs_review"
+    },
+    "Main.TransposeDown": {
+      "source": "Transpose down",
+      "state": "needs_review"
+    },
+    "Main.TransposeLabel": {
+      "source": "Key",
+      "state": "needs_review"
+    },
+    "Main.TransposeNone": {
+      "source": "Original key",
+      "state": "needs_review"
+    },
+    "Main.TransposeUp": {
+      "source": "Transpose up",
       "state": "needs_review"
     },
     "Main.UnhandledError": {

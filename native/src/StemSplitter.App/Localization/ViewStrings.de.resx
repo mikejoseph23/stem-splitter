@@ -112,6 +112,22 @@
     <value>Tempo</value>
     <comment>Small caption under the playback speed readout in the transport. One short word.</comment>
   </data>
+  <data name="Main.TransposeDown" xml:space="preserve">
+    <value>Tiefer transponieren</value>
+    <comment>Accessibility name of the button that lowers the pitch by a semitone.</comment>
+  </data>
+  <data name="Main.TransposeUp" xml:space="preserve">
+    <value>Höher transponieren</value>
+    <comment>Accessibility name of the button that raises the pitch by a semitone.</comment>
+  </data>
+  <data name="Main.TransposeNone" xml:space="preserve">
+    <value>Originaltonart</value>
+    <comment>Accessibility name of the transpose readout, which removes the transpose when clicked.</comment>
+  </data>
+  <data name="Main.TransposeLabel" xml:space="preserve">
+    <value>Tonart</value>
+    <comment>Small caption under the transpose readout (+2, −1, 0) in the transport, beside the Speed caption: the musical key. One short word.</comment>
+  </data>
   <data name="Main.Seek" xml:space="preserve">
     <value>Springen</value>
     <comment>Accessibility name of the waveform the user clicks to move the playhead.</comment>

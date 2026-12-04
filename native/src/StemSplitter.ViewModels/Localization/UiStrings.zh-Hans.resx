@@ -240,6 +240,18 @@
     <value>实时音频始终以正常速度播放。</value>
     <comment>Why the playback speed cannot be changed during a live capture.</comment>
   </data>
+  <data name="Shortcut.Transpose" xml:space="preserve">
+    <value>移调</value>
+    <comment>Keyboard legend: the [ and ] keys shift the pitch down or up a semitone without changing the tempo. Short.</comment>
+  </data>
+  <data name="Main.TransposeTip" xml:space="preserve">
+    <value>移调：不改变速度，每次升高或降低一个半音。点击数字恢复原调。</value>
+    <comment>Tooltip of the transpose control next to the speed control in the transport.</comment>
+  </data>
+  <data name="Main.TransposeNotLive" xml:space="preserve">
+    <value>实时音频不能移调。</value>
+    <comment>Why the transpose control cannot be used during a live capture.</comment>
+  </data>
   <data name="Shortcut.Mute" xml:space="preserve">
     <value>静音通道条</value>
     <comment>Keyboard legend: keys 1 to 9 mute a mixer strip. Short.</comment>

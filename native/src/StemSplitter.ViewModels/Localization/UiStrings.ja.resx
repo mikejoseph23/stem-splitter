@@ -240,6 +240,18 @@
     <value>ライブ音声は常に通常の速度で再生されます。</value>
     <comment>Why the playback speed cannot be changed during a live capture.</comment>
   </data>
+  <data name="Shortcut.Transpose" xml:space="preserve">
+    <value>移調</value>
+    <comment>Keyboard legend: the [ and ] keys shift the pitch down or up a semitone without changing the tempo. Short.</comment>
+  </data>
+  <data name="Main.TransposeTip" xml:space="preserve">
+    <value>移調：テンポを変えずに音程を半音ずつ上げ下げします。数字をクリックすると原曲キーに戻ります。</value>
+    <comment>Tooltip of the transpose control next to the speed control in the transport.</comment>
+  </data>
+  <data name="Main.TransposeNotLive" xml:space="preserve">
+    <value>ライブ音声は移調できません。</value>
+    <comment>Why the transpose control cannot be used during a live capture.</comment>
+  </data>
   <data name="Shortcut.Mute" xml:space="preserve">
     <value>ストリップをミュート</value>
     <comment>Keyboard legend: keys 1 to 9 mute a mixer strip. Short.</comment>

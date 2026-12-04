@@ -240,6 +240,18 @@
     <value>Live-Audio wird immer mit normalem Tempo abgespielt.</value>
     <comment>Why the playback speed cannot be changed during a live capture.</comment>
   </data>
+  <data name="Shortcut.Transpose" xml:space="preserve">
+    <value>Transponieren</value>
+    <comment>Keyboard legend: the [ and ] keys shift the pitch down or up a semitone without changing the tempo. Short.</comment>
+  </data>
+  <data name="Main.TransposeTip" xml:space="preserve">
+    <value>Transponieren: die Tonhöhe in Halbtonschritten ändern, ohne das Tempo zu ändern. Klicken Sie auf die Zahl für die Originaltonart.</value>
+    <comment>Tooltip of the transpose control next to the speed control in the transport.</comment>
+  </data>
+  <data name="Main.TransposeNotLive" xml:space="preserve">
+    <value>Live-Audio wird nie transponiert.</value>
+    <comment>Why the transpose control cannot be used during a live capture.</comment>
+  </data>
   <data name="Shortcut.Mute" xml:space="preserve">
     <value>Kanal stumm</value>
     <comment>Keyboard legend: keys 1 to 9 mute a mixer strip. Short.</comment>

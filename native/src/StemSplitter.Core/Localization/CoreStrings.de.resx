@@ -864,6 +864,18 @@ Um zuzustimmen und die Einrichtung zu starten, führen Sie aus: stem-splitter mo
     <value>Das Tempo lässt sich auf diesem Computer nicht ändern.</value>
     <comment>Player error when the time stretcher could not be loaded.</comment>
   </data>
+  <data name="Player.TransposeNotLive" xml:space="preserve">
+    <value>Live-Audio wird nie transponiert.</value>
+    <comment>Player error when someone tries to transpose (shift the pitch of) the music during a live capture.</comment>
+  </data>
+  <data name="Player.TransposeRange" xml:space="preserve">
+    <value>Wählen Sie eine Transposition von {0} bis {1} Halbtönen.</value>
+    <comment>Player error for a transpose out of range. {0} the lowest (−6), {1} the highest (+6), signs included.</comment>
+  </data>
+  <data name="Player.TransposeUnavailable" xml:space="preserve">
+    <value>Transponieren ist auf diesem Computer nicht verfügbar.</value>
+    <comment>Player error when the pitch shifter (the time stretcher) could not be loaded.</comment>
+  </data>
   <data name="Player.NoSuchStem" xml:space="preserve">
     <value>Dieser Titel hat keinen Stem namens „{0}“. Vorhanden sind {1}.</value>
     <comment>Player error. {0} the stem asked for; {1} a list of stem names (vocals, drums, bass, other), kept as is.</comment>
