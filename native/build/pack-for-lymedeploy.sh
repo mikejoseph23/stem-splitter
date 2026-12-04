@@ -7,18 +7,19 @@
 #   deploy   lymedeploy deploy --environment Production --wait, then verify-published.sh
 #
 # Adapted from MikeDirStat's scripts/pack-for-lymedeploy.sh, for two DMGs (arm64 and x64) and their two update feeds,
-# plus the Windows MSI and its feed (latest-win-x64.json).
+# plus the Windows MSI and its feed (latest-win-x64.json) and the Linux AppImage and its feed (latest-linux-x64.json).
 # The project (deploy/deploy.yaml) runs publish-files into C:\WebApps\Downloads\stem-splitter on IADEV-2025: adds
-# and replaces, never prunes (older installers stay for rollback), the three feeds and then index.html strictly last
+# and replaces, never prunes (older installers stay for rollback), the four feeds and then index.html strictly last
 # (they point at the installers), web.config protected, ACLs reset, then a smoke test for the page and each feed.
 #
 # The pack checks the staged folder again (release_staging.py check-staged: exactly the expected files, the page's
-# links, sizes and SHA-256s), the Windows feed against the MSI (URL, size, SHA-256, version, build) and each appcast's
-# newest item against its staged DMG (public URL, length, an EdDSA signature that verifies the DMG). A real publish
-# also needs that signature to verify under the PINNED key (native/build/sparkle-public-ed-key.txt):
+# links, sizes and SHA-256s), the Windows feed against the MSI (URL, size, SHA-256, version, build), the Linux feed
+# against the AppImage (the same, plus an Ed25519 signature that verifies the AppImage) and each appcast's newest item
+# against its staged DMG (public URL, length, an EdDSA signature that verifies the DMG). A real publish also needs those
+# signatures to verify under the PINNED key (native/build/sparkle-public-ed-key.txt):
 # a build or feed made with a throwaway STEM_SPARKLE_TEST_KEY is packed and checked by --dry-run but never published.
-# After a successful publish the published feeds are copied to deploy/ (the earlier items of the next release):
-# commit them.
+# After a successful publish the published feeds are copied to deploy/ (the appcasts' earlier items for the next
+# release, and the Windows and Linux feeds for stage-release.sh --win-published): commit them.
 #
 # Run it AFTER stage-release.sh has staged and checked the folder. Only --dry-run is safe without the owner's say-so:
 # push, release and deploy publish to a public site.
@@ -40,6 +41,8 @@
 #                        only way a deployment picks up variables added later.
 #   --from-pack | --from-push | --from-release | --from-deploy
 #                        Resume a publish that stopped partway.
+#   --languages LIST     The page languages stage-release.sh rendered (its --languages, e.g. en).
+#                        Default: every language in deploy/i18n/languages.json.
 #   --wait-timeout MIN   Minutes to wait for the deployment (default 15).
 #                        Giving up is not a failure; the deployment carries on.
 #   --dry-run            Build and verify the .nupkg, print every LymeDeploy
@@ -52,10 +55,12 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=windows/windows-common.sh
 source "$SCRIPT_DIR/windows/windows-common.sh"   # release-common.sh plus the Windows names
+# shellcheck source=linux/linux-common.sh
+source "$SCRIPT_DIR/linux/linux-common.sh"       # and the Linux names
 DIST_DIR="$RELEASE_DIR"
 
 VERSION=""; UPLOAD=""; OUT_DIR=""; PROJECT="$LYMEDEPLOY_PROJECT"; ENVIRONMENT="Production"
-PKG_VERSION=""; RELEASE_VERSION=""; START_AT="pack"; DRY_RUN=0; WAIT_MIN=15
+PKG_VERSION=""; RELEASE_VERSION=""; START_AT="pack"; DRY_RUN=0; WAIT_MIN=15; LANGUAGES=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --version) VERSION="$2"; shift 2 ;;
@@ -70,6 +75,7 @@ while [[ $# -gt 0 ]]; do
         --from-release) START_AT="release"; shift ;;
         --from-deploy) START_AT="deploy"; shift ;;
         --wait-timeout) WAIT_MIN="$2"; shift 2 ;;
+        --languages) LANGUAGES="$2"; shift 2 ;;
         --dry-run) DRY_RUN=1; shift ;;
         -h|--help) awk 'NR == 1 && /^#!/ { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; exit 0 ;;
         *) echo "Unknown arg: $1 (see --help)" >&2; exit 2 ;;
@@ -88,13 +94,16 @@ ARM64_FILE="$(dmg_filename "$VERSION" osx-arm64)"
 X64_FILE="$(dmg_filename "$VERSION" osx-x64)"
 MSI_FILE="$(msi_filename "$VERSION")"
 WIN_FEED="$(win_feed_filename)"
+APPIMAGE_FILE="$(appimage_filename "$VERSION")"
+LINUX_FEED="$(linux_feed_filename)"
+LANG_ARGS=(); [[ -n "$LANGUAGES" ]] && LANG_ARGS=(--languages "$LANGUAGES")
 
 step_index() { case "$1" in pack) echo 1 ;; push) echo 2 ;; release) echo 3 ;; deploy) echo 4 ;; esac; }
 should_run() { [[ "$(step_index "$1")" -ge "$(step_index "$START_AT")" ]]; }
 resume_hint() {
     echo "" >&2
     echo "  Resume from this step once it is fixed:" >&2
-    echo "    $0 --version $VERSION --package-version $PKG_VERSION --release-version $RELEASE_VERSION --from-$1" >&2
+    echo "    $0 --version $VERSION --package-version $PKG_VERSION --release-version $RELEASE_VERSION${LANGUAGES:+ --languages $LANGUAGES} --from-$1" >&2
     echo "" >&2
 }
 
@@ -136,6 +145,7 @@ say "staged     $UPLOAD"
 say "package    $PACKAGE_ID $PKG_VERSION  ->  $NUPKG"
 say "project    $PROJECT  ->  $ENVIRONMENT   (release $RELEASE_VERSION)"
 say "public     $PUBLIC_BASE_URL"
+say "languages  ${LANGUAGES:-every language in deploy/i18n/languages.json}"
 say "CLI        $CLI"
 [[ "$START_AT" != pack ]] && say "starting at  $START_AT (earlier steps skipped)"
 [[ "$DRY_RUN" == 1 ]] && say "DRY RUN: nothing is pushed, released or deployed"
@@ -176,16 +186,25 @@ if should_run pack; then
         --version "$VERSION" --build "$(app_build)" \
         || { echo "ERROR: $WIN_FEED does not match $MSI_FILE; re-run stage-release.sh." >&2; resume_hint pack; exit 1; }
     say "feed       $WIN_FEED: names $MSI_FILE (URL, size, SHA-256, version, build verified)"
-    python3 -I "$STAGING_PY" check-staged "$UPLOAD" --version "$VERSION" \
+    for f in "$APPIMAGE_FILE" "$LINUX_FEED"; do
+        [[ -f "$UPLOAD/$f" ]] || { echo "ERROR: $UPLOAD/$f is missing. Run stage-release.sh." >&2; resume_hint pack; exit 1; }
+    done
+    [[ "$APPIMAGE_FILE" != *NOT-SHIPPABLE* ]] || die "a NOT-SHIPPABLE AppImage is never published."
+    python3 -I "$STAGING_PY" check-linux-feed "$UPLOAD/$LINUX_FEED" --appimage "$UPLOAD/$APPIMAGE_FILE" --base-url "$PUBLIC_BASE_URL" \
+        --version "$VERSION" --build "$(app_build)" --public-key "$CHECK_KEY" \
+        || { echo "ERROR: $LINUX_FEED does not match $APPIMAGE_FILE under the update key; re-run make-feed.sh and stage-release.sh." >&2; resume_hint pack; exit 1; }
+    say "feed       $LINUX_FEED: names $APPIMAGE_FILE (URL, size, SHA-256, version, build, signature verified)"
+    python3 -I "$STAGING_PY" check-staged "$UPLOAD" --version "$VERSION" "${LANG_ARGS[@]+"${LANG_ARGS[@]}"}" \
         --download "arm64=$ARM64_FILE" --download "x64=$X64_FILE" --download "win-x64=$MSI_FILE" \
-        --feed "$(feed_filename osx-arm64)" --feed "$(feed_filename osx-x64)" --feed "$WIN_FEED" \
-        || { echo "ERROR: the staged folder is not right; re-run stage-release.sh." >&2; resume_hint pack; exit 1; }
-    say "page       links, sizes and SHA-256s match the DMGs and the MSI; the folder holds exactly the release"
+        --download "linux-x64=$APPIMAGE_FILE" \
+        --feed "$(feed_filename osx-arm64)" --feed "$(feed_filename osx-x64)" --feed "$WIN_FEED" --feed "$LINUX_FEED" \
+        || { echo "ERROR: the staged folder is not right; re-run stage-release.sh (and pass the same --languages)." >&2; resume_hint pack; exit 1; }
+    say "page       links, sizes and SHA-256s match the DMGs, the MSI and the AppImage; the folder holds exactly the release"
     # A .nupkg is a zip with a .nuspec; LymeDeploy reads the identity from the
     # .nuspec and publishes the archive root into the target folder. Stored, not
     # deflated: the DMG and the MSI are already compressed.
     PACKAGE_ID="$PACKAGE_ID" VERSION="$VERSION" PKG_VERSION="$PKG_VERSION" SRC="$UPLOAD" NUPKG="$NUPKG" \
-    INSTALLERS="$ARM64_FILE $X64_FILE $MSI_FILE" FEEDS="$(feed_filename osx-arm64) $(feed_filename osx-x64) $WIN_FEED" \
+    INSTALLERS="$ARM64_FILE $X64_FILE $MSI_FILE $APPIMAGE_FILE" FEEDS="$(feed_filename osx-arm64) $(feed_filename osx-x64) $WIN_FEED $LINUX_FEED" \
     BASE_URL="$PUBLIC_BASE_URL" python3 -I - <<'PYEOF' || { resume_hint pack; exit 1; }
 import hashlib, os, re, sys, zipfile
 e = os.environ
@@ -204,7 +223,7 @@ nuspec = f'''<?xml version="1.0" encoding="utf-8"?>
     <id>{pid}</id>
     <version>{pkgver}</version>
     <authors>Interapp Development, Inc.</authors>
-    <description>Stem Splitter {ver} (arm64 and x64 DMGs, the x64 Windows MSI and their update feeds), published to {e['BASE_URL']} by LymeDeploy.</description>
+    <description>Stem Splitter {ver} (arm64 and x64 DMGs, the x64 Windows MSI, the x86_64 Linux AppImage and their update feeds), published to {e['BASE_URL']} by LymeDeploy.</description>
   </metadata>
 </package>
 '''
@@ -213,6 +232,7 @@ content_types = '''<?xml version="1.0" encoding="utf-8"?>
   <Default Extension="nuspec" ContentType="application/octet" />
   <Default Extension="dmg" ContentType="application/octet-stream" />
   <Default Extension="msi" ContentType="application/octet-stream" />
+  <Default Extension="AppImage" ContentType="application/octet-stream" />
   <Default Extension="json" ContentType="application/json" />
   <Default Extension="html" ContentType="text/html" />
   <Default Extension="config" ContentType="application/xml" />
@@ -324,14 +344,17 @@ if [[ "$DRY_RUN" == 1 ]]; then
         say "The feeds are signed with a THROWAWAY test key: this package can never be published."
     else
         say "To publish (owner's go only; re-apply deploy/deploy.yaml first if it changed):"
-        say "  $0 --version $VERSION --package-version $PKG_VERSION --release-version $RELEASE_VERSION"
+        say "  $0 --version $VERSION --package-version $PKG_VERSION --release-version $RELEASE_VERSION${LANGUAGES:+ --languages $LANGUAGES}"
     fi
     exit 0
 fi
 step "Published $PRODUCT $VERSION"
-# The published feeds become the next release's earlier items (stage-release.sh reads them from deploy/).
+# The published feeds become the next release's earlier items (stage-release.sh reads them from deploy/), and the Windows
+# and Linux feeds what --win-published restages byte for byte.
 for rid in "${RIDS[@]}"; do cp "$UPLOAD/$(feed_filename "$rid")" "$DEPLOY_DIR/$(feed_filename "$rid")"; done
-say "Copied the published feeds to deploy/ ($(feed_filename osx-arm64), $(feed_filename osx-x64)): commit them,"
-say "so the next release keeps these items."
+cp "$UPLOAD/$WIN_FEED" "$DEPLOY_DIR/$WIN_FEED"
+cp "$UPLOAD/$LINUX_FEED" "$DEPLOY_DIR/$LINUX_FEED"
+say "Copied the published feeds to deploy/ ($(feed_filename osx-arm64), $(feed_filename osx-x64), $WIN_FEED, $LINUX_FEED):"
+say "commit them, so the next release keeps these items."
 say "Still yours: tag v$VERSION and push; if the Cloudflare purge step is still disabled in"
-say "$PROJECT, purge the page and the three feeds by hand (apex and www): no installed copy may read a stale feed."
+say "$PROJECT, purge the page and the four feeds by hand (apex and www): no installed copy may read a stale feed."

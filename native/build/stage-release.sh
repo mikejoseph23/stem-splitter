@@ -6,9 +6,12 @@
 #   appcast-osx-arm64.xml              the Apple Silicon update feed: every earlier item plus this release's, newest first
 #   appcast-osx-x64.xml                the Intel update feed, the same way
 #   latest-win-x64.json                the Windows update feed: this release's MSI, its URL, SHA-256 and size
+#   StemSplitter-<version>-x86_64.AppImage  the Linux download, from native/build/linux/build-appimage.sh
+#   latest-linux-x64.json              the Linux update feed, signed by native/build/linux/make-feed.sh
 #   index.html                         deploy/index.html with the version, file names, sizes and SHA-256s stamped in
 #                                      (the default language, from deploy/i18n/en.json; see release_staging.py)
-#   <lang>/index.html                  the same page in each further language in deploy/i18n/languages.json (none yet)
+#   <lang>/index.html                  the same page in each further language in deploy/i18n/languages.json (or in
+#                                      --languages)
 #   screenshot.png, icon.png           deploy/screenshot.png and deploy/icon.png, unchanged (the page's images)
 #   web.config                         deploy/web.config, unchanged
 #
@@ -25,29 +28,46 @@
 # never by a hash written down earlier. latest-win-x64.json is written in the shape the app reads (UpdateFeedItem;
 # msi_support.py feed) and checked against the staged MSI.
 #
+# The AppImage: build-appimage.sh's record beside it (<appimage>.build.json, written only after the builder checked
+# inside the image: both native libraries, no weights, no unresolved library), tied to these bytes by SHA-256 and size,
+# for this version, build, the public Linux feed and the pinned update key, and not NOT-SHIPPABLE. Its feed is taken as
+# make-feed.sh wrote it (signed with the stem-splitter key: nothing is signed here) and checked against the staged
+# AppImage: public URL, size, SHA-256, version, build, and an edSignature that verifies under the pinned key.
+#
 # Then verifies the staged folder: exactly these files; each download link points at its staged file, and the sizes
 # and SHA-256s on the page match its bytes; each appcast's newest item has the DMG's public URL, its size as the
 # length, an EdDSA signature that verifies the DMG's bytes under the SUPublicEDKey the app inside it carries (Sparkle's
 # own check), whose SUFeedURL is that feed. Refuses a DMG that is not signed, notarized and stapled, holds the wrong
 # version or build, or the wrong architecture (so a --skip-notarize build can never be staged).
 #
-# Usage: native/build/stage-release.sh [--notes FILE] [--mac-published] [--dmg-dir DIR] [--msi FILE]
+# Usage: native/build/stage-release.sh [--notes FILE] [--mac-published] [--win-published] [--dmg-dir DIR] [--msi FILE]
+#                                      [--appimage FILE] [--linux-feed FILE] [--languages LIST]
 #   --notes FILE      An HTML fragment shown as the release notes in Sparkle's update alert (both feeds). Optional.
 #   --mac-published   Restage the Mac release that is already live, unchanged, beside a new Windows build or page:
 #                     the DMGs as they are and the appcasts byte for byte from deploy/ (the published copies). Their
 #                     newest item must already be this version and build, and its signature must verify the DMG under
 #                     the pinned key. Nothing is signed (no keychain prompt, no Sparkle tools). Not with --notes.
+#   --win-published   Restage the Windows release that is already live, unchanged: the MSI as it is (still checked
+#                     against its record) and latest-win-x64.json byte for byte from deploy/ (the published copy, which
+#                     pack-for-lymedeploy.sh keeps there), checked against the MSI. Nothing is rewritten.
 #   --dmg-dir DIR     Where the DMGs are (default native/artifacts/release/).
 #   --msi FILE        The Windows installer, with FILE.build.json beside it (default
 #                     native/artifacts/release/windows/StemSplitter-<version>-x64.msi).
-# Version and build come from native/Directory.Build.props. Every release ships the two DMGs and the MSI.
+#   --appimage FILE   The Linux AppImage, with FILE.build.json beside it (default
+#                     native/artifacts/release/linux/StemSplitter-<version>-x86_64.AppImage).
+#   --linux-feed FILE Its signed feed (default native/artifacts/release/linux/latest-linux-x64.json, make-feed.sh's).
+#   --languages LIST  Render only these page languages, e.g. en (comma-separated codes from deploy/i18n/languages.json,
+#                     the default among them). Default: every language listed there. Pass the same list to
+#                     pack-for-lymedeploy.sh.
+# Version and build come from native/Directory.Build.props. Every release ships the two DMGs, the MSI and the AppImage.
 # STEM_SPARKLE_TEST_KEY (a throwaway key file) signs instead of the keychain key, for a dry run (package.sh's notes).
 # Without the real key and without a test key it stops and prints the one-time owner step.
 # Nothing here contacts any server. Next: native/build/pack-for-lymedeploy.sh --dry-run
 set -euo pipefail
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/windows/windows-common.sh"
-NOTES=""; MAC_PUBLISHED=0; DMG_DIR="$RELEASE_DIR"; MSI=""
+source "$BUILD_DIR/linux/linux-common.sh"
+NOTES=""; MAC_PUBLISHED=0; WIN_PUBLISHED=0; DMG_DIR="$RELEASE_DIR"; MSI=""; APPIMAGE=""; LINUX_FEED_SRC=""; LANGUAGES=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -h|--help) usage "$0"; exit 0 ;;
@@ -55,6 +75,10 @@ while [[ $# -gt 0 ]]; do
     --mac-published) MAC_PUBLISHED=1; shift ;;
     --dmg-dir) DMG_DIR="$(cd "$2" && pwd)" || die "--dmg-dir: $2 is not a folder."; shift 2 ;;
     --msi) MSI="$2"; shift 2 ;;
+    --win-published) WIN_PUBLISHED=1; shift ;;
+    --appimage) APPIMAGE="$2"; shift 2 ;;
+    --linux-feed) LINUX_FEED_SRC="$2"; shift 2 ;;
+    --languages) LANGUAGES="$2"; shift 2 ;;
     *) echo "Unknown arg: $1 (see --help)" >&2; exit 2 ;;
   esac
 done
@@ -65,6 +89,11 @@ BUILD="$(app_build)"
 MSI="${MSI:-$WIN_RELEASE_DIR/$(msi_filename "$VERSION")}"
 MSI_NAME="$(basename "$MSI")"
 WIN_FEED="$(win_feed_filename)"
+APPIMAGE="${APPIMAGE:-$LINUX_RELEASE_DIR/$(appimage_filename "$VERSION")}"
+APPIMAGE_NAME="$(basename "$APPIMAGE")"
+LINUX_FEED="$(linux_feed_filename)"
+LINUX_FEED_SRC="${LINUX_FEED_SRC:-$LINUX_RELEASE_DIR/$LINUX_FEED}"
+LANG_ARGS=(); [[ -n "$LANGUAGES" ]] && LANG_ARGS=(--languages "$LANGUAGES")
 
 # ---- the update key: the keychain's stem-splitter key (pinned), or a throwaway test key ----
 if [[ "$MAC_PUBLISHED" == 1 ]]; then
@@ -84,13 +113,15 @@ fi
 
 [[ -f "$DEPLOY_DIR/index.html" ]] || die "deploy/index.html not found."
 [[ -f "$DEPLOY_DIR/i18n/languages.json" ]] || die "deploy/i18n/languages.json not found (the page's languages)."
-python3 -I "$STAGING_PY" check-i18n --i18n "$DEPLOY_DIR/i18n" --template "$DEPLOY_DIR/index.html" \
+python3 -I "$STAGING_PY" check-i18n --i18n "$DEPLOY_DIR/i18n" --template "$DEPLOY_DIR/index.html" "${LANG_ARGS[@]+"${LANG_ARGS[@]}"}" \
   || die "the page's catalogs in deploy/i18n are not right (see above)."
 [[ -f "$DEPLOY_DIR/web.config" ]] || die "deploy/web.config not found."
 for img in screenshot.png icon.png; do [[ -f "$DEPLOY_DIR/$img" ]] || die "deploy/$img not found (the page shows it)."; done
 
 step "Staging $PRODUCT $VERSION (build $BUILD) into ${UPLOAD_DIR#"$REPO_ROOT/"}/"
 [[ "$MAC_PUBLISHED" == 1 ]] && say "Mac: the published release, unchanged (DMGs from $DMG_DIR, appcasts from deploy/)"
+[[ "$WIN_PUBLISHED" == 1 ]] && say "Windows: the published release, unchanged (the MSI as it is, $WIN_FEED from deploy/)"
+[[ -n "$LANGUAGES" ]] && say "page languages: $LANGUAGES (of $(python3 -I -c 'import json,sys; print(", ".join(l["code"] for l in json.load(open(sys.argv[1], encoding="utf-8"))["languages"]))' "$DEPLOY_DIR/i18n/languages.json"))"
 
 # ---- each DMG must be what package.sh promised ----
 WORK="$(mktemp -d)"
@@ -129,17 +160,32 @@ record_field() { python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1
 MSI_SHA="$(record_field sha256)"
 say "$MSI_NAME: Authenticode Valid by $WIN_PUBLISHER, ProductVersion $VERSION.$BUILD, per user (checked on BEAST by build-msi.sh; its record matches these bytes), commit $(record_field commit | cut -c1-10), SHA-256 ${MSI_SHA:0:12}…"
 
+# ---- the AppImage must be what build-appimage.sh packed and checked ----
+LINUX_KEY="$(release_public_key)" || die "could not read the update key."
+[[ -n "$LINUX_KEY" ]] || die "no pinned update key (${SPARKLE_PUBLIC_KEY_FILE#"$REPO_ROOT/"}) to check the Linux feed with."
+python3 -I "$STAGING_PY" check-appimage "$APPIMAGE" --version "$VERSION" --build "$BUILD" --feed-url "$(linux_feed_url)" \
+  --public-key "$LINUX_KEY" || die "$APPIMAGE_NAME cannot be staged (see above)."
+[[ "$APPIMAGE_NAME" == "$(appimage_filename "$VERSION")" ]] || die "$APPIMAGE_NAME is not named $(appimage_filename "$VERSION")."
+[[ -f "$LINUX_FEED_SRC" ]] || die "$LINUX_FEED_SRC not found. Sign the AppImage and write its feed: native/build/linux/make-feed.sh $APPIMAGE"
+appimage_field() { python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))[sys.argv[2]])' "$APPIMAGE.build.json" "$1"; }
+APPIMAGE_SHA="$(appimage_field sha256)"
+say "$APPIMAGE_NAME: $VERSION (build $BUILD), feed $(linux_feed_url), update key pinned, packed and checked by build-appimage.sh (its record matches these bytes), commit $(appimage_field commit | cut -c1-10), SHA-256 ${APPIMAGE_SHA:0:12}…"
+
 # ---- stage ----
 rm -rf "$UPLOAD_DIR"
 mkdir -p "$UPLOAD_DIR"
 for rid in "${RIDS[@]}"; do cp "$DMG_DIR/$(dmg_filename "$VERSION" "$rid")" "$UPLOAD_DIR/"; done
 cp "$MSI" "$UPLOAD_DIR/$MSI_NAME"
 chmod 644 "$UPLOAD_DIR/$MSI_NAME"
+cp "$APPIMAGE" "$UPLOAD_DIR/$APPIMAGE_NAME"
+chmod 644 "$UPLOAD_DIR/$APPIMAGE_NAME"   # a download; the user's chmod +x makes it runnable
 cp "$DEPLOY_DIR/web.config" "$UPLOAD_DIR/web.config"
 cp "$DEPLOY_DIR/screenshot.png" "$DEPLOY_DIR/icon.png" "$UPLOAD_DIR/"
 # The copy must be the bytes the record vouches for (the source may be rebuilt while this runs).
 [[ "$(sha256_of "$UPLOAD_DIR/$MSI_NAME")" == "$MSI_SHA" ]] \
   || die "the staged $MSI_NAME differs from the one its record vouches for (rebuilt while staging?). Run again."
+[[ "$(sha256_of "$UPLOAD_DIR/$APPIMAGE_NAME")" == "$APPIMAGE_SHA" ]] \
+  || die "the staged $APPIMAGE_NAME differs from the one its record vouches for (rebuilt while staging?). Run again."
 
 # ---- appcasts ----
 for rid in "${RIDS[@]}"; do
@@ -175,25 +221,43 @@ for rid in "${RIDS[@]}"; do
 done
 
 # ---- the Windows feed ----
-python3 -I "$STAGING_PY" win-feed "$UPLOAD_DIR/$WIN_FEED" --msi "$UPLOAD_DIR/$MSI_NAME" --base-url "$PUBLIC_BASE_URL" \
-  --version "$VERSION" --build "$BUILD" --minimum-os "$MIN_WINDOWS" || die "could not write $WIN_FEED."
-python3 -I "$STAGING_PY" check-win-feed "$UPLOAD_DIR/$WIN_FEED" --msi "$UPLOAD_DIR/$MSI_NAME" --base-url "$PUBLIC_BASE_URL" \
-  --version "$VERSION" --build "$BUILD" || die "$WIN_FEED does not match $MSI_NAME (see above)."
-say "$WIN_FEED: $VERSION (build $BUILD), $PUBLIC_BASE_URL$MSI_NAME, size $(size_of "$UPLOAD_DIR/$MSI_NAME"), SHA-256 checked, Windows $MIN_WINDOWS or later"
+if [[ "$WIN_PUBLISHED" == 1 ]]; then
+  # The published feed, byte for byte: it already names this MSI.
+  [[ -f "$DEPLOY_DIR/$WIN_FEED" ]] || die "deploy/$WIN_FEED not found: nothing is published for --win-published to keep."
+  cp "$DEPLOY_DIR/$WIN_FEED" "$UPLOAD_DIR/$WIN_FEED"
+  python3 -I "$STAGING_PY" check-win-feed "$UPLOAD_DIR/$WIN_FEED" --msi "$UPLOAD_DIR/$MSI_NAME" --base-url "$PUBLIC_BASE_URL" \
+    --version "$VERSION" --build "$BUILD" || die "deploy/$WIN_FEED does not name $MSI_NAME (build $BUILD); --win-published needs the published release."
+  say "$WIN_FEED: deploy/$WIN_FEED unchanged; names $MSI_NAME, size and SHA-256 checked"
+else
+  python3 -I "$STAGING_PY" win-feed "$UPLOAD_DIR/$WIN_FEED" --msi "$UPLOAD_DIR/$MSI_NAME" --base-url "$PUBLIC_BASE_URL" \
+    --version "$VERSION" --build "$BUILD" --minimum-os "$MIN_WINDOWS" || die "could not write $WIN_FEED."
+  python3 -I "$STAGING_PY" check-win-feed "$UPLOAD_DIR/$WIN_FEED" --msi "$UPLOAD_DIR/$MSI_NAME" --base-url "$PUBLIC_BASE_URL" \
+    --version "$VERSION" --build "$BUILD" || die "$WIN_FEED does not match $MSI_NAME (see above)."
+  say "$WIN_FEED: $VERSION (build $BUILD), $PUBLIC_BASE_URL$MSI_NAME, size $(size_of "$UPLOAD_DIR/$MSI_NAME"), SHA-256 checked, Windows $MIN_WINDOWS or later"
+fi
+
+# ---- the Linux feed (signed by make-feed.sh; taken as it is) ----
+cp "$LINUX_FEED_SRC" "$UPLOAD_DIR/$LINUX_FEED"
+chmod 644 "$UPLOAD_DIR/$LINUX_FEED"
+python3 -I "$STAGING_PY" check-linux-feed "$UPLOAD_DIR/$LINUX_FEED" --appimage "$UPLOAD_DIR/$APPIMAGE_NAME" --base-url "$PUBLIC_BASE_URL" \
+  --version "$VERSION" --build "$BUILD" --public-key "$LINUX_KEY" \
+  || die "$LINUX_FEED does not match $APPIMAGE_NAME under the update key; run native/build/linux/make-feed.sh $APPIMAGE again."
+say "$LINUX_FEED: $VERSION (build $BUILD), $PUBLIC_BASE_URL$APPIMAGE_NAME, size $(size_of "$UPLOAD_DIR/$APPIMAGE_NAME"), SHA-256 and Ed25519 signature checked under $LINUX_KEY"
 
 # ---- the page ----
 DOWNLOADS=(--download "arm64=$(dmg_filename "$VERSION" osx-arm64)" --download "x64=$(dmg_filename "$VERSION" osx-x64)"
-           --download "win-x64=$MSI_NAME")
+           --download "win-x64=$MSI_NAME" --download "linux-x64=$APPIMAGE_NAME")
 python3 -I "$STAGING_PY" stamp-page "$DEPLOY_DIR/index.html" "$UPLOAD_DIR/index.html" --upload "$UPLOAD_DIR" \
-  --i18n "$DEPLOY_DIR/i18n" --base-url "$PUBLIC_BASE_URL" \
+  --i18n "$DEPLOY_DIR/i18n" --base-url "$PUBLIC_BASE_URL" "${LANG_ARGS[@]+"${LANG_ARGS[@]}"}" \
   --version "$VERSION" --build "$BUILD" --min-macos "$MIN_MACOS" "${DOWNLOADS[@]}" || die "could not stamp index.html."
 
 # ---- verify the staged folder ----
-FEEDS=(--feed "$(feed_filename osx-arm64)" --feed "$(feed_filename osx-x64)" --feed "$WIN_FEED")
+FEEDS=(--feed "$(feed_filename osx-arm64)" --feed "$(feed_filename osx-x64)" --feed "$WIN_FEED" --feed "$LINUX_FEED")
 python3 -I "$STAGING_PY" check-staged "$UPLOAD_DIR" --version "$VERSION" "${DOWNLOADS[@]}" "${FEEDS[@]}" --i18n "$DEPLOY_DIR/i18n" \
+  "${LANG_ARGS[@]+"${LANG_ARGS[@]}"}" \
   || die "the staged folder is not right (see above)."
 say "page: each download's link, size and SHA-256 match its file; images present; web.config comment-free, no mimeMap"
 
 step "Staged"
 (cd "$UPLOAD_DIR" && find . -type f ! -name .DS_Store | sed 's|^\./||' | sort | while read -r f; do printf "  %-40s %s bytes\n" "$f" "$(size_of "$f")"; done)
-say "Next: native/build/pack-for-lymedeploy.sh --dry-run"
+say "Next: native/build/pack-for-lymedeploy.sh --dry-run${LANGUAGES:+ --languages $LANGUAGES}"

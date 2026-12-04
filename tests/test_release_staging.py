@@ -1,6 +1,7 @@
 """The download folder's checks (native/build/release_staging.py): whether the MSI may ship, the Windows feed that
 installed copies read, and the page that links every installer with its size and SHA-256."""
 
+import base64
 import hashlib
 import importlib.util
 import json
@@ -101,8 +102,112 @@ def test_a_windows_feed_that_does_not_match_the_msi_is_refused(tmp_path, change,
     assert any(says in p for p in rs.check_win_feed(doc, msi, base_url=BASE, version="1.1.0", build=3))
 
 
-DOWNLOADS = {"arm64": "StemSplitter-1.1.0-arm64.dmg", "x64": "StemSplitter-1.1.0-x64.dmg", "win-x64": MSI_NAME}
-FEEDS = ["appcast-osx-arm64.xml", "appcast-osx-x64.xml", "latest-win-x64.json"]
+# ---- the Linux AppImage and its feed ---------------------------------------------------------------------------------
+APPIMAGE_NAME = "StemSplitter-1.1.0-x86_64.AppImage"
+LINUX_FEED_URL = BASE + "latest-linux-x64.json"
+SEED = bytes(range(1, 33))  # the throwaway key Ed25519Tests.cs uses
+PUBLIC = "ebVWLo/mVPlAeLES6KmLp5AfhTrmlb7X4OORC60ElmQ="
+# An x86_64 ELF header with the AppImage type 2 magic at offset 8, then filler.
+APPIMAGE_HEAD = b"\x7fELF\x02\x01\x01\x00AI\x02" + bytes(7) + b"\x3e\x00"
+
+
+def make_appimage(folder: Path, name: str = APPIMAGE_NAME, body: bytes = b"squashfs" * 200, **record) -> Path:
+    f = folder / name
+    f.write_bytes(APPIMAGE_HEAD + body)
+    rec = {"appImage": name, "version": "1.1.0", "build": 3, "commit": "e1a0f1825ccb0bfa72f2f101815f953ae42055c2",
+           "sha256": hashlib.sha256(f.read_bytes()).hexdigest(), "size": f.stat().st_size, "feed": LINUX_FEED_URL,
+           "publicKey": PUBLIC, "sourceDateEpoch": 1796346951, "notShippable": []}
+    rec.update(record)
+    (folder / (name + ".build.json")).write_text(json.dumps(rec), encoding="utf-8")
+    return f
+
+
+def check_ai(appimage):
+    return rs.check_appimage(appimage, version="1.1.0", build=3, feed_url=LINUX_FEED_URL, public_key=PUBLIC)
+
+
+def test_an_appimage_whose_record_matches_its_bytes_ships(tmp_path):
+    assert check_ai(make_appimage(tmp_path)) == []
+
+
+@pytest.mark.parametrize("record, says", [
+    ({"publicKey": "4AaiNjYt38sFNbeGItOs6L4F2TnrfyfR1+HZ1dJdQDA="}, "publicKey"),   # another key than the check's
+    ({"publicKey": None}, "publicKey"),                                            # --unsigned
+    ({"version": "1.1.1"}, "version"),
+    ({"build": 4}, "build"),
+    ({"feed": "http://127.0.0.1:8398/latest-linux-x64.json"}, "feed"),
+    ({"notShippable": ["built from a working tree with uncommitted changes"]}, "NOT-SHIPPABLE"),
+    ({"appImage": "StemSplitter-1.0.0-x86_64.AppImage"}, "appImage"),
+])
+def test_an_appimage_record_that_is_not_a_release_build_is_refused(tmp_path, record, says):
+    problems = check_ai(make_appimage(tmp_path, **record))
+    assert problems and any(says in p for p in problems), problems
+
+
+def test_an_appimage_rebuilt_after_its_record_or_not_an_appimage_is_refused(tmp_path):
+    f = make_appimage(tmp_path)
+    f.write_bytes(APPIMAGE_HEAD + b"rebuilt" * 300)
+    problems = check_ai(f)
+    assert any("SHA-256" in p for p in problems) and any("size" in p for p in problems)
+    assert "NOT-SHIPPABLE" in check_ai(make_appimage(tmp_path, name="StemSplitter-1.1.0-x86_64-NOT-SHIPPABLE.AppImage"))[0]
+    other = tmp_path / "other"
+    other.mkdir()
+    g = make_appimage(other)
+    g.write_bytes(b"\x7fELF" + bytes(20))  # an ELF file, but no AppImage magic
+    assert any("type 2 AppImage" in p for p in check_ai(g))
+    lone = tmp_path / "lone"
+    lone.mkdir()
+    (lone / APPIMAGE_NAME).write_bytes(APPIMAGE_HEAD)
+    assert any("build.json" in p for p in check_ai(lone / APPIMAGE_NAME))
+
+
+def linux_feed(appimage: Path, seed: bytes = SEED, **change) -> dict:
+    support = rs._appimage_support()
+    sig = base64.b64encode(support.appcast.sign(seed, appimage.read_bytes())).decode()
+    doc = support.feed(appimage, BASE + appimage.name, "1.1.0", 3, sig, None, published="2026-12-04T00:00:00Z")
+    doc.update(change)
+    return doc
+
+
+def check_lf(doc, appimage):
+    return rs.check_linux_feed(doc, appimage, base_url=BASE, version="1.1.0", build=3, public_key=PUBLIC)
+
+
+def test_the_linux_feed_names_the_appimage_at_its_public_url_and_its_signature_verifies(tmp_path):
+    f = make_appimage(tmp_path)
+    assert check_lf(linux_feed(f), f) == []
+
+
+@pytest.mark.parametrize("change, says", [
+    ({"url": "https://www.iadev.net/stem-splitter/other.AppImage"}, "url"),
+    ({"version": "1.1.1"}, "version"),
+    ({"build": 4}, "build"),
+    ({"size": 1}, "size"),
+    ({"sha256": "0" * 64}, "sha256"),
+    ({"_comment": "template"}, "template keys"),
+])
+def test_a_linux_feed_that_does_not_match_the_appimage_is_refused(tmp_path, change, says):
+    f = make_appimage(tmp_path)
+    assert any(says in p for p in check_lf(linux_feed(f, **change), f))
+
+
+def test_a_linux_feed_signed_with_another_key_is_refused(tmp_path):
+    f = make_appimage(tmp_path)
+    assert any("edSignature" in p for p in check_lf(linux_feed(f, seed=bytes([9] * 32)), f))
+
+
+def test_the_published_windows_feed_in_deploy_names_the_live_msi():
+    doc = json.loads((REPO / "deploy" / "latest-win-x64.json").read_text(encoding="utf-8"))
+    assert doc["url"] == BASE + MSI_NAME and doc["build"] == 3 and doc["version"] == "1.1.0"
+    assert doc["sha256"] == "6143266c926907e4079fdd2673360b629281a6aee6b3fc52cee15fd6967d6d8c"  # 1.1.0.1, live
+
+
+
+DOWNLOADS = {"arm64": "StemSplitter-1.1.0-arm64.dmg", "x64": "StemSplitter-1.1.0-x64.dmg", "win-x64": MSI_NAME,
+             "linux-x64": APPIMAGE_NAME}
+FEEDS = ["appcast-osx-arm64.xml", "appcast-osx-x64.xml", "latest-win-x64.json", "latest-linux-x64.json"]
+# What L4 ships: the English page only (languages.json keeps every language; the others are drafts with drift).
+SHIPPED = ["en"]
 
 
 @pytest.fixture
@@ -116,16 +221,16 @@ def staged(tmp_path):
     for img in rs.IMAGES:
         shutil.copy(REPO / "deploy" / img, up / img)
     shutil.copy(REPO / "deploy" / "web.config", up / "web.config")
-    stamp_into(up, rs.I18N_DIR)
+    stamp_into(up, rs.I18N_DIR, SHIPPED)
     return up
 
 
 TEMPLATE = (REPO / "deploy" / "index.html").read_text(encoding="utf-8")
 
 
-def stamp_into(up: Path, i18n: Path) -> None:
+def stamp_into(up: Path, i18n: Path, only: list[str] | None = None) -> None:
     pages = rs.stamp_site(TEMPLATE, i18n=i18n, base_url=BASE, upload=up, version="1.1.0", build="3", min_macos="14.2",
-                          downloads=DOWNLOADS)
+                          downloads=DOWNLOADS, only=only)
     for rel, html in pages.items():
         (up / rel).parent.mkdir(parents=True, exist_ok=True)
         (up / rel).write_text(html, encoding="utf-8")
@@ -137,35 +242,38 @@ def test_the_real_page_template_stamps_every_download_and_passes(staged):
         assert f'href="{name}"' in html
     assert hashlib.sha256((staged / MSI_NAME).read_bytes()).hexdigest() in html
     assert "winget install --id Gyan.FFmpeg -e" in html and "Run anyway" in html
-    assert "on your Mac" not in html  # the model note and the features speak to both systems
-    assert rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS) == []
+    assert "on your Mac" not in html  # the model note and the features speak to every system
+    assert f"chmod +x {APPIMAGE_NAME}" in html and "--appimage-extract-and-run" in html and "sudo apt install ffmpeg" in html
+    assert "capturing a single app is not available on Linux" in html
+    assert 'id="card-linux-x64"' in html and '["linux-x64"]' in html  # a card, and the script marks it on Linux
+    assert rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS, only=SHIPPED) == []
 
 
 def test_a_template_placeholder_without_a_value_is_an_error(staged):
-    with pytest.raises(ValueError, match="WIN_X64_SHA"):
+    with pytest.raises(ValueError, match="LINUX_X64_SHA"):
         rs.stamp_site(TEMPLATE, i18n=rs.I18N_DIR, base_url=BASE, upload=staged, version="1.1.0", build="3",
-                      min_macos="14.2", downloads={k: v for k, v in DOWNLOADS.items() if k != "win-x64"})
+                      min_macos="14.2", downloads={k: v for k, v in DOWNLOADS.items() if k != "linux-x64"}, only=SHIPPED)
 
 
 def test_a_page_that_lies_about_an_installer_is_refused(staged):
     (staged / MSI_NAME).write_bytes(b"other bytes")  # the MSI changed after the page was stamped
-    problems = rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS)
+    problems = rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS, only=SHIPPED)
     assert any("bytes" in p for p in problems) and any("sha256-win-x64" in p for p in problems)
 
 
 def test_the_folder_must_hold_exactly_the_release(staged):
     (staged / "latest-win-x64.json").unlink()
-    assert any("missing" in p for p in rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS))
+    assert any("missing" in p for p in rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS, only=SHIPPED))
     (staged / "latest-win-x64.json").write_text("feed", encoding="utf-8")
     (staged / "StemSplitter-1.0.0-x64.msi").write_bytes(b"old")
-    assert any("unexpected" in p for p in rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS))
+    assert any("unexpected" in p for p in rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS, only=SHIPPED))
 
 
 def test_web_config_never_carries_comments_or_mime_maps(staged):
     (staged / "web.config").write_text('<configuration><system.webServer><staticContent><mimeMap fileExtension=".msi" '
                                        'mimeType="application/octet-stream" /></staticContent></system.webServer>'
                                        '</configuration>', encoding="utf-8")
-    assert any("mimeMap" in p for p in rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS))
+    assert any("mimeMap" in p for p in rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS, only=SHIPPED))
 
 
 def run_pack(*args):
@@ -183,7 +291,7 @@ def test_pack_takes_a_fourth_number_to_republish_an_app_version_and_refuses_othe
 
 # ---- the page's languages (deploy/i18n) ------------------------------------------------------------------------------
 def test_the_english_catalog_has_exactly_the_keys_the_page_uses_and_notes_only_real_keys():
-    assert rs.check_catalogs(rs.I18N_DIR, TEMPLATE) == []
+    assert rs.check_catalogs(rs.I18N_DIR, TEMPLATE, only=SHIPPED) == []
     english = rs.load_catalog(rs.I18N_DIR, "en")
     assert rs.template_keys(TEMPLATE) | {"languages.label"} == set(english)
     assert english["hero.pitch"].startswith("Practice along")  # the owner's US spelling
@@ -191,11 +299,10 @@ def test_the_english_catalog_has_exactly_the_keys_the_page_uses_and_notes_only_r
 
 def test_the_english_page_is_the_old_page_word_for_word(staged, tmp_path):
     html = (staged / "index.html").read_text(encoding="utf-8")
-    _, languages = rs.load_languages(rs.I18N_DIR)
-    assert '<html lang="en">' in html and 'class="langs"' in html
-    for other in languages[1:]:  # the real list: every further language is linked and has its own folder
-        assert f'hreflang="{other.code}" href="{BASE}{other.path}/"' in html
-        assert f'<html lang="{other.code}">' in (staged / other.path / "index.html").read_text(encoding="utf-8")
+    assert '<html lang="en">' in html
+    # English only: no language links and no language folders, though languages.json lists six.
+    assert "hreflang" not in html and 'class="langs"' not in html
+    assert not [d for d in staged.iterdir() if d.is_dir()]
     alone = rs.render_site(TEMPLATE, write_i18n(tmp_path / "i18n", [{"code": "en", "name": "English"}], {"en": english_tree()}),
                            BASE)["index.html"]
     assert '<html lang="en">' in alone and "hreflang" not in alone and 'class="langs"' not in alone  # one language: no switcher
@@ -313,6 +420,27 @@ def test_release_placeholders_survive_rendering_and_a_value_in_an_attribute_is_e
     for p in ("{{VERSION}}", "{{BUILD}}", "{{MIN_MACOS}}", "{{ARM64_SIZE}}", "{{WIN_X64_SHA}}", "{{X64_FILE}}"):
         assert p in html
     assert "{{SIZE}}" not in html and "{{t:" not in html and "{{i18n:" not in html
+
+
+def test_languages_picks_the_pages_to_render_and_must_name_the_default(tmp_path):
+    i18n = two_languages(tmp_path)
+    assert list(rs.render_site(TEMPLATE, i18n, BASE, only=["en"])) == ["index.html"]
+    assert list(rs.render_site(TEMPLATE, i18n, BASE)) == ["index.html", "zh-hans/index.html"]
+    with pytest.raises(ValueError, match="default"):
+        rs.load_languages(i18n, ["zh-Hans"])
+    with pytest.raises(ValueError, match="xx"):
+        rs.load_languages(i18n, ["en", "xx"])
+
+
+def test_a_language_left_out_of_this_release_may_have_drifted_but_a_rendered_one_may_not(tmp_path):
+    other = english_tree()
+    other["hero"].pop("pitch")                       # English gained a key since the translation
+    other["hero"]["version"] = "Version {version}"   # and changed one
+    i18n = two_languages(tmp_path, other)
+    assert rs.check_catalogs(i18n, TEMPLATE, only=["en"]) == []
+    assert len(rs.check_catalogs(i18n, TEMPLATE)) == 2
+    with pytest.raises(ValueError, match="hero.pitch"):
+        rs.render_site(TEMPLATE, i18n, BASE)
 
 
 def test_more_than_one_language_needs_the_public_url_for_hreflang(tmp_path):

@@ -8,7 +8,8 @@
 #   - the page answers 200 and is byte-identical to the staged index.html, and so does each language's page
 #     (<lang>/, from the staged <lang>/index.html);
 #   - the page's images (screenshot.png, icon.png) answer 200 with the staged bytes;
-#   - each installer (the arm64 and x64 DMGs, the x64 MSI) answers 200 with a Content-Length equal to the staged size,
+#   - each installer (the arm64 and x64 DMGs, the x64 MSI, the x86_64 AppImage) answers 200 with a Content-Length equal
+#     to the staged size,
 #     and the downloaded bytes have the staged SHA-256;
 #   - each update feed (appcast-osx-arm64.xml, appcast-osx-x64.xml) answers 200, is byte-identical to the staged feed,
 #     and its newest item names that architecture's DMG at the public URL, with the staged DMG's size as its length and
@@ -16,7 +17,9 @@
 #     for a local test). A feed that is not there (404: the site predates the updater, or the feeds were not
 #     published) fails with that said plainly;
 #   - the Windows feed (latest-win-x64.json) answers 200, is byte-identical to the staged feed, and names the MSI at its
-#     public URL with the staged MSI's size and SHA-256, this version and build (a 404 is said plainly, as above).
+#     public URL with the staged MSI's size and SHA-256, this version and build (a 404 is said plainly, as above);
+#   - the Linux feed (latest-linux-x64.json) the same way for the AppImage, and its edSignature verifies the staged
+#     AppImage under the update key (what the app checks before it replaces itself).
 # Then the apex form (iadev.net 301s to www) must serve the same page. Exits non-zero on any failure.
 #
 # --upload DIR   staged folder to compare with (default: native/artifacts/release/upload)
@@ -25,6 +28,7 @@
 set -euo pipefail
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/windows/windows-common.sh"   # release-common.sh plus the Windows names
+source "$BUILD_DIR/linux/linux-common.sh"                                          # and the Linux names
 
 case "${1:-}" in
   -h|--help) usage "$0"; exit 0 ;;
@@ -79,9 +83,10 @@ for img in screenshot.png icon.png; do
 done
 
 MSI_FILE="$(msi_filename "$VERSION")"; WIN_FEED="$(win_feed_filename)"
+APPIMAGE_FILE="$(appimage_filename "$VERSION")"; LINUX_FEED="$(linux_feed_filename)"
 INSTALLERS=()
 for rid in "${RIDS[@]}"; do INSTALLERS+=("$(dmg_filename "$VERSION" "$rid")"); done
-INSTALLERS+=("$MSI_FILE")
+INSTALLERS+=("$MSI_FILE" "$APPIMAGE_FILE")
 for f in "${INSTALLERS[@]}"; do
   [[ -f "$UPLOAD/$f" ]] || { bad "staged $f not found in $UPLOAD"; continue; }
   want_size="$(size_of "$UPLOAD/$f")"; want_sha="$(sha256_of "$UPLOAD/$f")"
@@ -142,6 +147,32 @@ else
         ok "$WIN_FEED: names $MSI_FILE at its public URL, with the staged MSI's size and SHA-256"
       else
         bad "$WIN_FEED: $(tr '\n' ' ' <<<"$out")"
+      fi
+    fi
+  fi
+fi
+
+# ---- the Linux update feed: what every installed AppImage reads ----
+staged_linux_build() { python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["build"])' "$UPLOAD/$LINUX_FEED"; }
+if [[ ! -f "$UPLOAD/$LINUX_FEED" ]]; then
+  bad "staged $LINUX_FEED not found in $UPLOAD (stage-release.sh copies it from make-feed.sh's output)"
+else
+  code="$("${CURL[@]}" -o "$TMP/linux.json" -w '%{http_code}' "$BASE$LINUX_FEED?$CB" 2>"$TMP/err" || true)"
+  if [[ "$code" == 404 ]]; then
+    bad "$LINUX_FEED: HTTP 404, no Linux update feed is published at $BASE$LINUX_FEED; installed AppImages find no updates"
+  elif [[ "$code" != 200 ]]; then
+    bad "$LINUX_FEED: HTTP $code $(cat "$TMP/err")"
+  else
+    if [[ "$(sha256_of "$TMP/linux.json")" == "$(sha256_of "$UPLOAD/$LINUX_FEED")" ]]; then ok "$LINUX_FEED: 200, identical to the staged feed"
+    else bad "$LINUX_FEED: 200 but differs from the staged feed (stale edge cache? purge it: the Linux app reads this file)"; fi
+    if [[ -z "$SU_KEY" ]]; then
+      bad "$LINUX_FEED: no update key to check the signature with (no pinned key, no STEM_SPARKLE_TEST_KEY)"
+    elif [[ -f "$UPLOAD/$APPIMAGE_FILE" ]]; then
+      if out="$(python3 -I "$STAGING_PY" check-linux-feed "$TMP/linux.json" --appimage "$UPLOAD/$APPIMAGE_FILE" --base-url "$PUBLIC_BASE_URL" \
+                  --version "$VERSION" --build "$(staged_linux_build)" --public-key "$SU_KEY" 2>&1)"; then
+        ok "$LINUX_FEED: names $APPIMAGE_FILE at its public URL, with the staged AppImage's size and SHA-256; signature verifies"
+      else
+        bad "$LINUX_FEED: $(tr '\n' ' ' <<<"$out")"
       fi
     fi
   fi

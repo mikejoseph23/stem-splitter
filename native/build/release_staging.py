@@ -11,21 +11,33 @@ Subcommands:
                   writes latest-win-x64.json (msi_support.py's feed, the shape FeedUpdates reads) for the MSI
   check-win-feed  FEED --msi MSI --base-url URL --version V --build N
                   the feed names exactly this MSI at its public URL, with its size and SHA-256, version and build
+  check-appimage  APPIMAGE --version V --build N --feed-url URL --public-key KEY
+                  the Linux AppImage is shippable: its build-appimage.sh record (APPIMAGE.build.json) names this file,
+                  its SHA-256 and size match the bytes, it carries this version, build, the public update feed and the
+                  pinned update key, nothing marked it NOT-SHIPPABLE, and it is an x86_64 type 2 AppImage
+  check-linux-feed FEED --appimage F --base-url URL --version V --build N --public-key KEY
+                  latest-linux-x64.json (make-feed.sh) names exactly this AppImage at its public URL, with its size,
+                  SHA-256, version and build, and its edSignature verifies the AppImage under KEY
   stamp-page      TEMPLATE OUT --upload DIR --version V --build N --min-macos M --download ID=FILE ...
-                  [--i18n DIR] [--base-url URL]
+                  [--i18n DIR] [--base-url URL] [--languages en,fr]
                   deploy/index.html in each language with the version and each download's file name, size and SHA-256
                   filled in: the default language at OUT, every other one at <OUT's folder>/<path>/index.html
-  check-i18n      [--i18n DIR] [--template FILE]
+  check-i18n      [--i18n DIR] [--template FILE] [--languages en,fr]
                   the page's catalogs: the template's keys are exactly en.json's, and every language has the same keys,
-                  {name} placeholders, tags and line breaks as English
-  check-staged    UPLOAD --version V --download ID=FILE ... [--feed NAME ...] [--i18n DIR]
+                  {name} placeholders, tags and line breaks as English (with --languages, only those languages:
+                  one that is not rendered may have drifted from English since it was translated)
+  check-staged    UPLOAD --version V --download ID=FILE ... [--feed NAME ...] [--i18n DIR] [--languages en,fr]
                   the staged folder holds exactly the downloads, the feeds, the page (and one folder per extra
                   language holding only its page), its images and web.config, and every page links each download with
                   its true size and SHA-256
 
-A download ID is the page's id suffix: ``download-<ID>`` on the link, ``sha256-<ID>`` on its hash (arm64, x64, win-x64).
-In the page template the placeholders are ``{{<KEY>_FILE}}``, ``_BYTES``, ``_SIZE`` and ``_SHA`` with KEY the ID in
-capitals and ``-`` as ``_`` (ARM64, X64, WIN_X64).
+A download ID is the page's id suffix: ``download-<ID>`` on the link, ``sha256-<ID>`` on its hash (arm64, x64, win-x64,
+linux-x64). In the page template the placeholders are ``{{<KEY>_FILE}}``, ``_BYTES``, ``_SIZE`` and ``_SHA`` with KEY the
+ID in capitals and ``-`` as ``_`` (ARM64, X64, WIN_X64, LINUX_X64).
+
+--languages (a comma-separated list of codes from languages.json, the default among them) renders and expects only
+those pages: a release can ship English alone while languages.json keeps every language (L4 published only English,
+because the live Mac and Windows builds were English only). Without it, every language in languages.json.
 
 The page's copy (deploy/i18n, languages.json lists the languages):
   {{t:key.path}}               the value at key.path in <lang>.json (nested objects, string leaves). Values are HTML:
@@ -69,6 +81,15 @@ def _msi_support():
     spec = importlib.util.spec_from_file_location("msi_support", path)
     mod = importlib.util.module_from_spec(spec)
     sys.modules.setdefault("msi_support", mod)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _appimage_support():
+    path = Path(__file__).resolve().parent / "linux" / "appimage_support.py"
+    spec = importlib.util.spec_from_file_location("appimage_support", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault("appimage_support", mod)
     spec.loader.exec_module(mod)
     return mod
 
@@ -132,6 +153,59 @@ def check_win_feed(doc: dict, msi: Path, *, base_url: str, version: str, build: 
     return problems
 
 
+# ---- the Linux AppImage -------------------------------------------------------------------------------------------------
+ELF_MAGIC = b"\x7fELF"
+APPIMAGE_TYPE2 = b"AI\x02"  # at offset 8: the AppImage type 2 runtime's magic
+
+
+def check_appimage(appimage: Path, *, version: str, build: int, feed_url: str, public_key: str) -> list[str]:
+    """Problems that make the AppImage unshippable (empty when it is fine).
+
+    build-appimage.sh packs it on the Linux builder and checks inside the image (both native libraries present, no
+    weights, no unresolved libraries) before it writes the record; the record is tied to these bytes by SHA-256 and
+    size. The update key the app inside will trust must be the pinned one, or no installed copy could update."""
+    problems = []
+    name = appimage.name
+    if "NOT-SHIPPABLE" in name:
+        return [f"{name} is a NOT-SHIPPABLE build (dirty tree, another version, build, feed or update key)"]
+    if not appimage.is_file():
+        return [f"{appimage} not found; build it with native/build/linux/build-appimage.sh"]
+    with open(appimage, "rb") as f:
+        head = f.read(20)
+    if head[:4] != ELF_MAGIC or head[8:11] != APPIMAGE_TYPE2:
+        problems.append(f"{name} is not a type 2 AppImage (no ELF header with the AI\\x02 magic)")
+    elif head[18:20] != b"\x3e\x00":
+        problems.append(f"{name} is not an x86_64 executable")
+    record_path = appimage.with_name(name + ".build.json")
+    if not record_path.is_file():
+        return problems + [f"{record_path.name} not found: build-appimage.sh writes it beside every AppImage it packs"]
+    try:
+        rec = json.loads(record_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as ex:
+        return problems + [f"{record_path.name} is not readable JSON ({ex})"]
+    want = {"appImage": name, "version": version, "build": build, "feed": feed_url, "publicKey": public_key}
+    for key, value in want.items():
+        if rec.get(key) != value:
+            problems.append(f"the record's {key} is {rec.get(key)!r}, expected {value!r}")
+    if rec.get("notShippable"):
+        problems.append(f"the record marks it NOT-SHIPPABLE: {'; '.join(rec['notShippable'])}")
+    size = appimage.stat().st_size
+    if rec.get("size") != size:
+        problems.append(f"the record's size is {rec.get('size')!r}, the file is {size} bytes (rebuilt or truncated?)")
+    if rec.get("sha256") != sha256_of(appimage):
+        problems.append("the record's SHA-256 is not the file's: these are not the bytes build-appimage.sh checked")
+    return problems
+
+
+def check_linux_feed(doc: dict, appimage: Path, *, base_url: str, version: str, build: int, public_key: str) -> list[str]:
+    """Problems with latest-linux-x64.json against the AppImage it must name (the app's own checks, plus the public URL)."""
+    problems = list(_appimage_support().check_feed(doc, appimage, public_key, base_url + appimage.name, version, build))
+    stray = sorted(k for k in doc if k.startswith("_"))
+    if stray:
+        problems.append(f"has template keys {', '.join(stray)}: write the feed with make-feed.sh")
+    return problems
+
+
 # ---- the page's languages -----------------------------------------------------------------------------------------------
 _T_MARKER = re.compile(r"\{\{t:([A-Za-z0-9_.]+)((?:\|[A-Za-z0-9_-]+=[^|}]*)*)\}\}")
 _I18N_MARKER = re.compile(r"\{\{i18n:([a-z]+)\}\}")
@@ -148,8 +222,15 @@ class Language:
         return f"Language({self.code!r})"
 
 
-def load_languages(i18n: Path) -> tuple[Language, list[Language]]:
-    """The default language and every language (the default first), from languages.json."""
+def parse_languages(text: str | None) -> list[str] | None:
+    """--languages: "en,fr" as a list, or None (every language) for an empty value."""
+    if not text:
+        return None
+    return [c.strip() for c in text.split(",") if c.strip()]
+
+
+def load_languages(i18n: Path, only: list[str] | None = None) -> tuple[Language, list[Language]]:
+    """The default language and every language (the default first), from languages.json; with ``only``, just those."""
     doc = json.loads((i18n / "languages.json").read_text(encoding="utf-8"))
     default = doc["default"]
     langs = []
@@ -164,6 +245,13 @@ def load_languages(i18n: Path) -> tuple[Language, list[Language]]:
         raise ValueError(f"languages.json: the default {default!r} is not in the list")
     if len({lang.code for lang in langs}) != len(langs) or len({lang.path for lang in langs}) != len(langs):
         raise ValueError("languages.json: a language or a path is listed twice")
+    if only is not None:
+        unknown = sorted(set(only) - {lang.code for lang in langs})
+        if unknown:
+            raise ValueError(f"--languages: {', '.join(unknown)} not in languages.json")
+        if default not in only:
+            raise ValueError(f"--languages must include the default language {default!r} (the page at the folder root)")
+        langs = [lang for lang in langs if lang.code in only]
     return langs[0], langs
 
 
@@ -272,13 +360,16 @@ def render_language(template: str, catalog: dict[str, str], *, lang: Language, l
     return html
 
 
-def check_catalogs(i18n: Path, template: str) -> list[str]:
+def check_catalogs(i18n: Path, template: str, only: list[str] | None = None) -> list[str]:
     """Problems with the page's catalogs (empty when they are right). en.json (the default's catalog) must have exactly
     the template's keys; every other language exactly English's keys, with the same {name} placeholders, tags and line
-    breaks in each value; every "@key" note sits beside a key."""
+    breaks in each value; every "@key" note sits beside a key. With ``only``, a language outside it is not rendered and
+    not checked: English may have gained or changed keys since its translation (drift, which /iadev:localize finds and
+    translates later)."""
     problems = []
     try:
         default, languages = load_languages(i18n)
+        rendered = {lang.code for lang in load_languages(i18n, only)[1]}
         english = load_catalog(i18n, default.code)
     except (OSError, ValueError, KeyError) as ex:
         return [f"languages.json or the default catalog cannot be read ({ex})"]
@@ -300,6 +391,8 @@ def check_catalogs(i18n: Path, template: str) -> list[str]:
                 value.count("\n"))
 
     for lang in languages[1:]:
+        if lang.code not in rendered:
+            continue  # not shipped this time: its drift is for /iadev:localize, not a reason to stop a release
         try:
             cat = load_catalog(i18n, lang.code)
         except (OSError, ValueError) as ex:
@@ -315,12 +408,13 @@ def check_catalogs(i18n: Path, template: str) -> list[str]:
     return problems
 
 
-def render_site(template: str, i18n: Path, base_url: str | None = None) -> dict[str, str]:
-    """Every language's page, unstamped, by its path in the upload folder ('index.html', 'fr/index.html')."""
-    problems = check_catalogs(i18n, template)
+def render_site(template: str, i18n: Path, base_url: str | None = None, only: list[str] | None = None) -> dict[str, str]:
+    """Every language's page (or those in ``only``), unstamped, by its path in the upload folder ('index.html',
+    'fr/index.html')."""
+    problems = check_catalogs(i18n, template, only)
     if problems:
         raise ValueError("; ".join(problems))
-    _, languages = load_languages(i18n)
+    _, languages = load_languages(i18n, only)
     pages = {}
     for lang in languages:
         html = render_language(template, load_catalog(i18n, lang.code), lang=lang, languages=languages,
@@ -357,10 +451,10 @@ def stamp_page(template: str, *, upload: Path, version: str, build: str, min_mac
 
 
 def stamp_site(template: str, *, i18n: Path, base_url: str | None, upload: Path, version: str, build: str,
-               min_macos: str, downloads: dict[str, str]) -> dict[str, str]:
-    """Every language's page, rendered and stamped, by its path in the upload folder."""
+               min_macos: str, downloads: dict[str, str], only: list[str] | None = None) -> dict[str, str]:
+    """Every language's page (or those in ``only``), rendered and stamped, by its path in the upload folder."""
     return {path: stamp_page(html, upload=upload, version=version, build=build, min_macos=min_macos, downloads=downloads)
-            for path, html in render_site(template, i18n, base_url).items()}
+            for path, html in render_site(template, i18n, base_url, only).items()}
 
 
 class _Page(HTMLParser):
@@ -440,11 +534,11 @@ def _check_page(upload: Path, rel: str, *, lang: Language, languages: list[Langu
 
 
 def check_staged(upload: Path, *, version: str, downloads: dict[str, str], feeds: list[str],
-                 i18n: Path = I18N_DIR) -> list[str]:
+                 i18n: Path = I18N_DIR, only: list[str] | None = None) -> list[str]:
     """Problems with the staged folder (empty when it is right). Reports, never raises."""
     problems = []
     try:
-        _, languages = load_languages(i18n)
+        _, languages = load_languages(i18n, only)
     except (OSError, ValueError, KeyError) as ex:
         return [f"{i18n / 'languages.json'} cannot be read ({ex})"]
     folders = {lang.path for lang in languages if lang.path}
@@ -479,7 +573,7 @@ def check_staged(upload: Path, *, version: str, downloads: dict[str, str], feeds
     if "<!--" in raw:
         problems.append("web.config must not contain comments (iadev-2025 500s the folder)")
     if "mimeMap" in raw:
-        problems.append("web.config must not contain mimeMap (.dmg, .msi and .json are mapped at the server level)")
+        problems.append("web.config must not contain mimeMap (.dmg, .msi, .AppImage and .json are mapped at the server level)")
     try:
         ET.fromstring(raw)
     except ET.ParseError as ex:
@@ -522,6 +616,19 @@ def main(argv: list[str]) -> int:
         a.add_argument("--build", type=int, required=True)
         if name == "win-feed":
             a.add_argument("--minimum-os")
+    a = sub.add_parser("check-appimage")
+    a.add_argument("appimage", type=Path)
+    a.add_argument("--version", required=True)
+    a.add_argument("--build", type=int, required=True)
+    a.add_argument("--feed-url", required=True)
+    a.add_argument("--public-key", required=True)
+    a = sub.add_parser("check-linux-feed")
+    a.add_argument("feed", type=Path)
+    a.add_argument("--appimage", type=Path, required=True)
+    a.add_argument("--base-url", required=True)
+    a.add_argument("--version", required=True)
+    a.add_argument("--build", type=int, required=True)
+    a.add_argument("--public-key", required=True)
     a = sub.add_parser("stamp-page")
     a.add_argument("template", type=Path)
     a.add_argument("out", type=Path)
@@ -532,15 +639,18 @@ def main(argv: list[str]) -> int:
     a.add_argument("--download", action="append", default=[])
     a.add_argument("--i18n", type=Path, default=I18N_DIR)
     a.add_argument("--base-url")
+    a.add_argument("--languages")
     a = sub.add_parser("check-i18n")
     a.add_argument("--i18n", type=Path, default=I18N_DIR)
     a.add_argument("--template", type=Path, default=REPO_ROOT / "deploy" / "index.html")
+    a.add_argument("--languages")
     a = sub.add_parser("check-staged")
     a.add_argument("upload", type=Path)
     a.add_argument("--version", required=True)
     a.add_argument("--download", action="append", default=[])
     a.add_argument("--feed", action="append", default=[])
     a.add_argument("--i18n", type=Path, default=I18N_DIR)
+    a.add_argument("--languages")
     args = ap.parse_args(argv)
 
     if args.cmd == "check-msi":
@@ -560,11 +670,23 @@ def main(argv: list[str]) -> int:
             return _report(args.feed.name, ["not a JSON object"])
         return _report(args.feed.name, check_win_feed(doc, args.msi, base_url=args.base_url, version=args.version,
                                                       build=args.build))
+    if args.cmd == "check-appimage":
+        return _report(args.appimage.name, check_appimage(args.appimage, version=args.version, build=args.build,
+                                                          feed_url=args.feed_url, public_key=args.public_key))
+    if args.cmd == "check-linux-feed":
+        try:
+            doc = json.loads(args.feed.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as ex:
+            return _report(args.feed.name, [f"not readable JSON ({ex})"])
+        if not isinstance(doc, dict):
+            return _report(args.feed.name, ["not a JSON object"])
+        return _report(args.feed.name, check_linux_feed(doc, args.appimage, base_url=args.base_url, version=args.version,
+                                                        build=args.build, public_key=args.public_key))
     if args.cmd == "stamp-page":
         try:
             pages = stamp_site(args.template.read_text(encoding="utf-8"), i18n=args.i18n, base_url=args.base_url,
                                upload=args.upload, version=args.version, build=args.build, min_macos=args.min_macos,
-                               downloads=_downloads(args.download))
+                               downloads=_downloads(args.download), only=parse_languages(args.languages))
         except ValueError as ex:
             return _report("index.html", [str(ex)])
         for rel, html in pages.items():
@@ -573,11 +695,16 @@ def main(argv: list[str]) -> int:
             out.write_text(html, encoding="utf-8")
         return 0
     if args.cmd == "check-i18n":
-        return _report(str(args.i18n), check_catalogs(args.i18n, args.template.read_text(encoding="utf-8")))
+        try:
+            only = parse_languages(args.languages)
+            load_languages(args.i18n, only)
+        except (OSError, ValueError, KeyError) as ex:
+            return _report(str(args.i18n), [str(ex)])
+        return _report(str(args.i18n), check_catalogs(args.i18n, args.template.read_text(encoding="utf-8"), only))
     if args.cmd == "check-staged":
         return _report(str(args.upload), check_staged(args.upload, version=args.version,
                                                       downloads=_downloads(args.download), feeds=args.feed,
-                                                      i18n=args.i18n))
+                                                      i18n=args.i18n, only=parse_languages(args.languages)))
     return 2
 
 
