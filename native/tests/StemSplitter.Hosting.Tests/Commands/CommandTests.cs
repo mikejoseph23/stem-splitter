@@ -136,6 +136,20 @@ public class CommandTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Playback_transpose_sets_and_shows_the_transpose_and_the_status_carries_it()
+    {
+        var track = _rig.MakeTrack("song", samples: 441_000, chunk: 441_000);
+        await _rig.Ok<LoadResult>("load", new { id = track.Id });
+        Assert.Equal(0, (await _rig.Ok<PlaybackTransposeResult>("playback.transpose")).Semitones); // no value: shows it
+        Assert.Equal(-1, (await _rig.Ok<PlaybackTransposeResult>("playback.transpose", new { semitones = -1 })).Semitones);
+        Assert.Equal(-1, (await _rig.Ok<PlayerSnapshotWire>("status")).Transpose);
+        Assert.Equal(-1, (await _rig.Ok<PlaybackTransposeResult>("playback.transpose")).Semitones);
+        Assert.Contains("semitones", await _rig.Fail("playback.transpose", new { semitones = 7 }));
+        Assert.Equal(-1, (await _rig.Ok<PlayerSnapshotWire>("status")).Transpose);
+        Assert.Equal(0, (await _rig.Ok<PlaybackTransposeResult>("playback.transpose", new { semitones = 0 })).Semitones);
+    }
+
+    [Fact]
     public async Task A_stem_that_does_not_exist_names_the_ones_that_do()
     {
         await _rig.Ok<LoadResult>("load", new { id = _rig.MakeTrack().Id });

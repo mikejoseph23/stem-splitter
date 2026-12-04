@@ -86,6 +86,9 @@ public sealed record PlayerSnapshotWire
     /// <summary>Playback speed as a ratio (0.75 is 75 %), pitch unchanged; 1 in live mode.</summary>
     public double Speed { get; init; } = 1;
 
+    /// <summary>Transpose in whole semitones (-6 to +6), tempo unchanged; 0 for none and in live mode.</summary>
+    public int Transpose { get; init; }
+
     public HardwareTier Tier { get; init; }
     public Player.PlayerLive? Live { get; init; }
     public Player.PlayerMonitor Monitor { get; init; } = Player.PlayerMonitor.Off;
@@ -425,6 +428,17 @@ public sealed record PlaybackSpeedArgs
 /// <param name="Percent">The speed in percent (100 is normal).</param>
 /// <param name="Speed">The same as a ratio (0.75).</param>
 public sealed record PlaybackSpeedResult(int Percent, double Speed);
+
+/// <summary><c>playback.transpose</c>.</summary>
+public sealed record PlaybackTransposeArgs
+{
+    [CommandArg("Semitones, -6 to +6 (0 for none). Leave it out to show the transpose.", Position = 0)]
+    public int? Semitones { get; init; }
+}
+
+/// <summary>The transpose after <c>playback.transpose</c>.</summary>
+/// <param name="Semitones">Whole semitones (0 is none).</param>
+public sealed record PlaybackTransposeResult(int Semitones);
 
 /// <summary>The mixer after a mixer command.</summary>
 public sealed record MixerResult(IReadOnlyList<Player.PlayerStem> Stems, double MasterDb);

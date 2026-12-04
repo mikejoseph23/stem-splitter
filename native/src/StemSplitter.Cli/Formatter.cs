@@ -36,6 +36,7 @@ internal static class Formatter
             case CommandNames.StemGain or CommandNames.StemMute or CommandNames.StemSolo or CommandNames.MasterGain or CommandNames.MixerReset:
                 Mixer(Read<MixerResult>(result), output); break;
             case CommandNames.PlaybackSpeed: output.WriteLine($"Speed {Read<PlaybackSpeedResult>(result).Percent} %"); break;
+            case CommandNames.PlaybackTranspose: output.WriteLine($"Transpose {Semitones(Read<PlaybackTransposeResult>(result).Semitones)}"); break;
             case CommandNames.DevicesList: Devices(Read<DevicesResult>(result), output); break;
             case CommandNames.SettingsGet or CommandNames.SettingsSet: Settings(Read<SettingsResult>(result), output); break;
             case CommandNames.ShellReveal: output.WriteLine("Shown in the file manager."); break;
@@ -153,6 +154,7 @@ internal static class Formatter
             if (s.Loop is not null) o.WriteLine($"Loop:   {Loop(s.Loop)}");
             if (s.CountIn is { On: true } ci) o.WriteLine($"Count-in: {CountIn(ci)}");
             if (Math.Abs(s.Speed - 1) > 1e-9) o.WriteLine($"Speed:  {Math.Round(s.Speed * 100)} %");
+            if (s.Transpose != 0) o.WriteLine($"Transpose: {Semitones(s.Transpose)}");
             o.WriteLine($"Parts:  {s.ChunksReady.Count(x => x)} of {s.ChunksReady.Count} separated");
             foreach (var stem in s.Stems)
                 o.WriteLine($"  {stem.Name,-8} {Db(stem.GainDb),9}{(stem.Mute ? "  muted" : "")}{(stem.Solo ? "  solo" : "")}");
@@ -260,6 +262,13 @@ internal static class Formatter
         var t = TimeSpan.FromSeconds(Math.Max(0, seconds));
         return t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{t.Minutes}:{t.Seconds:00}";
     }
+
+    private static string Semitones(int n) => n switch
+    {
+        0 => "0 (none)",
+        1 or -1 => $"{n.ToString("+0;-0", CultureInfo.InvariantCulture)} semitone",
+        _ => $"{n.ToString("+0;-0", CultureInfo.InvariantCulture)} semitones",
+    };
 
     private static string Db(double db) => db <= -60 ? "-inf dB" : $"{db.ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture)} dB";
 

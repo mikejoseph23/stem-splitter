@@ -156,6 +156,12 @@ public sealed record PlayerSnapshot
     /// </summary>
     public double Speed { get; init; } = PlaybackSpeed.Normal;
 
+    /// <summary>
+    /// Transpose in whole semitones, tempo unchanged: <see cref="PlaybackTranspose.Min"/> to
+    /// <see cref="PlaybackTranspose.Max"/>, 0 for none. Always 0 in live mode.
+    /// </summary>
+    public int Transpose { get; init; }
+
     /// <summary>The hardware tier (the CPU tier until the machine has been measured).</summary>
     public HardwareTier Tier { get; init; } = HardwareTier.Cpu;
 

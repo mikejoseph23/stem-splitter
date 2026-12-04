@@ -238,6 +238,21 @@ public sealed class PlaybackSpeedHandler : CommandHandler<PlaybackSpeedArgs, Pla
     }
 }
 
+/// <summary><c>playback.transpose</c>: sets the transpose in semitones, or with none given shows it.</summary>
+public sealed class PlaybackTransposeHandler : CommandHandler<PlaybackTransposeArgs, PlaybackTransposeResult>
+{
+    private readonly Lazy<IPlayer> _player;
+
+    public PlaybackTransposeHandler(Lazy<IPlayer> player) : base(CommandNames.PlaybackTranspose) => _player = player;
+
+    protected override Task<PlaybackTransposeResult> RunAsync(PlaybackTransposeArgs args, CommandContext context)
+    {
+        var player = _player.Value;
+        if (args.Semitones is { } semitones) player.SetTranspose(semitones);
+        return Task.FromResult(new PlaybackTransposeResult(player.Current.Transpose));
+    }
+}
+
 /// <summary>The mixer commands share one shape of result.</summary>
 internal static class MixerResults
 {

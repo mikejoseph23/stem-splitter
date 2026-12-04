@@ -39,6 +39,7 @@ public class HeadWiringTests
         public void SetMasterGain(double db) { }
         public void ResetMixer() { }
         public void SetSpeed(double speed) { }
+        public void SetTranspose(int semitones) { }
         public void ClearMutesAndSolos() { }
         public void SetOutputDevice(string? deviceId) { }
     }

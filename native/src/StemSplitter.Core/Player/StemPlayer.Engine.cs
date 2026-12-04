@@ -64,6 +64,7 @@ public sealed partial class StemPlayer
         ApplyGainsLocked();
         ApplyMonitorToEngineLocked();
         ApplySpeedLocked();
+        ApplyTransposeLocked();
     }
 
     /// <summary>Pushes the speed to the engine. Lock held.</summary>
@@ -96,6 +97,39 @@ public sealed partial class StemPlayer
             _speed = speed;
             ApplySpeedLocked();
             RecountLocked(before);
+            published = PublishLocked();
+        }
+        Raise(published);
+    }
+
+    /// <summary>Pushes the transpose to the engine. Lock held.</summary>
+    private void ApplyTransposeLocked()
+    {
+        if (!_engineOpen) return;
+        try { _audio.SetTranspose(_transpose); }
+        catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException or ArgumentException)
+        {
+            _log.LogWarning(ex, "could not set the transpose to {Transpose}", _transpose);
+        }
+    }
+
+    /// <inheritdoc />
+    public void SetTranspose(int semitones)
+    {
+        (PlayerSnapshot, long) published;
+        lock (_gate)
+        {
+            ThrowIfDisposed();
+            if (_liveFeed is not null || _liveInfo is not null) throw new PlayerRefusedException(CoreText.Get("Player.TransposeNotLive"));
+            if (!PlaybackTranspose.IsAllowed(semitones))
+                throw new PlayerRefusedException(CoreText.Format("Player.TransposeRange", PlaybackTranspose.Format(PlaybackTranspose.Min), PlaybackTranspose.Format(PlaybackTranspose.Max)));
+            if (semitones != PlaybackTranspose.None && _audio.TimeStretch is { Supported: false } stretch)
+                throw new PlayerRefusedException(stretch.Reason ?? CoreText.Get("Player.TransposeUnavailable"));
+            if (semitones == _transpose) return;
+            // The clicks ride the channel the stretcher leaves out and the speed is unchanged, so a count-in in progress
+            // keeps its queued clicks.
+            _transpose = semitones;
+            ApplyTransposeLocked();
             published = PublishLocked();
         }
         Raise(published);

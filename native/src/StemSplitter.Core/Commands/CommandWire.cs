@@ -58,6 +58,7 @@ public static class CommandWire
         Stems = s.Stems,
         MasterDb = s.MasterDb,
         Speed = s.Speed,
+        Transpose = s.Transpose,
         Tier = s.Tier,
         Live = s.Live,
         Monitor = s.Monitor,

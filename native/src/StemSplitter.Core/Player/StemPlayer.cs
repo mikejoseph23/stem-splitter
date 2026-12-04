@@ -82,6 +82,7 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
     private MixerStem[] _stems = [];
     private double _masterDb;
     private double _speed = PlaybackSpeed.Normal;   // file mode only; live mode plays at 1
+    private int _transpose = PlaybackTranspose.None; // semitones; file mode only, live mode is never transposed
     private JsonNode? _savedMixer;
 
     // Engine.
@@ -250,6 +251,7 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
             Stems = _stems.Select(s => new PlayerStem(s.Name, s.GainDb, s.Mute, s.Solo)).ToArray(),
             MasterDb = _masterDb,
             Speed = _speed,
+            Transpose = _transpose,
             Tier = policy.Tier ?? HardwareTier.Cpu,
             Live = feed is not null ? LiveInfo(feed, _liveAtEdge) : _liveInfo,
             Loop = LoopInfoLocked(),

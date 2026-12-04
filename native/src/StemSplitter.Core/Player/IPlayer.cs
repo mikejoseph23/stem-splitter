@@ -86,6 +86,15 @@ public interface IPlayer
     /// <exception cref="PlayerRefusedException">Live mode, a speed off the steps or out of range, or no time stretcher here.</exception>
     void SetSpeed(double speed);
 
+    /// <summary>
+    /// Shifts the pitch by whole semitones without changing the tempo: <see cref="PlaybackTranspose.Min"/> to
+    /// <see cref="PlaybackTranspose.Max"/>, 0 for none. Applies to the whole stem mix (faders, mutes and solos are
+    /// unaffected) at any speed; the count-in's clicks are not transposed. Takes effect at once, playing or not, and stays
+    /// for the next track, as the speed does.
+    /// </summary>
+    /// <exception cref="PlayerRefusedException">Live mode, a transpose out of range, or no time stretcher here.</exception>
+    void SetTranspose(int semitones);
+
     /// <summary>Every fader to 0 dB, no mutes, no solos, master to 0 dB.</summary>
     void ResetMixer();
 

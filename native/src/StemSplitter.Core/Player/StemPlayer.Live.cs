@@ -61,6 +61,8 @@ public sealed partial class StemPlayer
             _wantPlay = true;
             _speed = PlaybackSpeed.Normal; // live audio cannot be slowed down: it has to keep up with what arrives
             ApplySpeedLocked();
+            _transpose = PlaybackTranspose.None; // nor transposed, like the speed
+            ApplyTransposeLocked();
             try { BeginLiveRunLocked(feed.LiveEdge); }
             catch (PlayerRefusedException ex)
             {
