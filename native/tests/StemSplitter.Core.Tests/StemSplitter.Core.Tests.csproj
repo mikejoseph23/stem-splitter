@@ -6,4 +6,9 @@
     <ProjectReference Include="..\..\src\StemSplitter.App\StemSplitter.App.csproj" />
     <ProjectReference Include="..\..\src\StemSplitter.Cli\StemSplitter.Cli.csproj" />
   </ItemGroup>
+
+  <!-- One second of the test signal, encoded as MP3 (LAME) and AAC in M4A, for the built-in decoder tests that run on every lane. -->
+  <ItemGroup>
+    <None Include="Audio\Fixtures\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

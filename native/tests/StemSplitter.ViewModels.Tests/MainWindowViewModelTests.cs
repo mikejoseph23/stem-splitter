@@ -221,12 +221,70 @@ public class MainWindowViewModelTests
     }
 
     [Fact]
-    public async Task Missing_ffmpeg_blocks_opening_with_the_fix()
+    public async Task A_format_that_needs_ffmpeg_with_none_installed_opens_the_guide_not_an_alert()
+    {
+        var (_, vm) = Make(new MockScenario { FFmpegMissing = true });
+        await vm.OpenPath("/music/a.ogg");
+
+        Assert.True(vm.Guide.IsOpen);
+        Assert.True(vm.IsOverlayOpen);
+        Assert.Contains("OGG", vm.Guide.Body);
+        Assert.Equal("brew install ffmpeg", vm.Guide.InstallCommand);
+        Assert.False(vm.HasAlert);
+        Assert.True(vm.IsEmptyView);
+    }
+
+    [Fact]
+    public async Task A_format_the_built_in_decoder_reads_opens_with_no_ffmpeg_and_no_guide()
     {
         var (_, vm) = Make(new MockScenario { FFmpegMissing = true });
         await vm.OpenPath("/music/a.mp3");
-        Assert.Contains("brew install ffmpeg", vm.AlertText);
-        Assert.True(vm.IsEmptyView);
+
+        Assert.False(vm.Guide.IsOpen);
+        Assert.False(vm.HasAlert);
+        Assert.False(vm.IsEmptyView);
+    }
+
+    [Fact]
+    public async Task Check_again_opens_the_song_once_ffmpeg_is_found_and_says_so_while_it_is_not()
+    {
+        var scenario = new MockScenario { FFmpegMissing = true };
+        var (_, vm) = Make(scenario);
+        await vm.OpenPath("/music/a.ogg");
+
+        await vm.Guide.CheckAgainCommand.ExecuteAsync(null);
+        Assert.True(vm.Guide.IsOpen);
+        Assert.True(vm.Guide.HasNote); // still not there
+
+        scenario.FFmpegMissing = false; // installed meanwhile; no restart
+        await vm.Guide.CheckAgainCommand.ExecuteAsync(null);
+        Assert.False(vm.Guide.IsOpen);
+        Assert.False(vm.IsEmptyView); // the song opened
+    }
+
+    [Fact]
+    public async Task Escape_closes_the_guide_first()
+    {
+        var (_, vm) = Make(new MockScenario { FFmpegMissing = true });
+        await vm.OpenPath("/music/a.ogg");
+        Assert.True(vm.HandleShortcut(Shortcut.Close));
+        Assert.False(vm.Guide.IsOpen);
+    }
+
+    [Fact]
+    public async Task The_decoder_choice_is_saved_and_the_ffmpeg_row_is_optional_unless_ffmpeg_is_the_choice()
+    {
+        var (_, vm) = Make(new MockScenario { FFmpegMissing = true });
+        await vm.Settings.Open();
+        Assert.True(vm.Settings.Ffmpeg!.Optional);
+        Assert.True(vm.Settings.AllGood); // a missing optional ffmpeg is not a problem
+        Assert.Equal("auto", vm.Settings.SelectedDecoder!.Code);
+
+        vm.Settings.SelectedDecoder = vm.Settings.Decoders.Single(d => d.Code == "ffmpeg");
+        await vm.Settings.Check();
+        Assert.False(vm.Settings.Ffmpeg!.Optional);
+        Assert.Equal("ffmpeg", vm.Settings.SelectedDecoder!.Code);
+        Assert.False(vm.Settings.AllGood);
     }
 
     [Fact]

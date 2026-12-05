@@ -23,7 +23,8 @@ public class HostRegistrationTests : IDisposable
         Assert.StartsWith(_temp.Path, library.Root);
         Assert.Same(library, host.Get<StemLibrary>());
 
-        Assert.IsType<FfmpegDecoder>(host.Get<IAudioDecoder>());
+        Assert.IsType<ConfiguredAudioDecoder>(host.Get<IAudioDecoder>());
+        Assert.NotNull(host.Get<TrackTagReader>());
         Assert.NotNull(host.Get<FfmpegProbe>());
         Assert.NotNull(host.Get<FfmpegEncoder>());
 
