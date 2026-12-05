@@ -24,6 +24,13 @@ public static class LibraryFormat
     /// <summary>Present only while some process is separating the track.</summary>
     public const string LockFile = "writer.lock";
 
+    /// <summary>
+    /// Native only, and not part of <c>docs/library-format.md</c>: a one-word file (<c>builtin</c> or <c>ffmpeg</c>) saying
+    /// which decoder made the track's samples. Absent means ffmpeg, which is what the web version and every track from before
+    /// the built-in decoder used. Readers of the format ignore files they do not know.
+    /// </summary>
+    public const string DecoderFile = "decoder";
+
     /// <summary>Waveform buckets in <c>peaks.json</c>.</summary>
     public const int PeakBuckets = 2000;
 

@@ -283,7 +283,13 @@ public sealed record BenchResult(BenchmarkReport Report, string Path, BenchmarkS
 /// <param name="Summary">One sentence: what was found.</param>
 /// <param name="Fix">When not ok, one sentence saying what to do, or null.</param>
 /// <param name="FixCommand">A command the user can copy (a shell line), or null.</param>
-public sealed record DoctorCheck(bool Ok, string Summary, string? Fix = null, string? FixCommand = null);
+/// <param name="Optional">True when the check failing is not a problem: the app works without it (ffmpeg, while the built-in decoder reads songs). Left out of the JSON when false.</param>
+public sealed record DoctorCheck(
+    bool Ok,
+    string Summary,
+    string? Fix = null,
+    string? FixCommand = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Optional = false);
 
 /// <summary><c>doctor</c>: what the first-run and settings sheets show, plus the library and the control socket.</summary>
 /// <param name="Tier">The measured tier (cpu until the machine has been measured).</param>
@@ -301,6 +307,7 @@ public sealed record DoctorCheck(bool Ok, string Summary, string? Fix = null, st
 /// loaded in this process, else from the engine's record of its last load on this machine; null when unknown (W1).
 /// </param>
 /// <param name="ComputeNote">Why the engine computes there when it is not where it normally would (a failed DirectML check), or null.</param>
+/// <param name="Decoder">Which decoder opens songs and what the built-in one reads on this computer; its Ok is false only when the setting is Built-in and there is no built-in decoder.</param>
 public sealed record DoctorResult(
     HardwareTier Tier,
     string TierSentence,
@@ -313,7 +320,8 @@ public sealed record DoctorResult(
     DoctorCheck Socket,
     long Underruns = 0,
     string? Compute = null,
-    string? ComputeNote = null);
+    string? ComputeNote = null,
+    DoctorCheck? Decoder = null);
 
 // --------------------------------------------------------------------------------------------------- remote
 
@@ -461,6 +469,9 @@ public sealed record SettingsResult(bool KeepLiveStems, string? OutputDevice, st
 {
     /// <summary>The app's display language code, or null when it follows the system. Added in I1; left out when null.</summary>
     public string? Language { get; init; }
+
+    /// <summary>Which decoder opens songs: <c>auto</c>, <c>builtin</c> or <c>ffmpeg</c>. Added with the built-in decoder.</summary>
+    public string? Decoder { get; init; }
 }
 
 /// <summary><c>settings.set</c>: only the fields given are changed.</summary>
@@ -480,6 +491,9 @@ public sealed record SettingsSetArgs
 
     [CommandArg("The app's display language (en, fr, de, es, ja, zh-Hans), or system to follow the computer; used from the next launch.")]
     public string? Language { get; init; }
+
+    [CommandArg("Which decoder opens songs: auto (the built-in one, ffmpeg only for files it cannot open), builtin or ffmpeg.", Choices = ["auto", "builtin", "ffmpeg"])]
+    public string? Decoder { get; init; }
 }
 
 /// <summary><c>shell.reveal</c>.</summary>

@@ -167,6 +167,44 @@ public sealed partial class StemLibrary
         return PeaksCalculator.FromJson(File.ReadAllBytes(path));
     }
 
+    /// <summary>
+    /// Which decoder made the track's samples: the one named in its <c>decoder</c> file, or <see cref="DecoderKind.Ffmpeg"/>
+    /// when there is none (a track from the web version, or from before the built-in decoder).
+    /// </summary>
+    public DecoderKind DecoderOf(string id)
+    {
+        string path;
+        lock (_gate)
+        {
+            Meta(id);
+            path = Path.Combine(Dir(id), LibraryFormat.DecoderFile);
+        }
+        try { return File.Exists(path) ? DecoderNames.KindOf(File.ReadAllText(path)) ?? DecoderKind.Ffmpeg : DecoderKind.Ffmpeg; }
+        catch (IOException) { return DecoderKind.Ffmpeg; }
+        catch (UnauthorizedAccessException) { return DecoderKind.Ffmpeg; }
+    }
+
+    /// <summary>
+    /// Records which decoder made the track's samples (<see cref="DecoderOf"/>). Only the built-in decoder leaves a file:
+    /// ffmpeg is what a missing file means, so a track the web version could also have made looks exactly as it would there.
+    /// Atomic; best effort.
+    /// </summary>
+    public void SetDecoder(string id, DecoderKind kind)
+    {
+        lock (_gate)
+        {
+            Meta(id);
+            var path = Path.Combine(Dir(id), LibraryFormat.DecoderFile);
+            try
+            {
+                if (kind == DecoderKind.Ffmpeg) File.Delete(path);
+                else WriteFileAtomic(path, System.Text.Encoding.ASCII.GetBytes(DecoderNames.Of(kind) + "\n"));
+            }
+            catch (IOException) { /* the pin is a safeguard; without it the track reads as an ffmpeg track */ }
+            catch (UnauthorizedAccessException) { }
+        }
+    }
+
     /// <summary>Computes the peaks of <paramref name="wav"/> and writes them if the track has none yet.</summary>
     public void EnsurePeaks(string id, AudioBuffer wav)
     {

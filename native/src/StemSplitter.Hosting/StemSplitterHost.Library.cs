@@ -6,6 +6,7 @@ using StemSplitter.Core.Jobs;
 using StemSplitter.Core.Library;
 using StemSplitter.Core.Models;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Settings;
 
 namespace StemSplitter.Hosting;
 
@@ -23,9 +24,22 @@ public sealed partial class StemSplitterHost
             sp.GetRequiredService<IClock>(),
             sp.GetRequiredService<ILogger<StemLibrary>>()));
 
-        // Decode, tags and MP3 export all run the user's ffmpeg as a separate program.
-        services.AddSingleton<IAudioDecoder, FfmpegDecoder>();
+        // Decode and tags: the built-in decoder (the OS's own) or the user's ffmpeg, by the "decoder" setting, read at every
+        // decode. MP3 export is only ever ffmpeg, run as a separate program.
+        services.AddSingleton<FfmpegDecoder>();
+        services.AddSingleton<BuiltInAudioDecoder>();
+        services.AddSingleton<IAudioDecoder>(sp => new ConfiguredAudioDecoder(
+            () => sp.GetRequiredService<SettingsStore>().Decoder,
+            sp.GetRequiredService<BuiltInAudioDecoder>(),
+            sp.GetRequiredService<FfmpegDecoder>(),
+            sp.GetRequiredService<IToolLocator>(),
+            sp.GetRequiredService<IPlatformDecoder>()));
         services.AddSingleton<FfmpegProbe>();
+        services.AddSingleton(sp => new TrackTagReader(
+            () => sp.GetRequiredService<SettingsStore>().Decoder,
+            sp.GetRequiredService<IPlatformDecoder>(),
+            sp.GetRequiredService<FfmpegProbe>(),
+            sp.GetRequiredService<IToolLocator>()));
         services.AddSingleton<FfmpegEncoder>();
 
         // One worker. It does not start until something calls JobManager.Start(), so resolving it is cheap. The
@@ -35,7 +49,7 @@ public sealed partial class StemSplitterHost
         {
             FallbackModelId = DefaultManifest.DefaultModelId,
             // A file opened with no title is named from its tags, as the web version does.
-            TitleOf = path => sp.GetRequiredService<FfmpegProbe>().TrackLabel(path, Path.GetFileName(path)),
+            TitleOf = path => sp.GetRequiredService<TrackTagReader>().TrackLabel(path, Path.GetFileName(path)),
         });
         services.AddSingleton(sp => new JobManager(
             sp.GetRequiredService<StemLibrary>(),

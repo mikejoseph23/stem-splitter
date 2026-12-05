@@ -205,10 +205,14 @@ public sealed partial class JobManager : IJobManager, IDisposable
             Fail(trackId, ex);
             throw;
         }
-        var wav = DecodeOrReport(trackId, sourcePath);
+        bool existed = _library.Has(trackId);
+        var decoded = DecodeOrReport(trackId, sourcePath);
+        var wav = decoded.Audio;
         var info = _library.CreateTrack(new NewTrack(
             trackId, title ?? TitleFor(sourcePath), separator.Name, separator.Sources.ToArray(),
             wav.Length, sourcePath, _options.ChunkSamples));
+        if (!existed) _library.SetDecoder(trackId, decoded.Kind);
+        else NotePinIfFresh(trackId, info, decoded.Kind);
         wav = FitLength(wav, info.NumSamples); // an existing track keeps its stored length
         _library.EnsurePeaks(trackId, wav);
         return Register(trackId, wav, info);
@@ -241,9 +245,10 @@ public sealed partial class JobManager : IJobManager, IDisposable
             if (!_library.Has(trackId)) throw new TrackNotFoundException(trackId);
             if (KnownLocked(trackId)) return ActivateLocked(trackId);
         }
-        var wav = DecodeOrReport(trackId, _library.SourcePath(trackId));
+        var decoded = DecodeOrReport(trackId, _library.SourcePath(trackId));
         var info = _library.Info(trackId);
-        wav = FitLength(wav, info.NumSamples); // trim or zero-pad to the stored length
+        NotePinIfFresh(trackId, info, decoded.Kind);
+        var wav = FitLength(decoded.Audio, info.NumSamples); // trim or zero-pad to the stored length
         _library.EnsurePeaks(trackId, wav);
         return Register(trackId, wav, info);
     }
@@ -302,17 +307,32 @@ public sealed partial class JobManager : IJobManager, IDisposable
     private bool KnownLocked(string trackId) =>
         _jobs.ContainsKey(trackId) || (_library.Has(trackId) && _library.IsComplete(trackId));
 
-    private AudioBuffer DecodeOrReport(string trackId, string path)
+    /// <summary>
+    /// Decodes a track's source. A track that already has separated chunks must be decoded by the decoder that made them
+    /// (<see cref="StemLibrary.DecoderOf"/>): another decoder can start a few hundred samples earlier or later, which
+    /// would put every chunk still to come out of step with the ones already on disk. A track with no chunk yet has
+    /// nothing to misalign and takes whichever decoder the setting picks.
+    /// </summary>
+    private DecodeResult DecodeOrReport(string trackId, string path)
     {
         try
         {
-            return _decoder.Decode(path);
+            DecoderKind? require = null;
+            if (_library.Has(trackId) && _library.Info(trackId).ChunksReady.Any(ready => ready)) require = _library.DecoderOf(trackId);
+            return _decoder.DecodeFor(path, require);
         }
         catch (Exception ex)
         {
             Fail(trackId, ex);
             throw;
         }
+    }
+
+    /// <summary>A track with no separated chunk yet is free to change decoder: record the one that just decoded it.</summary>
+    private void NotePinIfFresh(string trackId, TrackInfo info, DecoderKind kind)
+    {
+        if (info.ChunksReady.Any(ready => ready) || _library.DecoderOf(trackId) == kind) return;
+        _library.SetDecoder(trackId, kind);
     }
 
     /// <summary>Trims or zero-pads a decode to the stored length (the stored length always wins).</summary>

@@ -127,6 +127,7 @@ internal static class Formatter
 
     private static void Doctor(DoctorResult r, TextWriter o)
     {
+        if (r.Decoder is not null) Check(o, "decoder", r.Decoder);
         Check(o, "ffmpeg", r.FFmpeg);
         Check(o, $"model ({r.ModelId}, {r.Engine} engine)", r.Model);
         o.WriteLine($"[info] tier ({r.Tier.ToString().ToLowerInvariant()}): {r.TierSentence}");
@@ -138,9 +139,10 @@ internal static class Formatter
 
     private static void Check(TextWriter o, string name, DoctorCheck c)
     {
-        o.WriteLine($"[{(c.Ok ? " ok " : "FIX!")}] {name}: {c.Summary}");
+        // An optional check that is not ok (ffmpeg, while the built-in decoder reads songs) is information, not a fix.
+        o.WriteLine($"[{(c.Ok ? " ok " : c.Optional ? "info" : "FIX!")}] {name}: {c.Summary}");
         if (!c.Ok && c.Fix is not null) o.WriteLine($"       {c.Fix}");
-        if (!c.Ok && c.FixCommand is not null) o.WriteLine($"       Run: {c.FixCommand}");
+        if (!c.Ok && c.FixCommand is not null) o.WriteLine($"       {(c.Optional ? "To install" : "Run")}: {c.FixCommand}");
     }
 
     private static void Status(PlayerSnapshotWire s, TextWriter o)

@@ -1,3 +1,4 @@
+using StemSplitter.Core.Audio;
 using StemSplitter.Core.Commands.Shapes;
 using StemSplitter.Core.Engine;
 using StemSplitter.Core.Hardware;
@@ -5,6 +6,7 @@ using StemSplitter.Core.Library;
 using StemSplitter.Core.Models;
 using StemSplitter.Core.Platform;
 using StemSplitter.Core.Player;
+using StemSplitter.Core.Settings;
 using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Commands.Handlers;
@@ -27,12 +29,16 @@ public sealed class DoctorHandler : CommandHandler<NoArgs, DoctorResult>
     private readonly Lazy<IControlStatus> _control;
     private readonly Lazy<IPlayer> _player;
     private readonly EngineLoadMonitor? _engine;
+    private readonly SettingsStore _settings;
+    private readonly IPlatformDecoder _decoder;
 
     public DoctorHandler(IToolLocator tools, WindowModelRegistry registry, ModelStore store, ITierPolicySource tier,
         TierCalibrator calibrator, Lazy<IAudioEngine> audio, IAppPaths paths, StemLibrary library, Lazy<IControlStatus> control, Lazy<IPlayer> player,
-        EngineLoadMonitor? engine = null) : base(CommandNames.Doctor)
+        SettingsStore settings, IPlatformDecoder decoder, EngineLoadMonitor? engine = null) : base(CommandNames.Doctor)
     {
         _engine = engine;
+        _settings = settings;
+        _decoder = decoder;
         _tools = tools;
         _registry = registry;
         _store = store;
@@ -71,7 +77,8 @@ public sealed class DoctorHandler : CommandHandler<NoArgs, DoctorResult>
             // A process that has not built the player (a batch-only run) has played nothing; asking would load the model.
             _player.IsValueCreated ? _player.Value.Current.Underruns : 0,
             compute?.Units,
-            compute?.Note);
+            compute?.Note,
+            DecoderCheck());
     }
 
     /// <summary>
@@ -100,13 +107,37 @@ public sealed class DoctorHandler : CommandHandler<NoArgs, DoctorResult>
             : (new DoctorCheck(false, reason, CoreText.Get("Doctor.FixThenRunAgain")), engine);
     }
 
-    private DoctorCheck FFmpegCheck()
+    private DoctorCheck FFmpegCheck() => FFmpegCheckFor(_settings.Decoder, _decoder.Availability, _decoder.Formats, _tools.FFmpeg);
+
+    private DoctorCheck DecoderCheck() => DecoderCheckFor(_settings.Decoder, _decoder.Availability, _decoder.Formats, _tools.FFmpeg.Path is not null);
+
+    /// <summary>
+    /// ffmpeg is optional while the built-in decoder reads songs: missing, the check is not ok but is marked optional, and
+    /// says what it would add. It is required (no mark) when the setting is ffmpeg or this computer has no built-in decoder.
+    /// </summary>
+    public static DoctorCheck FFmpegCheckFor(DecoderMode mode, Capability builtIn, string formats, ToolLocation ffmpeg)
     {
-        var ffmpeg = _tools.FFmpeg;
-        if (ffmpeg.Path is not null) return new DoctorCheck(true, CoreText.Format("Doctor.FfmpegInstalled", ffmpeg.Path));
+        bool required = mode == DecoderMode.Ffmpeg || !builtIn.Supported;
+        if (ffmpeg.Path is not null) return new DoctorCheck(true, CoreText.Format("Doctor.FfmpegInstalled", ffmpeg.Path), Optional: !required);
         string? install = OperatingSystem.IsMacOS() ? "brew install ffmpeg" : OperatingSystem.IsWindows() ? "winget install --id Gyan.FFmpeg -e" : null;
-        return new DoctorCheck(false, ffmpeg.Availability.Reason ?? CoreText.Get("Doctor.FfmpegNotFound"),
-            CoreText.Get("Doctor.FfmpegInstallFix"), install);
+        if (required)
+            return new DoctorCheck(false, ffmpeg.Availability.Reason ?? CoreText.Get("Doctor.FfmpegNotFound"), CoreText.Get("Doctor.FfmpegInstallFix"), install);
+        return new DoctorCheck(false, CoreText.Get("Doctor.FfmpegNotInstalled"), CoreText.Format("Doctor.FfmpegOptionalFix", formats), install, Optional: true);
+    }
+
+    /// <summary>The decoder line: which decoder opens songs and what the built-in one reads here.</summary>
+    public static DoctorCheck DecoderCheckFor(DecoderMode mode, Capability builtIn, string formats, bool ffmpegInstalled)
+    {
+        if (mode == DecoderMode.Ffmpeg) return new DoctorCheck(true, CoreText.Get("Doctor.Decoder.Ffmpeg"));
+        if (!builtIn.Supported)
+        {
+            string reason = builtIn.Reason ?? CoreText.Get("Doctor.Decoder.NoBuiltIn");
+            return mode == DecoderMode.BuiltIn
+                ? new DoctorCheck(false, reason, CoreText.Get("Doctor.Decoder.ChooseOther"))
+                : new DoctorCheck(ffmpegInstalled, CoreText.Get("Doctor.Decoder.AutoNoBuiltIn"));
+        }
+        if (mode == DecoderMode.BuiltIn) return new DoctorCheck(true, CoreText.Format("Doctor.Decoder.BuiltIn", formats));
+        return new DoctorCheck(true, CoreText.Format(ffmpegInstalled ? "Doctor.Decoder.AutoWithFfmpeg" : "Doctor.Decoder.Auto", formats));
     }
 
     private DoctorCheck AudioCheck()

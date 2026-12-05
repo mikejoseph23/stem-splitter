@@ -15,6 +15,16 @@ public interface IAudioDecoder
     /// <exception cref="FfmpegNotFoundException">ffmpeg is not installed.</exception>
     /// <exception cref="AudioDecodeException">The file holds no readable audio.</exception>
     AudioBuffer Decode(string path, CancellationToken ct = default);
+
+    /// <summary>
+    /// Decodes and says which decoder did it. <paramref name="require"/> names the one that must be used (a track that
+    /// was started with it keeps its stems aligned only if every later decode of that file uses it too); null lets the
+    /// decoder choose. A decoder that has no choice to make (a test double) reports <see cref="DecoderKind.Ffmpeg"/>,
+    /// the kind every track that predates the built-in decoder was started with.
+    /// </summary>
+    /// <exception cref="FfmpegNotFoundException">The decoder needed is ffmpeg and it is not installed.</exception>
+    DecodeResult DecodeFor(string path, DecoderKind? require, CancellationToken ct = default) =>
+        new(Decode(path, ct), require ?? DecoderKind.Ffmpeg);
 }
 
 /// <summary>
@@ -28,7 +38,6 @@ public sealed class FfmpegDecoder : IAudioDecoder
     public const int SampleRate = 44100;
 
     private const int ReadBytes = 1 << 20;
-    private const int BlockFrames = 1 << 18;
 
     private readonly IToolLocator _tools;
     private readonly IProcessRunner _runner;
@@ -55,6 +64,12 @@ public sealed class FfmpegDecoder : IAudioDecoder
         args.AddRange(new[] { "-f", "f32le", "-acodec", "pcm_f32le", "-ar", SampleRate.ToString(CultureInfo.InvariantCulture), "-" });
         return args;
     }
+
+    /// <inheritdoc />
+    public DecodeResult DecodeFor(string path, DecoderKind? require, CancellationToken ct = default) =>
+        require == DecoderKind.BuiltIn
+            ? throw new InvalidOperationException("FfmpegDecoder does not decode with the built-in decoder.")
+            : new DecodeResult(Decode(path, ct), DecoderKind.Ffmpeg);
 
     /// <inheritdoc />
     public AudioBuffer Decode(string path, CancellationToken ct = default)
@@ -111,62 +126,5 @@ public sealed class FfmpegDecoder : IAudioDecoder
         if (!int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int channels))
             throw new AudioDecodeException($"could not decode {name}: unexpected ffprobe output '{text}'");
         return channels;
-    }
-
-    /// <summary>Collects interleaved float32 frames as planar blocks, then joins them into one buffer.</summary>
-    private sealed class PlanarAccumulator
-    {
-        private readonly List<float[]> _left = new();
-        private readonly List<float[]> _right = new();
-        private int _fill = BlockFrames; // frames used in the last block; starts full so the first Add allocates
-
-        public long Frames { get; private set; }
-
-        public void Add(ReadOnlySpan<byte> interleaved)
-        {
-            int frames = interleaved.Length / 8;
-            int at = 0;
-            while (at < frames)
-            {
-                if (_fill == BlockFrames)
-                {
-                    _left.Add(new float[BlockFrames]);
-                    _right.Add(new float[BlockFrames]);
-                    _fill = 0;
-                }
-                int take = Math.Min(frames - at, BlockFrames - _fill);
-                var l = _left[^1];
-                var r = _right[^1];
-                for (int i = 0; i < take; i++)
-                {
-                    int o = (at + i) * 8;
-                    l[_fill + i] = BinaryPrimitives.ReadSingleLittleEndian(interleaved.Slice(o, 4));
-                    r[_fill + i] = BinaryPrimitives.ReadSingleLittleEndian(interleaved.Slice(o + 4, 4));
-                }
-                _fill += take;
-                at += take;
-                Frames += take;
-            }
-        }
-
-        public AudioBuffer ToBuffer(string name)
-        {
-            if (Frames * 2 > Array.MaxLength) throw new AudioDecodeException($"could not decode {name}: the file is too long");
-            var data = new float[Frames * 2];
-            CopyChannel(_left, data.AsSpan(0, (int)Frames));
-            CopyChannel(_right, data.AsSpan((int)Frames, (int)Frames));
-            return new AudioBuffer(data, 2, Frames);
-        }
-
-        private void CopyChannel(List<float[]> blocks, Span<float> dest)
-        {
-            int at = 0;
-            for (int b = 0; b < blocks.Count; b++)
-            {
-                int n = b == blocks.Count - 1 ? _fill : BlockFrames;
-                blocks[b].AsSpan(0, n).CopyTo(dest[at..]);
-                at += n;
-            }
-        }
     }
 }

@@ -22,6 +22,9 @@ public sealed class AudioDecodeException : AudioException
 {
     /// <summary>Builds the exception; the message reads <c>could not decode name.ext: reason</c>.</summary>
     public AudioDecodeException(string message) : base(message) { }
+
+    /// <summary>Builds the exception with the decoder's own failure as its cause.</summary>
+    public AudioDecodeException(string message, Exception? inner) : base(message, inner) { }
 }
 
 /// <summary><c>ffmpeg</c> could not write the output file.</summary>

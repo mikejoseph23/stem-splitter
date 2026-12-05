@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using StemSplitter.Core.Engine;
 using StemSplitter.Core.Platform;
 using StemSplitter.Platform;
+using StemSplitter.Platform.Audio;
 using StemSplitter.Platform.Linux;
 using StemSplitter.Platform.Mac;
 using StemSplitter.Platform.Windows;
@@ -103,6 +104,8 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
         services.AddSingleton<IPermissions>(new UnsupportedPermissions("Permission prompts are switched off in tests."));
         services.AddSingleton<IShellIntegration>(new UnsupportedShellIntegration("The file manager and browser are switched off in tests."));
         services.AddSingleton<IWindowModel>(_ => new FakeWindowModel());
+        // Tests that decode do it with ffmpeg (or a fake one) unless they build the built-in decoder themselves.
+        services.AddSingleton<IPlatformDecoder>(new UnsupportedPlatformDecoder("The built-in decoder is switched off in tests."));
     }
 
     /// <summary>Slow tests: the real seams, but the audio device is a <see cref="FakeAudioEngine"/> the test drives by moving a <see cref="ManualClock"/>.</summary>
@@ -124,18 +127,21 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
                 services.AddSingleton<ICaptureProvider, MacCaptureProvider>();
                 services.AddSingleton<IPermissions, MacPermissions>();
                 services.AddSingleton<IShellIntegration, MacShellIntegration>();
+                services.AddSingleton<IPlatformDecoder>(new ShimPlatformDecoder(PlatformKind.MacOS));
                 break;
             case PlatformKind.Windows:
                 services.AddSingleton<IAudioEngine, WindowsAudioEngine>();
                 services.AddSingleton<ICaptureProvider, WindowsCaptureProvider>();
                 services.AddSingleton<IPermissions, WindowsPermissions>();
                 services.AddSingleton<IShellIntegration, WindowsShellIntegration>();
+                services.AddSingleton<IPlatformDecoder>(new ShimPlatformDecoder(PlatformKind.Windows));
                 break;
             default:
                 services.AddSingleton<IAudioEngine, LinuxAudioEngine>();
                 services.AddSingleton<ICaptureProvider, LinuxCaptureProvider>();
                 services.AddSingleton<IPermissions, LinuxPermissions>();
                 services.AddSingleton<IShellIntegration, LinuxShellIntegration>();
+                services.AddSingleton<IPlatformDecoder>(new ShimPlatformDecoder(PlatformKind.Linux));
                 break;
         }
     }

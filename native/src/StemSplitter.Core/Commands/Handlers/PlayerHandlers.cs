@@ -56,6 +56,9 @@ public sealed class LoadHandler : CommandHandler<LoadArgs, LoadResult>
 
     public LoadHandler(Lazy<IPlayer> player) : base(CommandNames.Load) => _player = player;
 
+    /// <summary>The error <c>code</c> of a file that needs ffmpeg and there is none (<c>load</c> with a path).</summary>
+    public const string NeedsFfmpegCode = "decoder.needsFfmpeg";
+
     protected override async Task<LoadResult> RunAsync(LoadArgs args, CommandContext context)
     {
         PlayerTrack? track;
@@ -64,6 +67,8 @@ public sealed class LoadHandler : CommandHandler<LoadArgs, LoadResult>
             if (!File.Exists(args.Path)) throw new CommandException(CoreText.Format("Command.NoFile", args.Path));
             try { track = await _player.Value.LoadFileAsync(args.Path, ct: context.Ct).ConfigureAwait(false); }
             catch (AudioDecodeException ex) { throw new CommandException(Readable(ex), ex); }
+            // The built-in decoder cannot open this format and ffmpeg is not installed: the code lets the app show its ffmpeg guide.
+            catch (FfmpegNotFoundException ex) { throw new CommandException(ex.Message, ex) { Code = NeedsFfmpegCode }; }
         }
         else if (!string.IsNullOrWhiteSpace(args.Id))
         {
@@ -378,7 +383,7 @@ public sealed class SettingsGetHandler : CommandHandler<NoArgs, SettingsResult>
         Task.FromResult(Read(_settings));
 
     internal static SettingsResult Read(SettingsStore s) =>
-        new(s.KeepLiveStems, s.OutputDevice, s.InputDevice, s.FirstRunDone) { Language = s.Language };
+        new(s.KeepLiveStems, s.OutputDevice, s.InputDevice, s.FirstRunDone) { Language = s.Language, Decoder = DecoderNames.Of(s.Decoder) };
 }
 
 /// <summary>
@@ -407,6 +412,12 @@ public sealed class SettingsSetHandler : CommandHandler<SettingsSetArgs, Setting
             if (!UiLanguages.IsValid(language))
                 throw new CommandException(CoreText.Format("Settings.LanguageUnknown", language, string.Join(", ", UiLanguages.All.Select(l => l.Code))));
             _settings.Language = language;
+        }
+        if (args.Decoder is { } decoder)
+        {
+            if (!DecoderNames.TryParse(decoder, out var mode))
+                throw new CommandException(CoreText.Format("Settings.DecoderUnknown", decoder, string.Join(", ", DecoderNames.Modes)));
+            _settings.Decoder = mode;
         }
         return Task.FromResult(SettingsGetHandler.Read(_settings));
     }

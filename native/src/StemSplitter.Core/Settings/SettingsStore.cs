@@ -33,7 +33,7 @@ public sealed record SettingsStoreOptions
 /// stay waiting and are logged).</para>
 /// <para>Keys: <c>mixer</c> (saved fader state by stem name, global and last used), <c>outputDevice</c>,
 /// <c>inputDevice</c> (an id; missing means the system default), <c>live.keepStems</c> (default false),
-/// <c>firstRunDone</c>, <c>countIn.on</c>, <c>countIn.beats</c>, <c>countIn.bpm</c>, <c>countIn.fromLoopStart</c> and
+/// <c>firstRunDone</c>, <c>decoder</c> (<c>auto</c>, <c>builtin</c> or <c>ffmpeg</c>), <c>countIn.on</c>, <c>countIn.beats</c>, <c>countIn.bpm</c>, <c>countIn.fromLoopStart</c> and
 /// <c>countIn.tempos</c> (a tempo per track id), <c>ui.language</c>, <c>models.manifestUrl</c>, <c>engine.python.path</c>, and <c>tierCalibration</c> (written by
 /// <see cref="TierCalibrationStore"/>).</para>
 /// </remarks>
@@ -62,6 +62,9 @@ public sealed class SettingsStore : IDisposable
 
     /// <summary>The app's display language (a code from <see cref="Localization.UiLanguages"/>); missing means the system's.</summary>
     public const string LanguageKey = "ui.language";
+
+    /// <summary>Which decoder opens songs: <c>auto</c> (the default), <c>builtin</c> or <c>ffmpeg</c> (<see cref="Audio.DecoderMode"/>).</summary>
+    public const string DecoderKey = "decoder";
 
     /// <summary>Whether pressing play counts in first.</summary>
     public const string CountInOnKey = "countIn.on";
@@ -301,6 +304,13 @@ public sealed class SettingsStore : IDisposable
         get => GetString(LanguageKey);
         set => SetNode(LanguageKey, string.IsNullOrEmpty(value) || string.Equals(value, Localization.UiLanguages.System, StringComparison.OrdinalIgnoreCase)
             ? null : JsonValue.Create(value));
+    }
+
+    /// <summary>Which decoder opens songs. Anything missing or unreadable is <see cref="Audio.DecoderMode.Auto"/>.</summary>
+    public Audio.DecoderMode Decoder
+    {
+        get => Audio.DecoderNames.TryParse(GetString(DecoderKey), out var mode) ? mode : Audio.DecoderMode.Auto;
+        set => SetNode(DecoderKey, value == Audio.DecoderMode.Auto ? null : JsonValue.Create(Audio.DecoderNames.Of(value)));
     }
 
     /// <summary>A model manifest URL (<c>https</c> or <c>file</c>), or null for the default.</summary>
