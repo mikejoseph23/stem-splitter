@@ -198,8 +198,8 @@ def test_a_linux_feed_signed_with_another_key_is_refused(tmp_path):
 
 def test_the_published_windows_feed_in_deploy_names_the_live_msi():
     doc = json.loads((REPO / "deploy" / "latest-win-x64.json").read_text(encoding="utf-8"))
-    assert doc["url"] == BASE + "StemSplitter-1.2.0-x64.msi" and doc["build"] == 4 and doc["version"] == "1.2.0"
-    assert doc["sha256"] == "b630898e111e0f9040e43cad6c35f370889d77551930764f45e8c4e90806903e"  # the live MSI (1.2.0 onwards)
+    assert doc["url"] == BASE + "StemSplitter-2.0.0-x64.msi" and doc["build"] == 5 and doc["version"] == "2.0.0"
+    assert doc["sha256"] == "ca730f5e3ac5ea82bdc89b47a53c4c51fcdcad8fe9b91a87b4a71cc74bd2637b"  # the live MSI (2.0.0 onwards)
 
 
 
