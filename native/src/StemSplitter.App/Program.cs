@@ -12,7 +12,8 @@ internal static class Program
     {
         // The composition root builds every service once; the Application gets the host through its constructor, and
         // the window starts it (the model loads behind the window, not before it).
-        var app = AppHost.Create(HostOptions.App);
+        // STEM_DEMO=1 (screenshots and demos only) swaps in a silent device and simulated capture sources.
+        var app = AppHost.Create(HostOptions.App.WithDemoFrom(Environment.GetEnvironmentVariable));
         using var crashLog = new CrashLog(app.Host.Get<IAppPaths>().LogsRoot).StartWatching();
         try
         {

@@ -38,4 +38,16 @@ public sealed class AudioBuffer
         if ((uint)index >= (uint)Channels) throw new ArgumentOutOfRangeException(nameof(index));
         return _data.AsSpan(checked((int)(index * Length)), checked((int)Length));
     }
+
+    /// <summary>A copy of the samples as interleaved frames (L, R, L, R, ...), as a capture stream delivers them.</summary>
+    public float[] ToInterleaved()
+    {
+        var interleaved = new float[checked((int)(Length * Channels))];
+        for (int c = 0; c < Channels; c++)
+        {
+            var channel = Channel(c);
+            for (int i = 0; i < channel.Length; i++) interleaved[i * Channels + c] = channel[i];
+        }
+        return interleaved;
+    }
 }

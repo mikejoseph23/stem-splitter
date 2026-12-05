@@ -40,6 +40,30 @@ public sealed record HostOptions
     /// </summary>
     public bool OnnxEngineOnEveryOS { get; init; }
 
+    /// <summary>The environment variable that switches the demo mode on: <c>STEM_DEMO=1</c>.</summary>
+    public const string DemoEnvironmentVariable = "STEM_DEMO";
+
+    /// <summary>The environment variable naming the song the demo's capture sources play: <c>STEM_DEMO_AUDIO=&lt;file&gt;</c>.</summary>
+    public const string DemoAudioEnvironmentVariable = "STEM_DEMO_AUDIO";
+
+    /// <summary>
+    /// Without <see cref="UseFakes"/>: the demo mode, for screenshots and demos. The audio device is a silent
+    /// <see cref="FakeAudioEngine"/> on real time (playback, positions and meters behave as if playing, and nothing
+    /// sounds), the source picker lists a few apps whose capture streams <see cref="DemoAudio"/> in real time, and every
+    /// permission reports granted without a prompt. The model, library and ffmpeg stay real. Ignored with <see cref="UseFakes"/>.
+    /// </summary>
+    public bool Demo { get; init; }
+
+    /// <summary>With <see cref="Demo"/>: the song the demo's capture sources play.</summary>
+    public string? DemoAudio { get; init; }
+
+    /// <summary>
+    /// These options with the demo mode switched on when <paramref name="env"/> has <c>STEM_DEMO=1</c> (the song from
+    /// <c>STEM_DEMO_AUDIO</c>), and unchanged otherwise. The app reads it once at launch.
+    /// </summary>
+    public HostOptions WithDemoFrom(Func<string, string?> env) =>
+        env(DemoEnvironmentVariable) == "1" ? this with { Demo = true, DemoAudio = env(DemoAudioEnvironmentVariable) } : this;
+
     /// <summary>Overrides the OS detection (tests of the per-OS choices).</summary>
     public PlatformKind? Platform { get; init; }
 

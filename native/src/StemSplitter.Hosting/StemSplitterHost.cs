@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using StemSplitter.Core.Audio;
 using StemSplitter.Core.Engine;
 using StemSplitter.Core.Platform;
 using StemSplitter.Platform;
@@ -77,6 +78,7 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
         if (options.UseFakes) RegisterFakes(services, options);
         else RegisterPlatform(services, os);
         if (!options.UseFakes && options.FakeAudioDevice) RegisterFakeAudioDevice(services);
+        if (!options.UseFakes && options.Demo) RegisterDemo(services, options);
 
         // One method per area, each in its own file (StemSplitterHost.<Area>.cs), so parallel milestones add their
         // registrations without editing the same file. All of them still live here, in the composition root.
@@ -115,6 +117,39 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
         services.AddSingleton(clock); // not the IClock: the rest of the host keeps the real one
         services.AddSingleton<FakeAudioEngine>(_ => new FakeAudioEngine(clock));
         services.AddSingleton<IAudioEngine>(sp => sp.GetRequiredService<FakeAudioEngine>()); // the later registration wins
+    }
+
+    /// <summary>
+    /// The demo mode (<see cref="HostOptions.Demo"/>): a silent audio device on real time, apps to capture that play a
+    /// song, and permissions that are granted. The later registrations win over the platform's.
+    /// </summary>
+    private static void RegisterDemo(IServiceCollection services, HostOptions options)
+    {
+        var clock = new SystemClock();
+        services.AddSingleton(sp => new FakeAudioEngine(clock)
+        {
+            OutputDevices = [new AudioDevice("demo-out", "Studio Display Speakers", DeviceKind.Output, true)],
+            InputDevices =
+            [
+                new AudioDevice("Scarlett 2i2 USB", "Scarlett 2i2 USB", DeviceKind.Input, false),
+                new AudioDevice("demo-mic", "MacBook Pro Microphone", DeviceKind.Input, true),
+            ],
+            RecordTapLimitFrames = 44100 * 10,
+        });
+        services.AddSingleton<IAudioEngine>(sp => sp.GetRequiredService<FakeAudioEngine>());
+        services.AddSingleton<ICaptureProvider>(sp => new DemoCaptureProvider(
+            [
+                new CaptureTarget(CaptureKind.App, "com.google.Chrome", "Google Chrome"),
+                new CaptureTarget(CaptureKind.App, "com.apple.Safari", "Safari"),
+                new CaptureTarget(CaptureKind.App, "com.apple.Music", "Music"),
+                new CaptureTarget(CaptureKind.System, "system", "System"),
+                new CaptureTarget(CaptureKind.InputDevice, "Scarlett 2i2 USB", "Scarlett 2i2 USB"),
+            ],
+            () => options.DemoAudio is { Length: > 0 } song
+                ? sp.GetRequiredService<IAudioDecoder>().Decode(song).ToInterleaved()
+                : throw new InvalidOperationException($"Set {HostOptions.DemoAudioEnvironmentVariable} to a song file for the demo's sources to play."),
+            clock));
+        services.AddSingleton<IPermissions>(new GrantedPermissions());
     }
 
     private static void RegisterPlatform(IServiceCollection services, PlatformKind os)

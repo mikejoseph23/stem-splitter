@@ -27,6 +27,21 @@ public class FakeAudioEngineTests
     }
 
     [Fact]
+    public void A_record_tap_limit_keeps_only_the_newest_frames_when_nobody_reads_them()
+    {
+        var clock = new ManualClock();
+        var engine = new FakeAudioEngine(clock) { RecordTapLimitFrames = 100 };
+        engine.Open(new AudioEngineConfig(null, null, Stems, Rate));
+        engine.Start();
+        engine.Write(Frames(1000), 0);
+
+        clock.Advance(TimeSpan.FromSeconds(1000.0 / Rate));
+
+        Assert.Equal(1000, engine.Clock.FramesPlayed);
+        Assert.Equal(100, engine.RecordTapFrames);
+    }
+
+    [Fact]
     public void Advancing_the_clock_plays_that_many_frames()
     {
         var (engine, clock) = Open();

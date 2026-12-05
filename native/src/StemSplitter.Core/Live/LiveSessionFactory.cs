@@ -133,13 +133,7 @@ public sealed class LiveSessionFactory
     public LiveSession StartSimulated(string path, SyntheticCaptureOptions? options = null, bool? keepStems = null, CancellationToken ct = default)
     {
         var wav = _decoder.Decode(path, ct);
-        var interleaved = new float[checked((int)(wav.Length * wav.Channels))];
-        for (int c = 0; c < wav.Channels; c++)
-        {
-            var channel = wav.Channel(c);
-            for (int i = 0; i < channel.Length; i++) interleaved[i * wav.Channels + c] = channel[i];
-        }
-        var source = new SyntheticCaptureSource(interleaved, new AudioFormat(FfmpegDecoder.SampleRate, wav.Channels), _clock, options);
+        var source = new SyntheticCaptureSource(wav.ToInterleaved(), new AudioFormat(FfmpegDecoder.SampleRate, wav.Channels), _clock, options);
         return Start(source, FileNames.Stem(path), keepStems);
     }
 }

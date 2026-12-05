@@ -2,8 +2,8 @@ using StemSplitter.Core.Localization;
 namespace StemSplitter.Core.Platform;
 
 /// <summary>
-/// An <see cref="IAudioEngine"/> for tests. It plays nothing; it consumes queued frames against a
-/// <see cref="ManualClock"/>: whatever time the test advances is converted to frames and drained from the queue, with
+/// An <see cref="IAudioEngine"/> for tests and the demo mode. It plays nothing; it consumes queued frames against the
+/// injected clock (a <see cref="ManualClock"/> in tests, the system clock in the demo): whatever time passes is converted to frames and drained from the queue, with
 /// the stem and master gains applied and levels, the record tap and the playback clock updated. There are no threads and
 /// no real time, so tests are deterministic. Gain changes apply immediately (the real engine ramps over about 15 ms).
 /// At a speed other than 1 each output frame takes <c>speed</c> stem frames on average (the mix of the last one taken
@@ -16,7 +16,7 @@ public sealed class FakeAudioEngine : IAudioEngine
     public static string LostReason => CoreText.Get("Audio.DeviceLost");
 
     private readonly object _gate = new();
-    private readonly ManualClock _clock;
+    private readonly IClock _clock;
     private readonly int _capacityFrames;
     private readonly Queue<float> _queue = new();
     private readonly Queue<float> _recordTap = new();
@@ -47,7 +47,7 @@ public sealed class FakeAudioEngine : IAudioEngine
     private float _lastLeft, _lastRight;
 
     /// <summary>Builds a fake driven by <paramref name="clock"/>. The queue holds <paramref name="capacityFrames"/> frames (default 2 s).</summary>
-    public FakeAudioEngine(ManualClock clock, int capacityFrames = 88200)
+    public FakeAudioEngine(IClock clock, int capacityFrames = 88200)
     {
         _clock = clock;
         _capacityFrames = capacityFrames;
@@ -155,10 +155,26 @@ public sealed class FakeAudioEngine : IAudioEngine
     /// <summary>True between <see cref="Start"/> and <see cref="Stop"/>.</summary>
     public bool IsStarted { get { lock (_gate) { return _started; } } }
 
+    /// <summary>What <see cref="Devices"/> lists for outputs.</summary>
+    public IReadOnlyList<AudioDevice> OutputDevices { get; init; } = new[] { new AudioDevice("fake-out", "Fake Output", DeviceKind.Output, true) };
+
+    /// <summary>What <see cref="Devices"/> lists for inputs.</summary>
+    public IReadOnlyList<AudioDevice> InputDevices { get; init; } = new[] { new AudioDevice("fake-in", "Fake Input", DeviceKind.Input, true) };
+
+    /// <summary>
+    /// The most frames the record tap keeps when nobody reads it; older frames are dropped first, as a ring would. Null
+    /// (the default) keeps everything, so a test can read all of it; a fake that runs on real time sets a limit.
+    /// </summary>
+    public int? RecordTapLimitFrames { get; init; }
+
+    /// <summary>Frames waiting in the record tap (for tests).</summary>
+    public int RecordTapFrames
+    {
+        get { lock (_gate) { Pump(); return _recordTap.Count / 2; } }
+    }
+
     /// <inheritdoc />
-    public IReadOnlyList<AudioDevice> Devices(DeviceKind kind) => kind == DeviceKind.Output
-        ? new[] { new AudioDevice("fake-out", "Fake Output", DeviceKind.Output, true) }
-        : new[] { new AudioDevice("fake-in", "Fake Input", DeviceKind.Input, true) };
+    public IReadOnlyList<AudioDevice> Devices(DeviceKind kind) => kind == DeviceKind.Output ? OutputDevices : InputDevices;
 
     /// <inheritdoc />
     public void Open(AudioEngineConfig config)
@@ -461,5 +477,7 @@ public sealed class FakeAudioEngine : IAudioEngine
             _recordTap.Enqueue(right);
             _framesPlayed++;
         }
+        if (RecordTapLimitFrames is { } limit)
+            while (_recordTap.Count > limit * 2) _recordTap.Dequeue();
     }
 }
