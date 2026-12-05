@@ -344,7 +344,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// <summary>The count-in settings, or null in a live session.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasCountIn), nameof(IsCountInOn), nameof(CountInBeats), nameof(CountInBpmText), nameof(CountInFromLoopStart),
-        nameof(IsCountInBeats2), nameof(IsCountInBeats4), nameof(IsCountInBeats8), nameof(CountInOfText), nameof(CountInHint))]
+        nameof(IsCountInBeats2), nameof(IsCountInBeats4), nameof(IsCountInBeats8), nameof(CountInOfText), nameof(CountInHint),
+        nameof(HasTempoBadge), nameof(TempoBadgeText), nameof(TempoBadgeCaption), nameof(IsTempoTapped), nameof(TempoSourceText))]
     private CountInSnapshot? _countIn;
 
     /// <summary>The beat sounding now (1 to the number of clicks), or 0 when not counting in. Moves every frame.</summary>
@@ -382,10 +383,48 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// <summary>"of 4" under the big number.</summary>
     public string CountInOfText => UiText.Format("Main.CountInOf", CountInBeats);
 
-    /// <summary>The count-in button's tooltip: what it does, or why it is not available.</summary>
+    /// <summary>The count-in button's tooltip: what it does and where the tempo comes from, or why it is not available.</summary>
     public string CountInHint => IsLiveView
         ? UiText.Core(StemSplitter.Core.Player.StemPlayer.CountInNotLive)
-        : UiText.Get("Main.CountInHint");
+        : TempoSourceText is { Length: > 0 } source && HasTempoBadge
+            ? UiText.Get("Main.CountInHint") + "\n\n" + (CountIn!.Source == TempoSource.None ? source : UiText.Format("Main.CountInHintTempo", TempoBadgeText, source))
+            : UiText.Get("Main.CountInHint");
+
+    /// <summary>The tempo badge on the count-in button shows (a track is open).</summary>
+    public bool HasTempoBadge => CountIn is not null && _trackId is not null;
+
+    /// <summary>The badge: the tempo in effect (120), or "pre-roll" when there is none.</summary>
+    public string TempoBadgeText => CountIn is { Source: not TempoSource.None } c
+        ? Math.Round(c.Bpm).ToString(CultureInfo.CurrentCulture)
+        : UiText.Get("Main.CountInBadgePreRoll");
+
+    /// <summary>Under the badge's number: "auto" for a detected tempo, "tap" for a tapped one; empty for the pre-roll.</summary>
+    public string TempoBadgeCaption => CountIn?.Source switch
+    {
+        TempoSource.Detected => UiText.Get("Main.CountInBadgeAuto"),
+        TempoSource.Tapped => UiText.Get("Main.CountInBadgeTap"),
+        _ => string.Empty,
+    };
+
+    /// <summary>The tempo is the user's (tapped or typed), so "use detected" is offered.</summary>
+    public bool IsTempoTapped => CountIn?.Source == TempoSource.Tapped;
+
+    /// <summary>The settings' line about the tempo: detected and how sure, tapped, or the pre-roll and why.</summary>
+    public string TempoSourceText => CountIn switch
+    {
+        null => string.Empty,
+        { Source: TempoSource.Detected } c => UiText.Format("Main.CountInDetected", Percent(c.Confidence)),
+        { Source: TempoSource.Tapped, DetectedBpm: { } d } => UiText.Format("Main.CountInTapped", d.ToString("0.#", CultureInfo.CurrentCulture)),
+        { Source: TempoSource.Tapped } => UiText.Get("Main.CountInTappedNoDetection"),
+        _ when _trackId is null => string.Empty,
+        _ => UiText.Get("Main.CountInPreRoll"),
+    };
+
+    private static string Percent(double fraction) => Math.Round(fraction * 100).ToString(CultureInfo.CurrentCulture);
+
+    /// <summary>Forgets the tapped or typed tempo and goes back to the detected one.</summary>
+    [RelayCommand(CanExecute = nameof(IsTempoTapped))]
+    public Task UseDetectedTempo() => RunCountIn(UiCommandNames.TempoClear);
 
     /// <summary>Turns the count-in on or off (C, the count-in switch).</summary>
     [RelayCommand(CanExecute = nameof(HasCountIn))]
@@ -842,6 +881,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         PickCountInBeatsCommand.NotifyCanExecuteChanged();
         ToggleCountInFromLoopStartCommand.NotifyCanExecuteChanged();
         TapTempoCommand.NotifyCanExecuteChanged();
+        UseDetectedTempoCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(HasTempoBadge));
+        OnPropertyChanged(nameof(TempoSourceText));
         ChunksReady = s.ChunksReady;
         ChunkSeconds = track?.ChunkSeconds ?? 10;
 

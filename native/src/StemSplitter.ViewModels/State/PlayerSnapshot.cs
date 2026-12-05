@@ -147,13 +147,30 @@ public sealed record RecordingSnapshot(bool Active, string? Path, double Seconds
 /// <param name="On">True while looping; a loop that is off stays set.</param>
 public sealed record LoopSnapshot(double Start, double End, bool On);
 
-/// <summary>The count-in: the settings, and which beat is sounding.</summary>
+/// <summary>Where the count-in's tempo comes from. Mirrors the core's <c>TempoSource</c>.</summary>
+public enum TempoSource
+{
+    /// <summary>No tempo: a count-in play has a pre-roll instead of clicks.</summary>
+    None,
+
+    /// <summary>Detected from the drums.</summary>
+    Detected,
+
+    /// <summary>Tapped or typed: overrides the detected tempo.</summary>
+    Tapped,
+}
+
+/// <summary>The count-in: the settings, where the tempo comes from, and which beat is sounding.</summary>
 /// <param name="On">True when pressing play counts in first.</param>
 /// <param name="Beats">How many clicks before the music.</param>
-/// <param name="Bpm">The open track's tempo.</param>
+/// <param name="Bpm">The tempo in effect.</param>
 /// <param name="FromLoopStart">True when play starts from a loop's start while the playhead is inside a loop that is on.</param>
 /// <param name="Beat">The beat sounding now (1 to Beats), or 0 when not counting in.</param>
-public sealed record CountInSnapshot(bool On, int Beats, double Bpm, bool FromLoopStart, int Beat);
+/// <param name="Source">Where the tempo comes from; none means a pre-roll instead of clicks.</param>
+/// <param name="DetectedBpm">The tempo detected from the drums, or null when none yet.</param>
+/// <param name="Confidence">How sure the detection is, 0 to 1.</param>
+public sealed record CountInSnapshot(bool On, int Beats, double Bpm, bool FromLoopStart, int Beat,
+    TempoSource Source = TempoSource.None, double? DetectedBpm = null, double Confidence = 0);
 
 /// <summary>The whole player state, mirroring the snapshot JSON in the plan.</summary>
 public sealed record PlayerSnapshot

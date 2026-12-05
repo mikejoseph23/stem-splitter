@@ -103,10 +103,17 @@ public sealed class CorePlayerFeed : IPlayerStateFeed
             Monitor = new MonitorSnapshot(s.Monitor.Device, s.Monitor.On, s.Monitor.GainDb),
             Recording = new RecordingSnapshot(s.Recording.Active, s.Recording.Path, s.Recording.Seconds, s.Recording.Error),
             Loop = s.Loop is { } loop ? new LoopSnapshot(loop.Start, loop.End, loop.On) : null,
-            CountIn = s.CountIn is { } ci ? new CountInSnapshot(ci.On, ci.Beats, ci.Bpm, ci.FromLoopStart, ci.Beat) : null,
+            CountIn = s.CountIn is { } ci ? new CountInSnapshot(ci.On, ci.Beats, ci.Bpm, ci.FromLoopStart, ci.Beat, MapSource(ci.Source), ci.DetectedBpm, ci.Confidence) : null,
             Error = s.Error,
         };
     }
+
+    private static StemSplitter.ViewModels.State.TempoSource MapSource(Core.Player.TempoSource source) => source switch
+    {
+        Core.Player.TempoSource.Detected => StemSplitter.ViewModels.State.TempoSource.Detected,
+        Core.Player.TempoSource.Tapped => StemSplitter.ViewModels.State.TempoSource.Tapped,
+        _ => StemSplitter.ViewModels.State.TempoSource.None,
+    };
 
     private static LiveSnapshot MapLive(PlayerLive live) => new(
         live.Source,

@@ -693,8 +693,12 @@
     <comment>Count-in settings: the button you tap along to the beat to set the tempo. One short word.</comment>
   </data>
   <data name="Main.CountInTapHint" xml:space="preserve">
-    <value>Tap along to the beat; the tempo is the average of your last taps. The T key taps too.</value>
+    <value>Tap along to the beat if the detected tempo is wrong; your tempo is the average of your last taps. The T key taps too.</value>
     <comment>Tooltip of the Tap button in the count-in settings.</comment>
+  </data>
+  <data name="Main.CountInUseDetected" xml:space="preserve">
+    <value>Use detected</value>
+    <comment>Count-in settings: a button that drops the tapped or typed tempo and goes back to the one detected from the drums. Short.</comment>
   </data>
   <data name="Main.CountInFromLoop" xml:space="preserve">
     <value>Start from the loop's start</value>

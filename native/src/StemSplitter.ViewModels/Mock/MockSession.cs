@@ -52,7 +52,9 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
     // The count-in (settings, and the seconds of clicks left in the run that is counting in).
     private bool _ciOn;
     private int _ciBeats = 4;
-    private double _ciBpm = 120;
+    private double _ciBpm = 120;          // the default (no track)
+    private double? _ciTapped;            // the open track's tapped tempo
+    private const double MockDetectedBpm = 120; // the mock "detects" this from any track
     private bool _ciFromLoop = true;
     private double _countLeft;
     private readonly StemSplitter.Core.Player.TapTempo _tap = new();
@@ -355,7 +357,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 if (startsNow && _ciOn)
                 {
                     if (_ciFromLoop && _loop is { On: true } l && _position >= l.Start && _position <= l.End) _position = l.Start;
-                    _countLeft = _ciBeats * 60.0 / _ciBpm;
+                    _countLeft = _ciBeats * 60.0 / CountInNow().Bpm;
                 }
                 return (null, true);
 
@@ -411,7 +413,8 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 if (Num(a, "bpm") is { } bpm)
                 {
                     if (!StemSplitter.Core.Player.CountInMath.IsValidBpm(bpm)) throw new MockCommandException("The tempo must be between 30 and 300 beats per minute.");
-                    _ciBpm = Math.Round(bpm, 1);
+                    if (_track is not null) _ciTapped = Math.Round(bpm, 1);
+                    else _ciBpm = Math.Round(bpm, 1);
                 }
                 if (Bool(a, "on") is { } on) _ciOn = on;
                 if (Bool(a, "fromLoopStart") is { } fl) _ciFromLoop = fl;
@@ -422,8 +425,16 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             {
                 if (_live is not null) throw new MockCommandException(StemSplitter.Core.Player.StemPlayer.CountInNotLive);
                 var (bpm, taps) = _tap.Tap(DateTimeOffset.UtcNow);
-                if (bpm is { } tempo) _ciBpm = tempo;
+                if (bpm is { } tempo && _track is not null) _ciTapped = tempo;
                 return (new { bpm, taps, countIn = CountInNow() }, true);
+            }
+
+            case UiCommandNames.TempoClear:
+            {
+                if (_live is not null) throw new MockCommandException(StemSplitter.Core.Player.StemPlayer.CountInNotLive);
+                RequireTrack();
+                _ciTapped = null;
+                return (new { countIn = CountInNow() }, true);
             }
 
             case UiCommandNames.LoopToggle:
@@ -893,9 +904,12 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
 
     private CountInSnapshot CountInNow()
     {
-        double beat = 60.0 / _ciBpm;
+        var source = _track is null ? TempoSource.None : _ciTapped is not null ? TempoSource.Tapped : TempoSource.Detected;
+        double bpm = source switch { TempoSource.Tapped => _ciTapped!.Value, TempoSource.Detected => MockDetectedBpm, _ => _ciBpm };
+        double beat = 60.0 / bpm;
         int sounding = _countLeft > 0 ? Math.Min(_ciBeats, (int)((_ciBeats * beat - _countLeft) / beat) + 1) : 0;
-        return new CountInSnapshot(_ciOn, _ciBeats, _ciBpm, _ciFromLoop, sounding);
+        double? detected = _track is null ? null : MockDetectedBpm;
+        return new CountInSnapshot(_ciOn, _ciBeats, bpm, _ciFromLoop, sounding, source, detected, _track is null ? 0 : 0.9);
     }
 
     private void ReplaceInLibrary(TrackInfo track)
@@ -992,6 +1006,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             (UiCommandNames.LoopClear, "Remove the A/B loop.", CommandScope.Remote),
             (UiCommandNames.CountInSet, "Set the count-in.", CommandScope.Remote),
             (UiCommandNames.TempoTap, "Tap the tempo.", CommandScope.Remote),
+            (UiCommandNames.TempoClear, "Go back to the detected tempo.", CommandScope.Remote),
             (UiCommandNames.StemGain, "Set a stem's gain in dB.", CommandScope.Remote),
             (UiCommandNames.StemMute, "Mute or unmute a stem.", CommandScope.Remote),
             (UiCommandNames.StemSolo, "Solo or unsolo a stem.", CommandScope.Remote),

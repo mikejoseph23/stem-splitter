@@ -137,6 +137,10 @@
     </Style>
     <!-- Narrow windows: speed over transpose as two slim rows, each caption inside its readout and the key caps left to
          the legend, so the waveform keeps its width. -->
+    <!-- Narrow: the count-in button is the metronome alone (the tempo and its source are in its tooltip and settings), so the waveform keeps its room. -->
+    <Style Selector="Window.narrow Panel#TempoBadgeSlot">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
     <Style Selector="Window.narrow StackPanel#PracticePanel">
       <Setter Property="Orientation" Value="Vertical" />
       <Setter Property="Spacing" Value="6" />
@@ -584,10 +588,20 @@
                           Command="{Binding ClearLoopCommand}" AutomationProperties.Name="{l:Tr Main.LoopClear}" ToolTip.Tip="{l:Tr Main.LoopClear}">
                     <c:StrokeIcon Data="{StaticResource IconClose}" Width="14" Height="14" StrokeThickness="2" />
                   </Button>
-                  <Button Name="CountInButton" Theme="{StaticResource GearButton}" Classes="quiet loop" Classes.on="{Binding IsCountInOn}" Width="36" Height="30" Padding="0"
+                  <Button Name="CountInButton" Theme="{StaticResource GearButton}" Classes="quiet loop" Classes.on="{Binding IsCountInOn}" MinWidth="36" Height="30" Padding="10,0"
                           HorizontalAlignment="Left" IsEnabled="{Binding HasCountIn}" AutomationProperties.Name="{l:Tr Main.CountIn}"
                           ToolTip.Tip="{Binding CountInHint}" ToolTip.ShowOnDisabled="True">
-                    <c:StrokeIcon Data="{StaticResource IconMetronome}" Width="16" Height="16" StrokeThickness="2" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <!-- The tempo the count-in will use, and where it comes from ("auto" detected, "tap" the user's), or "pre-roll". -->
+                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                      <c:StrokeIcon Data="{StaticResource IconMetronome}" Width="16" Height="16" StrokeThickness="2" VerticalAlignment="Center" />
+                      <Panel Name="TempoBadgeSlot" VerticalAlignment="Center">
+                        <StackPanel Name="TempoBadge" IsVisible="{Binding HasTempoBadge}" Spacing="-2">
+                          <TextBlock Name="TempoBadgeNumber" Text="{Binding TempoBadgeText}" Classes="gear" FontSize="13" HorizontalAlignment="Center" />
+                          <TextBlock Name="TempoBadgeCaption" Text="{Binding TempoBadgeCaption}" FontSize="9" Foreground="{StaticResource Ink3Brush}" HorizontalAlignment="Center"
+                                     IsVisible="{Binding TempoBadgeCaption, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                      </Panel>
+                    </StackPanel>
                     <Button.Flyout>
                       <Flyout Placement="BottomEdgeAlignedLeft">
                         <StackPanel Name="CountInPanel" Spacing="12" Width="270" Margin="6">
@@ -616,6 +630,12 @@
                             </StackPanel>
                             <Button Name="TapButton" Grid.Column="2" Theme="{StaticResource GearButton}" Content="{l:Tr Main.CountInTap}" Height="30" Padding="14,0"
                                     Command="{Binding TapTempoCommand}" ToolTip.Tip="{l:Tr Main.CountInTapHint}" />
+                          </Grid>
+                          <!-- Where the tempo comes from: detected (and how sure), tapped (with the way back), or the pre-roll. -->
+                          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding TempoSourceText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <TextBlock Name="TempoSourceLine" Text="{Binding TempoSourceText}" FontSize="12" Foreground="{StaticResource Ink3Brush}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <Button Name="UseDetectedButton" Grid.Column="1" Theme="{StaticResource GearButton}" Classes="quiet chip" Content="{l:Tr Main.CountInUseDetected}" Height="28" Padding="10,0"
+                                    IsVisible="{Binding IsTempoTapped}" Command="{Binding UseDetectedTempoCommand}" VerticalAlignment="Center" />
                           </Grid>
                           <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Text="{l:Tr Main.CountInFromLoop}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,0" />

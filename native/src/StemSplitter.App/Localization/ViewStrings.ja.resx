@@ -689,8 +689,12 @@
     <comment>Count-in settings: the button you tap along to the beat to set the tempo. One short word.</comment>
   </data>
   <data name="Main.CountInTapHint" xml:space="preserve">
-    <value>拍に合わせてタップします。テンポは直近のタップの平均になります。Tキーでもタップできます。</value>
+    <value>検出されたテンポが違うときは拍に合わせてタップします。テンポは直近のタップの平均になります。Tキーでもタップできます。</value>
     <comment>Tooltip of the Tap button in the count-in settings.</comment>
+  </data>
+  <data name="Main.CountInUseDetected" xml:space="preserve">
+    <value>検出値に戻す</value>
+    <comment>Count-in settings: a button that drops the tapped or typed tempo and goes back to the one detected from the drums. Short.</comment>
   </data>
   <data name="Main.CountInFromLoop" xml:space="preserve">
     <value>ループの先頭から始める</value>

@@ -709,16 +709,48 @@
     <comment>The loop button's label when no A/B loop is set. One short word.</comment>
   </data>
   <data name="Shortcut.CountIn" xml:space="preserve">
-    <value>Count-in, tap tempo</value>
-    <comment>Keyboard legend: key C turns the count-in (clicks before the music) on or off, key T taps the tempo for it. Short.</comment>
+    <value>Count-in, tap to fix tempo</value>
+    <comment>Keyboard legend: key C turns the count-in (clicks before the music) on or off, key T taps a tempo that overrides the detected one. Short.</comment>
   </data>
   <data name="Main.CountInHint" xml:space="preserve">
-    <value>Play a few clicks before the music starts. Tap the tempo (T) or type it, and press C to turn the count-in on or off.</value>
+    <value>Play a few clicks on the song's beat before the music starts. The tempo is detected from the drums; tap T to correct it. C turns the count-in on or off.</value>
     <comment>Tooltip of the count-in button under the clock.</comment>
   </data>
   <data name="Main.CountInOf" xml:space="preserve">
     <value>of {0}</value>
     <comment>Under the big count-in number over the waveform, as in "of 4": {0} is how many clicks the count-in has. Very short.</comment>
+  </data>
+  <data name="Main.CountInBadgeAuto" xml:space="preserve">
+    <value>auto</value>
+    <comment>On the count-in button, under the tempo number: the tempo was detected automatically from the drums. One very short word.</comment>
+  </data>
+  <data name="Main.CountInBadgeTap" xml:space="preserve">
+    <value>tap</value>
+    <comment>On the count-in button, under the tempo number: the tempo was tapped or typed by the user. One very short word.</comment>
+  </data>
+  <data name="Main.CountInBadgePreRoll" xml:space="preserve">
+    <value>pre-roll</value>
+    <comment>On the count-in button when no tempo was found: play starts a couple of seconds early instead of clicking (a pre-roll). One short word.</comment>
+  </data>
+  <data name="Main.CountInDetected" xml:space="preserve">
+    <value>Detected from the drums ({0} % sure).</value>
+    <comment>Count-in settings: the tempo was detected from the drums. {0} is a whole number percentage of how sure the detection is, like 92.</comment>
+  </data>
+  <data name="Main.CountInTapped" xml:space="preserve">
+    <value>Your tempo. Detected: {0} bpm.</value>
+    <comment>Count-in settings: the user tapped or typed the tempo, which overrides the detected one. {0} is the detected tempo in beats per minute, like 124.</comment>
+  </data>
+  <data name="Main.CountInTappedNoDetection" xml:space="preserve">
+    <value>Your tempo.</value>
+    <comment>Count-in settings: the user tapped or typed the tempo, and nothing was detected from the drums.</comment>
+  </data>
+  <data name="Main.CountInPreRoll" xml:space="preserve">
+    <value>No steady beat found, so play starts two seconds early instead of clicking.</value>
+    <comment>Count-in settings: no steady beat was found in the drums (or there are none), so pressing play starts two seconds before the play point, with no clicks.</comment>
+  </data>
+  <data name="Main.CountInHintTempo" xml:space="preserve">
+    <value>{0} bpm. {1}</value>
+    <comment>The count-in button's tooltip, second paragraph: {0} is the tempo the count-in uses (a number), {1} is a sentence saying where it comes from (detected, or tapped by the user).</comment>
   </data>
   <data name="Settings.DecoderAuto" xml:space="preserve">
     <value>Automatic (recommended)</value>
