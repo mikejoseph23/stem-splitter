@@ -2,6 +2,7 @@ using StemSplitter.Conformance;
 using StemSplitter.Core.Audio;
 using StemSplitter.Core.Engine;
 using StemSplitter.Core.Library;
+using StemSplitter.Core.Tempo;
 using StemSplitter.Hosting;
 using StemSplitter.Tests;
 
@@ -54,5 +55,53 @@ public class NativeEngineEndToEndTests(NativeModelFixture fixture, ITestOutputHe
         var run = EngineChecks.BenchmarkWholeSong(Rig, Say);
         Assert.True(run.Realtime >= 3, $"{run.Realtime:0.0}x realtime; the GPU tier needs at least 3x");
         Assert.True(run.FirstChunkSeconds <= 10, $"first chunk after {run.FirstChunkSeconds:0.0} s");
+    }
+
+    [Fact]
+    public void Each_test_track_gets_a_plausible_tempo_from_its_separated_drums_as_the_chunks_arrive()
+    {
+        for (int number = 1; number <= 3; number++)
+        {
+            using var temp = new TempFolder();
+            using var library = new StemLibrary(Path.Combine(temp.Path, "library"));
+            var info = Runs.Split(library, Rig.Separator, Rig.Decoder, Clips.First(number)).Info;
+
+            // As the player does it: the detector hears about the chunks one by one.
+            var grids = new List<BeatGrid>();
+            using var session = new TempoDetector(library).Open(info, g => { lock (grids) grids.Add(g); });
+            var ready = new bool[info.NumChunks];
+            var seen = new List<string>();
+            for (int c = 0; c < info.NumChunks; c++)
+            {
+                ready[c] = true;
+                session.ChunksReady(ready);
+                Assert.True(session.WaitIdle(TimeSpan.FromSeconds(30)));
+                lock (grids) if (grids.Count > 0) seen.Add($"{grids[^1].Bpm:0.0}@{grids[^1].Confidence:0.00}");
+            }
+            BeatGrid progressive;
+            lock (grids) progressive = grids[^1];
+
+            // The whole drums stem at once must agree with the progressive result.
+            var whole = BeatGrid.Detect(Drums(library, info), info.SampleRate);
+            Say($"[tempo] track {number}: after each chunk {string.Join(" ", seen)}; whole clip {whole.Bpm:0.00} bpm at {whole.Confidence:0.00}");
+            Assert.InRange(progressive.Bpm, BeatTracker.PreferredLow, BeatTracker.PreferredHigh);
+            Assert.True(progressive.IsUsable, $"track {number}: confidence {progressive.Confidence}");
+            Assert.True(Math.Abs(progressive.Bpm - whole.Bpm) <= 0.01 * whole.Bpm, $"track {number}: progressive {progressive.Bpm}, whole {whole.Bpm}");
+        }
+    }
+
+    private static float[] Drums(StemLibrary library, TrackInfo info)
+    {
+        int d = info.Sources.ToList().IndexOf(TempoDetector.DrumsStem);
+        var mono = new float[info.NumSamples];
+        for (int c = 0; c < info.NumChunks; c++)
+        {
+            var (start, _) = library.ChunkBounds(info.Id, c);
+            int n = library.ChunkLength(info.Id, c);
+            var buffer = new float[info.Sources.Count * 2 * n];
+            library.ReadChunk(info.Id, c, buffer);
+            for (int k = 0; k < n; k++) mono[start + k] = (buffer[(d * 2) * n + k] + buffer[(d * 2 + 1) * n + k]) / 2;
+        }
+        return mono;
     }
 }
