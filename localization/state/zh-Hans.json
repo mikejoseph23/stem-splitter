@@ -352,6 +352,38 @@
       "source": "The control socket path is too long for this system ({0} bytes, the limit is {1}): {2}",
       "state": "needs_review"
     },
+    "Decoder.BuiltInCannot": {
+      "source": "The built-in decoder cannot open {0} files (it reads {1}). In Settings, set the decoder to Automatic or ffmpeg.",
+      "state": "needs_review"
+    },
+    "Decoder.Failed": {
+      "source": "the file could not be read (error {0})",
+      "state": "needs_review"
+    },
+    "Decoder.Formats.Linux": {
+      "source": "WAV, FLAC and MP3",
+      "state": "needs_review"
+    },
+    "Decoder.Formats.Mac": {
+      "source": "MP3, AAC and M4A, ALAC, WAV, AIFF and FLAC",
+      "state": "needs_review"
+    },
+    "Decoder.Formats.Windows": {
+      "source": "MP3, AAC and M4A, WAV, FLAC and WMA",
+      "state": "needs_review"
+    },
+    "Decoder.NeedsFfmpeg": {
+      "source": "Opening {0} files needs ffmpeg, and ffmpeg is not installed.",
+      "state": "needs_review"
+    },
+    "Decoder.NoBuiltIn": {
+      "source": "This computer has no built-in decoder.",
+      "state": "needs_review"
+    },
+    "Decoder.UnsupportedLayout": {
+      "source": "it has {0} audio channels and the built-in decoder reads mono and stereo",
+      "state": "needs_review"
+    },
     "Devices.Unavailable": {
       "source": "Audio devices are not available here.",
       "state": "needs_review"
@@ -372,6 +404,34 @@
       "source": "Audio output is not available here.",
       "state": "needs_review"
     },
+    "Doctor.Decoder.Auto": {
+      "source": "The built-in decoder reads {0}. Other formats need ffmpeg, which is not installed.",
+      "state": "needs_review"
+    },
+    "Doctor.Decoder.AutoNoBuiltIn": {
+      "source": "This computer has no built-in decoder, so songs are opened with ffmpeg.",
+      "state": "needs_review"
+    },
+    "Doctor.Decoder.AutoWithFfmpeg": {
+      "source": "The built-in decoder reads {0}; ffmpeg opens anything else.",
+      "state": "needs_review"
+    },
+    "Doctor.Decoder.BuiltIn": {
+      "source": "Songs are opened by the built-in decoder, which reads {0}.",
+      "state": "needs_review"
+    },
+    "Doctor.Decoder.ChooseOther": {
+      "source": "Set the decoder to Automatic or ffmpeg in Settings.",
+      "state": "needs_review"
+    },
+    "Doctor.Decoder.Ffmpeg": {
+      "source": "Songs are opened with ffmpeg only.",
+      "state": "needs_review"
+    },
+    "Doctor.Decoder.NoBuiltIn": {
+      "source": "This computer has no built-in decoder.",
+      "state": "needs_review"
+    },
     "Doctor.DevicesNotListed": {
       "source": "The audio devices could not be listed: {0}",
       "state": "needs_review"
@@ -390,6 +450,14 @@
     },
     "Doctor.FfmpegNotFound": {
       "source": "ffmpeg was not found.",
+      "state": "needs_review"
+    },
+    "Doctor.FfmpegNotInstalled": {
+      "source": "ffmpeg is not installed. That is fine: songs open without it.",
+      "state": "needs_review"
+    },
+    "Doctor.FfmpegOptionalFix": {
+      "source": "Only needed for formats other than {0}. Install it to open those too.",
       "state": "needs_review"
     },
     "Doctor.FixThenRunAgain": {
@@ -1292,6 +1360,10 @@
       "source": "The recording could not be written ({0}), so it stopped. What was recorded up to then is saved.",
       "state": "needs_review"
     },
+    "Settings.DecoderUnknown": {
+      "source": "Unknown decoder '{0}'. Choose one of: {1}.",
+      "state": "needs_review"
+    },
     "Settings.LanguageUnknown": {
       "source": "{0} is not a language Stem Splitter knows. Use system or one of: {1}.",
       "state": "needs_review"
@@ -1702,6 +1774,26 @@
       "source": "yesterday",
       "state": "needs_review"
     },
+    "Guide.Body": {
+      "source": "{0} files need ffmpeg to open, and it is not installed on this computer.",
+      "state": "needs_review"
+    },
+    "Guide.BodyAny": {
+      "source": "This kind of file needs ffmpeg to open, and it is not installed on this computer.",
+      "state": "needs_review"
+    },
+    "Guide.StepsCommand": {
+      "source": "It is free. Paste this into Terminal or a command window, then choose Check again.",
+      "state": "needs_review"
+    },
+    "Guide.StepsPackageManager": {
+      "source": "It is free. Install ffmpeg with your system's package manager, then choose Check again.",
+      "state": "needs_review"
+    },
+    "Guide.StillMissing": {
+      "source": "ffmpeg was still not found. Finish installing it, then check again.",
+      "state": "needs_review"
+    },
     "Library.DeleteCapture": {
       "source": "Delete the recorded session “{0}”? Its stems are the only copy.",
       "state": "needs_review"
@@ -2030,6 +2122,18 @@
       "source": "Checking this computer",
       "state": "needs_review"
     },
+    "Settings.DecoderAuto": {
+      "source": "Automatic (recommended)",
+      "state": "needs_review"
+    },
+    "Settings.DecoderBuiltIn": {
+      "source": "Built-in only",
+      "state": "needs_review"
+    },
+    "Settings.DecoderFfmpeg": {
+      "source": "ffmpeg only",
+      "state": "needs_review"
+    },
     "Settings.Done": {
       "source": "Done",
       "state": "needs_review"
@@ -2326,6 +2430,26 @@
     },
     "Benchmark.WindowTitle": {
       "source": "Run Benchmark",
+      "state": "needs_review"
+    },
+    "Guide.CheckAgain": {
+      "source": "Check again",
+      "state": "needs_review"
+    },
+    "Guide.Name": {
+      "source": "ffmpeg guide",
+      "state": "needs_review"
+    },
+    "Guide.NotNow": {
+      "source": "Not now",
+      "state": "needs_review"
+    },
+    "Guide.Reassure": {
+      "source": "Everything else in Stem Splitter works without it.",
+      "state": "needs_review"
+    },
+    "Guide.Title": {
+      "source": "This song needs ffmpeg",
       "state": "needs_review"
     },
     "Input.ChannelName": {
@@ -2822,6 +2946,22 @@
     },
     "Settings.Close": {
       "source": "Close settings",
+      "state": "needs_review"
+    },
+    "Settings.DecoderLabel": {
+      "source": "Decoder",
+      "state": "needs_review"
+    },
+    "Settings.DecoderName": {
+      "source": "Song decoder",
+      "state": "needs_review"
+    },
+    "Settings.DecoderNote": {
+      "source": "Automatic uses your computer's own decoder, and ffmpeg only for songs it cannot open.",
+      "state": "needs_review"
+    },
+    "Settings.DecoderSection": {
+      "source": "Reading songs",
       "state": "needs_review"
     },
     "Settings.DevicesSection": {

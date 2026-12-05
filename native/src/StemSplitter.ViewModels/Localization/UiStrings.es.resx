@@ -716,4 +716,36 @@
     <value>de {0}</value>
     <comment>Under the big count-in number over the waveform, as in "of 4": {0} is how many clicks the count-in has. Very short.</comment>
   </data>
+  <data name="Settings.DecoderAuto" xml:space="preserve">
+    <value>Automático (recomendado)</value>
+    <comment>Settings: decoder menu choice. Uses the built-in decoder and ffmpeg only for songs it cannot open. Keep it short.</comment>
+  </data>
+  <data name="Settings.DecoderBuiltIn" xml:space="preserve">
+    <value>Solo integrado</value>
+    <comment>Settings: decoder menu choice. Only the computer's own decoder; never ffmpeg. Keep it short.</comment>
+  </data>
+  <data name="Settings.DecoderFfmpeg" xml:space="preserve">
+    <value>Solo ffmpeg</value>
+    <comment>Settings: decoder menu choice. Always ffmpeg, as before. Do not translate ffmpeg. Keep it short.</comment>
+  </data>
+  <data name="Guide.Body" xml:space="preserve">
+    <value>Los archivos {0} necesitan ffmpeg para abrirse, y no está instalado en esta computadora.</value>
+    <comment>ffmpeg guide, first sentence, after a song could not be opened. {0} the file type in capitals, such as OGG. Do not translate ffmpeg.</comment>
+  </data>
+  <data name="Guide.BodyAny" xml:space="preserve">
+    <value>Este tipo de archivo necesita ffmpeg para abrirse, y no está instalado en esta computadora.</value>
+    <comment>ffmpeg guide, first sentence, for a file with no file type. Do not translate ffmpeg.</comment>
+  </data>
+  <data name="Guide.StepsCommand" xml:space="preserve">
+    <value>Es gratis. Pega esto en la Terminal o en una ventana de comandos y luego elige Comprobar de nuevo.</value>
+    <comment>ffmpeg guide: what to do when an install command is shown below this sentence. Terminal is the name of the app on a Mac; use the usual word for a command line window.</comment>
+  </data>
+  <data name="Guide.StepsPackageManager" xml:space="preserve">
+    <value>Es gratis. Instala ffmpeg con el administrador de paquetes de tu sistema y luego elige Comprobar de nuevo.</value>
+    <comment>ffmpeg guide: what to do on a computer where no single install command is known. Do not translate ffmpeg.</comment>
+  </data>
+  <data name="Guide.StillMissing" xml:space="preserve">
+    <value>Todavía no se encuentra ffmpeg. Termina de instalarlo y vuelve a comprobar.</value>
+    <comment>ffmpeg guide: shown after Check again when ffmpeg is still missing. Do not translate ffmpeg.</comment>
+  </data>
 </root>

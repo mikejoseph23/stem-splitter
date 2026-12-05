@@ -1616,4 +1616,76 @@
     <value>テンポは1分あたり{0}〜{1}拍の範囲で指定してください。</value>
     <comment>Error when the count-in tempo is out of range. {0} and {1} are whole numbers, like 30 and 300.</comment>
   </data>
+  <data name="Decoder.NeedsFfmpeg" xml:space="preserve">
+    <value>{0}ファイルを開くにはffmpegが必要ですが、ffmpegがインストールされていません。</value>
+    <comment>Error when a song's format is one the built-in decoder cannot read and ffmpeg is missing. {0} the file type in capitals, such as M4A or OGG. Do not translate ffmpeg.</comment>
+  </data>
+  <data name="Decoder.BuiltInCannot" xml:space="preserve">
+    <value>内蔵デコーダーでは{0}ファイルを開けません（対応形式：{1}）。設定でデコーダーを「自動」または「ffmpegのみ」にしてください。</value>
+    <comment>Error when the decoder setting is Built-in and the file's format is not one it reads. {0} the file type in capitals, such as OGG; {1} a list of formats, such as MP3, WAV and FLAC. Do not translate ffmpeg. Automatic is the name of a setting choice.</comment>
+  </data>
+  <data name="Decoder.UnsupportedLayout" xml:space="preserve">
+    <value>音声チャンネルが{0}つあり、内蔵デコーダーはモノラルとステレオのみ対応しています</value>
+    <comment>Reason a file cannot be opened by the built-in decoder. {0} a number of channels (3 or more). Completes the sentence 'could not decode name: reason'.</comment>
+  </data>
+  <data name="Decoder.NoBuiltIn" xml:space="preserve">
+    <value>このコンピューターには内蔵デコーダーがありません。</value>
+    <comment>Reason shown when the built-in audio decoder cannot be used on this machine.</comment>
+  </data>
+  <data name="Decoder.Failed" xml:space="preserve">
+    <value>ファイルを読み込めませんでした（エラー {0}）</value>
+    <comment>Reason a file could not be decoded when the system gave no message. {0} an error number.</comment>
+  </data>
+  <data name="Decoder.Formats.Mac" xml:space="preserve">
+    <value>MP3、AACとM4A、ALAC、WAV、AIFF、FLAC</value>
+    <comment>The audio formats the built-in decoder reads on a Mac, as a phrase inside a sentence. Keep the format names.</comment>
+  </data>
+  <data name="Decoder.Formats.Windows" xml:space="preserve">
+    <value>MP3、AACとM4A、WAV、FLAC、WMA</value>
+    <comment>The audio formats the built-in decoder reads on Windows, as a phrase inside a sentence. Keep the format names.</comment>
+  </data>
+  <data name="Decoder.Formats.Linux" xml:space="preserve">
+    <value>WAV、FLAC、MP3</value>
+    <comment>The audio formats the built-in decoder reads on Linux, as a phrase inside a sentence. Keep the format names.</comment>
+  </data>
+  <data name="Doctor.FfmpegNotInstalled" xml:space="preserve">
+    <value>ffmpegはインストールされていません。なくても問題ありません。曲はそのまま開けます。</value>
+    <comment>Settings sheet and doctor command: ffmpeg is optional because the built-in decoder reads songs. Do not translate ffmpeg.</comment>
+  </data>
+  <data name="Doctor.FfmpegOptionalFix" xml:space="preserve">
+    <value>{0}以外の形式を開くときだけ必要です。それらも開きたい場合はインストールしてください。</value>
+    <comment>Settings sheet and doctor command: why to install the optional ffmpeg. {0} a list of audio formats the built-in decoder reads.</comment>
+  </data>
+  <data name="Doctor.Decoder.Ffmpeg" xml:space="preserve">
+    <value>曲はffmpegのみで開きます。</value>
+    <comment>Settings sheet and doctor command: the decoder setting is ffmpeg. Do not translate ffmpeg.</comment>
+  </data>
+  <data name="Doctor.Decoder.NoBuiltIn" xml:space="preserve">
+    <value>このコンピューターには内蔵デコーダーがありません。</value>
+    <comment>Settings sheet and doctor command: the built-in decoder is unavailable here.</comment>
+  </data>
+  <data name="Doctor.Decoder.ChooseOther" xml:space="preserve">
+    <value>設定でデコーダーを「自動」または「ffmpegのみ」にしてください。</value>
+    <comment>Settings sheet and doctor command: what to do when the Built-in decoder setting cannot work. Do not translate ffmpeg. Automatic is the name of a setting choice.</comment>
+  </data>
+  <data name="Doctor.Decoder.AutoNoBuiltIn" xml:space="preserve">
+    <value>このコンピューターには内蔵デコーダーがないため、曲はffmpegで開きます。</value>
+    <comment>Settings sheet and doctor command: the decoder setting is Automatic but there is no built-in decoder. Do not translate ffmpeg.</comment>
+  </data>
+  <data name="Doctor.Decoder.BuiltIn" xml:space="preserve">
+    <value>曲は内蔵デコーダーで開きます。対応形式：{0}。</value>
+    <comment>Settings sheet and doctor command: the decoder setting is Built-in only. {0} a list of audio formats.</comment>
+  </data>
+  <data name="Doctor.Decoder.Auto" xml:space="preserve">
+    <value>内蔵デコーダーの対応形式：{0}。それ以外の形式にはffmpegが必要ですが、インストールされていません。</value>
+    <comment>Settings sheet and doctor command: the decoder setting is Automatic and ffmpeg is missing. {0} a list of audio formats. Do not translate ffmpeg.</comment>
+  </data>
+  <data name="Doctor.Decoder.AutoWithFfmpeg" xml:space="preserve">
+    <value>内蔵デコーダーの対応形式：{0}。それ以外はffmpegで開きます。</value>
+    <comment>Settings sheet and doctor command: the decoder setting is Automatic and ffmpeg is installed. {0} a list of audio formats. Do not translate ffmpeg.</comment>
+  </data>
+  <data name="Settings.DecoderUnknown" xml:space="preserve">
+    <value>不明なデコーダー「{0}」です。次から選んでください：{1}。</value>
+    <comment>Error for settings set with a decoder name that does not exist. {0} what was typed; {1} the valid names (auto, builtin, ffmpeg), kept as is.</comment>
+  </data>
 </root>

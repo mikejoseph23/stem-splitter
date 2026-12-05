@@ -107,6 +107,8 @@ Fragments. `Model.ServerName.*` are masculine nouns without an article (`serveur
 | play, playback | lire, lecture | |
 | graphics card | carte graphique | « chip » (Mac): puce. |
 | computer | ordinateur | « this machine »: cet ordinateur. |
+| decoder | décodeur | Reads a song file into audio. Menu choices: Automatique, Intégré uniquement, ffmpeg uniquement. « built-in decoder »: décodeur intégré. |
+| Check again | Vérifier à nouveau | Button of the ffmpeg guide; the guide's sentences quote it. |
 | permission | autorisation | |
 | Space | Espace | Key cap. Esc: Échap. Shift: Maj. |
 | download | télécharger, téléchargement | |
@@ -187,6 +189,8 @@ Fragments. `Model.ServerName.*` are masculine nouns without an article (`Meta-Se
 | play, playback | abspielen, Wiedergabe | |
 | graphics card | Grafikkarte | „chip“ (Mac): Chip. |
 | computer | Computer | „this machine“: dieser Computer. |
+| decoder | Decoder | Reads a song file into audio. Menu choices: Automatisch, Nur integriert, Nur ffmpeg. „built-in decoder“: integrierter Decoder. |
+| Check again | Erneut prüfen | Button of the ffmpeg guide; the guide's sentences quote it. |
 | permission | Berechtigung | „Allow access“: Zugriff erlauben. |
 | Space | Leertaste | Key cap. Esc: Esc. Shift: Umschalttaste. |
 | download | laden, Download | „Download“ as a heading and button: Laden / Download. |
@@ -267,6 +271,8 @@ Fragments. `Model.ServerName.*` are masculine nouns without an article (`servido
 | play, playback | reproducir, reproducción | |
 | graphics card | tarjeta gráfica | «chip» (Mac): chip. |
 | computer | computadora | «this machine»: esta computadora. Never ordenador. |
+| decoder | decodificador | Reads a song file into audio. Menu choices: Automático, Solo integrado, Solo ffmpeg. «built-in decoder»: decodificador integrado. |
+| Check again | Comprobar de nuevo | Button of the ffmpeg guide; the guide's sentences quote it. |
 | permission | permiso | |
 | Space | Espacio | Key cap. Esc: Esc. Shift: Mayúsculas (Mayús where space is short). |
 | download | descargar, descarga | |
@@ -345,6 +351,8 @@ Fragments. Pieces inserted into other sentences (`Model.ServerName.*`, `Platform
 | play, playback | 再生する, 再生 | |
 | graphics card | グラフィックカード | "chip" (Mac): チップ. |
 | computer | コンピューター | "this machine": このコンピューター; "this Mac": このMac. |
+| decoder | デコーダー | Reads a song file into audio. Menu choices: 自動, 内蔵のみ, ffmpegのみ. "built-in decoder": 内蔵デコーダー. |
+| Check again | もう一度確認 | Button of the ffmpeg guide; the guide's sentences quote it. |
 | permission | アクセス許可 | "Allow access": アクセスを許可. |
 | Space | スペース | Key cap. Esc: Esc. Shift: Shift. |
 | download | ダウンロードする, ダウンロード | |
@@ -423,6 +431,8 @@ Fragments. Pieces inserted into other sentences (`Model.ServerName.*`, `Platform
 | play, playback | 播放 | |
 | graphics card | 显卡 | "chip" (Mac): 芯片. |
 | computer | 电脑 | "this machine": 这台电脑; "this Mac": 这台 Mac. |
+| decoder | 解码器 | Reads a song file into audio. Menu choices: 自动, 仅内置, 仅 ffmpeg. "built-in decoder": 内置解码器. |
+| Check again | 重新检查 | Button of the ffmpeg guide; the guide's sentences quote it. |
 | permission | 权限 | "Allow access": 允许访问. |
 | Space | 空格 | Key cap. Esc: Esc. Shift: Shift. |
 | download | 下载 | |

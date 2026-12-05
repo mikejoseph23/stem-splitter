@@ -1616,4 +1616,76 @@ Um zuzustimmen und die Einrichtung zu starten, führen Sie aus: stem-splitter mo
     <value>Das Tempo muss zwischen {0} und {1} Schlägen pro Minute liegen.</value>
     <comment>Error when the count-in tempo is out of range. {0} and {1} are whole numbers, like 30 and 300.</comment>
   </data>
+  <data name="Decoder.NeedsFfmpeg" xml:space="preserve">
+    <value>Zum Öffnen von {0}-Dateien wird ffmpeg benötigt, und ffmpeg ist nicht installiert.</value>
+    <comment>Error when a song's format is one the built-in decoder cannot read and ffmpeg is missing. {0} the file type in capitals, such as M4A or OGG. Do not translate ffmpeg.</comment>
+  </data>
+  <data name="Decoder.BuiltInCannot" xml:space="preserve">
+    <value>Der integrierte Decoder kann {0}-Dateien nicht öffnen (er liest {1}). Stellen Sie den Decoder in den Einstellungen auf „Automatisch“ oder „Nur ffmpeg“.</value>
+    <comment>Error when the decoder setting is Built-in and the file's format is not one it reads. {0} the file type in capitals, such as OGG; {1} a list of formats, such as MP3, WAV and FLAC. Do not translate ffmpeg. Automatic is the name of a setting choice.</comment>
+  </data>
+  <data name="Decoder.UnsupportedLayout" xml:space="preserve">
+    <value>sie hat {0} Audiokanäle, und der integrierte Decoder liest Mono und Stereo</value>
+    <comment>Reason a file cannot be opened by the built-in decoder. {0} a number of channels (3 or more). Completes the sentence 'could not decode name: reason'.</comment>
+  </data>
+  <data name="Decoder.NoBuiltIn" xml:space="preserve">
+    <value>Dieser Computer hat keinen integrierten Decoder.</value>
+    <comment>Reason shown when the built-in audio decoder cannot be used on this machine.</comment>
+  </data>
+  <data name="Decoder.Failed" xml:space="preserve">
+    <value>die Datei konnte nicht gelesen werden (Fehler {0})</value>
+    <comment>Reason a file could not be decoded when the system gave no message. {0} an error number.</comment>
+  </data>
+  <data name="Decoder.Formats.Mac" xml:space="preserve">
+    <value>MP3, AAC und M4A, ALAC, WAV, AIFF und FLAC</value>
+    <comment>The audio formats the built-in decoder reads on a Mac, as a phrase inside a sentence. Keep the format names.</comment>
+  </data>
+  <data name="Decoder.Formats.Windows" xml:space="preserve">
+    <value>MP3, AAC und M4A, WAV, FLAC und WMA</value>
+    <comment>The audio formats the built-in decoder reads on Windows, as a phrase inside a sentence. Keep the format names.</comment>
+  </data>
+  <data name="Decoder.Formats.Linux" xml:space="preserve">
+    <value>WAV, FLAC und MP3</value>
+    <comment>The audio formats the built-in decoder reads on Linux, as a phrase inside a sentence. Keep the format names.</comment>
+  </data>
+  <data name="Doctor.FfmpegNotInstalled" xml:space="preserve">
+    <value>ffmpeg ist nicht installiert. Das ist in Ordnung: Songs lassen sich auch ohne ffmpeg öffnen.</value>
+    <comment>Settings sheet and doctor command: ffmpeg is optional because the built-in decoder reads songs. Do not translate ffmpeg.</comment>
+  </data>
+  <data name="Doctor.FfmpegOptionalFix" xml:space="preserve">
+    <value>Nur für andere Formate als {0} nötig. Installieren Sie es, um auch diese zu öffnen.</value>
+    <comment>Settings sheet and doctor command: why to install the optional ffmpeg. {0} a list of audio formats the built-in decoder reads.</comment>
+  </data>
+  <data name="Doctor.Decoder.Ffmpeg" xml:space="preserve">
+    <value>Songs werden nur mit ffmpeg geöffnet.</value>
+    <comment>Settings sheet and doctor command: the decoder setting is ffmpeg. Do not translate ffmpeg.</comment>
+  </data>
+  <data name="Doctor.Decoder.NoBuiltIn" xml:space="preserve">
+    <value>Dieser Computer hat keinen integrierten Decoder.</value>
+    <comment>Settings sheet and doctor command: the built-in decoder is unavailable here.</comment>
+  </data>
+  <data name="Doctor.Decoder.ChooseOther" xml:space="preserve">
+    <value>Stellen Sie den Decoder in den Einstellungen auf „Automatisch“ oder „Nur ffmpeg“.</value>
+    <comment>Settings sheet and doctor command: what to do when the Built-in decoder setting cannot work. Do not translate ffmpeg. Automatic is the name of a setting choice.</comment>
+  </data>
+  <data name="Doctor.Decoder.AutoNoBuiltIn" xml:space="preserve">
+    <value>Dieser Computer hat keinen integrierten Decoder, deshalb werden Songs mit ffmpeg geöffnet.</value>
+    <comment>Settings sheet and doctor command: the decoder setting is Automatic but there is no built-in decoder. Do not translate ffmpeg.</comment>
+  </data>
+  <data name="Doctor.Decoder.BuiltIn" xml:space="preserve">
+    <value>Songs werden vom integrierten Decoder geöffnet, der {0} liest.</value>
+    <comment>Settings sheet and doctor command: the decoder setting is Built-in only. {0} a list of audio formats.</comment>
+  </data>
+  <data name="Doctor.Decoder.Auto" xml:space="preserve">
+    <value>Der integrierte Decoder liest {0}. Andere Formate benötigen ffmpeg, das nicht installiert ist.</value>
+    <comment>Settings sheet and doctor command: the decoder setting is Automatic and ffmpeg is missing. {0} a list of audio formats. Do not translate ffmpeg.</comment>
+  </data>
+  <data name="Doctor.Decoder.AutoWithFfmpeg" xml:space="preserve">
+    <value>Der integrierte Decoder liest {0}; alles andere öffnet ffmpeg.</value>
+    <comment>Settings sheet and doctor command: the decoder setting is Automatic and ffmpeg is installed. {0} a list of audio formats. Do not translate ffmpeg.</comment>
+  </data>
+  <data name="Settings.DecoderUnknown" xml:space="preserve">
+    <value>Unbekannter Decoder „{0}“. Wählen Sie einen von: {1}.</value>
+    <comment>Error for settings set with a decoder name that does not exist. {0} what was typed; {1} the valid names (auto, builtin, ffmpeg), kept as is.</comment>
+  </data>
 </root>
