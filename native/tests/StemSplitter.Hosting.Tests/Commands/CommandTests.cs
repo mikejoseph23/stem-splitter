@@ -122,9 +122,16 @@ public class CommandTests : IAsyncLifetime
         Assert.Equal(-6.5, gained.Stems.Single(s => s.Name == "drums").GainDb);
         Assert.Equal(-3, (await _rig.Ok<MixerResult>("master.gain", new { db = -3 })).MasterDb);
 
+        Assert.Equal(-60, soloed.SoloOthersDb); // soft solo starts off
+        Assert.Equal(-18, (await _rig.Ok<MixerResult>("solo.others", new { db = -18 })).SoloOthersDb);
+        Assert.Equal(0, (await _rig.Ok<MixerResult>("solo.others", new { db = 12 })).SoloOthersDb); // clamped
+        Assert.Equal(-18, (await _rig.Ok<MixerResult>("solo.others", new { db = -18 })).SoloOthersDb);
+        Assert.Equal(-18, (await _rig.Ok<PlayerSnapshotWire>("status")).SoloOthersDb);
+
         var reset = await _rig.Ok<MixerResult>("mixer.reset");
         Assert.All(reset.Stems, s => { Assert.Equal(0, s.GainDb); Assert.False(s.Mute); Assert.False(s.Solo); });
         Assert.Equal(0, reset.MasterDb);
+        Assert.Equal(-18, reset.SoloOthersDb); // a preference: Reset all keeps it
 
         var sought = await _rig.Ok<TransportResult>("seek", new { seconds = 4.0 });
         Assert.Equal(4.0, sought.Position, 0.01);

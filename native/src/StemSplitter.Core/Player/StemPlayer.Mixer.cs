@@ -34,6 +34,21 @@ public sealed partial class StemPlayer
     }
 
     /// <inheritdoc />
+    public void SetSoloOthers(double db)
+    {
+        (PlayerSnapshot, long) published;
+        lock (_gate)
+        {
+            ThrowIfDisposed();
+            _soloOthersDb = MixerLogic.ClampSoloOthersDb(db);
+            _settings.SoloOthersDb = _soloOthersDb;
+            ApplyGainsLocked();
+            published = PublishLocked();
+        }
+        Raise(published);
+    }
+
+    /// <inheritdoc />
     public void ResetMixer()
     {
         (PlayerSnapshot, long) published;

@@ -33,7 +33,7 @@ internal static class Formatter
                 output.WriteLine(tap.Bpm is { } bpm ? $"{bpm:0.#} bpm ({tap.Taps} taps)" : $"{tap.Taps} tap, tap again.");
                 break;
             }
-            case CommandNames.StemGain or CommandNames.StemMute or CommandNames.StemSolo or CommandNames.MasterGain or CommandNames.MixerReset:
+            case CommandNames.StemGain or CommandNames.StemMute or CommandNames.StemSolo or CommandNames.MasterGain or CommandNames.MixerReset or CommandNames.SoloOthers:
                 Mixer(Read<MixerResult>(result), output); break;
             case CommandNames.PlaybackSpeed: output.WriteLine($"Speed {Read<PlaybackSpeedResult>(result).Percent} %"); break;
             case CommandNames.PlaybackTranspose: output.WriteLine($"Transpose {Semitones(Read<PlaybackTransposeResult>(result).Semitones)}"); break;
@@ -198,6 +198,7 @@ internal static class Formatter
         foreach (var s in r.Stems)
             o.WriteLine($"  {s.Name,-8} {Db(s.GainDb),9}{(s.Mute ? "  muted" : "")}{(s.Solo ? "  solo" : "")}");
         o.WriteLine($"  {"master",-8} {Db(r.MasterDb),9}");
+        if (r.SoloOthersDb > Core.Mixer.MixerLogic.SoloOthersOff) o.WriteLine($"  soft solo: the others at {Db(r.SoloOthersDb)}");
     }
 
     private static void Devices(DevicesResult r, TextWriter o)

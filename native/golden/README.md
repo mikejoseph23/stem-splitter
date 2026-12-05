@@ -81,7 +81,8 @@ One file per function of `stem_splitter/web/mixer-logic.js`, each `{source, gene
 | `clamp-db.json` | `{db}`: any JSON value, coerced as JavaScript's `Number()` does | the dB clamped to -60 to +6; anything that is not a finite number is 0 |
 | `db-to-gain.json` | `{db}` | linear gain; -60 or lower is 0, a non-number is 1 (relative tolerance 1e-12) |
 | `audible-flags.json` | `{stems: [{name, gainDb, mute, solo}]}` | one boolean per stem: any solo silences the stems not soloed, mute wins over solo |
-| `resolve-gains.json` | `{stems}` | one linear gain per stem, fader, mute and solo combined (relative tolerance 1e-12) |
+| `resolve-gains.json` | `{stems, soloOthersDb?}` | one linear gain per stem, fader, mute and solo combined; while any stem is soloed, one neither soloed nor muted is multiplied by the soft solo gain (`soloOthersDb` left out is -60, silent) (relative tolerance 1e-12) |
+| `clamp-solo-others-db.json` | `{db}`: any JSON value, coerced as `Number()` does | the soft solo level clamped to -60 (off) to 0; anything not a finite number is -60 |
 | `restore-mix.json` | `{saved, names}`: saved state (any JSON) and a track's stem names | `{stems: [{name, gainDb, mute, solo}], masterDb}`, matched by name, tolerant field by field |
 | `merge-mix.json` | `{saved, stems, masterDb}` | `{stems: {name: {gainDb, mute, solo}}, masterDb}`: the saved stems plus these, nothing forgotten |
 | `seconds-to-sample.json` | `{seconds, samplerate, numSamples}` | whole sample position, rounded half up, clamped to the track |

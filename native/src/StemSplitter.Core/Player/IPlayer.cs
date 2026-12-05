@@ -84,6 +84,12 @@ public interface IPlayer
     void SetMasterGain(double db);
 
     /// <summary>
+    /// Soft solo: how loud the stems that are not soloed play while any stem is soloed, in dB under their own fader,
+    /// -60 (off: silent, a plain solo) to 0 (clamped). Kept in the settings file; <see cref="ResetMixer"/> leaves it.
+    /// </summary>
+    void SetSoloOthers(double db);
+
+    /// <summary>
     /// Plays slower or faster without changing the pitch: a ratio from <see cref="PlaybackSpeed.Min"/> to
     /// <see cref="PlaybackSpeed.Max"/> on a <see cref="PlaybackSpeed.Step"/>. Takes effect at once, playing or not, and
     /// stays for the next track. The playhead stays in seconds of the track.

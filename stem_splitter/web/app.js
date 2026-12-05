@@ -12,6 +12,11 @@ const params = new URLSearchParams(location.search);
 const MOCK = params.get('mock') === '1';
 
 const DB_MIN = -60;
+/** The soft solo choices: Off is today's solo, the others keep a quiet reference. */
+const SOLO_OTHERS_CHOICES = [[DB_MIN, 'Others off'], [-24, 'Others −24'], [-18, 'Others −18'], [-12, 'Others −12']];
+const formatSoloOthers = (db) => `${db < 0 ? '−' : ''}${Math.abs(Math.round(db))} dB`;
+const nearestSoloOthers = (db) =>
+  SOLO_OTHERS_CHOICES.reduce((best, [c]) => (Math.abs(c - db) < Math.abs(best - db) ? c : best), DB_MIN);
 const DB_MAX = 6;
 const SEEK_STEP = 5;
 
@@ -373,6 +378,13 @@ function clearMutesAndSolos() {
   if (masterView) flash(masterView.clearBtn);
 }
 
+function resetMix() {
+  if (!player) return;
+  player.resetMix();
+  onPlayerEvent();
+  if (masterView) flash(masterView.resetBtn);
+}
+
 function flash(el) {
   el.classList.remove('is-flash');
   void el.offsetWidth;
@@ -583,8 +595,14 @@ function createMaster() {
     <output class="strip-db" aria-label="Master level"><span class="db-val">0.0</span><span class="db-unit">dB</span></output>
     <div class="strip-buttons">
       <button type="button" class="mbtn mbtn-clear" aria-label="Clear all mutes and solos">
-        <span>Clear</span><kbd aria-hidden="true">0</kbd>
+        <span>Clear</span> <kbd aria-hidden="true">0</kbd>
       </button>
+      <button type="button" class="mbtn mbtn-reset" aria-label="Reset all faders to 0 dB and clear mutes and solos"
+        title="Every fader and the master back to 0 dB, no mutes or solos">Reset all</button>
+      <select class="solo-others-select" aria-label="Level of the other stems while one is soloed"
+        title="Soft solo: while a strip is soloed, the others play this many dB quieter instead of going silent, as a reference">
+        ${SOLO_OTHERS_CHOICES.map(([db, text]) => `<option value="${db}">${text}</option>`).join('')}
+      </select>
     </div>`;
   const dbVal = el.querySelector('.db-val');
   const fader = createFader({
@@ -597,11 +615,20 @@ function createMaster() {
   el.querySelector('.strip-body').append(fader.el);
   const clearBtn = el.querySelector('.mbtn-clear');
   clearBtn.addEventListener('click', clearMutesAndSolos);
-  return { el, fader, dbVal, clearBtn, meter: createMeter(el.querySelector('.meter'), INK) };
+  const resetBtn = el.querySelector('.mbtn-reset');
+  resetBtn.addEventListener('click', resetMix);
+  const soloOthers = el.querySelector('.solo-others-select');
+  soloOthers.addEventListener('change', () => {
+    player?.setSoloOthers(Number(soloOthers.value));
+    onPlayerEvent();
+  });
+  return { el, fader, dbVal, clearBtn, resetBtn, soloOthers, meter: createMeter(el.querySelector('.meter'), INK) };
 }
 
 function syncStrips() {
   const anySolo = pstate.stems.some((s) => s.solo);
+  const softDb = pstate.soloOthersDb ?? DB_MIN;
+  const soft = softDb > DB_MIN;
   for (const view of stripViews) {
     const s = stemState(view.name);
     if (!view.fader.dragging) view.fader.set(s.gainDb);
@@ -612,12 +639,16 @@ function syncStrips() {
     view.el.classList.toggle('is-muted', !!s.mute);
     view.el.classList.toggle('is-soloed', !!s.solo);
     view.el.classList.toggle('is-implied', implied);
-    view.tag.textContent = s.mute ? 'Muted' : implied ? 'Off while another is soloed' : '';
+    view.el.classList.toggle('is-soft', implied && soft);
+    view.tag.textContent = s.mute ? 'Muted' : implied ? (soft ? `${formatSoloOthers(softDb)} reference` : 'Off while another is soloed') : '';
   }
   if (masterView) {
     if (!masterView.fader.dragging) masterView.fader.set(pstate.masterDb ?? 0);
     masterView.dbVal.textContent = formatDb(pstate.masterDb ?? 0);
     masterView.clearBtn.disabled = !pstate.stems.some((s) => s.mute || s.solo);
+    masterView.resetBtn.disabled = !pstate.stems.some((s) => s.mute || s.solo || s.gainDb !== 0) && (pstate.masterDb ?? 0) === 0;
+    const value = String(nearestSoloOthers(softDb));
+    if (masterView.soloOthers.value !== value) masterView.soloOthers.value = value;
   }
 }
 

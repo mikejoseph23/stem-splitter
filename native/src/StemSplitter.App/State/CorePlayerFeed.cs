@@ -96,6 +96,7 @@ public sealed class CorePlayerFeed : IPlayerStateFeed
             ChunksReady = s.ChunksReady,
             Stems = stems,
             MasterDb = s.MasterDb,
+            SoloOthersDb = s.SoloOthersDb,
             Speed = s.Speed,
             Transpose = s.Transpose,
             Tier = s.Tier == Core.Hardware.HardwareTier.Gpu ? HardwareTier.Gpu : HardwareTier.Cpu,

@@ -740,4 +740,24 @@
     <value>ffmpeg 指南</value>
     <comment>Accessibility name of the ffmpeg guide sheet. Do not translate ffmpeg.</comment>
   </data>
+  <data name="Master.Reset" xml:space="preserve">
+    <value>全部重置</value>
+    <comment>Label on the master strip's button that puts every fader and the master at 0 dB and clears every mute and solo. Very short: it shares a row with Clear (about 7 characters).</comment>
+  </data>
+  <data name="Master.ResetName" xml:space="preserve">
+    <value>将所有推子归 0 dB 并取消静音和独奏</value>
+    <comment>Accessibility name of the master strip's Reset all button.</comment>
+  </data>
+  <data name="Master.ResetTip" xml:space="preserve">
+    <value>所有推子和主推子归 0 dB，无静音、无独奏</value>
+    <comment>Tooltip on the master strip's Reset all button.</comment>
+  </data>
+  <data name="Master.SoloOthersName" xml:space="preserve">
+    <value>独奏时其他分轨的音量</value>
+    <comment>Accessibility name of the master strip's soft solo picker.</comment>
+  </data>
+  <data name="Master.SoloOthersTip" xml:space="preserve">
+    <value>柔和独奏：独奏时其他分轨不静音，而是降低这么多作为参考</value>
+    <comment>Tooltip on the master strip's soft solo picker.</comment>
+  </data>
 </root>

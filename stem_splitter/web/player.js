@@ -19,10 +19,12 @@
 import * as defaultApi from './api.js';
 import { heardSample, outputLatencySeconds } from './latency.js';
 import {
+  DB_MIN,
   SCHEDULE_AHEAD_CHUNKS,
   RAMP_SECONDS,
   chunkIndexAt,
   clampDb,
+  clampSoloOthersDb,
   dbToGain,
   evictionPlan,
   frameForSample,
@@ -37,6 +39,8 @@ import {
 } from './mixer-logic.js';
 
 const STORAGE_KEY = 'stem-player-mixer-v1';
+/** The soft solo level, a preference of its own: Reset all leaves it alone. */
+const SOLO_OTHERS_KEY = 'stem-player-solo-others-db';
 const TICK_MS = 50;
 const LEAD_SECONDS = 0.04; // gap between "now" and the first audio
 const FADE_SECONDS = 0.01; // whole-output fade around start, pause and seek
@@ -83,6 +87,7 @@ export function createPlayer({
   let chunksReady = [];
   let stems = [];
   let masterDb = 0;
+  let soloOthersDb = DB_MIN;
   let positionSample = 0; // the playhead whenever nothing is playing
   let epoch = 0; // bumps on load so late replies from the old track are ignored
   let timer = null;
@@ -153,6 +158,11 @@ export function createPlayer({
   }
 
   masterDb = restoreMix(readSaved(), []).masterDb;
+  try {
+    soloOthersDb = clampSoloOthersDb(getStorage()?.getItem(SOLO_OTHERS_KEY) ?? DB_MIN);
+  } catch {
+    soloOthersDb = DB_MIN;
+  }
 
   // ---------- audio graph ----------
 
@@ -220,7 +230,7 @@ export function createPlayer({
   function applyGains(instant = false) {
     if (!ctx || !graph) return;
     const now = ctx.currentTime;
-    const gains = resolveGains(stems);
+    const gains = resolveGains(stems, soloOthersDb);
     graph.stemGains.forEach((node, i) => rampTo(node.gain, gains[i] ?? 0, now, instant));
     rampTo(graph.master.gain, dbToGain(masterDb), now, instant);
   }
@@ -696,6 +706,25 @@ export function createPlayer({
     changed();
   }
 
+  /** Soft solo: how loud the stems that are not soloed play, -60 (off, silent) to 0 dB. */
+  function setSoloOthers(db) {
+    soloOthersDb = clampSoloOthersDb(db);
+    try {
+      getStorage()?.setItem(SOLO_OTHERS_KEY, String(soloOthersDb));
+    } catch {
+      /* storage unavailable: the level just won't persist */
+    }
+    applyGains();
+    emitState();
+  }
+
+  /** Reset all: every fader and the master at 0 dB, no mute or solo. The soft solo level is kept. */
+  function resetMix() {
+    for (const s of stems) Object.assign(s, { gainDb: 0, mute: false, solo: false });
+    masterDb = 0;
+    changed();
+  }
+
   function getState() {
     const position = info ? (status === 'playing' ? heardPosition() : positionSample) / sr() : 0;
     const state = {
@@ -705,6 +734,7 @@ export function createPlayer({
       chunksReady: [...chunksReady],
       stems: stems.map((s) => ({ ...s })),
       masterDb,
+      soloOthersDb,
     };
     if (error) state.error = error;
     return state;
@@ -745,6 +775,8 @@ export function createPlayer({
     setMute,
     setSolo,
     setMasterGain,
+    setSoloOthers,
+    resetMix,
     getState,
     getLevels,
     on,

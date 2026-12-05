@@ -49,14 +49,26 @@
         </StackPanel>
       </Border>
 
-      <Button Grid.Row="3" Theme="{StaticResource MixButton}" Height="{DynamicResource MixButtonHeight}"
-              Command="{Binding ClearCommand}" AutomationProperties.Name="{l:Tr Master.ClearName}"
-              ToolTip.Tip="{l:Tr Master.ClearTip}">
-        <StackPanel Spacing="5" HorizontalAlignment="Center">
-          <TextBlock Text="{l:Tr Master.Clear}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" FontSize="15" />
-          <Border Classes="hint" HorizontalAlignment="Center"><TextBlock Text="0" /></Border>
-        </StackPanel>
-      </Button>
+      <!-- Clear, Reset all and the soft solo level share the height of the stems' Mute and Solo row, so every fader stays the same length. -->
+      <Grid Grid.Row="3" Height="{DynamicResource MixButtonHeight}" RowDefinitions="*,*" ColumnDefinitions="*,*" RowSpacing="6" ColumnSpacing="6">
+        <Button Name="ClearButton" Theme="{StaticResource MixButton}" Height="NaN" CornerRadius="9" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                Command="{Binding ClearCommand}" AutomationProperties.Name="{l:Tr Master.ClearName}"
+                ToolTip.Tip="{l:Tr Master.ClearTip}">
+          <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
+            <TextBlock Text="{l:Tr Master.Clear}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontSize="13" />
+            <Border Classes="hint" VerticalAlignment="Center"><TextBlock Text="0" /></Border>
+          </StackPanel>
+        </Button>
+        <Button Name="ResetButton" Grid.Column="1" Theme="{StaticResource MixButton}" Height="NaN" CornerRadius="9" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                Command="{Binding ResetAllCommand}" AutomationProperties.Name="{l:Tr Master.ResetName}"
+                ToolTip.Tip="{l:Tr Master.ResetTip}">
+          <TextBlock Text="{l:Tr Master.Reset}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13" />
+        </Button>
+        <ComboBox Name="SoloOthersPicker" Grid.Row="1" Grid.ColumnSpan="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" MinHeight="0"
+                  Padding="10,0,4,0" FontSize="13" CornerRadius="8"
+                  ItemsSource="{Binding SoloOthersChoices}" SelectedItem="{Binding SoloOthers}"
+                  AutomationProperties.Name="{l:Tr Master.SoloOthersName}" ToolTip.Tip="{l:Tr Master.SoloOthersTip}" />
+      </Grid>
     </Grid>
   </Panel>
 </UserControl>

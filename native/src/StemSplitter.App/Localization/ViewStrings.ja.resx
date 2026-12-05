@@ -740,4 +740,24 @@
     <value>ffmpegガイド</value>
     <comment>Accessibility name of the ffmpeg guide sheet. Do not translate ffmpeg.</comment>
   </data>
+  <data name="Master.Reset" xml:space="preserve">
+    <value>リセット</value>
+    <comment>Label on the master strip's button that puts every fader and the master at 0 dB and clears every mute and solo. Very short: it shares a row with Clear (about 7 characters).</comment>
+  </data>
+  <data name="Master.ResetName" xml:space="preserve">
+    <value>すべてのフェーダーを 0 dB に戻し、ミュートとソロを解除</value>
+    <comment>Accessibility name of the master strip's Reset all button.</comment>
+  </data>
+  <data name="Master.ResetTip" xml:space="preserve">
+    <value>すべてのフェーダーとマスターを 0 dB に、ミュートとソロなし</value>
+    <comment>Tooltip on the master strip's Reset all button.</comment>
+  </data>
+  <data name="Master.SoloOthersName" xml:space="preserve">
+    <value>ソロ中のほかのトラックの音量</value>
+    <comment>Accessibility name of the master strip's soft solo picker.</comment>
+  </data>
+  <data name="Master.SoloOthersTip" xml:space="preserve">
+    <value>ソフトソロ: ソロ中、ほかのトラックは無音にせず、この分だけ小さく鳴らして参考にします</value>
+    <comment>Tooltip on the master strip's soft solo picker.</comment>
+  </data>
 </root>

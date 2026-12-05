@@ -780,4 +780,16 @@
     <value>ffmpegがまだ見つかりません。インストールを完了してから、もう一度確認してください。</value>
     <comment>ffmpeg guide: shown after Check again when ffmpeg is still missing. Do not translate ffmpeg.</comment>
   </data>
+  <data name="Strip.SoftSolo" xml:space="preserve">
+    <value>{0} 参照</value>
+    <comment>Mixer strip tag when another strip is soloed and this one still plays quietly as a reference (soft solo). {0} is the level, such as "−18 dB". Very short (about 10 characters).</comment>
+  </data>
+  <data name="Master.SoloOthersOff" xml:space="preserve">
+    <value>他 オフ</value>
+    <comment>Master strip picker, first choice: while a strip is soloed, the other strips are silent (a plain solo). Very short, about 10 characters.</comment>
+  </data>
+  <data name="Master.SoloOthersLevel" xml:space="preserve">
+    <value>他 {0}</value>
+    <comment>Master strip picker: while a strip is soloed, the other strips play this much quieter. {0} is the level in decibels without the unit, such as "−18". Very short, about 10 characters.</comment>
+  </data>
 </root>

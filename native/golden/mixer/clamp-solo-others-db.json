@@ -1,0 +1,129 @@
+{
+  "source": "stem_splitter/web/mixer-logic.js",
+  "generator": "scripts/make_golden_mixer.mjs",
+  "function": "clampSoloOthersDb",
+  "notes": "input.db is any JSON value; JavaScript coerces it with Number(). expected is the soft solo level clamped to -60 (off) to 0; anything that is not a finite number is -60.",
+  "cases": [
+    {
+      "name": "clampSoloOthersDb(0)",
+      "input": {
+        "db": 0
+      },
+      "expected": 0
+    },
+    {
+      "name": "clampSoloOthersDb(-60)",
+      "input": {
+        "db": -60
+      },
+      "expected": -60
+    },
+    {
+      "name": "clampSoloOthersDb(-18)",
+      "input": {
+        "db": -18
+      },
+      "expected": -18
+    },
+    {
+      "name": "clampSoloOthersDb(-12.5)",
+      "input": {
+        "db": -12.5
+      },
+      "expected": -12.5
+    },
+    {
+      "name": "clampSoloOthersDb(6)",
+      "input": {
+        "db": 6
+      },
+      "expected": 0
+    },
+    {
+      "name": "clampSoloOthersDb(-90)",
+      "input": {
+        "db": -90
+      },
+      "expected": -60
+    },
+    {
+      "name": "clampSoloOthersDb(1000000000)",
+      "input": {
+        "db": 1000000000
+      },
+      "expected": 0
+    },
+    {
+      "name": "clampSoloOthersDb(-1000000000)",
+      "input": {
+        "db": -1000000000
+      },
+      "expected": -60
+    },
+    {
+      "name": "clampSoloOthersDb(null)",
+      "input": {
+        "db": null
+      },
+      "expected": 0
+    },
+    {
+      "name": "clampSoloOthersDb(\"\")",
+      "input": {
+        "db": ""
+      },
+      "expected": 0
+    },
+    {
+      "name": "clampSoloOthersDb(\"abc\")",
+      "input": {
+        "db": "abc"
+      },
+      "expected": -60
+    },
+    {
+      "name": "clampSoloOthersDb(\"-18\")",
+      "input": {
+        "db": "-18"
+      },
+      "expected": -18
+    },
+    {
+      "name": "clampSoloOthersDb(true)",
+      "input": {
+        "db": true
+      },
+      "expected": 0
+    },
+    {
+      "name": "clampSoloOthersDb(false)",
+      "input": {
+        "db": false
+      },
+      "expected": 0
+    },
+    {
+      "name": "clampSoloOthersDb([])",
+      "input": {
+        "db": []
+      },
+      "expected": 0
+    },
+    {
+      "name": "clampSoloOthersDb([-24])",
+      "input": {
+        "db": [
+          -24
+        ]
+      },
+      "expected": -24
+    },
+    {
+      "name": "clampSoloOthersDb({})",
+      "input": {
+        "db": {}
+      },
+      "expected": -60
+    }
+  ]
+}

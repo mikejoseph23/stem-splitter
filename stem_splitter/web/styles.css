@@ -701,7 +701,21 @@ body.is-dragging .bay {
 .mbtn.is-flash { animation: flash .35s ease-out; }
 @keyframes flash { 0% { filter: brightness(1.6); } 100% { filter: none; } }
 
-.mbtn-clear { grid-column: 1 / -1; font-size: 15px; }
+/* Clear, Reset all and the soft solo level share the height of the stems' Mute and Solo row, so the faders line up. */
+.strip-master .strip-buttons { height: var(--mbtn-h); grid-template-rows: 1fr 1fr; gap: 6px; }
+.mbtn-clear,
+.mbtn-reset { height: auto; display: flex; gap: 5px; border-radius: 9px; font-size: 13px; }
+.solo-others-select {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 0 6px;
+  border-radius: 8px;
+  border: 1px solid #474e56;
+  background: var(--recess);
+  color: var(--ink);
+  font: 600 14px/1 var(--font-gear);
+}
+.solo-others-select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* Muted: the scribble goes dark and hatched */
 .strip.is-muted .scribble {
@@ -718,6 +732,10 @@ body.is-dragging .bay {
 .strip.is-implied .scribble,
 .strip.is-implied .strip-body,
 .strip.is-implied .strip-db { opacity: .45; filter: saturate(.4); }
+/* Soft solo: still audible as a reference, so it steps back less */
+.strip.is-soft .scribble,
+.strip.is-soft .strip-body,
+.strip.is-soft .strip-db { opacity: .7; filter: saturate(.7); }
 
 .strip.is-soloed { border-color: rgba(236, 231, 221, .45); }
 

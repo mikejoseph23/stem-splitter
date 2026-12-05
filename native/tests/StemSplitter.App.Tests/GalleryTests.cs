@@ -136,6 +136,12 @@ public class GalleryTests
         ui.Advance(0.3, 0.1);
         ui.PushMeters();
         Shot(ui, "solo");
+
+        ui.Vm.Master.SoloOthers = ui.Vm.Master.SoloOthersChoices.Single(c => c.Db == -18);
+        ui.Advance(0.3, 0.1);
+        ui.PushMeters();
+        Assert.True(ui.Vm.Strips[2].IsSoft);
+        Shot(ui, "solo-soft");
     }
 
     [AvaloniaFact]

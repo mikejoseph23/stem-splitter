@@ -10,6 +10,7 @@ import {
   chunkLength,
   chunkStart,
   clampDb,
+  clampSoloOthersDb,
   dbToGain,
   evictionPlan,
   frameForSample,
@@ -118,6 +119,28 @@ test('resolveGains: solo keeps the soloed fader level', () => {
   const g = resolveGains(mk(['drums'], ['bass', 's', -3]));
   assert.equal(g[0], 0);
   near(g[1], dbToGain(-3));
+});
+
+test('soft solo: stems not soloed play at their fader plus the level; mute still silences', () => {
+  const g = resolveGains(mk(['drums', '', -6], ['bass', 's', 0], ['other', 'm'], ['vocals']), -18);
+  near(g[0], dbToGain(-24));
+  near(g[1], 1);
+  assert.equal(g[2], 0);
+  near(g[3], dbToGain(-18));
+});
+
+test('soft solo: off (-60) and no solo behave as before', () => {
+  assert.equal(resolveGains(mk(['drums'], ['bass', 's']), DB_MIN)[0], 0);
+  near(resolveGains(mk(['drums', '', -3], ['bass']), -18)[0], dbToGain(-3));
+  assert.equal(resolveGains(mk(['drums', '', DB_MIN], ['bass', 's']), -12)[0], 0);
+});
+
+test('clampSoloOthersDb: -60 to 0, junk is off', () => {
+  assert.equal(clampSoloOthersDb(-18), -18);
+  assert.equal(clampSoloOthersDb(3), 0);
+  assert.equal(clampSoloOthersDb(-90), DB_MIN);
+  assert.equal(clampSoloOthersDb('abc'), DB_MIN);
+  assert.equal(clampSoloOthersDb(undefined), DB_MIN);
 });
 
 // ---------- chunk maths ----------

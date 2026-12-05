@@ -32,6 +32,12 @@ public static class MixerLogic
     /// <summary>Top of the fader.</summary>
     public const double DbMax = 6;
 
+    /// <summary>Soft solo off: the stems that are not soloed are silent (the bottom of the fader).</summary>
+    public const double SoloOthersOff = DbMin;
+
+    /// <summary>The loudest soft solo level: the stems that are not soloed play at their own fader.</summary>
+    public const double SoloOthersMax = 0;
+
     /// <summary>Gain changes ramp over this long on the audio thread, so there are no clicks.</summary>
     public const double RampSeconds = 0.015;
 
@@ -60,12 +66,24 @@ public static class MixerLogic
         return flags;
     }
 
-    /// <summary>Effective linear gain per stem (fader, mute and solo combined), in stem order.</summary>
-    public static double[] ResolveGains(IReadOnlyList<MixerStem> stems)
+    /// <summary>Clamps a soft solo level to -60 (off) to 0 dB; anything that is not a finite number is off.</summary>
+    public static double ClampSoloOthersDb(double db) => double.IsFinite(db) ? Math.Clamp(db, SoloOthersOff, SoloOthersMax) : SoloOthersOff;
+
+    /// <summary>Like <see cref="ClampSoloOthersDb(double)"/> for a value read from JSON, coerced as JavaScript's <c>Number()</c> does.</summary>
+    public static double ClampSoloOthersDb(JsonNode? db) => ClampSoloOthersDb(JsNumber(db));
+
+    /// <summary>
+    /// Effective linear gain per stem (fader, mute and solo combined), in stem order. While any stem is soloed, a stem
+    /// that is neither soloed nor muted plays at its fader plus <paramref name="soloOthersDb"/> (soft solo, a quiet
+    /// reference); at -60, the default, it is silent, as a plain solo. Mute always silences.
+    /// </summary>
+    public static double[] ResolveGains(IReadOnlyList<MixerStem> stems, double soloOthersDb = SoloOthersOff)
     {
         var audible = AudibleFlags(stems);
+        double others = DbToGain(ClampSoloOthersDb(soloOthersDb));
         var gains = new double[stems.Count];
-        for (int i = 0; i < gains.Length; i++) gains[i] = audible[i] ? DbToGain(stems[i].GainDb) : 0;
+        for (int i = 0; i < gains.Length; i++)
+            gains[i] = audible[i] ? DbToGain(stems[i].GainDb) : stems[i].Mute ? 0 : DbToGain(stems[i].GainDb) * others;
         return gains;
     }
 

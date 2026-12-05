@@ -68,9 +68,24 @@ public class MixerLogicTests
         {
             string name = c.GetProperty("name").GetString()!;
             var expected = c.GetProperty("expected").EnumerateArray().Select(e => e.GetDouble()).ToArray();
-            var actual = MixerLogic.ResolveGains(Stems(c.GetProperty("input").GetProperty("stems")));
+            var input = c.GetProperty("input");
+            var stems = Stems(input.GetProperty("stems"));
+            var actual = input.TryGetProperty("soloOthersDb", out var level)
+                ? MixerLogic.ResolveGains(stems, MixerLogic.JsNumber(Node(level)))
+                : MixerLogic.ResolveGains(stems);
             Assert.Equal(expected.Length, actual.Length);
             for (int i = 0; i < expected.Length; i++) Near(expected[i], actual[i], $"{name} stem {i}");
+        }
+    }
+
+    [Fact]
+    public void ClampSoloOthersDb_matches_the_javascript()
+    {
+        foreach (var c in Cases("clamp-solo-others-db.json", 10))
+        {
+            string name = c.GetProperty("name").GetString()!;
+            double actual = MixerLogic.ClampSoloOthersDb(Node(c.GetProperty("input").GetProperty("db")));
+            Assert.True(c.GetProperty("expected").GetDouble() == actual, $"{name}: expected {c.GetProperty("expected").GetDouble()}, got {actual}");
         }
     }
 

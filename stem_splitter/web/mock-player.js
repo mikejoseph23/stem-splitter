@@ -21,6 +21,7 @@ const SLOW = new URLSearchParams(globalThis.location?.search ?? '').get('slow') 
 const CHUNK_MS = SLOW ? 12000 : 900;
 const JUMP_MS = SLOW ? 12000 : 1700; // first chunk after a priority jump
 const STORAGE_KEY = 'stem-player-mock-mixer';
+const SOLO_OTHERS_KEY = 'stem-player-mock-solo-others-db';
 const TICK_MS = 40;
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -34,6 +35,15 @@ function loadMix() {
   }
 }
 
+function loadSoloOthers() {
+  try {
+    const n = Number(localStorage.getItem(SOLO_OTHERS_KEY) ?? DB_MIN);
+    return Number.isFinite(n) ? clamp(n, DB_MIN, 0) : DB_MIN;
+  } catch {
+    return DB_MIN;
+  }
+}
+
 export function createPlayer({ apiBase = '' } = {}) {
   void apiBase; // the mock never talks to a server
 
@@ -44,6 +54,7 @@ export function createPlayer({ apiBase = '' } = {}) {
   let chunksReady = [];
   let stems = [];
   let masterDb = loadMix().masterDb ?? 0;
+  let soloOthersDb = loadSoloOthers();
   let error = null;
   let wantPlay = false;
 
@@ -261,6 +272,24 @@ export function createPlayer({ apiBase = '' } = {}) {
     emitState();
   }
 
+  function setSoloOthers(db) {
+    const n = Number(db);
+    soloOthersDb = Number.isFinite(n) ? clamp(n, DB_MIN, 0) : DB_MIN;
+    try {
+      localStorage.setItem(SOLO_OTHERS_KEY, String(soloOthersDb));
+    } catch {
+      /* storage unavailable */
+    }
+    emitState();
+  }
+
+  function resetMix() {
+    for (const s of stems) Object.assign(s, { gainDb: 0, mute: false, solo: false });
+    masterDb = 0;
+    saveMix();
+    emitState();
+  }
+
   function getState() {
     const state = {
       status,
@@ -269,6 +298,7 @@ export function createPlayer({ apiBase = '' } = {}) {
       chunksReady: [...chunksReady],
       stems: stems.map((s) => ({ ...s })),
       masterDb,
+      soloOthersDb,
     };
     if (error) state.error = error;
     return state;
@@ -299,7 +329,8 @@ export function createPlayer({ apiBase = '' } = {}) {
       }
       raw *= 0.5; // sit around -6 to -12 dBFS like a mastered mix
       const audible = anySolo ? s.solo && !s.mute : !s.mute;
-      const target = status === 'playing' && audible ? raw * dbToGain(s.gainDb) : 0;
+      const soft = anySolo && !s.solo && !s.mute ? dbToGain(soloOthersDb) : 0;
+      const target = status === 'playing' ? raw * dbToGain(s.gainDb) * (audible ? 1 : soft) : 0;
       const prev = levelState[s.name] ?? 0;
       levelState[s.name] = target > prev ? target : prev * 0.85;
       out[s.name] = clamp(levelState[s.name], 0, 1);
@@ -322,6 +353,8 @@ export function createPlayer({ apiBase = '' } = {}) {
     setMute,
     setSolo,
     setMasterGain,
+    setSoloOthers,
+    resetMix,
     getState,
     getLevels,
     on,

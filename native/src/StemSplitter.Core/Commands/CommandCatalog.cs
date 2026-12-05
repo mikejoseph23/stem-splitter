@@ -33,6 +33,7 @@ public static class CommandNames
     public const string StemSolo = "stem.solo";
     public const string MasterGain = "master.gain";
     public const string MixerReset = "mixer.reset";
+    public const string SoloOthers = "solo.others";
     public const string PlaybackSpeed = "playback.speed";
     public const string PlaybackTranspose = "playback.transpose";
     public const string DevicesList = "devices.list";
@@ -85,6 +86,7 @@ public static class CommandCatalog
         new(CommandNames.StemSolo, "Solo or unsolo a stem.", CommandScope.Remote, typeof(StemSwitchArgs), typeof(MixerResult)),
         new(CommandNames.MasterGain, "Set the master fader.", CommandScope.Remote, typeof(MasterGainArgs), typeof(MixerResult)),
         new(CommandNames.MixerReset, "Put every fader at 0 dB and clear every mute and solo.", CommandScope.Remote, typeof(NoArgs), typeof(MixerResult)),
+        new(CommandNames.SoloOthers, "Soft solo: while a stem is soloed, play the others this many dB under their fader instead of silencing them (-60 is off, a plain solo). For practising a part with the band as a quiet reference.", CommandScope.Remote, typeof(SoloOthersArgs), typeof(MixerResult)),
         new(CommandNames.PlaybackSpeed, "Play slower or faster without changing the pitch (50 to 125 percent). With no value, shows the speed.", CommandScope.Remote, typeof(PlaybackSpeedArgs), typeof(PlaybackSpeedResult)),
         new(CommandNames.PlaybackTranspose, "Shift the pitch in semitones without changing the tempo (-6 to +6, 0 for none). With no value, shows the transpose.", CommandScope.Remote, typeof(PlaybackTransposeArgs), typeof(PlaybackTransposeResult)),
         new(CommandNames.DevicesList, "List the audio devices.", CommandScope.Remote, typeof(DevicesArgs), typeof(DevicesResult)),

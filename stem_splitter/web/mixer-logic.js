@@ -2,7 +2,7 @@
  * mixer-logic.js: the pure parts of the playback engine. No browser globals,
  * so everything here is covered by `node --test tests/js/`.
  *
- *   - gain maths and mute/solo resolution
+ *   - gain maths and mute/solo resolution, including the soft solo level
  *   - chunk index and offset maths
  *   - the scheduling plan (which chunks to put on the audio clock next)
  *   - the fetch plan and the memory window (which chunks to keep or drop)
@@ -53,14 +53,38 @@ export function audibleFlags(stems) {
   return stems.map((s) => (anySolo ? !!s.solo : true) && !s.mute);
 }
 
+/** Soft solo off: stems that are not soloed are silent (the bottom of the fader). */
+export const SOLO_OTHERS_OFF = DB_MIN;
+/** The loudest soft solo level: the stems that are not soloed play at their own fader. */
+export const SOLO_OTHERS_MAX = 0;
+
+/**
+ * Clamp a soft solo level to -60 (off) to 0 dB; anything that is not a finite number is off.
+ * @param {unknown} db
+ * @returns {number}
+ */
+export function clampSoloOthersDb(db) {
+  const n = Number(db);
+  if (!Number.isFinite(n)) return SOLO_OTHERS_OFF;
+  return clamp(n, SOLO_OTHERS_OFF, SOLO_OTHERS_MAX);
+}
+
 /**
  * Effective linear gain per stem (fader, mute and solo combined), in stem order.
+ * While any stem is soloed, a stem that is neither soloed nor muted plays at its
+ * fader plus `soloOthersDb` (soft solo, a quiet reference); at -60 (the default)
+ * it is silent, as a plain solo. Mute always silences.
  * @param {{gainDb: number, mute?: boolean, solo?: boolean}[]} stems
+ * @param {number} [soloOthersDb] -60 (off) to 0 dB
  * @returns {number[]}
  */
-export function resolveGains(stems) {
+export function resolveGains(stems, soloOthersDb = SOLO_OTHERS_OFF) {
   const audible = audibleFlags(stems);
-  return stems.map((s, i) => (audible[i] ? dbToGain(s.gainDb) : 0));
+  const others = dbToGain(clampSoloOthersDb(soloOthersDb));
+  return stems.map((s, i) => {
+    if (audible[i]) return dbToGain(s.gainDb);
+    return s.mute ? 0 : dbToGain(s.gainDb) * others;
+  });
 }
 
 // ---------- chunk maths ----------

@@ -282,7 +282,7 @@ public sealed class PlaybackTransposeHandler : CommandHandler<PlaybackTransposeA
 /// <summary>The mixer commands share one shape of result.</summary>
 internal static class MixerResults
 {
-    public static MixerResult Of(IPlayer player) => new(player.Current.Stems, player.Current.MasterDb);
+    public static MixerResult Of(IPlayer player) => new(player.Current.Stems, player.Current.MasterDb, player.Current.SoloOthersDb);
 
     /// <summary>Stems are looked up by name case-insensitively; a typo gets the list of real names.</summary>
     public static string Stem(IPlayer player, string name)
@@ -352,6 +352,20 @@ public sealed class MasterGainHandler : CommandHandler<MasterGainArgs, MixerResu
     protected override Task<MixerResult> RunAsync(MasterGainArgs args, CommandContext context)
     {
         _player.Value.SetMasterGain(Need(args.Db, "A level in dB"));
+        return Task.FromResult(MixerResults.Of(_player.Value));
+    }
+}
+
+/// <summary><c>solo.others</c>.</summary>
+public sealed class SoloOthersHandler : CommandHandler<SoloOthersArgs, MixerResult>
+{
+    private readonly Lazy<IPlayer> _player;
+
+    public SoloOthersHandler(Lazy<IPlayer> player) : base(CommandNames.SoloOthers) => _player = player;
+
+    protected override Task<MixerResult> RunAsync(SoloOthersArgs args, CommandContext context)
+    {
+        _player.Value.SetSoloOthers(Need(args.Db, "A level in dB"));
         return Task.FromResult(MixerResults.Of(_player.Value));
     }
 }

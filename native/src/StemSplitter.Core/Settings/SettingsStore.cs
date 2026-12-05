@@ -33,7 +33,7 @@ public sealed record SettingsStoreOptions
 /// stay waiting and are logged).</para>
 /// <para>Keys: <c>mixer</c> (saved fader state by stem name, global and last used), <c>outputDevice</c>,
 /// <c>inputDevice</c> (an id; missing means the system default), <c>live.keepStems</c> (default false),
-/// <c>firstRunDone</c>, <c>decoder</c> (<c>auto</c>, <c>builtin</c> or <c>ffmpeg</c>), <c>countIn.on</c>, <c>countIn.beats</c>, <c>countIn.bpm</c>, <c>countIn.fromLoopStart</c> and
+/// <c>firstRunDone</c>, <c>soloOthersDb</c> (soft solo, default -60, off), <c>decoder</c> (<c>auto</c>, <c>builtin</c> or <c>ffmpeg</c>), <c>countIn.on</c>, <c>countIn.beats</c>, <c>countIn.bpm</c>, <c>countIn.fromLoopStart</c> and
 /// <c>countIn.tempos</c> (a tempo per track id), <c>ui.language</c>, <c>models.manifestUrl</c>, <c>engine.python.path</c>, and <c>tierCalibration</c> (written by
 /// <see cref="TierCalibrationStore"/>).</para>
 /// </remarks>
@@ -65,6 +65,9 @@ public sealed class SettingsStore : IDisposable
 
     /// <summary>Which decoder opens songs: <c>auto</c> (the default), <c>builtin</c> or <c>ffmpeg</c> (<see cref="Audio.DecoderMode"/>).</summary>
     public const string DecoderKey = "decoder";
+
+    /// <summary>Soft solo: dB under their fader for the stems that are not soloed (-60, the default, is off).</summary>
+    public const string SoloOthersKey = "soloOthersDb";
 
     /// <summary>Whether pressing play counts in first.</summary>
     public const string CountInOnKey = "countIn.on";
@@ -325,6 +328,13 @@ public sealed class SettingsStore : IDisposable
     {
         get => GetString(PythonPathKey);
         set => SetNode(PythonPathKey, string.IsNullOrWhiteSpace(value) ? null : JsonValue.Create(value));
+    }
+
+    /// <summary>Soft solo: dB under their fader for the stems that are not soloed, -60 to 0. Default -60 (off).</summary>
+    public double SoloOthersDb
+    {
+        get => GetNode(SoloOthersKey) is { } node ? MixerLogic.ClampSoloOthersDb(node) : MixerLogic.SoloOthersOff;
+        set => SetNode(SoloOthersKey, JsonValue.Create(MixerLogic.ClampSoloOthersDb(value)));
     }
 
     /// <summary>Whether pressing play counts in first. Default false.</summary>

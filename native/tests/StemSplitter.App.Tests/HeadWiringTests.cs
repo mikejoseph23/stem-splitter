@@ -38,6 +38,7 @@ public class HeadWiringTests
         public void SetStemMute(string stem, bool on) { }
         public void SetStemSolo(string stem, bool on) { }
         public void SetMasterGain(double db) { }
+        public void SetSoloOthers(double db) { }
         public void ResetMixer() { }
         public void SetSpeed(double speed) { }
         public void SetTranspose(int semitones) { }

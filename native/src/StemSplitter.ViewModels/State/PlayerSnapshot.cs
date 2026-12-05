@@ -184,6 +184,9 @@ public sealed record PlayerSnapshot
     public IReadOnlyList<StemSnapshot> Stems { get; init; } = [];
     public double MasterDb { get; init; }
 
+    /// <summary>Soft solo: the stems that are not soloed play this many dB under their fader; -60 is off (silent).</summary>
+    public double SoloOthersDb { get; init; } = StemSplitter.Core.Mixer.MixerLogic.SoloOthersOff;
+
     /// <summary>Playback speed as a ratio (0.75 is 75 %), pitch unchanged; 1 in live mode.</summary>
     public double Speed { get; init; } = 1;
 

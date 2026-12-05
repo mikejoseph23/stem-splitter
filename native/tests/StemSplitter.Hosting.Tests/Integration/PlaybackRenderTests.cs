@@ -74,13 +74,23 @@ public class PlaybackRenderTests : IAsyncLifetime
         public readonly bool[] Mute = new bool[4];
         public readonly bool[] Solo = new bool[4];
         public double MasterDb;
+        public double SoloOthersDb = -60;
 
-        /// <summary>Gain from +6 to -60 dB, -60 is silence; any solo silences every non-solo stem; mute wins over solo.</summary>
+        /// <summary>
+        /// Gain from +6 to -60 dB, -60 is silence; any solo silences every non-solo stem, or with soft solo plays it
+        /// <see cref="SoloOthersDb"/> under its fader; mute wins over solo.
+        /// </summary>
         public float Gain(int stem)
         {
             if (Mute[stem]) return 0;
-            if (Solo.Any(x => x) && !Solo[stem]) return 0;
-            return Db[stem] <= -60 ? 0 : (float)Math.Pow(10, Db[stem] / 20);
+            double db = Db[stem];
+            if (Solo.Any(x => x) && !Solo[stem])
+            {
+                if (SoloOthersDb <= -60) return 0;
+                if (db <= -60) return 0;
+                return (float)(Math.Pow(10, db / 20) * Math.Pow(10, SoloOthersDb / 20));
+            }
+            return db <= -60 ? 0 : (float)Math.Pow(10, db / 20);
         }
 
         public float Master => MasterDb <= -60 ? 0 : (float)Math.Pow(10, MasterDb / 20);
@@ -171,9 +181,20 @@ public class PlaybackRenderTests : IAsyncLifetime
         await Mute(3, true);
         await Check(3000, "vocals soloed and muted (mute wins, so only the drums)");
 
+        await _rig.Ok<MixerResult>("solo.others", new { db = -18.0 });
+        _mix.SoloOthersDb = -18;
+        await Check(3000, "soft solo: drums at their fader, other 18 dB down, bass and vocals muted");
+
         await _rig.Ok<MixerResult>("mixer.reset");
         Array.Clear(_mix.Mute); Array.Clear(_mix.Solo); Array.Clear(_mix.Db); _mix.MasterDb = 0;
-        await Check(3000, "reset");
+        await Check(3000, "reset (the soft solo level stays, with nothing soloed it changes nothing)");
+
+        await Solo(1, true);
+        await Check(3000, "bass soloed with soft solo kept by the reset");
+        await _rig.Ok<MixerResult>("solo.others", new { db = -60.0 });
+        _mix.SoloOthersDb = -60;
+        await Check(3000, "soft solo off: a plain solo again");
+        await Solo(1, false);
 
         await _rig.Ok<MixerResult>("stem.gain", new { stem = "other", db = -6.0 });
         _mix.Db[2] = -6;

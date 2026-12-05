@@ -424,6 +424,7 @@ The state snapshot mirrors the web player's `getState()` so both UIs behave alik
   "chunksReady": [true, true, false],
   "stems": [{ "name": "bass", "gainDb": 0, "mute": true, "solo": false }],
   "masterDb": 0,
+  "soloOthersDb": -60,               // soft solo; -60 is off
   "tier": "gpu",                     // or "cpu"
   "live": { "source": "…", "delaySeconds": 8.6, "keepingStems": false },   // null in file mode
   "monitor": { "device": "…", "on": false, "gainDb": 0 },
@@ -433,7 +434,9 @@ The state snapshot mirrors the web player's `getState()` so both UIs behave alik
   "error": null }
 ```
 
-Mixer rules, identical to `stem_splitter/web/mixer-logic.js`: gain from +6 to −60 dB, −60 is silence; any solo silences every non-solo stem; mute wins over solo on the same stem; gain changes ramp over about 15 ms; mixer settings are global and last-used, restored by stem name. Keyboard: Space play or pause, Left and Right seek 5 s, `1` to `9` mute that strip, Shift + number solo, `0` clear mutes and solos, `I` and `O` loop start and end at the playhead, `R` loop on or off, Shift + `R` clear the loop, `C` count-in on or off, `T` tap the tempo, `L` library, Esc close. Double-click a fader to reset to 0 dB.
+Mixer rules, identical to `stem_splitter/web/mixer-logic.js`: gain from +6 to −60 dB, −60 is silence; any solo silences every non-solo stem, unless soft solo is on (`soloOthersDb` above -60, up to 0), when a stem neither soloed nor muted plays at its fader plus `soloOthersDb` as a quiet reference; mute wins over solo on the same stem; gain changes ramp over about 15 ms; mixer settings are global and last-used, restored by stem name. Keyboard: Space play or pause, Left and Right seek 5 s, `1` to `9` mute that strip, Shift + number solo, `0` clear mutes and solos, `I` and `O` loop start and end at the playhead, `R` loop on or off, Shift + `R` clear the loop, `C` count-in on or off, `T` tap the tempo, `L` library, Esc close. Double-click a fader to reset to 0 dB.
+
+**Soft solo and Reset all (owner confirmed 2026-12-05).** `resolveGains(stems, soloOthersDb = -60)` and `clampSoloOthersDb` in `mixer-logic.js` (golden `resolve-gains.json`, `clamp-solo-others-db.json`); -60, the default, is the old rule exactly. The level is a preference kept apart from the saved mixer (settings key `soloOthersDb`; the web player's `stem-player-solo-others-db`), so `mixer.reset` leaves it. The catalog gains `solo.others <db>`, returning the mixer result with `soloOthersDb`. The master strip shows Clear, Reset all (`mixer.reset`) and a picker: off, -24, -18, -12 dB; a stem that is soft is tagged with the level ("−18 dB ref") and steps back less than a silent one.
 
 **Core types (from M10).** `StemSplitter.Core.Player`: `IPlayer`, `StemPlayer`, `PlayerSnapshot` (plus `PositionSamples`), `PlayerRefusedException`. A command that cannot be carried out throws `PlayerRefusedException` with a sentence a user can read. File playback never opens an input device (that would raise the microphone prompt); monitoring opens it (M18).
 
@@ -473,7 +476,7 @@ public interface ICommandBus
 | Scope | Commands |
 |---|---|
 | Batch (work without the app) | `split`, `export`, `library.list`, `library.info`, `library.delete`, `models.list`, `models.install`, `bench`, `doctor` |
-| Remote (need the running app or `stem-splitter host`) | `status`, `levels`, `load`, `play`, `pause`, `seek`, `loop.set`, `loop.toggle`, `loop.clear`, `countin.set`, `tempo.tap`, `tempo.clear`, `stem.gain`, `stem.mute`, `stem.solo`, `master.gain`, `mixer.reset`, `playback.speed`, `playback.transpose`, `devices.list`, `capture.sources`, `capture.start`, `capture.stop`, `monitor.set`, `record.start`, `record.stop` |
+| Remote (need the running app or `stem-splitter host`) | `status`, `levels`, `load`, `play`, `pause`, `seek`, `loop.set`, `loop.toggle`, `loop.clear`, `countin.set`, `tempo.tap`, `tempo.clear`, `stem.gain`, `stem.mute`, `stem.solo`, `master.gain`, `mixer.reset`, `solo.others`, `playback.speed`, `playback.transpose`, `devices.list`, `capture.sources`, `capture.start`, `capture.stop`, `monitor.set`, `record.start`, `record.stop` |
 
 - CLI spelling replaces dots with spaces (`stem-splitter stem mute bass on`, `stem-splitter library list`); MCP tool names replace dots with underscores (`stem_mute`). Every CLI verb takes `--json`.
 - Routing: a Remote command needs a running host and otherwise fails with a sentence saying how to start one. A Batch command is sent to the running host when there is one (so only one model is in memory) and runs in-process when there is not.

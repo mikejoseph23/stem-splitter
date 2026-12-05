@@ -11,6 +11,14 @@ public static class Format
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
+    /// <summary>A soft solo level in whole decibels: "−18 dB" for the strip tag, "−18" (no unit) for the master strip's picker.</summary>
+    public static string SoloOthers(double db, bool unit = true)
+    {
+        var whole = Math.Abs(Math.Round(db, MidpointRounding.AwayFromZero));
+        var text = (db < 0 && whole > 0 ? "−" : "") + whole.ToString("0", CultureInfo.CurrentCulture);
+        return unit ? text + " dB" : text;
+    }
+
     /// <summary>A gain: "0.0", "+3.5", "−12.0", "−∞" (true minus sign, as on the web).</summary>
     public static string Db(double db)
     {

@@ -139,7 +139,7 @@ public sealed partial class StemPlayer
     private void ApplyGainsLocked()
     {
         if (!_engineOpen) return;
-        var gains = MixerLogic.ResolveGains(_stems);
+        var gains = MixerLogic.ResolveGains(_stems, _soloOthersDb);
         try
         {
             for (int i = 0; i < gains.Length && i < _openStems; i++) _audio.SetStemGain(i, (float)gains[i]);

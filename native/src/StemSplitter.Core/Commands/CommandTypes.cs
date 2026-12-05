@@ -83,6 +83,9 @@ public sealed record PlayerSnapshotWire
     public IReadOnlyList<Player.PlayerStem> Stems { get; init; } = [];
     public double MasterDb { get; init; }
 
+    /// <summary>Soft solo: the stems that are not soloed play this many dB under their fader; -60 is off (silent).</summary>
+    public double SoloOthersDb { get; init; } = Mixer.MixerLogic.SoloOthersOff;
+
     /// <summary>Playback speed as a ratio (0.75 is 75 %), pitch unchanged; 1 in live mode.</summary>
     public double Speed { get; init; } = 1;
 
@@ -425,6 +428,13 @@ public sealed record MasterGainArgs
     public double? Db { get; init; }
 }
 
+/// <summary><c>solo.others</c>.</summary>
+public sealed record SoloOthersArgs
+{
+    [CommandArg("dB under their own fader for the stems that are not soloed, -60 (off: silent) to 0; -18 is a quiet reference.", Position = 0, Required = true)]
+    public double? Db { get; init; }
+}
+
 /// <summary><c>playback.speed</c>.</summary>
 public sealed record PlaybackSpeedArgs
 {
@@ -449,7 +459,10 @@ public sealed record PlaybackTransposeArgs
 public sealed record PlaybackTransposeResult(int Semitones);
 
 /// <summary>The mixer after a mixer command.</summary>
-public sealed record MixerResult(IReadOnlyList<Player.PlayerStem> Stems, double MasterDb);
+/// <param name="Stems">Each stem's fader, mute and solo.</param>
+/// <param name="MasterDb">The master fader.</param>
+/// <param name="SoloOthersDb">Soft solo: dB under their fader for the stems that are not soloed; -60 is off.</param>
+public sealed record MixerResult(IReadOnlyList<Player.PlayerStem> Stems, double MasterDb, double SoloOthersDb = Mixer.MixerLogic.SoloOthersOff);
 
 /// <summary><c>devices.list</c>.</summary>
 public sealed record DevicesArgs

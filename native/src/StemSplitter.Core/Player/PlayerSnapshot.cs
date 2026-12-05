@@ -149,6 +149,9 @@ public sealed record PlayerSnapshot
     /// <summary>The master fader in dB.</summary>
     public double MasterDb { get; init; }
 
+    /// <summary>Soft solo: the stems that are not soloed play this many dB under their fader; -60 is off (silent).</summary>
+    public double SoloOthersDb { get; init; } = Mixer.MixerLogic.SoloOthersOff;
+
     /// <summary>
     /// Playback speed as a ratio (0.75 is 75 %), pitch unchanged: <see cref="PlaybackSpeed.Min"/> to
     /// <see cref="PlaybackSpeed.Max"/> in steps of <see cref="PlaybackSpeed.Step"/>. Always 1 in live mode. Position,

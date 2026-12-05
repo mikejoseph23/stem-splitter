@@ -36,6 +36,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
     private bool _wantPlay;
     private string? _error;
     private double _masterDb;
+    private double _soloOthersDb = StemSplitter.Core.Mixer.MixerLogic.SoloOthersOff;
     private double _speed = 1;
     private int _transpose;
     private LiveSnapshot? _live;
@@ -268,8 +269,9 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
         {
             var st = s.Stems[i];
             var audible = !st.Mute && (!anySolo || st.Solo);
-            if (!audible) continue;
-            var level = Envelope(st.Name, s.Position) * DbToLinear(st.GainDb);
+            var soft = !st.Mute && anySolo && !st.Solo ? DbToLinear(s.SoloOthersDb) : 0;
+            if (!audible && soft == 0) continue;
+            var level = Envelope(st.Name, s.Position) * DbToLinear(st.GainDb) * (audible ? 1 : soft);
             stemPeaks[i] = (float)level;
             sum += level * level;
         }
@@ -461,6 +463,13 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 return (null, true);
             case UiCommandNames.MasterGain:
                 _masterDb = Math.Clamp(Num(a, "db") ?? 0, -60, 6);
+                return (null, true);
+            case UiCommandNames.MixerReset:
+                foreach (var key in _mixer.Keys.ToList()) _mixer[key] = default;
+                _masterDb = 0;
+                return (null, true);
+            case UiCommandNames.SoloOthers:
+                _soloOthersDb = StemSplitter.Core.Mixer.MixerLogic.ClampSoloOthersDb(Num(a, "db") ?? StemSplitter.Core.Mixer.MixerLogic.SoloOthersOff);
                 return (null, true);
             case UiCommandNames.PlaybackSpeed:
                 if (Num(a, "percent") is { } percent && _live is null) _speed = Math.Clamp(Math.Round(percent / 5) * 0.05, 0.5, 1.25);
@@ -881,6 +890,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                     return new StemSnapshot(n, m.Db, m.Mute, m.Solo);
                 }).ToList(),
                 MasterDb = _masterDb,
+                SoloOthersDb = _soloOthersDb,
                 Speed = _live is null ? _speed : 1,
                 Transpose = _live is null ? _transpose : 0,
                 Tier = Scenario.Tier,
@@ -1011,6 +1021,8 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             (UiCommandNames.StemMute, "Mute or unmute a stem.", CommandScope.Remote),
             (UiCommandNames.StemSolo, "Solo or unsolo a stem.", CommandScope.Remote),
             (UiCommandNames.MasterGain, "Set the master gain in dB.", CommandScope.Remote),
+            (UiCommandNames.MixerReset, "Put every fader at 0 dB and clear every mute and solo.", CommandScope.Remote),
+            (UiCommandNames.SoloOthers, "Soft solo: the level of the stems that are not soloed.", CommandScope.Remote),
             (UiCommandNames.PlaybackSpeed, "Play slower or faster without changing the pitch.", CommandScope.Remote),
             (UiCommandNames.PlaybackTranspose, "Shift the pitch in semitones without changing the tempo.", CommandScope.Remote),
             (UiCommandNames.LibraryList, "List the library.", CommandScope.Batch),

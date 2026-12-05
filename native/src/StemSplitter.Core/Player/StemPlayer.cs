@@ -82,6 +82,7 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
     // Mixer.
     private MixerStem[] _stems = [];
     private double _masterDb;
+    private double _soloOthersDb = MixerLogic.SoloOthersOff; // soft solo: a preference, kept by a mixer reset
     private double _speed = PlaybackSpeed.Normal;   // file mode only; live mode plays at 1
     private int _transpose = PlaybackTranspose.None; // semitones; file mode only, live mode is never transposed
     private JsonNode? _savedMixer;
@@ -145,6 +146,7 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
         LoadCountInSettings();
         _savedMixer = settings.SavedMixer;
         _masterDb = MixerLogic.RestoreMix(_savedMixer, []).MasterDb;
+        _soloOthersDb = settings.SoloOthersDb;
         InitMonitor();
         _snapshot = BuildSnapshot();
 
@@ -256,6 +258,7 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
             ChunksReady = track?.ChunksReady ?? [],
             Stems = _stems.Select(s => new PlayerStem(s.Name, s.GainDb, s.Mute, s.Solo)).ToArray(),
             MasterDb = _masterDb,
+            SoloOthersDb = _soloOthersDb,
             Speed = _speed,
             Transpose = _transpose,
             Tier = policy.Tier ?? HardwareTier.Cpu,

@@ -122,6 +122,46 @@ public class MainWindowViewModelTests
     }
 
     [Fact]
+    public async Task Soft_solo_keeps_the_others_as_a_reference_and_reset_all_puts_the_mix_back()
+    {
+        var (mock, vm) = await Loaded();
+        Assert.Equal(-60, vm.Master.SoloOthers.Db); // off until picked
+        Assert.False(vm.Master.CanReset);
+
+        vm.Master.SoloOthers = vm.Master.SoloOthersChoices.Single(c => c.Db == -18);
+        await WaitFor(() => mock.Current.SoloOthersDb == -18);
+        Assert.True(vm.HandleShortcut(Shortcut.Solo, 2));
+        Assert.True(vm.Strips[0].IsImplied);
+        Assert.True(vm.Strips[0].IsSoft);
+        Assert.Equal("−18 dB ref", vm.Strips[0].Tag);
+        Assert.False(vm.Strips[1].IsSoft); // the soloed strip itself
+
+        vm.Strips[2].GainDb = -6;
+        await vm.Strips[2].GainSent;
+        vm.Apply(mock.Current);
+        Assert.True(vm.Master.CanReset);
+        Assert.True(vm.Master.ResetAllCommand.CanExecute(null));
+
+        await vm.Master.ResetAllCommand.ExecuteAsync(null);
+        Assert.All(mock.Current.Stems, s => Assert.False(s.Mute || s.Solo || s.GainDb != 0));
+        Assert.Equal(-18, mock.Current.SoloOthersDb); // the level is a preference and stays
+        Assert.Equal(-18, vm.Master.SoloOthers.Db);
+        Assert.False(vm.Master.CanReset);
+        Assert.Equal(string.Empty, vm.Strips[0].Tag);
+
+        vm.Master.SoloOthers = vm.Master.SoloOthersChoices[0];
+        await WaitFor(() => mock.Current.SoloOthersDb == -60);
+        Assert.True(vm.HandleShortcut(Shortcut.Solo, 2));
+        Assert.Equal("Off (solo)", vm.Strips[0].Tag);
+    }
+
+    private static async Task WaitFor(Func<bool> done)
+    {
+        for (int i = 0; i < 200 && !done(); i++) await Task.Delay(5);
+        Assert.True(done());
+    }
+
+    [Fact]
     public async Task Space_plays_and_arrows_seek()
     {
         var (mock, vm) = await Loaded();

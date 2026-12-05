@@ -19,6 +19,7 @@ import {
   audibleFlags,
   chunkIndexAt,
   clampDb,
+  clampSoloOthersDb,
   dbToGain,
   mergeMix,
   resolveGains,
@@ -61,6 +62,14 @@ const stemLists = [
   ['solo with a silent fader', [stem('drums', -60, false, true), stem('bass', 0)]],
   ['fader below the range', [stem('drums', -90), stem('bass', 12)]],
   ['six stems', ['drums', 'bass', 'other', 'vocals', 'guitar', 'piano'].map((n, i) => stem(n, -i, i === 4, i === 5))],
+];
+
+// Soft solo levels each stem list is resolved at: off (the default, also when left out), the UI's choices, the top,
+// out of range and junk.
+const soloOthersLevels = [undefined, -60, -24, -18, -12, 0, 6, -90, 'abc'];
+
+const clampSoloOthersValues = [
+  0, -60, -18, -12.5, 6, -90, 1e9, -1e9, null, '', 'abc', '-18', true, false, [], [-24], {},
 ];
 
 const savedStates = [
@@ -150,8 +159,16 @@ const files = {
   },
   'resolve-gains.json': {
     function: 'resolveGains',
-    notes: 'expected[i] is the effective linear gain of stems[i] (fader, mute and solo combined); compare with a relative tolerance of 1e-12.',
-    cases: stemLists.map(([name, stems]) => ({ name, input: { stems }, expected: resolveGains(clone(stems)) })),
+    notes: 'expected[i] is the effective linear gain of stems[i] (fader, mute and solo combined; while any stem is soloed, one neither soloed nor muted is multiplied by dbToGain(clampSoloOthersDb(soloOthersDb)), and soloOthersDb left out is -60, silent); compare with a relative tolerance of 1e-12.',
+    cases: stemLists.flatMap(([name, stems]) =>
+      soloOthersLevels.map((soloOthersDb) => soloOthersDb === undefined
+        ? { name, input: { stems }, expected: resolveGains(clone(stems)) }
+        : { name: `${name} / soft solo ${JSON.stringify(soloOthersDb)}`, input: { stems, soloOthersDb }, expected: resolveGains(clone(stems), soloOthersDb) })),
+  },
+  'clamp-solo-others-db.json': {
+    function: 'clampSoloOthersDb',
+    notes: 'input.db is any JSON value; JavaScript coerces it with Number(). expected is the soft solo level clamped to -60 (off) to 0; anything that is not a finite number is -60.',
+    cases: clampSoloOthersValues.map((db) => ({ name: `clampSoloOthersDb(${JSON.stringify(db)})`, input: { db }, expected: clampSoloOthersDb(clone({ v: db }).v) })),
   },
   'restore-mix.json': {
     function: 'restoreMix',

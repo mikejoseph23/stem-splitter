@@ -740,4 +740,24 @@
     <value>Guide ffmpeg</value>
     <comment>Accessibility name of the ffmpeg guide sheet. Do not translate ffmpeg.</comment>
   </data>
+  <data name="Master.Reset" xml:space="preserve">
+    <value>Réinit.</value>
+    <comment>Label on the master strip's button that puts every fader and the master at 0 dB and clears every mute and solo. Very short: it shares a row with Clear (about 7 characters).</comment>
+  </data>
+  <data name="Master.ResetName" xml:space="preserve">
+    <value>Remettre tous les faders à 0 dB et annuler muets et solos</value>
+    <comment>Accessibility name of the master strip's Reset all button.</comment>
+  </data>
+  <data name="Master.ResetTip" xml:space="preserve">
+    <value>Tous les faders et le master à 0 dB, ni muet ni solo</value>
+    <comment>Tooltip on the master strip's Reset all button.</comment>
+  </data>
+  <data name="Master.SoloOthersName" xml:space="preserve">
+    <value>Niveau des autres pistes pendant un solo</value>
+    <comment>Accessibility name of the master strip's soft solo picker.</comment>
+  </data>
+  <data name="Master.SoloOthersTip" xml:space="preserve">
+    <value>Solo doux : pendant un solo, les autres pistes jouent plus bas au lieu de se taire, comme repère</value>
+    <comment>Tooltip on the master strip's soft solo picker.</comment>
+  </data>
 </root>

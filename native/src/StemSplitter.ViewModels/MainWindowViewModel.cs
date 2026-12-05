@@ -65,7 +65,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _gainInterval = gainInterval;
 
         Status = new StatusViewModel();
-        Master = new MasterStripViewModel(_bus, ShowError, ClearMutesAndSolos, gainInterval);
+        Master = new MasterStripViewModel(_bus, ShowError, ClearMutesAndSolos, ResetMixer, gainInterval);
         Library = new LibraryViewModel(_bus, ShowError, LoadTrack, _now);
         Live = new LiveViewModel(_bus, ShowError, () => Library.Refresh());
         Live.PickFile = () => PickFile is null ? Task.FromResult<string?>(null) : PickFile();
@@ -677,6 +677,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Apply(_feed.Current);
     }
 
+    /// <summary>Reset all (the master strip): every fader and the master at 0 dB, no mutes or solos.</summary>
+    public async Task ResetMixer()
+    {
+        if (await _bus.RunAsync(UiCommandNames.MixerReset) is { } error) { ShowError(error); return; }
+        Apply(_feed.Current);
+    }
+
     /// <summary>Shows the first-run sheet again (the mock menu).</summary>
     [RelayCommand]
     private Task ShowFirstRun() => Settings.OpenFirstRun();
@@ -835,9 +842,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         foreach (var strip in Strips)
         {
             var st = s.Stems.FirstOrDefault(x => x.Name == strip.Name) ?? new StemSnapshot(strip.Name, 0, false, false);
-            strip.Apply(st, anySolo);
+            strip.Apply(st, anySolo, s.SoloOthersDb);
         }
-        Master.Apply(s.MasterDb, s.Stems.Any(x => x.Mute || x.Solo));
+        Master.Apply(s.MasterDb, s.Stems.Any(x => x.Mute || x.Solo),
+            s.MasterDb != 0 || s.Stems.Any(x => x.Mute || x.Solo || x.GainDb != 0), s.SoloOthersDb);
         Input.Apply(s.Monitor);
         Recorder.Apply(s.Recording);
         Live.Apply(s);
