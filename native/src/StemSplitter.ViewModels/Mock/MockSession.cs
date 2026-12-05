@@ -321,7 +321,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             }
             catch (MockCommandException ex)
             {
-                result = new { error = new { message = ex.Message } };
+                result = ex.Code is null ? new { error = new { message = ex.Message } } : (object)new { error = new { message = ex.Message, code = ex.Code } };
                 changed = false;
             }
         }
@@ -329,7 +329,10 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
         return Task.FromResult(JsonSerializer.SerializeToElement(result ?? new { }, BusClient.Json));
     }
 
-    private sealed class MockCommandException(string message) : Exception(message);
+    private sealed class MockCommandException(string message, string? code = null) : Exception(message)
+    {
+        public string? Code { get; } = code;
+    }
 
     private (object? Result, bool Changed) Handle(string name, JsonElement a)
     {
@@ -535,6 +538,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                     OutputDevice = Str(a, "outputDevice") ?? _settings.OutputDevice,
                     InputDevice = Str(a, "inputDevice") ?? _settings.InputDevice,
                     FirstRunDone = Bool(a, "firstRunDone") ?? _settings.FirstRunDone,
+                    Decoder = Str(a, "decoder") ?? _settings.Decoder,
                 };
                 return (_settings, false);
 
@@ -586,8 +590,10 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
         {
             if (string.IsNullOrWhiteSpace(path)) throw new MockCommandException("Say which file to open.");
             var file = Path.GetFileName(path);
-            if (Scenario.FFmpegMissing)
-                throw new MockCommandException("ffmpeg is not installed, so the song cannot be decoded. Install it with: brew install ffmpeg");
+            // The built-in decoder reads these; anything else needs ffmpeg.
+            var kind = Path.GetExtension(path).ToLowerInvariant();
+            if (Scenario.FFmpegMissing && kind is ".ogg" or ".opus" or ".wma" or ".ape" or ".mka")
+                throw new MockCommandException($"Opening {kind.TrimStart('.').ToUpperInvariant()} files needs ffmpeg, and ffmpeg is not installed.", "decoder.needsFfmpeg");
             if (Scenario.ModelMissing)
                 throw new MockCommandException("The separation model is not installed yet. Open Settings and install it.");
             var ext = Path.GetExtension(path).ToLowerInvariant();
@@ -718,10 +724,26 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             ? new DoctorCheck(false, "htdemucs is not set up yet: it is built on this computer from its publisher's download.", "Install the model, then try again.", "stem-splitter models install htdemucs")
             : new DoctorCheck(true, "The htdemucs model is ready and runs on the coreml engine."),
         "htdemucs",
-        Scenario.FFmpegMissing
-            ? new DoctorCheck(false, "ffmpeg was not found.", "Stem Splitter uses ffmpeg to read songs. Install it with Homebrew, then reopen the app.", "brew install ffmpeg")
-            : new DoctorCheck(true, "ffmpeg 8.1 found in /usr/local/bin."),
-        new DoctorCheck(true, "Playing through " + (_settings.OutputDevice ?? Outputs[0].Name) + "."));
+        FFmpegCheck(),
+        new DoctorCheck(true, "Playing through " + (_settings.OutputDevice ?? Outputs[0].Name) + "."),
+        DecoderCheck());
+
+    private bool DecoderIs(string code) => string.Equals(_settings.Decoder ?? "auto", code, StringComparison.Ordinal);
+
+    private DoctorCheck FFmpegCheck()
+    {
+        bool required = DecoderIs("ffmpeg");
+        if (!Scenario.FFmpegMissing) return new DoctorCheck(true, "ffmpeg 8.1 is installed at /usr/local/bin/ffmpeg.", Optional: !required);
+        return required
+            ? new DoctorCheck(false, "ffmpeg was not found.", "Install ffmpeg: it reads your music files and writes MP3s.", "brew install ffmpeg")
+            : new DoctorCheck(false, "ffmpeg is not installed. That is fine: songs open without it.", "Only needed for formats other than MP3, AAC and M4A, ALAC, WAV, AIFF and FLAC. Install it to open those too.", "brew install ffmpeg", Optional: true);
+    }
+
+    private DoctorCheck DecoderCheck() =>
+        DecoderIs("ffmpeg") ? new DoctorCheck(true, "Songs are opened with ffmpeg only.")
+        : DecoderIs("builtin") ? new DoctorCheck(true, "Songs are opened by the built-in decoder, which reads MP3, AAC and M4A, ALAC, WAV, AIFF and FLAC.")
+        : Scenario.FFmpegMissing ? new DoctorCheck(true, "The built-in decoder reads MP3, AAC and M4A, ALAC, WAV, AIFF and FLAC. Other formats need ffmpeg, which is not installed.")
+        : new DoctorCheck(true, "The built-in decoder reads MP3, AAC and M4A, ALAC, WAV, AIFF and FLAC; ffmpeg opens anything else.");
 
     private static readonly DeviceInfo[] Outputs =
     [

@@ -74,7 +74,8 @@ public sealed record LibraryInfoResult(TrackInfo Track, PeaksData? Peaks);
 /// <param name="Summary">One sentence: what was found.</param>
 /// <param name="Fix">When not ok, one sentence saying what to do, or null.</param>
 /// <param name="FixCommand">A command the user can copy (a shell line), or null.</param>
-public sealed record DoctorCheck(bool Ok, string Summary, string? Fix = null, string? FixCommand = null);
+/// <param name="Optional">True when the check failing is not a problem (ffmpeg, while the built-in decoder reads songs).</param>
+public sealed record DoctorCheck(bool Ok, string Summary, string? Fix = null, string? FixCommand = null, bool Optional = false);
 
 /// <summary><c>doctor</c>: what the first-run and settings sheets show.</summary>
 /// <param name="Tier">The measured tier.</param>
@@ -84,6 +85,7 @@ public sealed record DoctorCheck(bool Ok, string Summary, string? Fix = null, st
 /// <param name="ModelId">The model the app uses.</param>
 /// <param name="FFmpeg">The ffmpeg check.</param>
 /// <param name="Audio">The audio output check.</param>
+/// <param name="Decoder">Which decoder opens songs and what the built-in one reads here, or null from an older host.</param>
 public sealed record DoctorResult(
     HardwareTier Tier,
     string TierSentence,
@@ -91,7 +93,8 @@ public sealed record DoctorResult(
     DoctorCheck Model,
     string ModelId,
     DoctorCheck FFmpeg,
-    DoctorCheck Audio);
+    DoctorCheck Audio,
+    DoctorCheck? Decoder = null);
 
 /// <summary>One audio device.</summary>
 public sealed record DeviceInfo(string Id, string Name, bool IsDefault);
@@ -149,4 +152,7 @@ public sealed record UiSettings
 
     /// <summary>The display language code, or null when the app follows the system.</summary>
     [JsonPropertyName("language")] public string? Language { get; init; }
+
+    /// <summary>Which decoder opens songs: <c>auto</c>, <c>builtin</c> or <c>ffmpeg</c>.</summary>
+    [JsonPropertyName("decoder")] public string? Decoder { get; init; }
 }

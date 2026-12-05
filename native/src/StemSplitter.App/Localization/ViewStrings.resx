@@ -704,4 +704,40 @@
     <value>Setting the count-in failed. ({0})</value>
     <comment>Alert bar after changing the count-in failed unexpectedly. {0} is the technical reason (may be in English).</comment>
   </data>
+  <data name="Settings.DecoderSection" xml:space="preserve">
+    <value>Reading songs</value>
+    <comment>Settings: section heading over the decoder menu.</comment>
+  </data>
+  <data name="Settings.DecoderLabel" xml:space="preserve">
+    <value>Decoder</value>
+    <comment>Settings: label before the decoder menu (Automatic, Built-in only, ffmpeg only). Room: about 12 characters.</comment>
+  </data>
+  <data name="Settings.DecoderName" xml:space="preserve">
+    <value>Song decoder</value>
+    <comment>Accessibility name of the decoder menu in Settings.</comment>
+  </data>
+  <data name="Settings.DecoderNote" xml:space="preserve">
+    <value>Automatic uses your computer's own decoder, and ffmpeg only for songs it cannot open.</value>
+    <comment>Settings: small note under the decoder menu. Do not translate ffmpeg. Automatic is the name of a menu choice and must match it.</comment>
+  </data>
+  <data name="Guide.Title" xml:space="preserve">
+    <value>This song needs ffmpeg</value>
+    <comment>ffmpeg guide: heading (large, bold). Do not translate ffmpeg. Room: one line of about 30 characters.</comment>
+  </data>
+  <data name="Guide.Reassure" xml:space="preserve">
+    <value>Everything else in Stem Splitter works without it.</value>
+    <comment>ffmpeg guide: reassurance under the steps. Stem Splitter is the app's name.</comment>
+  </data>
+  <data name="Guide.CheckAgain" xml:space="preserve">
+    <value>Check again</value>
+    <comment>ffmpeg guide: button that looks for ffmpeg again and opens the song when it is found. Room: about 16 characters.</comment>
+  </data>
+  <data name="Guide.NotNow" xml:space="preserve">
+    <value>Not now</value>
+    <comment>ffmpeg guide: button that closes the guide. Room: about 12 characters.</comment>
+  </data>
+  <data name="Guide.Name" xml:space="preserve">
+    <value>ffmpeg guide</value>
+    <comment>Accessibility name of the ffmpeg guide sheet. Do not translate ffmpeg.</comment>
+  </data>
 </root>

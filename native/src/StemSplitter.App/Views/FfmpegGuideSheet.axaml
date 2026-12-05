@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:StemSplitter.ViewModels"
+             xmlns:c="using:StemSplitter.App.Controls"
+             xmlns:l="using:StemSplitter.App.Localization"
+             x:Class="StemSplitter.App.Views.FfmpegGuideSheet"
+             x:DataType="vm:MainWindowViewModel">
+  <!-- Shown when a song's format needs ffmpeg and there is none: what, how to install it here, and a check that needs no restart. -->
+  <Panel>
+    <Border Name="Sheet" Width="520" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center"
+            CornerRadius="18" Background="{StaticResource DrawerBackground}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+            BoxShadow="0 30 80 0 #99000000, inset 0 1 0 0 #0DFFFFFF"
+            AutomationProperties.Name="{l:Tr Guide.Name}">
+      <StackPanel Margin="28,24,28,22" Spacing="16">
+        <TextBlock Name="GuideTitle" Text="{l:Tr Guide.Title}" Classes="gear" FontSize="26" FontWeight="Bold" TextWrapping="Wrap" />
+        <TextBlock Name="GuideBody" Text="{Binding Guide.Body}" FontSize="16" LineHeight="23" TextWrapping="Wrap" />
+        <TextBlock Name="GuideSteps" Text="{Binding Guide.Steps}" FontSize="15" TextWrapping="Wrap" Foreground="{StaticResource Ink2Brush}" />
+        <Border Name="GuideCommand" IsVisible="{Binding Guide.HasCommand}" Classes="well" CornerRadius="8" Padding="14,10" HorizontalAlignment="Left">
+          <SelectableTextBlock Text="{Binding Guide.InstallCommand}" FontFamily="Menlo, Consolas, monospace" FontSize="14" Foreground="{StaticResource InkBrush}" />
+        </Border>
+        <TextBlock Name="GuideNote" Text="{Binding Guide.Note}" IsVisible="{Binding Guide.HasNote}" FontSize="14" TextWrapping="Wrap" Foreground="{StaticResource WarnBrush}" />
+        <TextBlock Name="GuideReassure" Text="{l:Tr Guide.Reassure}" FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource Ink4Brush}" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,4,0,0">
+          <Button Name="GuideNotNow" Theme="{StaticResource GearButton}" Classes="quiet large" Content="{l:Tr Guide.NotNow}" Command="{Binding Guide.CloseCommand}" />
+          <Button Name="GuideCheckAgain" Theme="{StaticResource GearButton}" Classes="primary large" Content="{l:Tr Guide.CheckAgain}"
+                  Command="{Binding Guide.CheckAgainCommand}" IsEnabled="{Binding !Guide.IsChecking}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </Panel>
+</UserControl>

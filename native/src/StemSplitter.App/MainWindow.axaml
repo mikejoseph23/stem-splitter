@@ -807,6 +807,7 @@
     <v:LibraryDrawer Name="LibraryDrawer" HorizontalAlignment="Right" />
     <v:SourcePicker Name="SourcePicker" HorizontalAlignment="Right" />
     <v:SettingsSheet Name="SettingsSheet" IsVisible="{Binding Settings.IsOpen}" />
+    <v:FfmpegGuideSheet Name="FfmpegGuideSheet" IsVisible="{Binding Guide.IsOpen}" />
 
     <Border Name="DropOverlay" Background="#BD101215" IsVisible="{Binding !IsEmptyView}">
       <Grid>

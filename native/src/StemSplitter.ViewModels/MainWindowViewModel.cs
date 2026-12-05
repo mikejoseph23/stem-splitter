@@ -25,6 +25,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public static IReadOnlyList<string> AudioExtensions { get; } =
         [".mp3", ".wav", ".flac", ".m4a", ".aac", ".aif", ".aiff", ".ogg", ".opus"];
 
+    /// <summary>The error code <c>load</c> gives for a song that needs ffmpeg when there is none.</summary>
+    public const string NeedsFfmpegCode = "decoder.needsFfmpeg";
+
     private const double SeekStep = 5;
 
     private readonly BusClient _bus;
@@ -69,6 +72,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Input = new InputStripViewModel(_bus, ShowError, gainInterval);
         Recorder = new RecorderViewModel(_bus, ShowError);
         Settings = new SettingsViewModel(_bus, ShowError, dispatcher);
+        Guide = new FfmpegGuideViewModel(_bus, OpenPath);
         Benchmark = new BenchmarkViewModel(_bus, dispatcher);
         if (mock is not null) MockControls = new MockControlsViewModel(mock, Settings.Check);
         Updates = new UpdatesViewModel(updates ?? new NoUpdates(), dispatcher, ShowError);
@@ -76,6 +80,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Library.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(LibraryViewModel.IsOpen)) OnPropertyChanged(nameof(IsOverlayOpen)); };
         Live.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(LiveViewModel.IsPickerOpen)) OnPropertyChanged(nameof(IsOverlayOpen)); };
         Settings.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(SettingsViewModel.IsOpen)) OnPropertyChanged(nameof(IsOverlayOpen)); };
+        Guide.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(FfmpegGuideViewModel.IsOpen)) OnPropertyChanged(nameof(IsOverlayOpen)); };
         Settings.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(SettingsViewModel.IsOpen) && Settings.IsOpen) Updates.Refresh(); };
 
         _feed.Changed += OnFeedChanged;
@@ -92,6 +97,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public InputStripViewModel Input { get; }
     public RecorderViewModel Recorder { get; }
     public SettingsViewModel Settings { get; }
+
+    /// <summary>The ffmpeg guide: opens when a song's format needs ffmpeg and it is not installed.</summary>
+    public FfmpegGuideViewModel Guide { get; }
 
     /// <summary>Help > Run Benchmark (its own small window).</summary>
     public BenchmarkViewModel Benchmark { get; }
@@ -152,7 +160,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public string WindowTitle => _trackId is null && !IsLiveView ? UiText.Get("Main.AppName") : UiText.Format("Main.WindowTitle", Title);
 
     /// <summary>A drawer or sheet is open (the scrim shows, Esc closes it).</summary>
-    public bool IsOverlayOpen => Library.IsOpen || Live.IsPickerOpen || Settings.IsOpen;
+    public bool IsOverlayOpen => Library.IsOpen || Live.IsPickerOpen || Settings.IsOpen || Guide.IsOpen;
 
     // ---------------------------------------------------------------- transport
 
@@ -587,10 +595,15 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         try
         {
             await WaitForHost();
-            var result = await _bus.RunAsync(UiCommandNames.Load, new { path });
-            if (result is not null)
+            var result = await _bus.RunAsync<System.Text.Json.JsonElement>(UiCommandNames.Load, new { path });
+            if (result.ErrorCode == NeedsFfmpegCode)
             {
-                AlertText = result;
+                // The built-in decoder cannot open this format and ffmpeg is not installed: the guide says what to do.
+                await Guide.Show(path);
+            }
+            else if (result.Error is not null)
+            {
+                AlertText = result.Error;
                 AlertOffersFile = true;
             }
         }
@@ -650,6 +663,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (confirming is not null) { confirming.IsConfirmingDelete = false; return; }
         if (Library.IsOpen) { Library.Close(); return; }
         if (Live.IsPickerOpen) { Live.ClosePicker(); return; }
+        if (Guide.IsOpen) { Guide.Close(); return; }
         if (Settings.IsOpen) { _ = Settings.Close(); return; }
         if (HasAlert) DismissAlert();
     }
@@ -672,7 +686,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
 
         // Transport and mixer keys do nothing under a sheet, so they cannot act on something hidden.
-        if (Settings.IsOpen) return false;
+        if (Settings.IsOpen || Guide.IsOpen) return false;
 
         switch (shortcut)
         {

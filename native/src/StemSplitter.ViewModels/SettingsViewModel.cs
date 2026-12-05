@@ -153,8 +153,42 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (!_applying && value is not null) _ = Save(new { language = value.Code });
     }
 
-    /// <summary>True when every check passed.</summary>
-    public bool AllGood => Model?.Ok == true && Ffmpeg?.Ok == true;
+    /// <summary>True when every check that matters passed (ffmpeg only counts when the app cannot do without it).</summary>
+    public bool AllGood => Model?.Ok == true && (Ffmpeg?.Ok == true || Ffmpeg?.Optional == true);
+
+    // ---------------------------------------------------------------- decoder
+
+    /// <summary>The decoder menu: Automatic, Built-in only, ffmpeg only.</summary>
+    public IReadOnlyList<DecoderChoice> Decoders { get; } =
+    [
+        new("auto", UiText.Get("Settings.DecoderAuto")),
+        new("builtin", UiText.Get("Settings.DecoderBuiltIn")),
+        new("ffmpeg", UiText.Get("Settings.DecoderFfmpeg")),
+    ];
+
+    /// <summary>The decoder chosen in Settings. Saved at once; the next song uses it.</summary>
+    [ObservableProperty]
+    private DecoderChoice? _selectedDecoder;
+
+    /// <summary>What <c>doctor</c> says about decoding: which decoder is in use and what the built-in one reads here.</summary>
+    [ObservableProperty]
+    private DoctorCheck? _decoder;
+
+    partial void OnSelectedDecoderChanged(DecoderChoice? value)
+    {
+        if (!_applying && value is not null) _ = SaveDecoder(value.Code);
+    }
+
+    private async Task SaveDecoder(string code)
+    {
+        await Save(new { decoder = code });
+        // The ffmpeg row and the decoder line depend on the choice; refresh just those, without the sheet's checking state.
+        var doctor = await _bus.RunAsync<DoctorResult>(UiCommandNames.Doctor);
+        if (!doctor.Ok) return;
+        Ffmpeg = doctor.Value!.FFmpeg;
+        Decoder = doctor.Value.Decoder;
+        OnPropertyChanged(nameof(AllGood));
+    }
 
     /// <summary>Opens the sheet and runs the checks.</summary>
     [RelayCommand]
@@ -211,6 +245,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             TierSentence = d.TierSentence;
             Model = d.Model;
             Ffmpeg = d.FFmpeg;
+            Decoder = d.Decoder;
             Audio = d.Audio;
             ModelId = d.ModelId;
             OnPropertyChanged(nameof(AllGood));
@@ -223,6 +258,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             try
             {
                 if (settings.Ok) KeepLiveStems = settings.Value!.KeepLiveStems;
+                if (settings.Ok) SelectedDecoder = Decoders.FirstOrDefault(x => x.Code == (settings.Value!.Decoder ?? "auto")) ?? Decoders[0];
                 if (settings.Ok)
                 {
                     var language = ChoiceFor(settings.Value!.Language ?? UiLanguages.System);
@@ -267,6 +303,14 @@ public sealed partial class SettingsViewModel : ObservableObject
         target.Clear();
         foreach (var d in devices ?? []) target.Add(d.Name);
     }
+}
+
+/// <summary>One entry in the Settings decoder menu.</summary>
+/// <param name="Code">The setting's value: <c>auto</c>, <c>builtin</c> or <c>ffmpeg</c>.</param>
+/// <param name="Name">What the menu shows.</param>
+public sealed record DecoderChoice(string Code, string Name)
+{
+    public override string ToString() => Name;
 }
 
 /// <summary>One entry in the Settings language menu.</summary>

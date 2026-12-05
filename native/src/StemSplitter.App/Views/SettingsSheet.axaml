@@ -14,8 +14,31 @@
         <Panel Width="26" Height="26" VerticalAlignment="Top">
           <Ellipse Fill="#1E3A2A" IsVisible="{Binding Ok}" />
           <c:StrokeIcon Data="{StaticResource IconCheck}" Width="16" Height="16" StrokeThickness="2.4" Foreground="{StaticResource OkBrush}" IsVisible="{Binding Ok}" />
-          <Ellipse Fill="#3A3019" IsVisible="{Binding !Ok}" />
-          <c:StrokeIcon Data="{StaticResource IconWarning}" Width="16" Height="16" StrokeThickness="2" Foreground="{StaticResource WarnBrush}" IsVisible="{Binding !Ok}" />
+          <!-- Not ok and required: a warning. Not ok but optional (ffmpeg, while the built-in decoder reads songs): a quiet ring, not an alarm. -->
+          <Ellipse Fill="#3A3019">
+            <Ellipse.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="!Ok" />
+                <Binding Path="!Optional" />
+              </MultiBinding>
+            </Ellipse.IsVisible>
+          </Ellipse>
+          <c:StrokeIcon Data="{StaticResource IconWarning}" Width="16" Height="16" StrokeThickness="2" Foreground="{StaticResource WarnBrush}">
+            <c:StrokeIcon.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="!Ok" />
+                <Binding Path="!Optional" />
+              </MultiBinding>
+            </c:StrokeIcon.IsVisible>
+          </c:StrokeIcon>
+          <Ellipse Stroke="{StaticResource Ink4Brush}" StrokeThickness="2" Width="22" Height="22">
+            <Ellipse.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="!Ok" />
+                <Binding Path="Optional" />
+              </MultiBinding>
+            </Ellipse.IsVisible>
+          </Ellipse>
         </Panel>
         <StackPanel Grid.Column="1" Spacing="6">
           <TextBlock Text="{Binding Summary}" FontSize="15" TextWrapping="Wrap" Margin="0,3,0,0" />
@@ -92,6 +115,25 @@
               </Grid>
               <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource Ink4Brush}"
                          Text="{l:Tr Settings.NothingToTune}" />
+            </StackPanel>
+
+            <!-- Decoder: the built-in decoder reads songs; ffmpeg is the fallback or the choice. -->
+            <StackPanel Name="DecoderGroup" Spacing="10">
+              <TextBlock Classes="section" Text="{l:Tr Settings.DecoderSection}" />
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <TextBlock Text="{l:Tr Settings.DecoderLabel}" MinWidth="98" VerticalAlignment="Center" Foreground="{StaticResource Ink2Brush}" />
+                <ComboBox Name="DecoderCombo" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Settings.Decoders}"
+                          SelectedItem="{Binding Settings.SelectedDecoder}" AutomationProperties.Name="{l:Tr Settings.DecoderName}">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DecoderChoice">
+                      <TextBlock Text="{Binding Name}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </Grid>
+              <TextBlock Name="DecoderSummary" TextWrapping="Wrap" FontSize="14" Foreground="{StaticResource Ink3Brush}"
+                         Text="{Binding Settings.Decoder.Summary}" IsVisible="{Binding Settings.Decoder, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <TextBlock Name="DecoderNote" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource Ink4Brush}" Text="{l:Tr Settings.DecoderNote}" />
             </StackPanel>
 
             <!-- Language (I1): the Settings choice, else the system's; read once at launch. -->
