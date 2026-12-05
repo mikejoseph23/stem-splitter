@@ -12,7 +12,7 @@ public sealed record AppLaunchOptions(bool Mock, bool FirstRun, bool CpuTier, bo
     public const string SimulateEnvironmentVariable = "STEM_SIMULATE_SOURCE";
 
     /// <summary>
-    /// Testing only: <c>STEM_SHOW=settings</c>, <c>picker</c> or <c>library</c> opens that sheet or drawer once the window
+    /// Testing only: <c>STEM_SHOW=settings</c>, <c>picker</c>, <c>library</c> or <c>guide</c> (with <c>STEM_SHOW_FILE</c>) opens that sheet or drawer once the window
     /// is ready, so a screenshot of it needs no clicking (<c>open -n --env STEM_SHOW=picker …</c>).
     /// </summary>
     public const string ShowEnvironmentVariable = "STEM_SHOW";

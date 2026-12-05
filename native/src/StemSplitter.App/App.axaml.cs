@@ -138,7 +138,7 @@ public sealed class App : Application
         return vm;
     }
 
-    /// <summary>Testing only: opens the sheet or drawer <c>STEM_SHOW</c> names once the window has started.</summary>
+    /// <summary>Testing only: opens the sheet or drawer <c>STEM_SHOW</c> names once the window has started (<c>guide</c> opens the file <c>STEM_SHOW_FILE</c> the way a drop does, which shows the ffmpeg guide when the file needs ffmpeg and there is none).</summary>
     private async Task ShowAfterStart(MainWindowViewModel vm, Task initialized)
     {
         await initialized;
@@ -147,6 +147,7 @@ public sealed class App : Application
             case "settings": await vm.Settings.Open(); break;
             case "picker": await vm.Live.OpenPicker(); break;
             case "library": await vm.Library.Toggle(); break;
+            case "guide" when Environment.GetEnvironmentVariable("STEM_SHOW_FILE") is { Length: > 0 } file: await vm.OpenPaths([file]); break;
         }
     }
 
