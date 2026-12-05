@@ -11,31 +11,33 @@ It ships on Mac (Core ML, Sparkle), Windows (ONNX plus DirectML, MSI) and Linux 
 
 ## Current Status
 
-**1.2.0 is live in six languages. Since then `develop` gained the practice features (A/B loop, slow down, count-in with tap tempo, transpose) and live attach to an idle app. All lanes are green; nothing is released yet.**
+**`develop` has the practice features, live attach to an idle app, transpose, an optional ffmpeg (built-in decoder) and, in flight, automatic tempo detection for the count-in. Nothing released or pushed since 1.2.0.**
 
-- **Unpushed:** the 4 transpose commits on `develop` (71fe3bb to 0fb5a31), plus c097c50 and earlier docs commits since the last push. `main` was not fast-forwarded (27 commits behind `develop`).
+- **In flight:** a background agent (`tempo`, Opus) is replacing tap-first count-in with beat detection from the drums stem (the owner rejected tapping a tempo first). Committed so far: b797638 to 61d754c (detector, count-in on the detected beat with a pre-roll fallback, UI showing detected or tapped, docs). It was still running lanes (fast, slow, windows, linux) and a paused screenshot to `/private/tmp/claude-503/s/718431166790/scratchpad/tempo/countin.png`. Check `git log` and the lanes before trusting it.
+- **Dogfood build:** `native/artifacts/Stem Splitter.app` (dev bundle id `net.iadev.stem-splitter.dev`, no update feed, real library and settings), built from 678a268, before the tempo work. Rebuild with `native/build/make-app.sh` once the tempo agent is done.
+- **Unpushed:** 21 commits on `develop`; `main` is 39 behind.
 - **Waiting on the owner:**
-  1. Confirm the **transpose contract** (marked "pending owner confirmation" in `docs/stem-splitter-native-plan.md` Contracts): snapshot `"transpose"` (int, −6..+6, 0 live), `IPlayer.SetTranspose(int)`, `playback.transpose [semitones]`, `IAudioEngine.SetTranspose(double)`, audio shim ABI 3. Then drop the "pending" marker.
-  2. Give the go to push `develop` (and say whether to fast-forward `main`).
-  3. **Hands-on, by ear:** loop (I, O, R, Shift+R, shift-drag the waveform); speed (`-` five times to 75%); count-in (`T` taps, `C`, Space, loop restart); transpose (`[` `]`, quality at ±6, no click on or off at 100%); live attach with Firefox (pick it while idle, then press play). The output device can't be software-muted, so agents never play sound.
-  4. D10 checks from `distribution-plan.md`: the microphone prompt, Gatekeeper on the MacBook Air, the friend's link.
-- **Contracts already confirmed (2026-12-04):** loop, speed, count-in, idle capture targets (capture shim ABI 2).
+  1. Confirm three contracts marked "pending owner confirmation" in `docs/stem-splitter-native-plan.md`:
+     - **Transpose:** snapshot `"transpose"` (int, −6..+6, 0 live), `IPlayer.SetTranspose(int)`, `playback.transpose`, `IAudioEngine.SetTranspose(double)`, audio shim ABI 3.
+     - **Decoder:** settings key `decoder` (`auto|builtin|ffmpeg`), doctor ffmpeg check optional, and a native-only per-track `decoder` file in the library folder (absent means ffmpeg; readers ignore unknown files).
+     - **Detected tempo:** whatever the tempo agent added (read its paragraph).
+  2. The go to push `develop`, and whether to fast-forward `main`.
+  3. Hands-on, by ear: loop, speed, the new count-in, transpose, decoder with a real M4A, live attach with Firefox. D10 checks from `distribution-plan.md`.
+- **Already confirmed (2026-12-04):** loop, speed, count-in (the original tap version), idle capture targets (capture shim ABI 2).
 
 ## What's Done
 
-- Distribution plan D1 to D12, W1 to W7, L1 to L4, I1 to I3; 1.2.0 released (see `distribution-plan.md`).
-- 2026-12-04:
-  - Fixed all backlog bugs: device placeholder fit, live GPU use (about 34% to 19%), live edge restart, `.live-*` leftovers, and web player latency.
-  - Root markdown cleanup.
-  - A/B loop, slow down (Signalsmith Stretch), count-in, live attach, transpose.
-  - The six-stem spike and plan.
+- Distribution plan D1 to D12, W1 to W7, L1 to L4, I1 to I3; 1.2.0 released.
+- 2026-12-04: backlog bugs fixed, A/B loop, slow down (Signalsmith Stretch), count-in, live attach to idle apps, transpose (Key control, `[` `]`), six-stem spike and plan (parked).
+- 2026-12-05: Decoder setting (Automatic, Built-in only, ffmpeg) using the OS decoder (ExtAudioFile on Mac, Media Foundation on Windows, miniaudio on Linux) with gapless handling (`GaplessInfo.cs`), and an ffmpeg install guide with "Check again". ffmpeg gives format coverage only, no speed gain.
 
 ## What's Next
 
-1. Owner confirmations and the push (above).
-2. Draft translations for the 5 live-attach strings (`Capture.WaitingForApp`, `Capture.AppStartedPlaying`, `Live.HintAppIdle`, `SourcePicker.AppsOpen`, the CLI "not playing" line) in fr, de, es, ja, zh-Hans.
-3. Release 1.3.0 once the hands-on checks pass: version bump, all three builds, LymeDeploy (`native/README.md` "Releasing"; versions are never reused).
-4. Backlog "Next" (`BACKLOG.md`): record yourself over the mix, drop `ffmpeg`, Family Hub. **Six-stem is parked** (large; the owner may run it at the end of the week with spare tokens). Start it with `/iadev:orchestrator six-stem-plan.md`: S1 (contract proposal, owner gate) and S2 (templates) can run in parallel.
+1. When the tempo agent reports: review its numbers, lanes and screenshot, rebuild the dogfood app, and ask the owner to confirm the pending contracts and push.
+2. Remove the "pending owner confirmation" markers once confirmed.
+3. Draft translations for the 5 live-attach strings (`Capture.WaitingForApp`, `Capture.AppStartedPlaying`, `Live.HintAppIdle`, `SourcePicker.AppsOpen`, the CLI "not playing" line).
+4. Release 1.3.0 after the hands-on checks: version bump, all three builds, LymeDeploy (`native/README.md` "Releasing"; versions never reused).
+5. Backlog Next: record over the mix, Family Hub. The "drop ffmpeg" line in `BACKLOG.md` is now done and should come out. Six-stem stays parked (`/iadev:orchestrator six-stem-plan.md`).
 
 ## Planning Docs
 
@@ -50,7 +52,8 @@ It ships on Mac (Core ML, Sparkle), Windows (ONNX plus DirectML, MSI) and Linux 
 BACKLOG.md                                Now / Next / Later
 six-stem-plan.md, six-stem-spike.md       parked six-stem work
 docs/stem-splitter-native-plan.md         Contracts (player state, seams, catalog)
-native/shim/stemaudio/                    miniaudio + signalsmith/ (stretch, transpose), ABI 3
+native/shim/stemaudio/                    miniaudio + signalsmith/ (stretch, transpose) + OS decoders, ABI 3
+native/src/StemSplitter.Core/Audio/       FfmpegDecoder, GaplessInfo, decoder fallback
 native/shim/stemcapture-mac/              process taps, idle app watcher, ABI 2
 native/src/StemSplitter.Core/Player/      StemPlayer.*.cs (Loop, CountIn, Transport, Engine), PlaybackSpeed
 native/src/StemSplitter.App/MainWindow.axaml   transport (speed and key stack below 1240 px)
@@ -61,14 +64,14 @@ localization/review/<locale>.csv          translation review sheets
 ## Recent Git Log
 
 ```text
-0fb5a31 Draft the transpose strings in German, Spanish, French, Japanese and Chinese
-4981a77 Add a transpose control and bracket shortcuts beside the speed control
-56202d8 Add a transpose to the player and a playback.transpose command
-71fe3bb Transpose the stem mix in the audio shim on the same stretcher as the speed
-c097c50 Point the backlog at the six-stem plan
-c9bdf71 Fold the follow-up answers into the six-stem plan as decisions
-bc713df Plan the six-stem model option: contracts gate, templates, manifest, N-stem engine and mixer, release
-148cfa9 Record the six-stem model spike: speed, memory, export, quality and disk for htdemucs_6s
+61d754c Document the detected tempo for the count-in, pending owner confirmation
+750a2a4 Show the count-in tempo and whether it was detected or tapped
+a18d0ae Count in on the song's detected beat, with a pre-roll when there is none
+b797638 Detect the beat grid from the separated drums as the chunks arrive
+678a268 Let STEM_SHOW=guide open a file the way a drop does, for screenshots of the ffmpeg guide
+15def8a Add a Decoder choice to Settings and an ffmpeg install guide
+78cb2bd Add a decoder setting so ffmpeg is optional in the native app
+a0f29b6 Decode song files in the audio shim and expose them as a platform decoder
 ```
 
 ## Any Other Notes
