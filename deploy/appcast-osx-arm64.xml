@@ -6,6 +6,25 @@
     <description>Stem Splitter updates</description>
     <language>en</language>
     <item>
+      <title>Version 2.0.0</title>
+      <pubDate>Sat, 05 Dec 2026 19:29:29 GMT</pubDate>
+      <sparkle:version>5</sparkle:version>
+      <sparkle:shortVersionString>2.0.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+      <description>&lt;h3&gt;Stem Splitter 2.0&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;Practice tools: loop a passage (A/B loop), slow it down without changing the pitch, and transpose it to another key. Keyboard shortcuts for each.&lt;/li&gt;
+  &lt;li&gt;Count-in: a few clicks before the music starts, on the song's own beat, detected from the drums. Tap T to correct the tempo.&lt;/li&gt;
+  &lt;li&gt;Soft solo: while a strip is soloed, the others can keep playing quietly underneath (−12, −18 or −24 dB) as a reference. Pick the level in the master strip.&lt;/li&gt;
+  &lt;li&gt;Reset all puts every fader, mute and solo back to where it started.&lt;/li&gt;
+  &lt;li&gt;ffmpeg is now optional: the app reads MP3, WAV and FLAC on its own, and M4A on a Mac or Windows. Settings &amp;gt; Decoder chooses, and the app shows how to install ffmpeg when a file needs it.&lt;/li&gt;
+  &lt;li&gt;Live: you can choose an app before it plays anything. The capture starts as soon as it does.&lt;/li&gt;
+  &lt;li&gt;Fixed: the device list placeholder and the input fader were cut off in a small window, and the meters used more processor time than they needed.&lt;/li&gt;
+&lt;/ul&gt;
+</description>
+      <enclosure url="https://www.iadev.net/stem-splitter/StemSplitter-2.0.0-arm64.dmg" length="37091437" type="application/octet-stream" sparkle:edSignature="6Y6u602ZUM5TsHNf54nPBYjMfNaPr4/CBUa/YfHaY1FOijGLg8+oRMiUoQKEZBtjNa5AhcDG1wfZwy9KtaYcBA==" />
+    </item>
+    <item>
       <title>Version 1.2.0</title>
       <pubDate>Fri, 04 Dec 2026 06:14:04 GMT</pubDate>
       <sparkle:version>4</sparkle:version>
