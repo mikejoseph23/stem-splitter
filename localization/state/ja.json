@@ -3234,6 +3234,10 @@
       "source": "AppImage, 64-bit",
       "state": "needs_review"
     },
+    "download.needs": {
+      "source": "Needs macOS {min_macos} or later, 64-bit Windows 10 or 11, or a 64-bit Linux desktop.",
+      "state": "needs_review"
+    },
     "download.windows.body": {
       "source": "64-bit PCs. Installs for your user only.",
       "state": "needs_review"
@@ -3250,72 +3254,32 @@
       "source": "your computer",
       "state": "needs_review"
     },
-    "features.benchmark.body": {
-      "source": "Help, Run Benchmark measures your computer and writes a short report you can email.",
+    "footer.version": {
+      "source": "Version {version} (build {build})",
       "state": "needs_review"
     },
-    "features.benchmark.title": {
-      "source": "Built-in benchmark",
+    "formats.builtIn": {
+      "source": "Stem Splitter reads MP3, WAV and FLAC on its own, and M4A on a Mac or Windows.",
       "state": "needs_review"
     },
-    "features.gpu.body": {
-      "source": "The separation runs on the graphics chip, without Python: Core ML on a Mac, DirectML on Windows. An M-series Mac or a gaming PC splits many times faster than real time. On Linux it runs on the processor, more slowly.",
+    "formats.ffmpeg": {
+      "source": "<strong>ffmpeg</strong> (optional), a free tool for song files the app cannot read on its own. On a Mac, with <a href=\"https://brew.sh\">Homebrew</a>: <code>brew install ffmpeg</code>. On Windows, in a terminal: <code>winget install --id Gyan.FFmpeg -e</code>. On Linux, from your distribution's packages, for example <code>sudo apt install ffmpeg</code> on Ubuntu or Debian.",
       "state": "needs_review"
     },
-    "features.gpu.title": {
-      "source": "Fast on the GPU",
+    "formats.heading": {
+      "source": "Open more kinds of files",
       "state": "needs_review"
     },
-    "features.heading": {
-      "source": "What else it does",
-      "state": "needs_review"
-    },
-    "features.mixer.body": {
-      "source": "A fader, mute and solo for drums, bass, vocals and other, plus a master. Soft solo keeps the rest of the band quietly underneath the part you are learning. Keyboard shortcuts for all of it.",
-      "state": "needs_review"
-    },
-    "features.mixer.title": {
-      "source": "A mixer for every stem",
-      "state": "needs_review"
-    },
-    "features.practice.body": {
-      "source": "Loop a passage, slow it down without changing the pitch, move it to another key, and count in on the song's own beat.",
-      "state": "needs_review"
-    },
-    "features.practice.title": {
-      "source": "Practice tools",
-      "state": "needs_review"
-    },
-    "features.record.body": {
-      "source": "Plug in an instrument or a microphone and hear yourself alongside the stems with no delay. Record what you hear to a WAV file.",
-      "state": "needs_review"
-    },
-    "features.record.title": {
-      "source": "Play along and record",
-      "state": "needs_review"
-    },
-    "figures.yourMix": {
-      "source": "Your mix",
-      "state": "needs_review"
-    },
-    "footer.sourceLink": {
-      "source": "Source on GitHub",
+    "hero.download": {
+      "source": "Download",
       "state": "needs_review"
     },
     "hero.pitch": {
       "source": "Practice along with any song by splitting it into drums, bass, vocals and other.",
       "state": "needs_review"
     },
-    "hero.skipToDownloads": {
-      "source": "Skip to the downloads",
-      "state": "needs_review"
-    },
     "hero.version": {
-      "source": "Version {version} (build {build}) for Mac, Windows and Linux. Needs macOS {min_macos} or later, 64-bit Windows 10 or 11, or a 64-bit Linux desktop.",
-      "state": "needs_review"
-    },
-    "install.ffmpeg": {
-      "source": "Optional: install ffmpeg as above to open more kinds of files.",
+      "source": "Version {version} for Mac, Windows and Linux. Free and open source.",
       "state": "needs_review"
     },
     "installLinux.chmod": {
@@ -3328,6 +3292,10 @@
     },
     "installLinux.heading": {
       "source": "Install on Linux",
+      "state": "needs_review"
+    },
+    "installLinux.needs": {
+      "source": "Needs a 64-bit (x86_64) PC with a desktop that plays sound through PulseAudio or PipeWire, as most distributions do. The separation runs on the processor, so on most computers a song is split first and played when it is done.",
       "state": "needs_review"
     },
     "installLinux.remove": {
@@ -3354,6 +3322,10 @@
       "source": "Install on Windows",
       "state": "needs_review"
     },
+    "installWindows.needs": {
+      "source": "Needs Windows 10 (version 2004 or later) or Windows 11, 64-bit. A graphics card makes it much faster; without one the processor does the work, more slowly.",
+      "state": "needs_review"
+    },
     "installWindows.open": {
       "source": "Open the downloaded <strong>.msi</strong> file. It installs for your user only, so Windows does not ask for an administrator.",
       "state": "needs_review"
@@ -3370,156 +3342,16 @@
       "source": "Language",
       "state": "needs_review"
     },
-    "liveNotes.linux.body": {
-      "source": "Capture the whole system or an input device; capturing a single app is not available on Linux. The separation runs on the processor there, so listening live needs one fast enough to split at least three times faster than real time.",
-      "state": "needs_review"
-    },
-    "liveNotes.linux.title": {
-      "source": "Listening live on Linux",
-      "state": "needs_review"
-    },
-    "liveNotes.mac.body": {
-      "source": "The original goes quiet while Stem Splitter plays it. macOS asks once for the System Audio Recording permission, and for Microphone if you choose an input device.",
-      "state": "needs_review"
-    },
-    "liveNotes.mac.title": {
-      "source": "Listening live on a Mac",
-      "state": "needs_review"
-    },
-    "liveNotes.rights.body": {
-      "source": "Listen live is for practicing along with music you already have access to. You are responsible for respecting the terms of whatever you play through it.",
-      "state": "needs_review"
-    },
-    "liveNotes.rights.title": {
-      "source": "What you listen to",
-      "state": "needs_review"
-    },
-    "liveNotes.windows.body": {
-      "source": "A captured app is turned down by 60 dB while you listen and put back when you stop. Capturing the whole system leaves the original playing as well.",
-      "state": "needs_review"
-    },
-    "liveNotes.windows.title": {
-      "source": "Listening live on Windows",
+    "live.note": {
+      "source": "<strong>About listening live.</strong> Listen live is for practicing along with music you already have access to. You are responsible for respecting the terms of whatever you play through it.",
       "state": "needs_review"
     },
     "model.note": {
       "source": "<strong>About the model.</strong> On first run the app asks to download Meta's Demucs research model and builds it on your computer. The model isn't ours and isn't covered by this app's licence.",
       "state": "needs_review"
     },
-    "modes.file.body": {
-      "source": "Drag an audio file onto the window, or choose <strong>Open song</strong>. On a fast enough computer it starts playing almost at once, and the splitting stays ahead of where you are listening.",
-      "state": "needs_review"
-    },
-    "modes.file.figure.ahead": {
-      "source": "Split so far,\nstaying ahead",
-      "state": "needs_review"
-    },
-    "modes.file.figure.description": {
-      "source": "A song file is split into drums, bass, other and vocals. The splitting runs ahead of the point that is playing. Each stem has its own fader; in this picture the bass is turned down.",
-      "state": "needs_review"
-    },
-    "modes.file.figure.playhead": {
-      "source": "You are here",
-      "state": "needs_review"
-    },
-    "modes.file.figure.source": {
-      "source": "Your song file",
-      "state": "needs_review"
-    },
-    "modes.file.figure.split": {
-      "source": "split into four stems",
-      "state": "needs_review"
-    },
-    "modes.file.figure.title": {
-      "source": "How a song file is played",
-      "state": "needs_review"
-    },
-    "modes.file.formats": {
-      "source": "Reads MP3, WAV and FLAC on its own, and M4A on a Mac or Windows. Install ffmpeg to open almost any other audio or video file (see Requirements below).",
-      "state": "needs_review"
-    },
-    "modes.file.heading": {
-      "source": "Open a song file",
-      "state": "needs_review"
-    },
-    "modes.file.library": {
-      "source": "Every song you split is kept in a library on your computer, so it opens again at once. Nothing is uploaded anywhere.",
-      "state": "needs_review"
-    },
-    "modes.file.slower": {
-      "source": "On a slower computer the whole song is split first, then played.",
-      "state": "needs_review"
-    },
-    "modes.heading": {
-      "source": "Two ways to get music in",
-      "state": "needs_review"
-    },
-    "modes.lede": {
-      "source": "Open a song file, or listen to whatever is already playing on your computer. Either way you get the same four stems, each on its own fader, so you can turn down the part you play.",
-      "state": "needs_review"
-    },
-    "modes.live.body": {
-      "source": "Choose an app (the music app or browser you already stream from), everything the computer plays, or an input device. Stem Splitter splits the sound as it arrives and plays it back a few seconds behind, so you can practice along with no song file at all.",
-      "state": "needs_review"
-    },
-    "modes.live.delay": {
-      "source": "The delay depends on your computer. It stays the same for the whole session, and the app shows it.",
-      "state": "needs_review"
-    },
-    "modes.live.figure.behind": {
-      "source": "You hear this,\na few seconds behind",
-      "state": "needs_review"
-    },
-    "modes.live.figure.description": {
-      "source": "Sound from an app, the whole system or an input is captured and split into drums, bass, other and vocals as it arrives. What you hear is a few seconds behind what the source is playing now. Each stem has its own fader; in this picture the drums are turned down.",
-      "state": "needs_review"
-    },
-    "modes.live.figure.now": {
-      "source": "Playing\nnow",
-      "state": "needs_review"
-    },
-    "modes.live.figure.source": {
-      "source": "An app, the system sound or an input",
-      "state": "needs_review"
-    },
-    "modes.live.figure.split": {
-      "source": "split as it arrives",
-      "state": "needs_review"
-    },
-    "modes.live.figure.title": {
-      "source": "How listening live works",
-      "state": "needs_review"
-    },
-    "modes.live.heading": {
-      "source": "Listen live",
-      "state": "needs_review"
-    },
-    "modes.live.tooSlow": {
-      "source": "A computer too slow to keep up cannot listen live, and the app says so.",
-      "state": "needs_review"
-    },
     "page.title": {
       "source": "Stem Splitter {version} for Mac, Windows and Linux",
-      "state": "needs_review"
-    },
-    "requirements.ffmpeg": {
-      "source": "<strong>ffmpeg</strong> (optional), a free tool for song files the app cannot read on its own. On a Mac, with <a href=\"https://brew.sh\">Homebrew</a>: <code>brew install ffmpeg</code>. On Windows, in a terminal: <code>winget install --id Gyan.FFmpeg -e</code>. On Linux, from your distribution's packages, for example <code>sudo apt install ffmpeg</code> on Ubuntu or Debian.",
-      "state": "needs_review"
-    },
-    "requirements.heading": {
-      "source": "Requirements",
-      "state": "needs_review"
-    },
-    "requirements.linux": {
-      "source": "<strong>Linux:</strong> a 64-bit (x86_64) PC with a desktop that plays sound through PulseAudio or PipeWire, as most distributions do. The separation runs on the processor, so on most computers a song is split first and played when it is done.",
-      "state": "needs_review"
-    },
-    "requirements.mac": {
-      "source": "<strong>Mac:</strong> macOS {min_macos} or later, on an Apple Silicon or an Intel Mac.",
-      "state": "needs_review"
-    },
-    "requirements.windows": {
-      "source": "<strong>Windows:</strong> Windows 10 (version 2004 or later) or Windows 11, 64-bit. A graphics card makes it much faster; without one the processor does the work, more slowly.",
       "state": "needs_review"
     },
     "screenshot.alt": {
@@ -3534,24 +3366,36 @@
       "source": "Stem Splitter is open source under the MIT licence: <a href=\"https://github.com/mikejoseph23/stem-splitter\">github.com/mikejoseph23/stem-splitter</a>. Report problems or ideas there.",
       "state": "needs_review"
     },
-    "source.heading": {
-      "source": "Source code",
+    "what.file.body": {
+      "source": "Drag an audio file onto the window and, on a fast enough computer, it starts playing almost at once. Every song you split stays in a library on your computer. Nothing is uploaded anywhere.",
       "state": "needs_review"
     },
-    "stems.bass": {
-      "source": "Bass",
+    "what.file.title": {
+      "source": "Open a song file",
       "state": "needs_review"
     },
-    "stems.drums": {
-      "source": "Drums",
+    "what.live.body": {
+      "source": "Split whatever is already playing on your computer: a music app, a browser or an input device. You hear it a few seconds behind, so you can practice along with no song file at all.",
       "state": "needs_review"
     },
-    "stems.other": {
-      "source": "Other",
+    "what.live.title": {
+      "source": "Listen live",
       "state": "needs_review"
     },
-    "stems.vocals": {
-      "source": "Vocals",
+    "what.practice.body": {
+      "source": "Loop a passage, slow it down without changing the pitch, move it to another key, and count in on the song's own beat. Soft solo keeps the rest of the band quietly underneath the part you are learning.",
+      "state": "needs_review"
+    },
+    "what.practice.title": {
+      "source": "Practice tools",
+      "state": "needs_review"
+    },
+    "what.record.body": {
+      "source": "Plug in an instrument or a microphone and hear yourself alongside the stems with no delay. Record what you hear to a WAV file.",
+      "state": "needs_review"
+    },
+    "what.record.title": {
+      "source": "Play along and record",
       "state": "needs_review"
     },
     "whichMac.body": {

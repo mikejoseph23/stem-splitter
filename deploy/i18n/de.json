@@ -4,75 +4,34 @@
   },
   "hero": {
     "pitch": "Üben Sie zu jedem Song, getrennt in Schlagzeug, Bass, Gesang und den Rest.",
-    "version": "Version {version} (Build {build}) für Mac, Windows und Linux. Erfordert macOS {min_macos} oder neuer, Windows 10 oder 11 (64 Bit) oder einen Linux-Desktop (64 Bit).",
-    "skipToDownloads": "Direkt zu den Downloads"
+    "download": "Download",
+    "version": "Version {version} für Mac, Windows und Linux. Kostenlos und Open Source."
   },
   "screenshot": {
     "alt": "Das Fenster von Stem Splitter: ein geladener Song mit Fader, Stumm und Solo für Drums, Bass, Andere und Gesang, dazu ein Eingangs-Kanalzug und ein Master-Fader.",
     "caption": "Je Stem ein Fader, Stumm und Solo, dazu ein Master. Drehen Sie Ihren Part herunter und spielen Sie ihn selbst."
   },
-  "modes": {
-    "heading": "Zwei Wege für Ihre Musik",
-    "lede": "Öffnen Sie eine Songdatei oder hören Sie, was auf Ihrem Computer ohnehin gerade läuft. So oder so erhalten Sie dieselben vier Stems, jeden auf einem eigenen Fader, damit Sie Ihren Part leiser drehen können.",
+  "what": {
     "file": {
-      "heading": "Songdatei öffnen",
-      "figure": {
-        "title": "So wird eine Songdatei abgespielt",
-        "description": "Eine Songdatei wird in Drums, Bass, Andere und Gesang getrennt. Die Trennung läuft der Abspielposition voraus. Jeder Stem hat einen eigenen Fader; in diesem Bild ist der Bass leiser gedreht.",
-        "source": "Ihre Songdatei",
-        "split": "in vier Stems getrennt",
-        "playhead": "Sie sind hier",
-        "ahead": "Schon getrennt,\nstets voraus"
-      },
-      "body": "Ziehen Sie eine Audiodatei auf das Fenster oder wählen Sie <strong>Song öffnen</strong>. Auf einem ausreichend schnellen Computer beginnt die Wiedergabe fast sofort, und die Trennung bleibt der Stelle voraus, die Sie gerade hören.",
-      "slower": "Auf einem langsameren Computer wird zuerst der ganze Song getrennt und dann abgespielt.",
-      "formats": "Liest MP3, WAV und FLAC von sich aus, M4A auf dem Mac und unter Windows. Mit ffmpeg öffnet es fast jede andere Audio- oder Videodatei (siehe Voraussetzungen unten).",
-      "library": "Jeder getrennte Song bleibt in einer Mediathek auf Ihrem Computer und öffnet sich deshalb sofort wieder. Nichts wird irgendwohin hochgeladen."
+      "title": "Songdatei öffnen",
+      "body": "Ziehen Sie eine Audiodatei auf das Fenster: Auf einem ausreichend schnellen Computer beginnt die Wiedergabe fast sofort. Jeder getrennte Song bleibt in einer Mediathek auf Ihrem Computer. Nichts wird irgendwohin hochgeladen."
     },
     "live": {
-      "heading": "Live hören",
-      "figure": {
-        "title": "So funktioniert „Live hören“",
-        "description": "Der Ton einer App, des ganzen Systems oder eines Eingangs wird erfasst und beim Eintreffen in Drums, Bass, Andere und Gesang getrennt. Was Sie hören, liegt einige Sekunden hinter dem, was die Quelle gerade spielt. Jeder Stem hat einen eigenen Fader; in diesem Bild sind die Drums leiser gedreht.",
-        "source": "App, Systemton oder Eingang",
-        "split": "beim Eintreffen getrennt",
-        "behind": "Das hören Sie,\neinige Sekunden später",
-        "now": "Läuft\njetzt"
-      },
-      "body": "Wählen Sie eine App (die Musik-App oder den Browser, über den Sie ohnehin streamen), alles, was der Computer abspielt, oder ein Eingabegerät. Stem Splitter trennt den Ton beim Eintreffen und spielt ihn einige Sekunden verzögert ab, sodass Sie ganz ohne Songdatei mitüben können.",
-      "delay": "Die Verzögerung hängt von Ihrem Computer ab. Sie bleibt während der ganzen Sitzung gleich, und die App zeigt sie an.",
-      "tooSlow": "Auf einem Computer, der nicht mithalten kann, ist „Live hören“ nicht möglich, und die App weist darauf hin."
-    }
-  },
-  "figures": {
-    "yourMix": "Ihr Mix"
-  },
-  "stems": {
-    "drums": "Drums",
-    "bass": "Bass",
-    "other": "Andere",
-    "vocals": "Gesang"
-  },
-  "liveNotes": {
-    "mac": {
-      "title": "Live hören auf dem Mac",
-      "body": "Das Original verstummt, während Stem Splitter es abspielt. macOS fragt einmal nach der Berechtigung „Systemaudioaufnahme“ und, wenn Sie ein Eingabegerät wählen, nach „Mikrofon“."
+      "title": "Live hören",
+      "body": "Trennen Sie, was auf Ihrem Computer ohnehin läuft: eine Musik-App, einen Browser oder ein Eingabegerät. Sie hören es einige Sekunden verzögert und können so ganz ohne Songdatei mitüben."
     },
-    "windows": {
-      "title": "Live hören unter Windows",
-      "body": "Eine erfasste App wird beim Zuhören um 60 dB leiser gestellt und beim Beenden wiederhergestellt. Wird das ganze System erfasst, ist das Original weiterhin zu hören."
+    "practice": {
+      "title": "Werkzeuge zum Üben",
+      "body": "Eine Passage in Schleife spielen, langsamer abspielen ohne Änderung der Tonhöhe, in eine andere Tonart transponieren und im Takt des Songs einzählen. Das weiche Solo lässt den Rest der Band leise unter der Stimme weiterspielen, die Sie gerade lernen."
     },
-    "linux": {
-      "title": "Live hören unter Linux",
-      "body": "Erfassen Sie das ganze System oder ein Eingabegerät; eine einzelne App lässt sich unter Linux nicht erfassen. Die Trennung läuft dort auf dem Prozessor, daher muss er zum Live-Hören schnell genug sein, um mindestens dreimal schneller als in Echtzeit zu trennen."
-    },
-    "rights": {
-      "title": "Was Sie anhören",
-      "body": "„Live hören“ dient dazu, zu Musik zu üben, auf die Sie bereits Zugriff haben. Sie sind dafür verantwortlich, die Bedingungen aller Inhalte einzuhalten, die Sie darüber abspielen."
+    "record": {
+      "title": "Mitspielen und aufnehmen",
+      "body": "Schließen Sie ein Instrument oder ein Mikrofon an und hören Sie sich ohne Verzögerung zusammen mit den Stems. Nehmen Sie das Gehörte als WAV-Datei auf."
     }
   },
   "download": {
     "heading": "Download",
+    "needs": "Erfordert macOS {min_macos} oder neuer, Windows 10 oder 11 (64 Bit) oder einen Linux-Desktop (64 Bit).",
     "yourComputer": "Ihr Computer",
     "button": "Download ({size})",
     "arm64": {
@@ -94,66 +53,42 @@
     "heading": "Welchen Mac habe ich?",
     "body": "Öffnen Sie das Apple-Menü und wählen Sie <strong>Über diesen Mac</strong>. Steht dort <strong>Chip: Apple M…</strong>, nehmen Sie den Download für Apple Silicon. Steht dort <strong>Prozessor: …Intel…</strong>, nehmen Sie den für Intel."
   },
-  "features": {
-    "heading": "Was die App noch kann",
-    "mixer": {
-      "title": "Ein Mixer für jeden Stem",
-      "body": "Fader, Stumm und Solo für Drums, Bass, Gesang und Andere, dazu ein Master. Das weiche Solo lässt den Rest der Band leise unter der Stimme weiterspielen, die Sie gerade lernen. Für alles gibt es Tastaturkurzbefehle."
-    },
-    "practice": {
-      "title": "Werkzeuge zum Üben",
-      "body": "Eine Passage in Schleife spielen, langsamer abspielen ohne Änderung der Tonhöhe, in eine andere Tonart transponieren und im Takt des Songs einzählen."
-    },
-    "record": {
-      "title": "Mitspielen und aufnehmen",
-      "body": "Schließen Sie ein Instrument oder ein Mikrofon an und hören Sie sich ohne Verzögerung zusammen mit den Stems. Nehmen Sie das Gehörte als WAV-Datei auf."
-    },
-    "gpu": {
-      "title": "Schnell auf der GPU",
-      "body": "Die Trennung läuft auf dem Grafikchip, ganz ohne Python: Core ML auf dem Mac, DirectML unter Windows. Ein Mac mit M-Chip oder ein Gaming-PC trennt um ein Vielfaches schneller als in Echtzeit. Unter Linux läuft sie auf dem Prozessor, langsamer."
-    },
-    "benchmark": {
-      "title": "Eingebauter Benchmark",
-      "body": "„Hilfe, Benchmark ausführen“ misst Ihren Computer und erstellt einen kurzen Bericht, den Sie per E-Mail senden können."
-    }
-  },
-  "requirements": {
-    "heading": "Voraussetzungen",
-    "mac": "<strong>Mac:</strong> macOS {min_macos} oder neuer, auf einem Mac mit Apple Silicon oder Intel.",
-    "windows": "<strong>Windows:</strong> Windows 10 (Version 2004 oder neuer) oder Windows 11, 64 Bit. Mit einer Grafikkarte geht es viel schneller; ohne sie übernimmt der Prozessor die Arbeit, langsamer.",
-    "linux": "<strong>Linux:</strong> ein 64-Bit-PC (x86_64) mit einem Desktop, der Ton über PulseAudio oder PipeWire ausgibt, wie es die meisten Distributionen tun. Die Trennung läuft auf dem Prozessor, daher wird ein Song auf den meisten Computern zuerst getrennt und abgespielt, wenn er fertig ist.",
-    "ffmpeg": "<strong>ffmpeg</strong> (optional), ein kostenloses Werkzeug für Songdateien, die die App nicht selbst lesen kann. Auf dem Mac mit <a href=\"https://brew.sh\">Homebrew</a>: <code>brew install ffmpeg</code>. Unter Windows in einem Terminal: <code>winget install --id Gyan.FFmpeg -e</code>. Unter Linux aus den Paketen Ihrer Distribution, zum Beispiel <code>sudo apt install ffmpeg</code> unter Ubuntu oder Debian."
-  },
   "installMac": {
     "heading": "Installation auf dem Mac",
     "drag": "Öffnen Sie die geladene Datei und ziehen Sie <strong>Stem Splitter</strong> in den Ordner „Programme“.",
     "firstOpen": "Starten Sie die App aus „Programme“. Beim ersten Mal fragt macOS, ob eine aus dem Internet geladene App geöffnet werden soll; wählen Sie „Öffnen“."
   },
-  "install": {
-    "ffmpeg": "Optional: Installieren Sie ffmpeg wie oben beschrieben, um weitere Dateiarten zu öffnen."
-  },
   "installWindows": {
     "heading": "Installation unter Windows",
     "open": "Öffnen Sie die geladene <strong>.msi</strong>-Datei. Sie wird nur für Ihren Benutzer installiert, daher fragt Windows nicht nach einem Administrator.",
     "smartScreen": "Windows zeigt eventuell <strong>Der Computer wurde durch Windows geschützt</strong>, weil die App neu ist und erst wenige Personen sie geladen haben. Wählen Sie <strong>Weitere Informationen</strong>, prüfen Sie, dass der Herausgeber Interapp Development, Inc. ist, und wählen Sie dann <strong>Trotzdem ausführen</strong>.",
-    "start": "Starten Sie <strong>Stem Splitter</strong> über das Startmenü."
+    "start": "Starten Sie <strong>Stem Splitter</strong> über das Startmenü.",
+    "needs": "Erfordert Windows 10 (Version 2004 oder neuer) oder Windows 11, 64 Bit. Mit einer Grafikkarte geht es viel schneller; ohne sie übernimmt der Prozessor die Arbeit, langsamer."
   },
   "installLinux": {
     "heading": "Installation unter Linux",
     "chmod": "Machen Sie die geladene Datei ausführbar: <code>chmod +x {linux_x64_file}</code> in einem Terminal, oder aktivieren Sie in ihren Eigenschaften <strong>Ausführen der Datei als Programm erlauben</strong>.",
     "start": "Doppelklicken Sie darauf oder führen Sie <code>./{linux_x64_file}</code> aus. Beim ersten Start wird <strong>Stem Splitter</strong> Ihrem Anwendungsmenü hinzugefügt.",
+    "needs": "Erfordert einen 64-Bit-PC (x86_64) mit einem Desktop, der Ton über PulseAudio oder PipeWire ausgibt, wie es die meisten Distributionen tun. Die Trennung läuft auf dem Prozessor, daher wird ein Song auf den meisten Computern zuerst getrennt und abgespielt, wenn er fertig ist.",
     "fuse": "AppImage-Dateien brauchen FUSE, das die meisten Desktops mitbringen. Startet die Datei nicht, installieren Sie es (<code>sudo apt install fuse3</code> unter Ubuntu oder Debian) oder führen Sie die Datei mit <code>--appimage-extract-and-run</code> aus.",
     "remove": "Zum Entfernen löschen Sie die Datei, dann <code>~/.local/share/applications/net.iadev.stem-splitter.desktop</code> und das Symbol in <code>~/.local/share/icons/hicolor/256x256/apps/</code>."
+  },
+  "formats": {
+    "heading": "Weitere Dateitypen öffnen",
+    "builtIn": "Stem Splitter liest MP3, WAV und FLAC von sich aus, M4A auf dem Mac und unter Windows.",
+    "ffmpeg": "<strong>ffmpeg</strong> (optional), ein kostenloses Werkzeug für Songdateien, die die App nicht selbst lesen kann. Auf dem Mac mit <a href=\"https://brew.sh\">Homebrew</a>: <code>brew install ffmpeg</code>. Unter Windows in einem Terminal: <code>winget install --id Gyan.FFmpeg -e</code>. Unter Linux aus den Paketen Ihrer Distribution, zum Beispiel <code>sudo apt install ffmpeg</code> unter Ubuntu oder Debian."
   },
   "model": {
     "note": "<strong>Zum Modell.</strong> Beim ersten Start fragt die App, ob sie das Forschungsmodell Demucs von Meta laden darf, und erstellt es auf Ihrem Computer. Das Modell gehört nicht uns und ist nicht von der Lizenz dieser App abgedeckt."
   },
+  "live": {
+    "note": "<strong>Zu „Live hören“.</strong> „Live hören“ dient dazu, zu Musik zu üben, auf die Sie bereits Zugriff haben. Sie sind dafür verantwortlich, die Bedingungen aller Inhalte einzuhalten, die Sie darüber abspielen."
+  },
   "source": {
-    "heading": "Quellcode",
     "body": "Stem Splitter ist Open Source unter der MIT-Lizenz: <a href=\"https://github.com/mikejoseph23/stem-splitter\">github.com/mikejoseph23/stem-splitter</a>. Melden Sie dort Probleme oder Ideen."
   },
   "footer": {
-    "sourceLink": "Quellcode auf GitHub"
+    "version": "Version {version} (Build {build})"
   },
   "languages": {
     "label": "Sprache"

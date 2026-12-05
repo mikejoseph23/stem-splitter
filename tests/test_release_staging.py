@@ -244,8 +244,9 @@ def test_the_real_page_template_stamps_every_download_and_passes(staged):
     assert "winget install --id Gyan.FFmpeg -e" in html and "Run anyway" in html
     assert "on your Mac" not in html  # the model note and the features speak to every system
     assert f"chmod +x {APPIMAGE_NAME}" in html and "--appimage-extract-and-run" in html and "sudo apt install ffmpeg" in html
-    assert "capturing a single app is not available on Linux" in html
     assert 'id="card-linux-x64"' in html and '["linux-x64"]' in html  # a card, and the script marks it on Linux
+    assert 'id="help-linux"' in html and 'os = "linux"' in html  # and opens the Linux install steps there
+    assert "<svg" not in html  # the page explains itself in sentences, with no diagrams
     assert rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS, only=SHIPPED) == []
 
 
@@ -307,7 +308,7 @@ def test_the_english_page_is_the_old_page_word_for_word(staged, tmp_path):
                            BASE)["index.html"]
     assert '<html lang="en">' in alone and "hreflang" not in alone and 'class="langs"' not in alone  # one language: no switcher
     assert "Practice along with any song by splitting it into drums, bass, vocals and other." in html
-    assert 'Split so far,<tspan x="204" dy="14">staying ahead</tspan>' in html
+    assert ">Version 1.1.0 (build 3)<" in html.replace("· ", ">")  # the footer's version line
     assert '>Download (' in html and "{{" not in html and "i18n:" not in html
 
 
@@ -400,10 +401,10 @@ def test_an_english_key_the_page_never_uses_is_reported(tmp_path):
 
 
 @pytest.mark.parametrize("change, says", [
-    (lambda t: t["hero"].__setitem__("version", "Version {version}"), "hero.version"),              # lost {build}
-    (lambda t: t["hero"].__setitem__("version", "Version {version} {build} {min_macos} {x}"), "hero.version"),
-    (lambda t: t["modes"]["file"].__setitem__("body", "No strong tag here."), "modes.file.body"),   # lost <strong>
-    (lambda t: t["modes"]["file"]["figure"].__setitem__("ahead", "One line"), "figure.ahead"),     # lost the break
+    (lambda t: t["footer"].__setitem__("version", "Version {version}"), "footer.version"),          # lost {build}
+    (lambda t: t["footer"].__setitem__("version", "Version {version} {build} {x}"), "footer.version"),
+    (lambda t: t["model"].__setitem__("note", "No strong tag here."), "model.note"),                # lost <strong>
+    (lambda t: t["hero"].__setitem__("pitch", "Two\nlines"), "hero.pitch"),                         # gained a line break
     (lambda t: t["hero"].pop("pitch"), "lacks: hero.pitch"),
     (lambda t: t.__setitem__("extra", "x"), "keys English does not"),
 ])
@@ -439,7 +440,7 @@ def test_languages_picks_the_pages_to_render_and_must_name_the_default(tmp_path)
 def test_a_language_left_out_of_this_release_may_have_drifted_but_a_rendered_one_may_not(tmp_path):
     other = english_tree()
     other["hero"].pop("pitch")                       # English gained a key since the translation
-    other["hero"]["version"] = "Version {version}"   # and changed one
+    other["footer"]["version"] = "Version {version}"  # and changed one
     i18n = two_languages(tmp_path, other)
     assert rs.check_catalogs(i18n, TEMPLATE, only=["en"]) == []
     assert len(rs.check_catalogs(i18n, TEMPLATE)) == 2

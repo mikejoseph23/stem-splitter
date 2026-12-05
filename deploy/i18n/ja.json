@@ -4,75 +4,34 @@
   },
   "hero": {
     "pitch": "どんな曲でもドラム、ベース、ボーカル、その他に分離して、合わせて練習できます。",
-    "version": "バージョン{version}（ビルド{build}）、Mac・Windows・Linux対応。macOS {min_macos}以降、64ビット版のWindows 10か11、または64ビット版のLinuxデスクトップが必要です。",
-    "skipToDownloads": "ダウンロードへ移動"
+    "download": "ダウンロード",
+    "version": "バージョン{version}、Mac・Windows・Linux対応。無料のオープンソースです。"
   },
   "screenshot": {
     "alt": "Stem Splitterのウィンドウ：曲が読み込まれ、ドラム、ベース、その他、ボーカルにそれぞれフェーダー、ミュート、ソロがあり、さらに入力ストリップとマスターフェーダーがあります。",
     "caption": "ステムごとにフェーダー、ミュート、ソロがあり、マスターも備えています。自分のパートの音量を下げて、そこを自分で演奏しましょう。"
   },
-  "modes": {
-    "heading": "音楽を取り込む2つの方法",
-    "lede": "曲のファイルを開くか、コンピューターですでに再生中の音をそのまま聴くか。どちらでも同じ4つのステムがそれぞれ専用のフェーダーに分かれるので、自分が演奏するパートだけを下げられます。",
+  "what": {
     "file": {
-      "heading": "曲のファイルを開く",
-      "figure": {
-        "title": "曲のファイルを再生する仕組み",
-        "description": "曲のファイルをドラム、ベース、その他、ボーカルに分離します。分離は再生中の位置より先行して進みます。各ステムに専用のフェーダーがあり、この図ではベースが下げられています。",
-        "source": "あなたの曲ファイル",
-        "split": "4つのステムに分離",
-        "playhead": "いまここ",
-        "ahead": "ここまで分離済み\n再生より先行"
-      },
-      "body": "オーディオファイルをウィンドウにドラッグするか、<strong>曲を開く</strong>を選びます。十分に速いコンピューターならほぼすぐに再生が始まり、分離は聴いている位置より常に先行します。",
-      "slower": "低速なコンピューターでは、曲全体を先に分離してから再生します。",
-      "formats": "MP3、WAV、FLACはそのまま読み込めます。M4AはMacとWindowsで読み込めます。ffmpegをインストールすると、ほぼどんな音声・動画ファイルでも開けます（下記の「動作環境」を参照）。",
-      "library": "分離した曲はすべてコンピューター上のライブラリに保存されるので、次回もすぐに開けます。どこにもアップロードされません。"
+      "title": "曲のファイルを開く",
+      "body": "オーディオファイルをウィンドウにドラッグすると、十分に速いコンピューターならほぼすぐに再生が始まります。分離した曲はすべてコンピューター上のライブラリに残ります。どこにもアップロードされません。"
     },
     "live": {
-      "heading": "ライブで聴く",
-      "figure": {
-        "title": "ライブで聴く仕組み",
-        "description": "アプリ、システム全体、または入力からの音をキャプチャし、届いたそばからドラム、ベース、その他、ボーカルに分離します。聞こえる音は、ソースがいま再生している音より数秒遅れます。各ステムに専用のフェーダーがあり、この図ではドラムが下げられています。",
-        "source": "アプリ、システムの音、または入力",
-        "split": "届いたそばから分離",
-        "behind": "聞こえる音\n数秒遅れ",
-        "now": "いま\n再生中"
-      },
-      "body": "アプリ（いつもストリーミングに使っている音楽アプリやブラウザー）、コンピューターが再生するすべての音、または入力デバイスを選びます。Stem Splitterは届いた音をその場で分離し、数秒遅れで再生するので、曲のファイルがなくても合わせて練習できます。",
-      "delay": "遅延の長さはコンピューターによって異なります。セッション中は一定で、アプリに表示されます。",
-      "tooSlow": "処理が追いつかないほど遅いコンピューターでは「ライブで聴く」を使えません。その場合はアプリが知らせます。"
-    }
-  },
-  "figures": {
-    "yourMix": "ミックス"
-  },
-  "stems": {
-    "drums": "ドラム",
-    "bass": "ベース",
-    "other": "その他",
-    "vocals": "ボーカル"
-  },
-  "liveNotes": {
-    "mac": {
-      "title": "Macで「ライブで聴く」を使う",
-      "body": "Stem Splitterが再生している間、元の音は消音されます。macOSは初回に一度だけ「システムオーディオ録音」のアクセス許可を求め、入力デバイスを選んだ場合は「マイク」のアクセス許可も求めます。"
+      "title": "ライブで聴く",
+      "body": "音楽アプリ、ブラウザー、入力デバイスなど、コンピューターですでに鳴っている音を分離します。数秒遅れで聞こえるので、曲のファイルがなくても合わせて練習できます。"
     },
-    "windows": {
-      "title": "Windowsで「ライブで聴く」を使う",
-      "body": "キャプチャしたアプリの音量は、聴いている間60 dB下げられ、停止すると元に戻ります。システム全体をキャプチャした場合は、元の音もそのまま再生され続けます。"
+    "practice": {
+      "title": "練習のための機能",
+      "body": "フレーズをループし、音程を変えずにテンポを落とし、別のキーに移調し、曲の拍に合わせてカウントインできます。ソフトソロでは、練習中のパートの下でほかの音を小さく鳴らしておけます。"
     },
-    "linux": {
-      "title": "Linuxで「ライブで聴く」を使う",
-      "body": "システム全体または入力デバイスをキャプチャできます。Linuxでは、単一のアプリのキャプチャには対応していません。Linuxでは分離をプロセッサで行うため、ライブで聴くには、リアルタイムの3倍以上の速さで分離できるプロセッサが必要です。"
-    },
-    "rights": {
-      "title": "聴く音楽について",
-      "body": "「ライブで聴く」は、すでにアクセス権を持っている音楽に合わせて練習するための機能です。この機能を通じて再生するものについて、その利用条件を守る責任はユーザー自身にあります。"
+    "record": {
+      "title": "合わせて演奏して録音",
+      "body": "楽器やマイクをつなげば、自分の音をステムと一緒に遅延なしで聴けます。聞こえている音をそのままWAVファイルに録音できます。"
     }
   },
   "download": {
     "heading": "ダウンロード",
+    "needs": "macOS {min_macos}以降、64ビット版のWindows 10か11、または64ビット版のLinuxデスクトップが必要です。",
     "yourComputer": "お使いの機種",
     "button": "ダウンロード({size})",
     "arm64": {
@@ -94,66 +53,42 @@
     "heading": "どのMacをお使いですか？",
     "body": "アップルメニューから<strong>このMacについて</strong>を選びます。<strong>チップ：Apple M…</strong>と表示されたらApple Silicon版を、<strong>プロセッサ：…Intel…</strong>と表示されたらIntel版をダウンロードしてください。"
   },
-  "features": {
-    "heading": "その他の機能",
-    "mixer": {
-      "title": "ステムごとのミキサー",
-      "body": "ドラム、ベース、ボーカル、その他にそれぞれフェーダー、ミュート、ソロがあり、マスターも備えています。ソフトソロでは、練習中のパートの下でほかの音を小さく鳴らしておけます。すべてキーボードショートカットで操作できます。"
-    },
-    "practice": {
-      "title": "練習のための機能",
-      "body": "フレーズをループし、音程を変えずにテンポを落とし、別のキーに移調し、曲の拍に合わせてカウントインできます。"
-    },
-    "record": {
-      "title": "合わせて演奏して録音",
-      "body": "楽器やマイクをつなげば、自分の音をステムと一緒に遅延なしで聴けます。聞こえている音をそのままWAVファイルに録音できます。"
-    },
-    "gpu": {
-      "title": "GPUで高速処理",
-      "body": "分離はPythonを使わずグラフィックチップ上で実行されます（MacではCore ML、WindowsではDirectML）。MシリーズのMacやゲーミングPCなら、リアルタイムの何倍もの速さで分離できます。Linuxではプロセッサで実行されるため、速度は落ちます。"
-    },
-    "benchmark": {
-      "title": "ベンチマーク機能を内蔵",
-      "body": "「ヘルプ」＞「ベンチマークを実行」でコンピューターの性能を測定し、メールで送れる短いレポートを作成します。"
-    }
-  },
-  "requirements": {
-    "heading": "動作環境",
-    "mac": "<strong>Mac：</strong>macOS {min_macos}以降、Apple SiliconまたはIntel搭載のMac。",
-    "windows": "<strong>Windows：</strong>Windows 10（バージョン2004以降）またはWindows 11、64ビット版。グラフィックカードがあると大幅に速くなります。ない場合はプロセッサが処理するため、速度は落ちます。",
-    "linux": "<strong>Linux：</strong>PulseAudioまたはPipeWireで音を再生するデスクトップ環境（ほとんどのディストリビューションが該当）を備えた64ビット(x86_64) PC。分離はプロセッサで行うため、ほとんどのコンピューターでは、曲を先に分離し、終わってから再生します。",
-    "ffmpeg": "<strong>ffmpeg</strong>（任意）は、アプリだけでは読み込めない曲のファイルを読むための無料ツールです。Macでは<a href=\"https://brew.sh\">Homebrew</a>を使って<code>brew install ffmpeg</code>、Windowsではターミナルで<code>winget install --id Gyan.FFmpeg -e</code>を実行します。Linuxでは、ディストリビューションのパッケージからインストールします（UbuntuやDebianでは<code>sudo apt install ffmpeg</code>）。"
-  },
   "installMac": {
     "heading": "Macにインストール",
     "drag": "ダウンロードしたファイルを開き、<strong>Stem Splitter</strong>を「アプリケーション」フォルダーにドラッグします。",
     "firstOpen": "「アプリケーション」から起動します。初回は、インターネットからダウンロードしたアプリを開くかどうかmacOSが確認するので、「開く」を選びます。"
   },
-  "install": {
-    "ffmpeg": "任意：ほかの形式のファイルも開くには、上記の手順でffmpegをインストールしてください。"
-  },
   "installWindows": {
     "heading": "Windowsにインストール",
     "open": "ダウンロードした<strong>.msi</strong>ファイルを開きます。現在のユーザーにのみインストールされるため、Windowsが管理者権限を求めることはありません。",
     "smartScreen": "アプリが新しく、まだダウンロードした人が少ないため、Windowsに<strong>WindowsによってPCが保護されました</strong>と表示されることがあります。<strong>詳細情報</strong>を選び、発行元がInterapp Development, Inc.であることを確認してから、<strong>実行</strong>を選びます。",
-    "start": "スタートメニューから<strong>Stem Splitter</strong>を起動します。"
+    "start": "スタートメニューから<strong>Stem Splitter</strong>を起動します。",
+    "needs": "Windows 10（バージョン2004以降）またはWindows 11の64ビット版が必要です。グラフィックカードがあると大幅に速くなります。ない場合はプロセッサが処理するため、速度は落ちます。"
   },
   "installLinux": {
     "heading": "Linuxにインストール",
     "chmod": "ダウンロードしたファイルを実行可能にします。ターミナルで<code>chmod +x {linux_x64_file}</code>を実行するか、ファイルのプロパティで<strong>プログラムとして実行可能</strong>をオンにします。",
     "start": "ダブルクリックするか、<code>./{linux_x64_file}</code>を実行します。初回起動時に<strong>Stem Splitter</strong>がアプリケーションメニューに追加されます。",
+    "needs": "PulseAudioまたはPipeWireで音を再生するデスクトップ環境（ほとんどのディストリビューションが該当）を備えた64ビット(x86_64) PCが必要です。分離はプロセッサで行うため、ほとんどのコンピューターでは、曲を先に分離し、終わってから再生します。",
     "fuse": "AppImageにはFUSEが必要ですが、ほとんどのデスクトップ環境には入っています。起動しない場合は、FUSEをインストールするか（UbuntuやDebianでは<code>sudo apt install fuse3</code>）、<code>--appimage-extract-and-run</code>を付けてファイルを実行してください。",
     "remove": "削除するには、ファイルを削除してから、<code>~/.local/share/applications/net.iadev.stem-splitter.desktop</code>と、<code>~/.local/share/icons/hicolor/256x256/apps/</code>内のアイコンを削除します。"
+  },
+  "formats": {
+    "heading": "ほかの種類のファイルを開く",
+    "builtIn": "Stem SplitterはMP3、WAV、FLACをそのまま読み込めます。M4AはMacとWindowsで読み込めます。",
+    "ffmpeg": "<strong>ffmpeg</strong>（任意）は、アプリだけでは読み込めない曲のファイルを読むための無料ツールです。Macでは<a href=\"https://brew.sh\">Homebrew</a>を使って<code>brew install ffmpeg</code>、Windowsではターミナルで<code>winget install --id Gyan.FFmpeg -e</code>を実行します。Linuxでは、ディストリビューションのパッケージからインストールします（UbuntuやDebianでは<code>sudo apt install ffmpeg</code>）。"
   },
   "model": {
     "note": "<strong>モデルについて。</strong>アプリは初回起動時に、MetaのDemucs研究用モデルをダウンロードする許可を求め、それをお使いのコンピューター上で構築します。このモデルは私たちのものではなく、このアプリのライセンスの対象外です。"
   },
+  "live": {
+    "note": "<strong>「ライブで聴く」について。</strong>「ライブで聴く」は、すでにアクセス権を持っている音楽に合わせて練習するための機能です。この機能を通じて再生するものについて、その利用条件を守る責任はユーザー自身にあります。"
+  },
   "source": {
-    "heading": "ソースコード",
     "body": "Stem SplitterはMITライセンスのオープンソースです：<a href=\"https://github.com/mikejoseph23/stem-splitter\">github.com/mikejoseph23/stem-splitter</a>。不具合の報告やアイデアはこちらへお寄せください。"
   },
   "footer": {
-    "sourceLink": "GitHubのソースコード"
+    "version": "バージョン{version}（ビルド{build}）"
   },
   "languages": {
     "label": "言語"

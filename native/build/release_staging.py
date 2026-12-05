@@ -52,8 +52,6 @@ The page's copy (deploy/i18n, languages.json lists the languages):
                                Inside an attribute the value is escaped.
   {{t:key|size=ARM64_SIZE}}    a lower-case option names the release placeholder for {size} in the value: here
                                {{ARM64_SIZE}}, which the stamp then fills in (one sentence, three buttons)
-  {{t:key|svg-lines=204}}      a value with line breaks inside an SVG <text>: each further line becomes
-                               <tspan x="204" dy="14">
   {{i18n:lang}}                the language code (<html lang>)
   {{i18n:root}}                "" on the root page, "../" on a language folder's page (images and downloads)
   {{i18n:screenshot}}          the page's screenshot of the app in its language: screenshot.png for the default,
@@ -327,22 +325,16 @@ def render_language(template: str, catalog: dict[str, str], *, lang: Language, l
         if key not in catalog:
             raise ValueError(f"index.html uses {key}, which {lang.code}.json does not have")
         value = catalog[key]
-        lines_x = None
         renames: dict[str, str] = {}
         for opt in filter(None, opts.split("|")):
             name, arg = opt.split("=", 1)
-            if name == "svg-lines":
-                lines_x = arg
-            elif re.fullmatch(r"[a-z_][a-z0-9_]*", name) and re.fullmatch(r"[A-Z0-9_]+", arg):
+            if re.fullmatch(r"[a-z_][a-z0-9_]*", name) and re.fullmatch(r"[A-Z0-9_]+", arg):
                 renames[name] = arg
             else:
                 raise ValueError(f"index.html: unknown option {name!r} on {key}")
         # {name} in a value is the release placeholder {{NAME}} (or the one an option names), which stamp_page fills.
         value = _VALUE_PLACEHOLDER.sub(lambda p: "{{%s}}" % renames.get(p.group(1), p.group(1).upper()), value)
-        if lines_x is not None:
-            first, *rest = value.split("\n")
-            value = first + "".join(f'<tspan x="{lines_x}" dy="14">{line}</tspan>' for line in rest)
-        elif "\n" in value:
+        if "\n" in value:
             raise ValueError(f"{lang.code}.json: {key} has a line break, but the page has no room for one there")
         if m.string[max(0, m.start() - 2):m.start()] == '="':
             value = value.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")
