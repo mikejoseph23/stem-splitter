@@ -30,7 +30,8 @@ internal sealed class PlayerRig : IDisposable
         Action<FakeSeparator>? configure = null,
         HeldChunk? held = null,
         int loopFade = 0,
-        double minLoopSeconds = 10.0 / SampleRate)
+        double minLoopSeconds = 10.0 / SampleRate,
+        Core.Tempo.ITempoDetector? tempo = null)
     {
         Jobs = new JobRig(chunkSamples);
         configure?.Invoke(Jobs.Separator);
@@ -46,7 +47,7 @@ internal sealed class PlayerRig : IDisposable
         Audio = new FakeAudioEngine(Clock);
         Settings = new SettingsStore(Paths, new SettingsStoreOptions { FlushDelay = TimeSpan.Zero });
         Tier = new TierPolicyHolder(tier ?? TierPolicyHolder.Gpu);
-        Player = new StemPlayer(Jobs.Library, Jobs.Manager, Audio, Settings, Tier, new PlayerOptions { RunFeeder = runFeeder, RestartThresholdSeconds = RestartSamples / (double)SampleRate, LoopFadeFrames = loopFade, MinLoopSeconds = minLoopSeconds });
+        Player = new StemPlayer(Jobs.Library, Jobs.Manager, Audio, Settings, Tier, new PlayerOptions { RunFeeder = runFeeder, RestartThresholdSeconds = RestartSamples / (double)SampleRate, LoopFadeFrames = loopFade, MinLoopSeconds = minLoopSeconds }, tempo: tempo);
         if (startJobs) Jobs.Manager.Start();
         if (runFeeder) Player.Start();
         Player.Changed += s => { lock (Seen) Seen.Add(s); };

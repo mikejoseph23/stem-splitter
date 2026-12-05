@@ -221,9 +221,30 @@ public sealed class TempoTapHandler : CommandHandler<NoArgs, TapTempoResult>
     {
         var player = _player.Value;
         if (player.Current.CountIn is null) throw new PlayerRefusedException(StemPlayer.CountInNotLive);
-        var (bpm, taps) = _tap.Tap(_clock.UtcNow);
-        if (bpm is { } tempo) player.SetCountIn(null, null, tempo, null);
+        var (heard, taps) = _tap.Tap(_clock.UtcNow);
+        double? bpm = null;
+        if (heard is { } tempo)
+        {
+            // The taps follow the music as it is heard; at a speed other than 1 the song's own tempo is that over the speed.
+            double speed = player.Current.Speed > 0 ? player.Current.Speed : 1;
+            bpm = Math.Round(Math.Clamp(tempo / speed, CountInMath.MinBpm, CountInMath.MaxBpm), 1);
+            player.SetCountIn(null, null, bpm, null);
+        }
         return Task.FromResult(new TapTempoResult(bpm, taps, player.Current.CountIn));
+    }
+}
+
+/// <summary><c>tempo.clear</c>: back to the detected tempo.</summary>
+public sealed class TempoClearHandler : CommandHandler<NoArgs, CountInResult>
+{
+    private readonly Lazy<IPlayer> _player;
+
+    public TempoClearHandler(Lazy<IPlayer> player) : base(CommandNames.TempoClear) => _player = player;
+
+    protected override Task<CountInResult> RunAsync(NoArgs args, CommandContext context)
+    {
+        _player.Value.ClearTempo();
+        return Task.FromResult(new CountInResult(_player.Value.Current.CountIn));
     }
 }
 

@@ -143,7 +143,7 @@ public class PlayerSpeedTests
 public class PlayerSpeedLoopCountInTests
 {
     private const int Sr = PlayerRig.SampleRate;
-    private const long Beat300 = 8820; // a beat of output time at 300 bpm
+    private const long Beat300 = 8820; // a beat of a 300 bpm song, in stream frames (output frames at speed 1)
 
     private static double S(long sample) => (double)sample / Sr;
 
@@ -178,15 +178,16 @@ public class PlayerSpeedLoopCountInTests
         return -1;
     }
 
-    private static void AssertTicks(float[] tap, int beats)
+    /// <summary>Each tick starts at its output frame and is as short as at speed 1 (it has died away 45 ms after it starts).</summary>
+    private static void AssertTicks(float[] tap, IReadOnlyList<long> onsets)
     {
-        for (int k = 0; k < beats; k++)
+        for (int k = 0; k < onsets.Count; k++)
         {
-            long at = k * Beat300;
-            long onset = Onset(tap, at > 0 ? at - Beat300 / 2 : 0, at + Beat300 / 2);
-            Assert.InRange(onset, at, at + 16);
-            // As short as at speed 1: the tick has died away 45 ms after its beat.
-            for (long f = at + (long)(0.045 * Sr); f < at + Beat300; f++)
+            long at = onsets[k];
+            long onset = Onset(tap, at > 0 ? at - Beat300 / 4 : 0, at + Beat300 / 4);
+            Assert.InRange(onset, at - 2, at + 16);
+            long until = k + 1 < onsets.Count ? onsets[k + 1] : at + Beat300 / 2;
+            for (long f = at + (long)(0.045 * Sr); f < until - 2; f++)
                 Assert.True(Math.Abs(tap[f * 2]) < 1e-3f, $"beat {k + 1}: still sounding at output frame {f}");
         }
     }
@@ -195,8 +196,9 @@ public class PlayerSpeedLoopCountInTests
     [InlineData(0.75)]
     [InlineData(0.5)]
     [InlineData(1.25)]
-    public async Task Count_in_clicks_keep_their_tempo_at_any_speed_and_the_music_follows_the_last(double speed)
+    public async Task Count_in_clicks_follow_the_song_at_any_speed_and_the_music_follows_the_last(double speed)
     {
+        // The clicks are the song's beats: at 75 % a 300 bpm song is heard at 225 bpm, and so are its clicks.
         using var rig = new PlayerRig();
         var (track, _) = await rig.LoadAsync(71, 40_000);
         rig.Jobs.WaitIdle();
@@ -205,23 +207,24 @@ public class PlayerSpeedLoopCountInTests
         rig.Player.Play();
         Assert.Equal(track.Sources.Count, rig.Audio.OpenConfig!.UnstretchedStem); // the click channel is left out of the stretch
 
-        rig.Tick(Beat300 - 4);
+        long beat = (long)Math.Round(Beat300 / speed); // a beat of the song, in output frames at this speed
+        rig.Tick(beat - 4);
         Assert.Equal(1, rig.Now.CountIn!.Beat);
         rig.Tick(8);
         Assert.Equal(2, rig.Now.CountIn!.Beat);
-        rig.Tick(Beat300 - 8);
+        rig.Tick(beat - 8);
         Assert.Equal(2, rig.Now.CountIn!.Beat);
         Assert.Equal(0, rig.Now.PositionSamples);
-        rig.Tick(8); // two beats of output time: the music has started
+        rig.Tick(8); // two beats of the song: the music has started
         Assert.Equal(0, rig.Now.CountIn!.Beat);
         rig.Tick(1000);
         Assert.InRange(rig.Now.PositionSamples, (long)(1000 * speed) - 16, (long)(1000 * speed) + 16);
 
-        AssertTicks(rig.ReadTap(), 2);
+        AssertTicks(rig.ReadTap(), [0, beat]);
     }
 
     [Fact]
-    public async Task Changing_the_speed_during_the_count_in_keeps_the_clicks_on_the_beat()
+    public async Task Changing_the_speed_during_the_count_in_keeps_the_clicks_on_the_songs_beat()
     {
         using var rig = new PlayerRig();
         await rig.LoadAsync(72, 40_000);
@@ -229,13 +232,18 @@ public class PlayerSpeedLoopCountInTests
         rig.Player.SetCountIn(true, 3, 300, null);
         rig.Player.Play();
         rig.Tick(Beat300 / 2);
-        rig.Player.SetSpeed(0.75); // the clicks queued for speed 1 are written again for 0.75, from the same point
-        rig.Tick(Beat300 - 4);
+        rig.Player.SetSpeed(0.75); // the clicks still queued are written again for 0.75, from the same point of the count
+        long second = Beat300 / 2 + (long)Math.Round(Beat300 / 2 / 0.75); // the rest of the first beat, at 75 %
+        rig.Tick(second - Beat300 / 2 - 4);
+        Assert.Equal(1, rig.Now.CountIn!.Beat);
+        rig.Tick(8);
         Assert.Equal(2, rig.Now.CountIn!.Beat);
-        rig.Tick(Beat300 * 3 / 2 + 10);
+        long third = second + (long)Math.Round(Beat300 / 0.75);
+        long music = third + (long)Math.Round(Beat300 / 0.75);
+        rig.Tick(music - second - 4 + 10);
         Assert.Equal(0, rig.Now.CountIn!.Beat);
         Assert.Equal(PlayerStatus.Playing, rig.Now.Status);
 
-        AssertTicks(rig.ReadTap(), 3);
+        AssertTicks(rig.ReadTap(), [0, second, third]);
     }
 }

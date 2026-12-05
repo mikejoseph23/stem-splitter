@@ -336,20 +336,22 @@ public class PlayerCountInTests
     }
 
     [Fact]
-    public async Task A_tempo_is_kept_per_track_in_the_settings_file_and_a_new_track_gets_the_default()
+    public async Task A_tapped_tempo_is_kept_per_track_in_the_settings_file_and_a_new_track_has_none()
     {
         using var rig = new PlayerRig();
         var (first, _) = await rig.LoadAsync(70, 3000);
         rig.Jobs.WaitIdle();
         rig.Player.SetCountIn(null, null, 96.5, null);
         Assert.Equal(96.5, rig.Now.CountIn!.Bpm);
+        Assert.Equal(TempoSource.Tapped, rig.Now.CountIn!.Source);
         Assert.Equal(96.5, rig.Settings.TrackTempo(first.Id));
         Assert.Equal(CountInMath.DefaultBpm, rig.Settings.CountInBpm); // the default is not touched while a track is open
 
         await rig.LoadAsync(71, 3000);
-        Assert.Equal(CountInMath.DefaultBpm, rig.Now.CountIn!.Bpm);
+        Assert.Equal(TempoSource.None, rig.Now.CountIn!.Source); // no detector here: nothing detected, so a pre-roll
         await rig.Player.LoadTrackAsync(first.Id);
         Assert.Equal(96.5, rig.Now.CountIn!.Bpm);
+        Assert.Equal(TempoSource.Tapped, rig.Now.CountIn!.Source);
 
         rig.Settings.Flush();
         using var reread = new SettingsStore(rig.Paths);
@@ -366,7 +368,7 @@ public class PlayerCountInTests
         Assert.Throws<PlayerRefusedException>(() => rig.Player.SetCountIn(null, 0, null, null));
         Assert.Throws<PlayerRefusedException>(() => rig.Player.SetCountIn(null, 17, null, null));
         rig.Player.SetCountIn(true, 8, 140.04, false);
-        Assert.Equal(new PlayerCountIn(true, 8, 140, false, 0), rig.Now.CountIn);
+        Assert.Equal(new PlayerCountIn(true, 8, 140, false, 0, TempoSource.Tapped), rig.Now.CountIn);
         Assert.True(rig.Settings.CountInOn);
         Assert.Equal(8, rig.Settings.CountInBeats);
         Assert.False(rig.Settings.CountInFromLoopStart);

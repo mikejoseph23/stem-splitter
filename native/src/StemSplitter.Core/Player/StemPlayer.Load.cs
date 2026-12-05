@@ -75,6 +75,7 @@ public sealed partial class StemPlayer
     {
         _jobSubscription?.Dispose();
         _jobSubscription = null;
+        StopTempoLocked();
         _info = null;
         _sources = [];
         _ready = [];
@@ -121,6 +122,7 @@ public sealed partial class StemPlayer
         var status = _jobs.Status(info.Id);
         if (status.State == JobState.Error) _separationError = status.Error ?? CoreText.Get("Player.SeparationStopped");
         RefreshReadyLocked(); // chunks that finished between the library's answer and the subscription
+        StartTempoLocked(info);
         if (_engineOpen && _openStems == EngineStems) ApplyGainsLocked();
     }
 
@@ -143,6 +145,7 @@ public sealed partial class StemPlayer
                 changed = true;
             }
         }
+        if (changed) TempoChunksLocked();
         return changed;
     }
 
@@ -169,6 +172,7 @@ public sealed partial class StemPlayer
                     {
                         _ready[i] = true;
                         changed = true;
+                        TempoChunksLocked();
                     }
                     break;
                 case JobEventType.Done:

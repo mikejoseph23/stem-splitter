@@ -23,6 +23,7 @@ public class SnapshotShapeTests
         Assert.Equal(Names(typeof(Ui.PlayerMode)), Names(typeof(PlayerMode)));
         Assert.Equal(Names(typeof(Ui.HardwareTier)), Names(typeof(Core.Hardware.HardwareTier)));
         Assert.Equal(Names(typeof(Ui.LiveNoticeKind)), Names(typeof(Platform.CaptureEventKind)));
+        Assert.Equal(Names(typeof(Ui.TempoSource)), Names(typeof(TempoSource)));
     }
 
     [Fact]

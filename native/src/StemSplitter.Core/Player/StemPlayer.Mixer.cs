@@ -118,6 +118,7 @@ public sealed partial class StemPlayer
             _engineOpen = false;
             _jobSubscription?.Dispose();
             _jobSubscription = null;
+            StopTempoLocked();
         }
         _audio.StatusChanged -= OnEngineStatus;
         _tier.Changed -= OnTierChanged;

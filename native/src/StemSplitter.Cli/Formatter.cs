@@ -26,7 +26,7 @@ internal static class Formatter
             case CommandNames.Load: Load(Read<LoadResult>(result), output); break;
             case CommandNames.Play or CommandNames.Pause or CommandNames.Seek: Transport(Read<TransportResult>(result), output); break;
             case CommandNames.LoopSet or CommandNames.LoopToggle or CommandNames.LoopClear: output.WriteLine(Loop(Read<LoopResult>(result).Loop)); break;
-            case CommandNames.CountInSet: output.WriteLine(CountIn(Read<CountInResult>(result).CountIn)); break;
+            case CommandNames.CountInSet or CommandNames.TempoClear: output.WriteLine(CountIn(Read<CountInResult>(result).CountIn)); break;
             case CommandNames.TempoTap:
             {
                 var tap = Read<TapTempoResult>(result);
@@ -181,7 +181,14 @@ internal static class Formatter
 
     private static string CountIn(StemSplitter.Core.Player.PlayerCountIn? c) =>
         c is null ? "No count-in in a live session."
-            : $"{(c.On ? "on" : "off")}, {c.Beats} clicks at {c.Bpm:0.#} bpm{(c.FromLoopStart ? ", from the loop's start" : "")}";
+            : $"{(c.On ? "on" : "off")}, {Tempo(c)}{(c.FromLoopStart ? ", from the loop's start" : "")}";
+
+    private static string Tempo(StemSplitter.Core.Player.PlayerCountIn c) => c.Source switch
+    {
+        StemSplitter.Core.Player.TempoSource.Detected => $"{c.Beats} clicks at {c.Bpm:0.#} bpm (detected, {c.Confidence:P0} sure)",
+        StemSplitter.Core.Player.TempoSource.Tapped => $"{c.Beats} clicks at {c.Bpm:0.#} bpm (tapped{(c.DetectedBpm is { } d ? $"; detected {d:0.#}" : "")})",
+        _ => $"no steady beat found{(c.DetectedBpm is { } d ? $" ({d:0.#} bpm, {c.Confidence:P0} sure)" : "")}: play starts {StemSplitter.Core.Player.CountInMath.PreRollSeconds:0} s early instead",
+    };
 
     private static void Transport(TransportResult r, TextWriter o) =>
         o.WriteLine($"{r.Status.ToString().ToLowerInvariant()} at {Clock(r.Position)}");

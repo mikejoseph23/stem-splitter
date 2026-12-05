@@ -154,7 +154,7 @@ public class SpeedRenderTests
         const int beats = 4;
         const double bpm = 240;
         long beatOut = CountInMath.BeatFrames(bpm, Rate);
-        long beatSrc = CountInMath.BeatFrames(bpm, Rate, speed);
+        long beatSrc = (long)Math.Round(60.0 * Rate * speed / bpm); // a beat of output time, in stream frames at this speed
         long lead = beats * beatSrc;
         int total = (int)lead + Rate;
         var source = MixerRenderTests.Frames(2, total, (i, s, _) =>

@@ -5,6 +5,7 @@ using StemSplitter.Core.Library;
 using StemSplitter.Core.Platform;
 using StemSplitter.Core.Player;
 using StemSplitter.Core.Settings;
+using StemSplitter.Core.Tempo;
 
 namespace StemSplitter.Hosting;
 
@@ -25,6 +26,11 @@ public sealed partial class StemSplitterHost
         services.AddSingleton<TierPolicyHolder>();
         services.AddSingleton<ITierPolicySource>(sp => sp.GetRequiredService<TierPolicyHolder>());
 
+        // The count-in's tempo and beat grid, detected from each track's separated drums on a thread of its own.
+        services.AddSingleton<ITempoDetector>(sp => new TempoDetector(
+            sp.GetRequiredService<StemLibrary>(),
+            sp.GetRequiredService<ILogger<TempoDetector>>()));
+
         services.AddSingleton(new PlayerOptions());
         services.AddSingleton(sp => new StemPlayer(
             sp.GetRequiredService<StemLibrary>(),
@@ -33,7 +39,8 @@ public sealed partial class StemSplitterHost
             sp.GetRequiredService<SettingsStore>(),
             sp.GetRequiredService<ITierPolicySource>(),
             sp.GetRequiredService<PlayerOptions>(),
-            sp.GetRequiredService<ILogger<StemPlayer>>()));
+            sp.GetRequiredService<ILogger<StemPlayer>>(),
+            sp.GetRequiredService<ITempoDetector>()));
         services.AddSingleton<IPlayer>(sp => sp.GetRequiredService<StemPlayer>());
     }
 }

@@ -78,7 +78,7 @@ public sealed class SettingsStore : IDisposable
     /// <summary>Whether play starts from the loop's start when the playhead is inside a loop that is on.</summary>
     public const string CountInFromLoopStartKey = "countIn.fromLoopStart";
 
-    /// <summary>An object of tempos by track id (beats per minute); the library's files are not touched.</summary>
+    /// <summary>An object of tapped or typed tempos by track id (beats per minute), each overriding the detected tempo; the library's files are not touched.</summary>
     public const string CountInTemposKey = "countIn.tempos";
 
     private readonly string _path;
@@ -366,6 +366,15 @@ public sealed class SettingsStore : IDisposable
         var tempos = GetNode(CountInTemposKey) as JsonObject ?? new JsonObject();
         tempos[trackId] = JsonValue.Create(bpm);
         SetNode(CountInTemposKey, tempos);
+    }
+
+    /// <summary>Forgets a track's saved tempo (the count-in goes back to the detected one).</summary>
+    public void RemoveTrackTempo(string trackId)
+    {
+        if (GetNode(CountInTemposKey) is not JsonObject tempos || !tempos.ContainsKey(trackId)) return;
+        var copy = (JsonObject)tempos.DeepClone();
+        copy.Remove(trackId);
+        SetNode(CountInTemposKey, copy);
     }
 
     /// <summary>The saved mixer (see <see cref="MixerLogic.RestoreMix"/>), or null when nothing was saved.</summary>

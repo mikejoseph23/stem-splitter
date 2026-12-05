@@ -375,17 +375,17 @@ public sealed record CountInSetArgs
     [CommandArg("How many clicks before the music, 1 to 16 (4 is one bar of 4/4).")]
     public int? Beats { get; init; }
 
-    [CommandArg("The open track's tempo in beats per minute, 30 to 300.")]
+    [CommandArg("A tempo for the open track in beats per minute, 30 to 300 (the song's tempo); it overrides the detected tempo until tempo.clear.")]
     public double? Bpm { get; init; }
 
     [CommandArg("on or off: with a loop on and the playhead inside it, play starts from the loop's start.")]
     public bool? FromLoopStart { get; init; }
 }
 
-/// <summary>The count-in after <c>countin.set</c> or <c>tempo.tap</c>, or null in a live session.</summary>
+/// <summary>The count-in after <c>countin.set</c>, <c>tempo.tap</c> or <c>tempo.clear</c>, or null in a live session.</summary>
 public sealed record CountInResult(Player.PlayerCountIn? CountIn);
 
-/// <summary><c>tempo.tap</c>: the tempo so far (null until two taps), the taps counted, and the count-in.</summary>
+/// <summary><c>tempo.tap</c>: the song's tempo from the taps so far (null until two taps; the taps over the speed), the taps counted, and the count-in.</summary>
 public sealed record TapTempoResult(double? Bpm, int Taps, Player.PlayerCountIn? CountIn);
 
 /// <summary><c>loop.toggle</c>.</summary>

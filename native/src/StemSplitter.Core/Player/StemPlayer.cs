@@ -7,6 +7,7 @@ using StemSplitter.Core.Library;
 using StemSplitter.Core.Mixer;
 using StemSplitter.Core.Platform;
 using StemSplitter.Core.Settings;
+using StemSplitter.Core.Tempo;
 
 namespace StemSplitter.Core.Player;
 
@@ -113,12 +114,15 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
     /// <summary>
     /// The playhead of a run: enough to compute the position from the audio clock without the lock. Frame
     /// <c>FrameBase + k</c> of the generation plays source sample <c>Anchor + k</c>, wrapping over the loop when
-    /// <c>Looping</c> (<see cref="LoopMath.SourceAt"/>). A count-in puts <c>LeadFrames</c> of clicks first (<c>BeatFrames</c>
-    /// each), so frame <c>FrameBase + LeadFrames + k</c> plays source sample <c>Anchor + k</c>.
+    /// <c>Looping</c> (<see cref="LoopMath.SourceAt"/>). A count-in puts <c>LeadFrames</c> first, with <c>Beats</c> clicks
+    /// <c>BeatFrames</c> apart, so frame <c>FrameBase + LeadFrames + k</c> plays source sample <c>Anchor + k</c>.
     /// </summary>
-    private sealed record LiveRun(uint Generation, long Anchor, long NumSamples, int SampleRate, long FrameBase = 0, long LoopStart = 0, long LoopEnd = 0, bool Looping = false, long LeadFrames = 0, long BeatFrames = 0);
+    private sealed record LiveRun(uint Generation, long Anchor, long NumSamples, int SampleRate, long FrameBase = 0, long LoopStart = 0, long LoopEnd = 0, bool Looping = false, long LeadFrames = 0, long BeatFrames = 0, int Beats = 0);
 
-    /// <summary>Builds the player. Nothing is opened until a track is loaded and played; call <see cref="Start"/> for the feeder thread.</summary>
+    /// <summary>
+    /// Builds the player. Nothing is opened until a track is loaded and played; call <see cref="Start"/> for the feeder
+    /// thread. Without a <paramref name="tempo"/> detector the count-in has only tapped tempos (and the pre-roll).
+    /// </summary>
     public StemPlayer(
         StemLibrary library,
         IJobManager jobs,
@@ -126,7 +130,8 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
         SettingsStore settings,
         ITierPolicySource tier,
         PlayerOptions? options = null,
-        ILogger<StemPlayer>? logger = null)
+        ILogger<StemPlayer>? logger = null,
+        ITempoDetector? tempo = null)
     {
         _library = library;
         _jobs = jobs;
@@ -135,6 +140,7 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
         _tier = tier;
         _options = options ?? new PlayerOptions();
         _log = logger ?? NullLogger<StemPlayer>.Instance;
+        _tempo = tempo;
 
         LoadCountInSettings();
         _savedMixer = settings.SavedMixer;

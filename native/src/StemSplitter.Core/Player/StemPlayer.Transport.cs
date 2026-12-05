@@ -49,7 +49,17 @@ public sealed partial class StemPlayer
 
         if (_pos >= _numSamples - (long)Math.Round(_options.RestartThresholdSeconds * _sampleRate)) _pos = 0;
         bool countIn = CountInWantedLocked();
-        if (countIn) ApplyLoopStartLocked();
+        if (countIn)
+        {
+            ApplyLoopStartLocked();
+            var plan = PlanCountInLocked();
+            if (plan.PreRoll)
+            {
+                // No tempo to click: start a little early and let the music count you in.
+                _pos = plan.Start;
+                countIn = false;
+            }
+        }
         _wantPlay = true;
         var before = _rest;
         _rest = Rest.Paused;
@@ -155,19 +165,33 @@ public sealed partial class StemPlayer
     /// Starts feeding from <c>_pos</c>: a new generation (so nothing queued before is ever played), a first second of
     /// audio queued, then the device started. When the chunk under the playhead is not separated nothing is queued; the
     /// player asks for it and waits in <see cref="PlayerStatus.Buffering"/>. With <paramref name="countIn"/> the run opens
-    /// with the count-in's clicks (see <c>StemPlayer.CountIn.cs</c>). Lock held.
+    /// with the count-in's clicks (see <c>StemPlayer.CountIn.cs</c>), placed on the song's beat. Lock held.
     /// </summary>
     private void BeginRunLocked(bool countIn = false, long leadSkip = 0)
     {
         EnsureEngineLocked();
+        _beatFrames = 0;
+        _leadFrames = 0;
+        _leadBeats = 0;
+        if (countIn)
+        {
+            var plan = PlanCountInLocked();
+            if (plan.PreRoll) countIn = false; // the grid changed since play was pressed; the run just plays
+            else
+            {
+                _pos = plan.Start;
+                _beatFrames = plan.BeatFrames;
+                _leadFrames = plan.LeadFrames;
+                _leadBeats = plan.Beats;
+            }
+        }
         _generation++;
         _audio.Flush(_generation);
         _anchor = _pos;
         _fed = _pos;
         _outFed = 0;
-        _beatFrames = CountInMath.BeatFrames(_ciBpm, _sampleRate, _speed); // in stream frames: the clicks keep their tempo at any speed
-        _leadFrames = countIn ? _ciBeats * _beatFrames : 0;
-        _leadFed = countIn ? leadSkip : 0; // a count-in that starts again partway (a loop change) carries on from its beat
+        long skip = countIn ? Math.Min(leadSkip, _leadFrames) : 0;
+        _leadFed = skip; // a count-in that starts again partway (a loop change) carries on from its beat
         StartRunLoopLocked();
         _askedChunk = -1;
         _stalledChunk = -1;
@@ -185,7 +209,7 @@ public sealed partial class StemPlayer
         if (_outFed > 0)
         {
             StartEngineLocked();
-            _live = FileRunLocked(_anchor, countIn ? -leadSkip : 0, _leadFrames, _beatFrames);
+            _live = FileRunLocked(_anchor, -skip, _leadFrames, _beatFrames, _leadBeats);
             // The clicks play while the first chunk separates: ask for it now, so the music is there when they end.
             if (_leadFrames > 0 && !IsReadyLocked(ChunkAt(_pos))) RequestChunkLocked(ChunkAt(_pos), force: false);
             return;
@@ -208,6 +232,7 @@ public sealed partial class StemPlayer
         _runLooping = false;
         _leadFrames = 0;
         _leadFed = 0;
+        _leadBeats = 0;
         if (_engineOpen)
         {
             StopEngineLocked();

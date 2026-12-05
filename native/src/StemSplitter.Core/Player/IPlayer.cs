@@ -59,12 +59,17 @@ public interface IPlayer
     void ClearLoop();
 
     /// <summary>
-    /// Changes the count-in (any argument may be left out): on or off, the clicks before the music (1 to 16), the tempo of
-    /// the open track (30 to 300 bpm; kept in the settings file), and whether play starts from a loop's start. The next play
-    /// counts in; one already running is not changed.
+    /// Changes the count-in (any argument may be left out): on or off, the clicks before the music (1 to 16), a tempo for
+    /// the open track (30 to 300 bpm, the song's tempo; kept in the settings file, it overrides the detected tempo until
+    /// <see cref="ClearTempo"/>), and whether play starts from a loop's start. The next play counts in; one already
+    /// running is not changed.
     /// </summary>
     /// <exception cref="PlayerRefusedException">A live session, or a value out of range.</exception>
     void SetCountIn(bool? on, int? beats, double? bpm, bool? fromLoopStart);
+
+    /// <summary>Forgets the open track's tapped or typed tempo, so the count-in uses the detected one again.</summary>
+    /// <exception cref="PlayerRefusedException">A live session, or no track is open.</exception>
+    void ClearTempo();
 
     /// <summary>Sets a stem's fader (dB, clamped to the fader range).</summary>
     void SetStemGain(string stem, double db);

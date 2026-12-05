@@ -1,25 +1,57 @@
+using StemSplitter.Core.Tempo;
+
 namespace StemSplitter.Core.Player;
 
+/// <summary>Where the count-in's tempo comes from.</summary>
+public enum TempoSource
+{
+    /// <summary>No tempo: no track, or no steady beat found (yet). A count-in play has a pre-roll instead of clicks.</summary>
+    None,
+
+    /// <summary>Detected from the track's separated drums.</summary>
+    Detected,
+
+    /// <summary>Tapped or typed for this track: overrides the detected tempo until it is cleared.</summary>
+    Tapped,
+}
+
 /// <summary>
-/// The count-in as the snapshot carries it: the settings, and which beat is sounding. Null in the snapshot in live mode.
+/// The count-in as the snapshot carries it: the settings, where the tempo comes from, and which beat is sounding. Null in
+/// the snapshot in live mode.
 /// </summary>
 /// <param name="On">True when pressing play counts in first.</param>
 /// <param name="Beats">How many clicks before the music (one bar is 4).</param>
-/// <param name="Bpm">The tempo of the open track (the default tempo when no track is open).</param>
+/// <param name="Bpm">The tempo in effect: tapped, else detected, else the default (the song's tempo; the clicks follow the speed).</param>
 /// <param name="FromLoopStart">True when, with a loop on and the playhead inside it, play starts from the loop's start.</param>
 /// <param name="Beat">The beat sounding now, 1 to <paramref name="Beats"/>, or 0 when not counting in (moves without a change event, like the position).</param>
-public sealed record PlayerCountIn(bool On, int Beats, double Bpm, bool FromLoopStart, int Beat);
+/// <param name="Source">Where <paramref name="Bpm"/> comes from; <see cref="TempoSource.None"/> means play has a pre-roll instead of clicks.</param>
+/// <param name="DetectedBpm">The tempo detected from the drums (even one too unsure to use), or null when none yet.</param>
+/// <param name="Confidence">How sure the detection is, 0 to 1 (it is used from <see cref="BeatGrid.Usable"/>).</param>
+public sealed record PlayerCountIn(bool On, int Beats, double Bpm, bool FromLoopStart, int Beat,
+    TempoSource Source = TempoSource.None, double? DetectedBpm = null, double Confidence = 0);
 
 /// <summary>
-/// The count-in rules. The clicks are heard in output time: the tempo and the tick do not depend on the playback speed.
-/// They are queued as frames of the stem stream, which the engine takes at the speed (0.75 frames per output frame at
-/// 75 %), and the engine leaves the click channel out of its time stretch; so at a speed other than 1 a beat spans
-/// <c>speed</c> times as many stream frames and the tick is written compressed by the same factor. Pure functions; the
-/// player applies them.
+/// How a count-in play starts. With clicks: the music starts at <see cref="Start"/> after <see cref="LeadFrames"/> frames
+/// of <see cref="Beats"/> clicks <see cref="BeatFrames"/> apart, placed so the beat after the last click falls on the
+/// song's beat. A pre-roll (no clicks, <see cref="LeadFrames"/> 0): the music starts a little early at
+/// <see cref="Start"/> and counts you in itself.
+/// </summary>
+public readonly record struct CountInPlan(long Start, long BeatFrames, long LeadFrames, int Beats)
+{
+    /// <summary>True for a pre-roll: no clicks.</summary>
+    public bool PreRoll => LeadFrames <= 0;
+}
+
+/// <summary>
+/// The count-in rules. The clicks follow the song: a beat is the song's beat in source frames, and they are queued as
+/// frames of the stem stream, which the engine takes at the speed (0.75 frames per output frame at 75 %), so at any speed
+/// they keep time with the music as it is heard. The engine leaves the click channel out of its time stretch and the tick
+/// is written compressed by the speed, so the tick itself sounds the same at every speed. Pure functions; the player
+/// applies them.
 /// </summary>
 /// <remarks>
-/// A count-in is <c>beats</c> beats of <c>beatFrames</c> stream frames each, queued ahead of the music in the same stream,
-/// so the music starts on the beat after the last click, to the sample, whatever the device's latency.
+/// A count-in is <c>beats</c> clicks <c>beatFrames</c> apart, queued ahead of the music in the same stream, so the music
+/// starts where the plan says to the sample, whatever the device's latency.
 /// </remarks>
 public static class CountInMath
 {
@@ -47,15 +79,50 @@ public static class CountInMath
     /// <summary>True for a tempo the count-in can use.</summary>
     public static bool IsValidBpm(double bpm) => double.IsFinite(bpm) && bpm >= MinBpm && bpm <= MaxBpm;
 
-    /// <summary>
-    /// Stream frames in one beat at this tempo and rate, at least 1: a beat of output time, which at a playback
-    /// <paramref name="speed"/> other than 1 spans <c>speed</c> times as many frames of the stream.
-    /// </summary>
-    public static long BeatFrames(double bpm, int sampleRate, double speed = 1) =>
-        Math.Max(1, (long)Math.Round(60.0 * sampleRate * speed / bpm));
+    /// <summary>Seconds of output time a pre-roll starts before the play point, when there is no tempo to click.</summary>
+    public const double PreRollSeconds = 2.0;
 
-    /// <summary>Stream frames of the whole count-in: <paramref name="beats"/> beats.</summary>
-    public static long LeadFrames(int beats, double bpm, int sampleRate, double speed = 1) => beats * BeatFrames(bpm, sampleRate, speed);
+    /// <summary>Stream (source) frames in one beat of the song at this tempo and rate, at least 1.</summary>
+    public static long BeatFrames(double bpm, int sampleRate) =>
+        Math.Max(1, (long)Math.Round(60.0 * sampleRate / bpm));
+
+    /// <summary>Stream frames of a whole count-in that starts on a beat: <paramref name="beats"/> beats.</summary>
+    public static long LeadFrames(int beats, double bpm, int sampleRate) => beats * BeatFrames(bpm, sampleRate);
+
+    /// <summary>
+    /// Plans a count-in play from <paramref name="pos"/>. The beat period is the tapped tempo, else the detected grid's
+    /// local period. When the grid is sure of the beat near <paramref name="pos"/>, the clicks are placed so the beat after
+    /// the last one is the song's next beat: the music comes in a fraction of a beat before it (a pickup), or, when the
+    /// play point is just after a beat (by less than about 60 ms), from that beat, so its hit is not cut. Without a grid a
+    /// tapped tempo clicks and the music follows the last click. With neither (no drums, rubato, a passage without a
+    /// steady beat) the plan is a pre-roll: start <see cref="PreRollSeconds"/> of output time early, but not before
+    /// <paramref name="earliest"/> (the start of the separated audio around <paramref name="pos"/>).
+    /// </summary>
+    public static CountInPlan Plan(long pos, int beats, double? tappedBpm, BeatGrid? grid, int sampleRate, double speed, long earliest)
+    {
+        if (!(speed > 0)) speed = 1;
+        earliest = Math.Min(earliest, pos);
+        double beat = 0, local = 0, sure = 0;
+        bool onGrid = grid is { Bpm: > 0 } g && g.TryBeatNear(pos, 0.08 * sampleRate, out beat, out local, out sure) && sure >= BeatGrid.Usable;
+
+        double period;
+        if (tappedBpm is { } tapped && IsValidBpm(tapped)) period = 60.0 * sampleRate / tapped;
+        else if (onGrid) period = local;
+        else return new CountInPlan(Math.Max(earliest, pos - (long)Math.Round(PreRollSeconds * sampleRate * speed)), 0, 0, 0);
+
+        long beatFrames = Math.Max(1, (long)Math.Round(period));
+        long start = pos;
+        double before = 0; // how far before the song's beat the music comes in
+        if (onGrid)
+        {
+            double tolerance = Math.Min(0.25 * period, Math.Max(0.06 * sampleRate, 0.12 * period));
+            double delta = ((beat - pos) % period + period) % period;
+            if (delta > period - tolerance) start = Math.Max(earliest, pos - (long)Math.Round(period - delta)); // just after a beat: from it
+            else before = delta;
+        }
+        long lead = beats * beatFrames - (long)Math.Round(before);
+        return new CountInPlan(start, beatFrames, lead, beats);
+    }
 
     /// <summary>
     /// The beat sounding after <paramref name="elapsed"/> frames of the count-in: 1 to <paramref name="beats"/>, or 0 once the

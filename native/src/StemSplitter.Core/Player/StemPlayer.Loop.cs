@@ -107,8 +107,8 @@ public sealed partial class StemPlayer
         new(_generation, anchor, _numSamples, _sampleRate, frameBase, _runLoopStart, _runLoopEnd, _runLooping);
 
     /// <summary>The run of a count-in: the clicks first, then the music from <paramref name="anchor"/>. Lock held.</summary>
-    private LiveRun FileRunLocked(long anchor, long frameBase, long leadFrames, long beatFrames) =>
-        new(_generation, anchor, _numSamples, _sampleRate, frameBase, _runLoopStart, _runLoopEnd, _runLooping, leadFrames, beatFrames);
+    private LiveRun FileRunLocked(long anchor, long frameBase, long leadFrames, long beatFrames, int beats) =>
+        new(_generation, anchor, _numSamples, _sampleRate, frameBase, _runLoopStart, _runLoopEnd, _runLooping, leadFrames, beatFrames, beats);
 
     /// <summary>The feed reached the loop's end: carry on from its start. Lock held.</summary>
     private void WrapLocked()
