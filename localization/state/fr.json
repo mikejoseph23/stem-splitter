@@ -3271,11 +3271,19 @@
       "state": "needs_review"
     },
     "features.mixer.body": {
-      "source": "A fader, mute and solo for drums, bass, vocals and other, plus a master. Keyboard shortcuts for all of it.",
+      "source": "A fader, mute and solo for drums, bass, vocals and other, plus a master. Soft solo keeps the rest of the band quietly underneath the part you are learning. Keyboard shortcuts for all of it.",
       "state": "needs_review"
     },
     "features.mixer.title": {
       "source": "A mixer for every stem",
+      "state": "needs_review"
+    },
+    "features.practice.body": {
+      "source": "Loop a passage, slow it down without changing the pitch, move it to another key, and count in on the song's own beat.",
+      "state": "needs_review"
+    },
+    "features.practice.title": {
+      "source": "Practice tools",
       "state": "needs_review"
     },
     "features.record.body": {
@@ -3307,7 +3315,7 @@
       "state": "needs_review"
     },
     "install.ffmpeg": {
-      "source": "Install ffmpeg as above if you have not.",
+      "source": "Optional: install ffmpeg as above to open more kinds of files.",
       "state": "needs_review"
     },
     "installLinux.chmod": {
@@ -3427,7 +3435,7 @@
       "state": "needs_review"
     },
     "modes.file.formats": {
-      "source": "Reads MP3, WAV, FLAC, M4A and anything else ffmpeg can read (see Requirements below).",
+      "source": "Reads MP3, WAV and FLAC on its own, and M4A on a Mac or Windows. Install ffmpeg to open almost any other audio or video file (see Requirements below).",
       "state": "needs_review"
     },
     "modes.file.heading": {
@@ -3495,7 +3503,7 @@
       "state": "needs_review"
     },
     "requirements.ffmpeg": {
-      "source": "<strong>ffmpeg</strong>, a free tool that reads your song files. On a Mac, with <a href=\"https://brew.sh\">Homebrew</a>: <code>brew install ffmpeg</code>. On Windows, in a terminal: <code>winget install --id Gyan.FFmpeg -e</code>. On Linux, from your distribution's packages, for example <code>sudo apt install ffmpeg</code> on Ubuntu or Debian.",
+      "source": "<strong>ffmpeg</strong> (optional), a free tool for song files the app cannot read on its own. On a Mac, with <a href=\"https://brew.sh\">Homebrew</a>: <code>brew install ffmpeg</code>. On Windows, in a terminal: <code>winget install --id Gyan.FFmpeg -e</code>. On Linux, from your distribution's packages, for example <code>sudo apt install ffmpeg</code> on Ubuntu or Debian.",
       "state": "needs_review"
     },
     "requirements.heading": {

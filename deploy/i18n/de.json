@@ -26,7 +26,7 @@
       },
       "body": "Ziehen Sie eine Audiodatei auf das Fenster oder wählen Sie <strong>Song öffnen</strong>. Auf einem ausreichend schnellen Computer beginnt die Wiedergabe fast sofort, und die Trennung bleibt der Stelle voraus, die Sie gerade hören.",
       "slower": "Auf einem langsameren Computer wird zuerst der ganze Song getrennt und dann abgespielt.",
-      "formats": "Liest MP3, WAV, FLAC, M4A und alles andere, was ffmpeg lesen kann (siehe Voraussetzungen unten).",
+      "formats": "Liest MP3, WAV und FLAC von sich aus, M4A auf dem Mac und unter Windows. Mit ffmpeg öffnet es fast jede andere Audio- oder Videodatei (siehe Voraussetzungen unten).",
       "library": "Jeder getrennte Song bleibt in einer Mediathek auf Ihrem Computer und öffnet sich deshalb sofort wieder. Nichts wird irgendwohin hochgeladen."
     },
     "live": {
@@ -98,7 +98,11 @@
     "heading": "Was die App noch kann",
     "mixer": {
       "title": "Ein Mixer für jeden Stem",
-      "body": "Fader, Stumm und Solo für Drums, Bass, Gesang und Andere, dazu ein Master. Für alles gibt es Tastaturkurzbefehle."
+      "body": "Fader, Stumm und Solo für Drums, Bass, Gesang und Andere, dazu ein Master. Das weiche Solo lässt den Rest der Band leise unter der Stimme weiterspielen, die Sie gerade lernen. Für alles gibt es Tastaturkurzbefehle."
+    },
+    "practice": {
+      "title": "Werkzeuge zum Üben",
+      "body": "Eine Passage in Schleife spielen, langsamer abspielen ohne Änderung der Tonhöhe, in eine andere Tonart transponieren und im Takt des Songs einzählen."
     },
     "record": {
       "title": "Mitspielen und aufnehmen",
@@ -118,7 +122,7 @@
     "mac": "<strong>Mac:</strong> macOS {min_macos} oder neuer, auf einem Mac mit Apple Silicon oder Intel.",
     "windows": "<strong>Windows:</strong> Windows 10 (Version 2004 oder neuer) oder Windows 11, 64 Bit. Mit einer Grafikkarte geht es viel schneller; ohne sie übernimmt der Prozessor die Arbeit, langsamer.",
     "linux": "<strong>Linux:</strong> ein 64-Bit-PC (x86_64) mit einem Desktop, der Ton über PulseAudio oder PipeWire ausgibt, wie es die meisten Distributionen tun. Die Trennung läuft auf dem Prozessor, daher wird ein Song auf den meisten Computern zuerst getrennt und abgespielt, wenn er fertig ist.",
-    "ffmpeg": "<strong>ffmpeg</strong>, ein kostenloses Werkzeug, das Ihre Songdateien liest. Auf dem Mac mit <a href=\"https://brew.sh\">Homebrew</a>: <code>brew install ffmpeg</code>. Unter Windows in einem Terminal: <code>winget install --id Gyan.FFmpeg -e</code>. Unter Linux aus den Paketen Ihrer Distribution, zum Beispiel <code>sudo apt install ffmpeg</code> unter Ubuntu oder Debian."
+    "ffmpeg": "<strong>ffmpeg</strong> (optional), ein kostenloses Werkzeug für Songdateien, die die App nicht selbst lesen kann. Auf dem Mac mit <a href=\"https://brew.sh\">Homebrew</a>: <code>brew install ffmpeg</code>. Unter Windows in einem Terminal: <code>winget install --id Gyan.FFmpeg -e</code>. Unter Linux aus den Paketen Ihrer Distribution, zum Beispiel <code>sudo apt install ffmpeg</code> unter Ubuntu oder Debian."
   },
   "installMac": {
     "heading": "Installation auf dem Mac",
@@ -126,7 +130,7 @@
     "firstOpen": "Starten Sie die App aus „Programme“. Beim ersten Mal fragt macOS, ob eine aus dem Internet geladene App geöffnet werden soll; wählen Sie „Öffnen“."
   },
   "install": {
-    "ffmpeg": "Installieren Sie ffmpeg wie oben beschrieben, falls noch nicht geschehen."
+    "ffmpeg": "Optional: Installieren Sie ffmpeg wie oben beschrieben, um weitere Dateiarten zu öffnen."
   },
   "installWindows": {
     "heading": "Installation unter Windows",

@@ -26,7 +26,7 @@
       },
       "body": "Glissez un fichier audio sur la fenêtre, ou choisissez <strong>Ouvrir un morceau</strong>. Sur un ordinateur assez rapide, la lecture commence presque aussitôt, et la séparation garde de l'avance sur ce que vous écoutez.",
       "slower": "Sur un ordinateur plus lent, le morceau est d'abord séparé en entier, puis lu.",
-      "formats": "Lit les fichiers MP3, WAV, FLAC, M4A et tout ce que ffmpeg sait lire (voir « Configuration requise » plus bas).",
+      "formats": "Lit seul les fichiers MP3, WAV et FLAC, et M4A sur Mac et sous Windows. Installez ffmpeg pour ouvrir presque tout autre fichier audio ou vidéo (voir « Configuration requise » plus bas).",
       "library": "Chaque morceau séparé est conservé dans une bibliothèque sur votre ordinateur, et se rouvre aussitôt. Rien n'est envoyé nulle part."
     },
     "live": {
@@ -98,7 +98,11 @@
     "heading": "Ce qu'il sait faire d'autre",
     "mixer": {
       "title": "Un mixeur pour chaque stem",
-      "body": "Un fader, un bouton Muet et un bouton Solo pour la batterie, la basse, la voix et les autres, plus un master. Et des raccourcis clavier pour tout."
+      "body": "Un fader, un bouton Muet et un bouton Solo pour la batterie, la basse, la voix et les autres, plus un master. Le solo doux garde le reste du groupe en sourdine sous la partie que vous apprenez. Et des raccourcis clavier pour tout."
+    },
+    "practice": {
+      "title": "Outils de travail",
+      "body": "Bouclez un passage, ralentissez-le sans changer la hauteur, transposez-le dans une autre tonalité et lancez un décompte sur le temps du morceau."
     },
     "record": {
       "title": "Jouez par-dessus et enregistrez",
@@ -118,7 +122,7 @@
     "mac": "<strong>Mac :</strong> macOS {min_macos} ou ultérieur, sur un Mac Apple Silicon ou Intel.",
     "windows": "<strong>Windows :</strong> Windows 10 (version 2004 ou ultérieure) ou Windows 11, 64 bits. Une carte graphique accélère nettement le travail ; sans elle, c'est le processeur qui s'en charge, plus lentement.",
     "linux": "<strong>Linux :</strong> un PC 64 bits (x86_64) avec un environnement de bureau qui diffuse le son via PulseAudio ou PipeWire, comme la plupart des distributions. La séparation tourne sur le processeur : sur la plupart des ordinateurs, un morceau est donc d'abord séparé, puis lu une fois terminé.",
-    "ffmpeg": "<strong>ffmpeg</strong>, un outil gratuit qui lit vos morceaux. Sur Mac, avec <a href=\"https://brew.sh\">Homebrew</a> : <code>brew install ffmpeg</code>. Sous Windows, dans un terminal : <code>winget install --id Gyan.FFmpeg -e</code>. Sous Linux, depuis les paquets de votre distribution, par exemple <code>sudo apt install ffmpeg</code> sous Ubuntu ou Debian."
+    "ffmpeg": "<strong>ffmpeg</strong> (facultatif), un outil gratuit pour les morceaux que l’application ne sait pas lire seule. Sur Mac, avec <a href=\"https://brew.sh\">Homebrew</a> : <code>brew install ffmpeg</code>. Sous Windows, dans un terminal : <code>winget install --id Gyan.FFmpeg -e</code>. Sous Linux, depuis les paquets de votre distribution, par exemple <code>sudo apt install ffmpeg</code> sous Ubuntu ou Debian."
   },
   "installMac": {
     "heading": "Installer sur Mac",
@@ -126,7 +130,7 @@
     "firstOpen": "Lancez-le depuis Applications. La première fois, macOS demande s'il faut ouvrir une application téléchargée sur Internet ; choisissez « Ouvrir »."
   },
   "install": {
-    "ffmpeg": "Installez ffmpeg comme indiqué plus haut, si ce n'est pas déjà fait."
+    "ffmpeg": "Facultatif : installez ffmpeg comme indiqué plus haut pour ouvrir plus de types de fichiers."
   },
   "installWindows": {
     "heading": "Installer sous Windows",

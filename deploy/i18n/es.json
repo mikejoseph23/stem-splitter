@@ -26,7 +26,7 @@
       },
       "body": "Arrastre un archivo de audio a la ventana o elija <strong>Abrir canción</strong>. En una computadora lo bastante rápida empieza a sonar casi al instante, y la separación siempre va por delante de lo que está escuchando.",
       "slower": "En una computadora más lenta, primero se separa la canción completa y después se reproduce.",
-      "formats": "Lee MP3, WAV, FLAC, M4A y cualquier otro formato que ffmpeg pueda leer (consulte Requisitos más abajo).",
+      "formats": "Lee MP3, WAV y FLAC por sí mismo, y M4A en una Mac o en Windows. Instale ffmpeg para abrir casi cualquier otro archivo de audio o vídeo (consulte Requisitos más abajo).",
       "library": "Cada canción que separa se guarda en una biblioteca en su computadora, así que vuelve a abrirse al instante. No se sube nada a ninguna parte."
     },
     "live": {
@@ -98,7 +98,11 @@
     "heading": "Qué más hace",
     "mixer": {
       "title": "Un mezclador para cada stem",
-      "body": "Fader, Mute y Solo para batería, bajo, voz y otros, además de un master. Con atajos de teclado para todo."
+      "body": "Fader, Mute y Solo para batería, bajo, voz y otros, además de un master. El solo suave deja el resto de la banda sonando bajito debajo de la parte que está aprendiendo. Con atajos de teclado para todo."
+    },
+    "practice": {
+      "title": "Herramientas para practicar",
+      "body": "Repita un pasaje en bucle, tóquelo más lento sin cambiar la afinación, páselo a otra tonalidad y empiece con una cuenta al pulso de la propia canción."
     },
     "record": {
       "title": "Toque junto con la canción y grabe",
@@ -118,7 +122,7 @@
     "mac": "<strong>Mac:</strong> macOS {min_macos} o posterior, en una Mac con Apple Silicon o Intel.",
     "windows": "<strong>Windows:</strong> Windows 10 (versión 2004 o posterior) o Windows 11, de 64 bits. Con una tarjeta gráfica es mucho más rápido; sin ella, el procesador hace el trabajo, más despacio.",
     "linux": "<strong>Linux:</strong> una PC de 64 bits (x86_64) con un escritorio que reproduzca el sonido mediante PulseAudio o PipeWire, como la mayoría de las distribuciones. La separación se hace en el procesador, así que en la mayoría de las computadoras una canción se separa primero y se reproduce cuando termina.",
-    "ffmpeg": "<strong>ffmpeg</strong>, una herramienta gratuita que lee sus archivos de canciones. En una Mac, con <a href=\"https://brew.sh\">Homebrew</a>: <code>brew install ffmpeg</code>. En Windows, en una terminal: <code>winget install --id Gyan.FFmpeg -e</code>. En Linux, desde los paquetes de su distribución, por ejemplo <code>sudo apt install ffmpeg</code> en Ubuntu o Debian."
+    "ffmpeg": "<strong>ffmpeg</strong> (opcional), una herramienta gratuita para los archivos de canciones que la app no puede leer por sí misma. En una Mac, con <a href=\"https://brew.sh\">Homebrew</a>: <code>brew install ffmpeg</code>. En Windows, en una terminal: <code>winget install --id Gyan.FFmpeg -e</code>. En Linux, desde los paquetes de su distribución, por ejemplo <code>sudo apt install ffmpeg</code> en Ubuntu o Debian."
   },
   "installMac": {
     "heading": "Instalar en una Mac",
@@ -126,7 +130,7 @@
     "firstOpen": "Ábralo desde Aplicaciones. La primera vez, macOS le pregunta si desea abrir una app descargada de internet; elija Abrir."
   },
   "install": {
-    "ffmpeg": "Instale ffmpeg como se indica arriba si aún no lo ha hecho."
+    "ffmpeg": "Opcional: instale ffmpeg como se indica arriba para abrir más tipos de archivo."
   },
   "installWindows": {
     "heading": "Instalar en Windows",

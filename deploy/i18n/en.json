@@ -37,7 +37,7 @@
       "body": "Drag an audio file onto the window, or choose <strong>Open song</strong>. On a fast enough computer it starts playing almost at once, and the splitting stays ahead of where you are listening.",
       "@body": "<strong>Open song</strong> is the app's button: use the app's translation of that button's label.",
       "slower": "On a slower computer the whole song is split first, then played.",
-      "formats": "Reads MP3, WAV, FLAC, M4A and anything else ffmpeg can read (see Requirements below).",
+      "formats": "Reads MP3, WAV and FLAC on its own, and M4A on a Mac or Windows. Install ffmpeg to open almost any other audio or video file (see Requirements below).",
       "@formats": "ffmpeg is a program name, never translated. \"Requirements\" refers to the heading requirements.heading.",
       "library": "Every song you split is kept in a library on your computer, so it opens again at once. Nothing is uploaded anywhere."
     },
@@ -126,7 +126,12 @@
     "heading": "What else it does",
     "mixer": {
       "title": "A mixer for every stem",
-      "body": "A fader, mute and solo for drums, bass, vocals and other, plus a master. Keyboard shortcuts for all of it."
+      "body": "A fader, mute and solo for drums, bass, vocals and other, plus a master. Soft solo keeps the rest of the band quietly underneath the part you are learning. Keyboard shortcuts for all of it."
+    },
+    "practice": {
+      "title": "Practice tools",
+      "body": "Loop a passage, slow it down without changing the pitch, move it to another key, and count in on the song's own beat.",
+      "@body": "Loop, slow down, transpose and count-in are the app's practice controls; \"count in\" means a few clicks before the music starts."
     },
     "record": {
       "title": "Play along and record",
@@ -149,7 +154,7 @@
     "@mac": "Keep {min_macos} as is.",
     "windows": "<strong>Windows:</strong> Windows 10 (version 2004 or later) or Windows 11, 64-bit. A graphics card makes it much faster; without one the processor does the work, more slowly.",
     "linux": "<strong>Linux:</strong> a 64-bit (x86_64) PC with a desktop that plays sound through PulseAudio or PipeWire, as most distributions do. The separation runs on the processor, so on most computers a song is split first and played when it is done.",
-    "ffmpeg": "<strong>ffmpeg</strong>, a free tool that reads your song files. On a Mac, with <a href=\"https://brew.sh\">Homebrew</a>: <code>brew install ffmpeg</code>. On Windows, in a terminal: <code>winget install --id Gyan.FFmpeg -e</code>. On Linux, from your distribution's packages, for example <code>sudo apt install ffmpeg</code> on Ubuntu or Debian.",
+    "ffmpeg": "<strong>ffmpeg</strong> (optional), a free tool for song files the app cannot read on its own. On a Mac, with <a href=\"https://brew.sh\">Homebrew</a>: <code>brew install ffmpeg</code>. On Windows, in a terminal: <code>winget install --id Gyan.FFmpeg -e</code>. On Linux, from your distribution's packages, for example <code>sudo apt install ffmpeg</code> on Ubuntu or Debian.",
     "@ffmpeg": "Keep the link, and the three commands inside <code> exactly as they are."
   },
   "installMac": {
@@ -160,7 +165,7 @@
     "@firstOpen": "Open is the button in macOS's dialog: use the label macOS shows in this language."
   },
   "install": {
-    "ffmpeg": "Install ffmpeg as above if you have not."
+    "ffmpeg": "Optional: install ffmpeg as above to open more kinds of files."
   },
   "installWindows": {
     "heading": "Install on Windows",

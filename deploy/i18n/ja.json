@@ -26,7 +26,7 @@
       },
       "body": "オーディオファイルをウィンドウにドラッグするか、<strong>曲を開く</strong>を選びます。十分に速いコンピューターならほぼすぐに再生が始まり、分離は聴いている位置より常に先行します。",
       "slower": "低速なコンピューターでは、曲全体を先に分離してから再生します。",
-      "formats": "MP3、WAV、FLAC、M4Aのほか、ffmpegが読み込めるファイルなら何でも読み込めます（下記の「動作環境」を参照）。",
+      "formats": "MP3、WAV、FLACはそのまま読み込めます。M4AはMacとWindowsで読み込めます。ffmpegをインストールすると、ほぼどんな音声・動画ファイルでも開けます（下記の「動作環境」を参照）。",
       "library": "分離した曲はすべてコンピューター上のライブラリに保存されるので、次回もすぐに開けます。どこにもアップロードされません。"
     },
     "live": {
@@ -98,7 +98,11 @@
     "heading": "その他の機能",
     "mixer": {
       "title": "ステムごとのミキサー",
-      "body": "ドラム、ベース、ボーカル、その他にそれぞれフェーダー、ミュート、ソロがあり、マスターも備えています。すべてキーボードショートカットで操作できます。"
+      "body": "ドラム、ベース、ボーカル、その他にそれぞれフェーダー、ミュート、ソロがあり、マスターも備えています。ソフトソロでは、練習中のパートの下でほかの音を小さく鳴らしておけます。すべてキーボードショートカットで操作できます。"
+    },
+    "practice": {
+      "title": "練習のための機能",
+      "body": "フレーズをループし、音程を変えずにテンポを落とし、別のキーに移調し、曲の拍に合わせてカウントインできます。"
     },
     "record": {
       "title": "合わせて演奏して録音",
@@ -118,7 +122,7 @@
     "mac": "<strong>Mac：</strong>macOS {min_macos}以降、Apple SiliconまたはIntel搭載のMac。",
     "windows": "<strong>Windows：</strong>Windows 10（バージョン2004以降）またはWindows 11、64ビット版。グラフィックカードがあると大幅に速くなります。ない場合はプロセッサが処理するため、速度は落ちます。",
     "linux": "<strong>Linux：</strong>PulseAudioまたはPipeWireで音を再生するデスクトップ環境（ほとんどのディストリビューションが該当）を備えた64ビット(x86_64) PC。分離はプロセッサで行うため、ほとんどのコンピューターでは、曲を先に分離し、終わってから再生します。",
-    "ffmpeg": "<strong>ffmpeg</strong>は、曲のファイルを読み込むための無料ツールです。Macでは<a href=\"https://brew.sh\">Homebrew</a>を使って<code>brew install ffmpeg</code>、Windowsではターミナルで<code>winget install --id Gyan.FFmpeg -e</code>を実行します。Linuxでは、ディストリビューションのパッケージからインストールします（UbuntuやDebianでは<code>sudo apt install ffmpeg</code>）。"
+    "ffmpeg": "<strong>ffmpeg</strong>（任意）は、アプリだけでは読み込めない曲のファイルを読むための無料ツールです。Macでは<a href=\"https://brew.sh\">Homebrew</a>を使って<code>brew install ffmpeg</code>、Windowsではターミナルで<code>winget install --id Gyan.FFmpeg -e</code>を実行します。Linuxでは、ディストリビューションのパッケージからインストールします（UbuntuやDebianでは<code>sudo apt install ffmpeg</code>）。"
   },
   "installMac": {
     "heading": "Macにインストール",
@@ -126,7 +130,7 @@
     "firstOpen": "「アプリケーション」から起動します。初回は、インターネットからダウンロードしたアプリを開くかどうかmacOSが確認するので、「開く」を選びます。"
   },
   "install": {
-    "ffmpeg": "まだの場合は、上記の手順でffmpegをインストールしてください。"
+    "ffmpeg": "任意：ほかの形式のファイルも開くには、上記の手順でffmpegをインストールしてください。"
   },
   "installWindows": {
     "heading": "Windowsにインストール",

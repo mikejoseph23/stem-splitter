@@ -26,7 +26,7 @@
       },
       "body": "把音频文件拖到窗口上，或选择<strong>打开歌曲</strong>。在速度足够快的电脑上，几乎马上就能开始播放，分离进度始终领先于你正在听的位置。",
       "slower": "在较慢的电脑上，会先分离整首歌曲，再开始播放。",
-      "formats": "可读取 MP3、WAV、FLAC、M4A 以及 ffmpeg 能读取的任何格式（见下方“系统要求”）。",
+      "formats": "可直接读取 MP3、WAV 和 FLAC，在 Mac 和 Windows 上还可读取 M4A。安装 ffmpeg 后几乎可以打开任何其他音频或视频文件（见下方“系统要求”）。",
       "library": "你分离过的每首歌曲都保存在电脑上的资料库中，再次打开立即可用。不会上传任何内容。"
     },
     "live": {
@@ -98,7 +98,11 @@
     "heading": "其他功能",
     "mixer": {
       "title": "覆盖每个分轨的调音台",
-      "body": "鼓、贝斯、人声和其他声部各有推子、静音和独奏，另有主控。全部都有键盘快捷键。"
+      "body": "鼓、贝斯、人声和其他声部各有推子、静音和独奏，另有主控。柔和独奏让乐队其他声部在你正在学习的声部下方轻声继续播放。全部都有键盘快捷键。"
+    },
+    "practice": {
+      "title": "练习工具",
+      "body": "循环播放一个段落，放慢速度而不改变音高，移到另一个调，并按歌曲本身的节拍预备拍进入。"
     },
     "record": {
       "title": "跟着演奏并录音",
@@ -118,7 +122,7 @@
     "mac": "<strong>Mac：</strong>macOS {min_macos} 或更高版本，Apple Silicon 或 Intel Mac 均可。",
     "windows": "<strong>Windows：</strong>Windows 10（2004 版或更高）或 Windows 11，64 位。有显卡会快得多；没有显卡时由处理器承担运算，速度较慢。",
     "linux": "<strong>Linux：</strong>一台 64 位 (x86_64) 电脑，桌面通过 PulseAudio 或 PipeWire 播放声音（大多数发行版都是如此）。分离由处理器运行，因此在大多数电脑上，歌曲会先分离完，然后再播放。",
-    "ffmpeg": "<strong>ffmpeg</strong>，一个读取歌曲文件的免费工具。在 Mac 上通过 <a href=\"https://brew.sh\">Homebrew</a> 安装：<code>brew install ffmpeg</code>。在 Windows 上，在终端中运行：<code>winget install --id Gyan.FFmpeg -e</code>。在 Linux 上，从发行版的软件包安装，例如在 Ubuntu 或 Debian 上运行 <code>sudo apt install ffmpeg</code>。"
+    "ffmpeg": "<strong>ffmpeg</strong>（可选），一个用于读取应用本身无法读取的歌曲文件的免费工具。在 Mac 上通过 <a href=\"https://brew.sh\">Homebrew</a> 安装：<code>brew install ffmpeg</code>。在 Windows 上，在终端中运行：<code>winget install --id Gyan.FFmpeg -e</code>。在 Linux 上，从发行版的软件包安装，例如在 Ubuntu 或 Debian 上运行 <code>sudo apt install ffmpeg</code>。"
   },
   "installMac": {
     "heading": "在 Mac 上安装",
@@ -126,7 +130,7 @@
     "firstOpen": "从“应用程序”中启动它。首次打开时，macOS 会询问是否打开从互联网下载的应用；选择“打开”。"
   },
   "install": {
-    "ffmpeg": "如果还没有安装 ffmpeg，请按上文说明安装。"
+    "ffmpeg": "可选：如需打开更多类型的文件，请按上文说明安装 ffmpeg。"
   },
   "installWindows": {
     "heading": "在 Windows 上安装",
