@@ -81,6 +81,12 @@ STEM_APP_RID=osx-x64 native/build/make-app.sh  # the Intel app, into native/arti
 
 The window comes up at once and the host starts behind it (`AppHost.StartWithControlAsync`: refuse a second copy, load the model, measure the machine on the first launch, open the control socket). The status window and the first-run sheet say what it is doing; the first command that needs the model waits for it. A second copy opens a window that says another one is running and does nothing else. The head's wiring is `App/State/`: `CorePlayerFeed` (the core player's state as the view models read it, the one place the core track is mapped to the UI's) and `GatedCommandBus`.
 
+## Reading song files (the decoder)
+
+`ffmpeg` is optional. The `decoder` setting (Settings > Decoder, `settings set --decoder auto|builtin|ffmpeg`) picks how a song becomes 44.1 kHz stereo float32: `auto` (default) uses the operating system's decoder and ffmpeg only for a file that decoder cannot open and only when ffmpeg is installed; `builtin` never starts ffmpeg; `ffmpeg` always does, as before. The OS decoders are in `libstemaudio` (`sa_decode_*`: AudioToolbox on macOS, Media Foundation on Windows, miniaudio's WAV, FLAC and MP3 on Linux), wrapped by `Platform/Audio/ShimPlatformDecoder.cs`; `Core/Audio/ConfiguredAudioDecoder.cs` makes the choice on every decode, and `BuiltInAudioDecoder` does the mono-to-stereo copy and the resampling. Media Foundation does not trim an encoder's priming, so `GaplessInfo` reads the LAME header or the M4A edit list and `TrimmedPcmReader` trims it (macOS and miniaudio trim it themselves). When a file needs ffmpeg and there is none, `load` fails with the code `decoder.needsFfmpeg` and the app shows its install guide (`FfmpegGuideViewModel`) with a Check again button.
+
+Resume safety: two decoders can start a few hundred samples apart, which would shift a track's chunks. A native track made with the built-in decoder has a `decoder` file (`builtin`) in its folder; with no file it is an ffmpeg track. A track with any separated chunk is only resumed with its own decoder (`JobManager`), even if the setting changed; a track with no chunk yet can switch.
+
 ## The command line
 
 `stem-splitter` is generated from the command catalog (`Core/Commands/CommandCatalog.cs`): one verb per command, `.` in a name is a space (`stem mute bass on`, `library list`), every verb takes `--json`, failures exit non-zero with one sentence on stderr, progress goes to stderr.
@@ -88,7 +94,7 @@ The window comes up at once and the host starts behind it (`AppHost.StartWithCon
 ```bash
 native/build/install-cli.sh          # publishes to native/artifacts/cli/ and links ~/.local/bin/stem-splitter (no admin)
 native/build/install-cli.sh --rid osx-x64   # an Intel build in native/artifacts/cli-osx-x64/ to copy to that Mac (not linked)
-stem-splitter doctor                 # ffmpeg, model, tier, audio, library, socket
+stem-splitter doctor                 # decoder, ffmpeg (optional), model, tier, audio, library, socket
 stem-splitter split song.mp3 -o stems [--mp3] [-m htdemucs]
 stem-splitter host                   # headless host in the foreground; other terminals then control it
 stem-splitter status --json          # answered by the running host (or the app)
@@ -110,7 +116,7 @@ Each later milestone owns its own folders, so parallel workers do not edit the s
 
 ```bash
 native/gate.sh fast       # every merge; budget 3 minutes
-native/gate.sh slow       # real model, sidecar, real ffmpeg fixtures, wall-clock assertions
+native/gate.sh slow       # real model, sidecar, real ffmpeg fixtures (built-in decoder against ffmpeg), wall-clock assertions
 native/gate.sh hardware   # needs an audio device, a granted permission or a person
 ```
 

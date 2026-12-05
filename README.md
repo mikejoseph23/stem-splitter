@@ -14,7 +14,7 @@ Get it from **<https://www.iadev.net/stem-splitter/>**.
 
 The app and the download page are in English, French, German, Spanish, Japanese and Simplified Chinese. The app follows the system language, and Settings > Language picks another. The translations are drafts not yet reviewed by native speakers; corrections are welcome (`localization/review/<language>.csv`).
 
-All need [ffmpeg](https://ffmpeg.org) installed separately to read your song files: `brew install ffmpeg` on a Mac, `winget install --id Gyan.FFmpeg -e` on Windows, your distribution's package on Linux (`sudo apt install ffmpeg`). The app runs it as a separate program and never bundles it.
+The desktop app reads MP3, AAC and M4A, WAV, FLAC and more with the decoder built into your operating system (Mac: MP3, AAC and M4A, ALAC, WAV, AIFF and FLAC; Windows: MP3, AAC and M4A, WAV, FLAC and WMA; Linux: WAV, FLAC and MP3), so nothing needs installing for those. For other formats (OGG, Opus and the like) it asks you to install [ffmpeg](https://ffmpeg.org) and shows the command: `brew install ffmpeg` on a Mac, `winget install --id Gyan.FFmpeg -e` on Windows, your distribution's package on Linux (`sudo apt install ffmpeg`). Settings > Decoder picks Automatic (the default), Built-in only or ffmpeg only. The app runs ffmpeg as a separate program and never bundles it. The Python web player (`stem-split`, `stem-player`) always needs ffmpeg.
 
 ## The model
 
@@ -24,7 +24,7 @@ The Demucs weights are not ours and are not covered by this project's MIT licenc
 
 ## What it does
 
-- **Play while it splits.** Drop a file (MP3, WAV, FLAC, M4A, AAC, AIFF, OGG, Opus, or anything ffmpeg reads) and press play. Each stem gets a fader, mute, solo and a level meter, plus a master fader and keyboard shortcuts. Mixer settings are remembered by stem name.
+- **Play while it splits.** Drop a file (MP3, WAV, FLAC, M4A, AAC, AIFF, or with ffmpeg installed OGG, Opus and anything else it reads) and press play. Each stem gets a fader, mute, solo and a level meter, plus a master fader and keyboard shortcuts. Mixer settings are remembered by stem name.
 - **Live capture.** Capture an app, the system sound or an input, hear it split a few seconds later at one fixed delay the app shows, and mute the stems you do not want. You can monitor your own instrument or microphone alongside with no delay, and record what you hear to a WAV file.
 - **A local library.** Every track you split is kept on your machine (capped at 20 GB, least recently used first) and opens again at once.
 - **A command line and an MCP server.** The app, the `stem-splitter` CLI and a stdio MCP server are generated from one command catalog, so every action is available in all three.
@@ -35,7 +35,7 @@ On a machine too slow to separate ahead of playback, the app splits the track fi
 ### Command line
 
 ```bash
-stem-splitter doctor                    # checks ffmpeg, the model, the speed tier, audio and the library
+stem-splitter doctor                    # checks the decoder, ffmpeg, the model, the speed tier, audio and the library
 stem-splitter split song.mp3 -o stems   # one file per stem (add --mp3 for MP3)
 stem-splitter library list
 stem-splitter bench --report report.json
@@ -84,7 +84,7 @@ There is also an older **web version** in Python (`stem_splitter/`): `stem-playe
 
 ### Native app (macOS)
 
-You need macOS 14.2 or later, the arm64 .NET 10 SDK (on an Apple Silicon Mac), Xcode for the Swift and C shims, and ffmpeg. Run every .NET command through `native/dotnet.sh`, never a bare `dotnet`: it picks the arm64 SDK even when an x64 one comes first on your PATH.
+You need macOS 14.2 or later, the arm64 .NET 10 SDK (on an Apple Silicon Mac), Xcode for the Swift and C shims (ffmpeg is optional for the app; the Python tests and the slow lane use it). Run every .NET command through `native/dotnet.sh`, never a bare `dotnet`: it picks the arm64 SDK even when an x64 one comes first on your PATH.
 
 ```bash
 native/dotnet.sh build native/StemSplitter.slnx   # build the solution
