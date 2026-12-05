@@ -1124,6 +1124,14 @@ Um zuzustimmen und die Einrichtung zu starten, führen Sie aus: stem-splitter mo
     <value>{0} spielt wieder; die Erfassung läuft weiter.</value>
     <comment>Live notice. {0} an app name.</comment>
   </data>
+  <data name="Capture.WaitingForApp" xml:space="preserve">
+    <value>Warte, bis {0} etwas abspielt. Die Erfassung beginnt, sobald es so weit ist.</value>
+    <comment>Live notice: an app was chosen before it played anything. {0} an app name.</comment>
+  </data>
+  <data name="Capture.AppStartedPlaying" xml:space="preserve">
+    <value>{0} spielt ab; die Erfassung hat begonnen.</value>
+    <comment>Live notice: the app the capture was waiting for started to play. {0} an app name.</comment>
+  </data>
   <data name="Capture.CouldNotFollow" xml:space="preserve">
     <value>Die Erfassung konnte der Änderung nicht folgen ({0}). Neuer Versuch.</value>
     <comment>Live notice. {0} a technical message.</comment>

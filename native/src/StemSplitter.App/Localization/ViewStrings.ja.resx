@@ -348,6 +348,10 @@
     <value>音を再生中のアプリ</value>
     <comment>Picker section heading over the list of apps that are playing sound.</comment>
   </data>
+  <data name="SourcePicker.AppsOpen" xml:space="preserve">
+    <value>ほかの開いているアプリ</value>
+    <comment>Picker section heading over the list of apps that are open but not playing sound. Choosing one waits for it to play.</comment>
+  </data>
   <data name="SourcePicker.InputDevices" xml:space="preserve">
     <value>入力デバイス</value>
     <comment>Picker section heading over microphones and audio interfaces.</comment>
@@ -757,7 +761,7 @@
     <comment>Accessibility name of the master strip's soft solo picker.</comment>
   </data>
   <data name="Master.SoloOthersTip" xml:space="preserve">
-    <value>ソフトソロ: ソロ中、ほかのトラックは無音にせず、この分だけ小さく鳴らして参考にします</value>
+    <value>ソフトソロ：ソロ中、ほかのトラックは無音にせず、この分だけ小さく鳴らして参考にします</value>
     <comment>Tooltip on the master strip's soft solo picker.</comment>
   </data>
 </root>

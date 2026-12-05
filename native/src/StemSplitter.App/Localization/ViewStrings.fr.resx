@@ -348,6 +348,10 @@
     <value>Applications qui jouent du son</value>
     <comment>Picker section heading over the list of apps that are playing sound.</comment>
   </data>
+  <data name="SourcePicker.AppsOpen" xml:space="preserve">
+    <value>Autres applications ouvertes</value>
+    <comment>Picker section heading over the list of apps that are open but not playing sound. Choosing one waits for it to play.</comment>
+  </data>
   <data name="SourcePicker.InputDevices" xml:space="preserve">
     <value>Périphériques d'entrée</value>
     <comment>Picker section heading over microphones and audio interfaces.</comment>
@@ -689,7 +693,7 @@
     <comment>Count-in settings: the button you tap along to the beat to set the tempo. One short word.</comment>
   </data>
   <data name="Main.CountInTapHint" xml:space="preserve">
-    <value>Tapez en suivant le rythme si le tempo détecté est faux ; votre tempo est la moyenne de vos derniers appuis. La touche T tape aussi.</value>
+    <value>Tapez en suivant le rythme si le tempo détecté est faux ; votre tempo est la moyenne de vos derniers appuis. La touche T tape aussi.</value>
     <comment>Tooltip of the Tap button in the count-in settings.</comment>
   </data>
   <data name="Main.CountInUseDetected" xml:space="preserve">
@@ -757,7 +761,7 @@
     <comment>Accessibility name of the master strip's soft solo picker.</comment>
   </data>
   <data name="Master.SoloOthersTip" xml:space="preserve">
-    <value>Solo doux : pendant un solo, les autres pistes jouent plus bas au lieu de se taire, comme repère</value>
+    <value>Solo doux : pendant un solo, les autres pistes jouent plus bas au lieu de se taire, comme repère</value>
     <comment>Tooltip on the master strip's soft solo picker.</comment>
   </data>
 </root>

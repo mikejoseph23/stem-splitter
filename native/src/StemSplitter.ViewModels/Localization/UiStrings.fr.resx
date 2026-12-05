@@ -245,7 +245,7 @@
     <comment>Keyboard legend: the [ and ] keys shift the pitch down or up a semitone without changing the tempo. Short.</comment>
   </data>
   <data name="Main.TransposeTip" xml:space="preserve">
-    <value>Transposition : change la hauteur d'un demi-ton à la fois sans changer le tempo. Cliquez sur le nombre pour revenir à la tonalité d'origine.</value>
+    <value>Transposition : change la hauteur d'un demi-ton à la fois sans changer le tempo. Cliquez sur le nombre pour revenir à la tonalité d'origine.</value>
     <comment>Tooltip of the transpose control next to the speed control in the transport.</comment>
   </data>
   <data name="Main.TransposeNotLive" xml:space="preserve">
@@ -435,6 +435,10 @@
   <data name="Live.HintApp" xml:space="preserve">
     <value>Cette application seulement</value>
     <comment>Source picker row hint under an app's name: captures only that app's sound. Short.</comment>
+  </data>
+  <data name="Live.HintAppIdle" xml:space="preserve">
+    <value>Silencieuse pour l’instant ; démarre dès qu’elle joue</value>
+    <comment>Source picker row hint under the name of an app that is open but silent: choosing it waits until it plays. Short.</comment>
   </data>
   <data name="Strip.Muted" xml:space="preserve">
     <value>Muet</value>
@@ -709,7 +713,7 @@
     <comment>Keyboard legend: key C turns the count-in (clicks before the music) on or off, key T taps a tempo that overrides the detected one. Short.</comment>
   </data>
   <data name="Main.CountInHint" xml:space="preserve">
-    <value>Joue quelques clics sur le temps du morceau avant le début de la musique. Le tempo est détecté à partir de la batterie ; tapez T pour le corriger. C active ou désactive le décompte.</value>
+    <value>Joue quelques clics sur le temps du morceau avant le début de la musique. Le tempo est détecté à partir de la batterie ; tapez T pour le corriger. C active ou désactive le décompte.</value>
     <comment>Tooltip of the count-in button under the clock.</comment>
   </data>
   <data name="Main.CountInOf" xml:space="preserve">
@@ -733,7 +737,7 @@
     <comment>Count-in settings: the tempo was detected from the drums. {0} is a whole number percentage of how sure the detection is, like 92.</comment>
   </data>
   <data name="Main.CountInTapped" xml:space="preserve">
-    <value>Votre tempo. Détecté : {0} bpm.</value>
+    <value>Votre tempo. Détecté : {0} bpm.</value>
     <comment>Count-in settings: the user tapped or typed the tempo, which overrides the detected one. {0} is the detected tempo in beats per minute, like 124.</comment>
   </data>
   <data name="Main.CountInTappedNoDetection" xml:space="preserve">
@@ -741,7 +745,7 @@
     <comment>Count-in settings: the user tapped or typed the tempo, and nothing was detected from the drums.</comment>
   </data>
   <data name="Main.CountInPreRoll" xml:space="preserve">
-    <value>Aucun temps régulier détecté : la lecture démarre deux secondes plus tôt au lieu des clics.</value>
+    <value>Aucun temps régulier détecté : la lecture démarre deux secondes plus tôt au lieu des clics.</value>
     <comment>Count-in settings: no steady beat was found in the drums (or there are none), so pressing play starts two seconds before the play point, with no clicks.</comment>
   </data>
   <data name="Main.CountInHintTempo" xml:space="preserve">

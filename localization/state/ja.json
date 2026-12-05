@@ -72,6 +72,10 @@
       "source": "{0} quit. The capture carries on when it plays again; stop the capture to leave live mode.",
       "state": "needs_review"
     },
+    "Capture.AppStartedPlaying": {
+      "source": "{0} is playing; the capture has started.",
+      "state": "needs_review"
+    },
     "Capture.ArrivingAgain": {
       "source": "Audio is arriving again.",
       "state": "needs_review"
@@ -246,6 +250,10 @@
     },
     "Capture.UnknownKind": {
       "source": "\"{0}\" is not a kind of source. Use app, system or input.",
+      "state": "needs_review"
+    },
+    "Capture.WaitingForApp": {
+      "source": "Waiting for {0} to play. The capture starts as soon as it does.",
       "state": "needs_review"
     },
     "Capture.Windows.AppSilence": {
@@ -1818,6 +1826,10 @@
       "source": "Only this app",
       "state": "needs_review"
     },
+    "Live.HintAppIdle": {
+      "source": "Not playing yet; starts when it does",
+      "state": "needs_review"
+    },
     "Live.HintInput": {
       "source": "An instrument or microphone",
       "state": "needs_review"
@@ -1866,12 +1878,44 @@
       "source": "Stem Splitter",
       "state": "needs_review"
     },
+    "Main.CountInBadgeAuto": {
+      "source": "auto",
+      "state": "needs_review"
+    },
+    "Main.CountInBadgePreRoll": {
+      "source": "pre-roll",
+      "state": "needs_review"
+    },
+    "Main.CountInBadgeTap": {
+      "source": "tap",
+      "state": "needs_review"
+    },
+    "Main.CountInDetected": {
+      "source": "Detected from the drums ({0} % sure).",
+      "state": "needs_review"
+    },
     "Main.CountInHint": {
-      "source": "Play a few clicks before the music starts. Tap the tempo (T) or type it, and press C to turn the count-in on or off.",
+      "source": "Play a few clicks on the song's beat before the music starts. The tempo is detected from the drums; tap T to correct it. C turns the count-in on or off.",
+      "state": "needs_review"
+    },
+    "Main.CountInHintTempo": {
+      "source": "{0} bpm. {1}",
       "state": "needs_review"
     },
     "Main.CountInOf": {
       "source": "of {0}",
+      "state": "needs_review"
+    },
+    "Main.CountInPreRoll": {
+      "source": "No steady beat found, so play starts two seconds early instead of clicking.",
+      "state": "needs_review"
+    },
+    "Main.CountInTapped": {
+      "source": "Your tempo. Detected: {0} bpm.",
+      "state": "needs_review"
+    },
+    "Main.CountInTappedNoDetection": {
+      "source": "Your tempo.",
       "state": "needs_review"
     },
     "Main.LiveMeta.One": {
@@ -1952,6 +1996,14 @@
     },
     "Main.WindowTitle": {
       "source": "{0} — Stem Splitter",
+      "state": "needs_review"
+    },
+    "Master.SoloOthersLevel": {
+      "source": "Others {0}",
+      "state": "needs_review"
+    },
+    "Master.SoloOthersOff": {
+      "source": "Others off",
       "state": "needs_review"
     },
     "ModelSetup.Built.Mac": {
@@ -2163,7 +2215,7 @@
       "state": "needs_review"
     },
     "Shortcut.CountIn": {
-      "source": "Count-in, tap tempo",
+      "source": "Count-in, tap to fix tempo",
       "state": "needs_review"
     },
     "Shortcut.EscKey": {
@@ -2364,6 +2416,10 @@
     },
     "Strip.OffSolo": {
       "source": "Off (solo)",
+      "state": "needs_review"
+    },
+    "Strip.SoftSolo": {
+      "source": "{0} ref",
       "state": "needs_review"
     },
     "Updates.Checking": {
@@ -2601,11 +2657,15 @@
       "state": "needs_review"
     },
     "Main.CountInTapHint": {
-      "source": "Tap along to the beat; the tempo is the average of your last taps. The T key taps too.",
+      "source": "Tap along to the beat if the detected tempo is wrong; your tempo is the average of your last taps. The T key taps too.",
       "state": "needs_review"
     },
     "Main.CountInTempo": {
       "source": "Tempo",
+      "state": "needs_review"
+    },
+    "Main.CountInUseDetected": {
+      "source": "Use detected",
       "state": "needs_review"
     },
     "Main.DismissMessage": {
@@ -2836,6 +2896,26 @@
       "source": "Master",
       "state": "needs_review"
     },
+    "Master.Reset": {
+      "source": "Reset all",
+      "state": "needs_review"
+    },
+    "Master.ResetName": {
+      "source": "Reset all faders to 0 dB and clear mutes and solos",
+      "state": "needs_review"
+    },
+    "Master.ResetTip": {
+      "source": "Every fader and the master back to 0 dB, no mutes or solos",
+      "state": "needs_review"
+    },
+    "Master.SoloOthersName": {
+      "source": "Level of the other stems while one is soloed",
+      "state": "needs_review"
+    },
+    "Master.SoloOthersTip": {
+      "source": "Soft solo: while a strip is soloed, the others play this much quieter instead of going silent, as a reference",
+      "state": "needs_review"
+    },
     "Menu.CheckForUpdates": {
       "source": "Check for Updates…",
       "state": "needs_review"
@@ -3030,6 +3110,10 @@
     },
     "SourcePicker.AllowAccess": {
       "source": "Allow access",
+      "state": "needs_review"
+    },
+    "SourcePicker.AppsOpen": {
+      "source": "Other open apps",
       "state": "needs_review"
     },
     "SourcePicker.AppsPlaying": {

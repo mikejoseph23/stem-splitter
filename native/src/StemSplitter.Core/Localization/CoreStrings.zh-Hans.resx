@@ -1124,6 +1124,14 @@
     <value>{0} 已重新开始播放；捕获仍在继续。</value>
     <comment>Live notice. {0} an app name.</comment>
   </data>
+  <data name="Capture.WaitingForApp" xml:space="preserve">
+    <value>正在等待 {0} 开始播放。一旦播放，捕获便会开始。</value>
+    <comment>Live notice: an app was chosen before it played anything. {0} an app name.</comment>
+  </data>
+  <data name="Capture.AppStartedPlaying" xml:space="preserve">
+    <value>{0} 正在播放，捕获已开始。</value>
+    <comment>Live notice: the app the capture was waiting for started to play. {0} an app name.</comment>
+  </data>
   <data name="Capture.CouldNotFollow" xml:space="preserve">
     <value>捕获无法跟随这一变化 ({0})。正在重试。</value>
     <comment>Live notice. {0} a technical message.</comment>

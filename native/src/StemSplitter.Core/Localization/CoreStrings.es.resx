@@ -1124,6 +1124,14 @@ Para aceptar y configurarlo, ejecute: stem-splitter models install {0} --accept<
     <value>{0} vuelve a reproducir sonido; la captura continúa.</value>
     <comment>Live notice. {0} an app name.</comment>
   </data>
+  <data name="Capture.WaitingForApp" xml:space="preserve">
+    <value>Esperando a que {0} reproduzca algo. La captura empieza en cuanto lo haga.</value>
+    <comment>Live notice: an app was chosen before it played anything. {0} an app name.</comment>
+  </data>
+  <data name="Capture.AppStartedPlaying" xml:space="preserve">
+    <value>{0} está sonando; la captura ha empezado.</value>
+    <comment>Live notice: the app the capture was waiting for started to play. {0} an app name.</comment>
+  </data>
   <data name="Capture.CouldNotFollow" xml:space="preserve">
     <value>La captura no pudo seguir el cambio ({0}). Reintentando.</value>
     <comment>Live notice. {0} a technical message.</comment>

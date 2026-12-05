@@ -348,6 +348,10 @@
     <value>Apps mit Ton</value>
     <comment>Picker section heading over the list of apps that are playing sound.</comment>
   </data>
+  <data name="SourcePicker.AppsOpen" xml:space="preserve">
+    <value>Weitere geöffnete Apps</value>
+    <comment>Picker section heading over the list of apps that are open but not playing sound. Choosing one waits for it to play.</comment>
+  </data>
   <data name="SourcePicker.InputDevices" xml:space="preserve">
     <value>Eingabegeräte</value>
     <comment>Picker section heading over microphones and audio interfaces.</comment>

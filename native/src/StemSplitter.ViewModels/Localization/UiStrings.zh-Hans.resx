@@ -436,6 +436,10 @@
     <value>仅此应用</value>
     <comment>Source picker row hint under an app's name: captures only that app's sound. Short.</comment>
   </data>
+  <data name="Live.HintAppIdle" xml:space="preserve">
+    <value>尚未播放；播放后开始</value>
+    <comment>Source picker row hint under the name of an app that is open but silent: choosing it waits until it plays. Short.</comment>
+  </data>
   <data name="Strip.Muted" xml:space="preserve">
     <value>已静音</value>
     <comment>Mixer strip tag when the strip is muted. Very short (about 8 characters).</comment>

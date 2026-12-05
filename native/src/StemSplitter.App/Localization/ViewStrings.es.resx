@@ -348,6 +348,10 @@
     <value>Aplicaciones que suenan</value>
     <comment>Picker section heading over the list of apps that are playing sound.</comment>
   </data>
+  <data name="SourcePicker.AppsOpen" xml:space="preserve">
+    <value>Otras apps abiertas</value>
+    <comment>Picker section heading over the list of apps that are open but not playing sound. Choosing one waits for it to play.</comment>
+  </data>
   <data name="SourcePicker.InputDevices" xml:space="preserve">
     <value>Dispositivos de entrada</value>
     <comment>Picker section heading over microphones and audio interfaces.</comment>

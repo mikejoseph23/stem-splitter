@@ -1124,6 +1124,14 @@
     <value>{0}が再び再生しています。キャプチャは続行します。</value>
     <comment>Live notice. {0} an app name.</comment>
   </data>
+  <data name="Capture.WaitingForApp" xml:space="preserve">
+    <value>{0} の再生を待っています。再生が始まるとすぐにキャプチャを開始します。</value>
+    <comment>Live notice: an app was chosen before it played anything. {0} an app name.</comment>
+  </data>
+  <data name="Capture.AppStartedPlaying" xml:space="preserve">
+    <value>{0} が再生を始めました。キャプチャを開始しました。</value>
+    <comment>Live notice: the app the capture was waiting for started to play. {0} an app name.</comment>
+  </data>
   <data name="Capture.CouldNotFollow" xml:space="preserve">
     <value>キャプチャが変更に追従できませんでした（{0}）。再試行しています。</value>
     <comment>Live notice. {0} a technical message.</comment>
