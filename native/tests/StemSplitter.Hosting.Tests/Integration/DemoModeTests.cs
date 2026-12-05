@@ -20,6 +20,8 @@ public class DemoModeTests : IDisposable
         var capture = Assert.IsType<DemoCaptureProvider>(host.Get<ICaptureProvider>());
         Assert.Contains(await capture.ListTargetsAsync(), t => t is { Kind: CaptureKind.App, DisplayName: "Google Chrome" });
         Assert.Equal(PermissionState.Granted, await host.Get<IPermissions>().CheckAsync(PermissionKind.SystemAudio));
+        Assert.IsType<StemSplitter.Platform.Mac.MacAppRelauncher>(host.Get<IAppRelauncher>());
+        Assert.Null(host.Get<DemoSong>().Find()); // an empty library and no STEM_DEMO_AUDIO
     }
 
     [Fact]

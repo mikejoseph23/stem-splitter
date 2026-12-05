@@ -1,0 +1,25 @@
+using StemSplitter.Platform.Mac;
+
+namespace StemSplitter.Platform.Tests.Mac;
+
+public class MacAppRelauncherTests
+{
+    [Fact]
+    public void The_bundle_is_found_only_around_an_app_executable()
+    {
+        Assert.Equal("/Apps/Stem Splitter.app", MacAppRelauncher.BundleOf("/Apps/Stem Splitter.app/Contents/MacOS/Stem Splitter"));
+        Assert.Null(MacAppRelauncher.BundleOf("/repo/native/artifacts/bin/StemSplitter.App/debug/StemSplitter.App"));
+        Assert.Null(MacAppRelauncher.BundleOf(null));
+        Assert.False(new MacAppRelauncher("/usr/local/bin/stem-splitter").Supported.Supported);
+    }
+
+    [Fact]
+    public void The_new_copy_gets_this_ones_STEM_environment_with_the_changes()
+    {
+        var current = new Dictionary<string, string> { ["STEM_DATA_DIR"] = "/tmp/d", ["STEM_DEMO"] = "1" };
+        var args = MacAppRelauncher.Arguments(42, "/Apps/S.app", current, new Dictionary<string, string?> { ["STEM_DEMO"] = null, ["STEM_LANGUAGE"] = "en" });
+
+        Assert.Equal(["-c", MacAppRelauncher.Script, "relaunch", "42", "-n", "/Apps/S.app",
+            "--env", "STEM_DATA_DIR=/tmp/d", "--env", "STEM_LANGUAGE=en"], args);
+    }
+}

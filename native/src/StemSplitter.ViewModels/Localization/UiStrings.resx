@@ -340,6 +340,26 @@
     <value>Delete the stems of “{0}”? The original file is not touched, and opening it again separates it again.</value>
     <comment>Library drawer: confirmation before deleting a song's separated stems. {0} is the song title. Use your language's quotation marks.</comment>
   </data>
+  <data name="Debug.MenuTitle" xml:space="preserve">
+    <value>Debug</value>
+    <comment>Developers only (hidden from users, macOS): title of the Debug menu in the menu bar.</comment>
+  </data>
+  <data name="Debug.DemoStart" xml:space="preserve">
+    <value>Restart in Demo Mode</value>
+    <comment>Developers only: Debug menu item that quits and reopens the app in a demo mode for screenshots (no sound, simulated sources).</comment>
+  </data>
+  <data name="Debug.DemoStop" xml:space="preserve">
+    <value>Restart Without Demo Mode</value>
+    <comment>Developers only: Debug menu item that quits and reopens the app normally, leaving the demo mode.</comment>
+  </data>
+  <data name="Debug.DemoLive" xml:space="preserve">
+    <value>Demo: Listen to {0}</value>
+    <comment>Developers only: Debug menu item that starts listening live to an app. {0} is the app's name (Google Chrome).</comment>
+  </data>
+  <data name="Debug.DemoFile" xml:space="preserve">
+    <value>Demo: Play the Demo Song</value>
+    <comment>Developers only: Debug menu item that opens the demo's song and plays it.</comment>
+  </data>
   <data name="Updates.MenuTitle" xml:space="preserve">
     <value>Check for Updates…</value>
     <comment>Application menu item (macOS app menu). Ends with an ellipsis because it opens a window. Use the platform's usual wording in your language.</comment>

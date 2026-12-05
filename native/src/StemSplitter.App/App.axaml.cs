@@ -47,10 +47,15 @@ public sealed class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             _app.StartWithUi(); // the lifecycle hook: what needs the UI loop (the updater) starts now, not after the model
-            var vm = CreateViewModel(out var ready);
+            var vm = CreateViewModel(out var ready, out var debug);
             ApplicationMenu.Attach(this, vm.Updates);
             var window = new MainWindow { DataContext = vm };
             desktop.MainWindow = window;
+            if (debug is not null)
+            {
+                DebugMenu.Attach(window, debug);
+                debug.QuitRequested += () => desktop.Shutdown();
+            }
             if (_crashLog is { } log)
             {
                 window.ReportFailure = log.Write;
@@ -79,9 +84,10 @@ public sealed class App : Application
     /// starts behind it (the model loads, and the very first launch measures the machine), the status window and the
     /// first-run sheet say so, and the first command that needs the model waits for it.
     /// </summary>
-    private MainWindowViewModel CreateViewModel(out Task? ready)
+    private MainWindowViewModel CreateViewModel(out Task? ready, out DebugViewModel? debug)
     {
         var dispatcher = new AvaloniaUiDispatcher();
+        debug = null;
         if (_options.Mock)
         {
             ready = null;
@@ -103,6 +109,12 @@ public sealed class App : Application
         var bus = new GatedCommandBus(() => _app.Commands, started.Task, () => failure);
         vm = new MainWindowViewModel(bus, feed, dispatcher, updates: _app.Host.Get<IUpdateService>());
         vm.Live.SimulateEnabled = _options.SimulateSource;
+        debug = new DebugViewModel(bus, feed, new DebugOptions(
+            _app.Settings.DeveloperMode(Environment.GetEnvironmentVariable),
+            OperatingSystem.IsMacOS(),
+            _app.Host.Options.Demo,
+            _app.Host.Get<IAppRelauncher>(),
+            _app.Host.Services.GetService(typeof(DemoSong)) as DemoSong), vm.ShowError);
 
         // What the engine is doing, in the status window and the first-run sheet while it loads.
         _app.Host.Get<EngineLoadMonitor>().Changed += (_, step) =>

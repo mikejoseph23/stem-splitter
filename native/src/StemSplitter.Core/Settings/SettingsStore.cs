@@ -34,7 +34,7 @@ public sealed record SettingsStoreOptions
 /// <para>Keys: <c>mixer</c> (saved fader state by stem name, global and last used), <c>outputDevice</c>,
 /// <c>inputDevice</c> (an id; missing means the system default), <c>live.keepStems</c> (default false),
 /// <c>firstRunDone</c>, <c>soloOthersDb</c> (soft solo, default -60, off), <c>decoder</c> (<c>auto</c>, <c>builtin</c> or <c>ffmpeg</c>), <c>countIn.on</c>, <c>countIn.beats</c>, <c>countIn.bpm</c>, <c>countIn.fromLoopStart</c> and
-/// <c>countIn.tempos</c> (a tempo per track id), <c>ui.language</c>, <c>models.manifestUrl</c>, <c>engine.python.path</c>, and <c>tierCalibration</c> (written by
+/// <c>countIn.tempos</c> (a tempo per track id), <c>ui.language</c>, <c>models.manifestUrl</c>, <c>engine.python.path</c>, <c>developer</c> (set by hand), and <c>tierCalibration</c> (written by
 /// <see cref="TierCalibrationStore"/>).</para>
 /// </remarks>
 public sealed class SettingsStore : IDisposable
@@ -286,6 +286,18 @@ public sealed class SettingsStore : IDisposable
         get => GetString(InputDeviceKey);
         set => SetNode(InputDeviceKey, string.IsNullOrEmpty(value) ? null : JsonValue.Create(value));
     }
+
+    /// <summary>
+    /// The developer switch, read only (<c>"developer": true</c>, set by hand; <c>STEM_DEVELOPER=1</c> does the same for
+    /// one launch): shows the Debug menu on macOS.
+    /// </summary>
+    public bool Developer => GetBool(DeveloperKey);
+
+    /// <summary>The key of <see cref="Developer"/>.</summary>
+    public const string DeveloperKey = "developer";
+
+    /// <summary>True when <see cref="Developer"/> is set or <paramref name="env"/> has <c>STEM_DEVELOPER=1</c>.</summary>
+    public bool DeveloperMode(Func<string, string?> env) => env("STEM_DEVELOPER") == "1" || Developer;
 
     /// <summary>Whether a live session's stems are kept in the library after it ends. Default false.</summary>
     public bool KeepLiveStems

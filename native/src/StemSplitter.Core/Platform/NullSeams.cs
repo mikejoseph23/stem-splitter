@@ -155,3 +155,18 @@ public class UnsupportedShellIntegration : IShellIntegration
     /// <inheritdoc />
     public Task OpenUrlAsync(Uri url, CancellationToken ct = default) => throw new NotSupportedException(_reason);
 }
+
+/// <summary>A relauncher that cannot start the app again, with a reason (Windows, Linux, tests).</summary>
+public sealed class UnsupportedAppRelauncher : IAppRelauncher
+{
+    private readonly string _reason;
+
+    /// <summary>Builds a seam that reports <paramref name="reason"/>.</summary>
+    public UnsupportedAppRelauncher(string reason) => _reason = reason;
+
+    /// <inheritdoc />
+    public Capability Supported => Capability.No(_reason);
+
+    /// <inheritdoc />
+    public void RelaunchAfterExit(IReadOnlyDictionary<string, string?> changes) => throw new NotSupportedException(_reason);
+}

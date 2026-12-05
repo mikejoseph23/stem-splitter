@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using StemSplitter.Core.Audio;
 using StemSplitter.Core.Engine;
+using StemSplitter.Core.Library;
 using StemSplitter.Core.Platform;
 using StemSplitter.Platform;
 using StemSplitter.Platform.Audio;
@@ -105,6 +106,7 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
         else services.AddSingleton<ICaptureProvider>(new UnsupportedCaptureProvider("Capture is switched off in tests."));
         services.AddSingleton<IPermissions>(new UnsupportedPermissions("Permission prompts are switched off in tests."));
         services.AddSingleton<IShellIntegration>(new UnsupportedShellIntegration("The file manager and browser are switched off in tests."));
+        services.AddSingleton<IAppRelauncher>(new UnsupportedAppRelauncher("Restarting the app is switched off in tests."));
         services.AddSingleton<IWindowModel>(_ => new FakeWindowModel());
         // Tests that decode do it with ffmpeg (or a fake one) unless they build the built-in decoder themselves.
         services.AddSingleton<IPlatformDecoder>(new UnsupportedPlatformDecoder("The built-in decoder is switched off in tests."));
@@ -137,17 +139,10 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
             RecordTapLimitFrames = 44100 * 10,
         });
         services.AddSingleton<IAudioEngine>(sp => sp.GetRequiredService<FakeAudioEngine>());
+        services.AddSingleton(sp => new DemoSong(options.DemoAudio, sp.GetRequiredService<StemLibrary>()));
         services.AddSingleton<ICaptureProvider>(sp => new DemoCaptureProvider(
-            [
-                new CaptureTarget(CaptureKind.App, "com.google.Chrome", "Google Chrome"),
-                new CaptureTarget(CaptureKind.App, "com.apple.Safari", "Safari"),
-                new CaptureTarget(CaptureKind.App, "com.apple.Music", "Music"),
-                new CaptureTarget(CaptureKind.System, "system", "System"),
-                new CaptureTarget(CaptureKind.InputDevice, "Scarlett 2i2 USB", "Scarlett 2i2 USB"),
-            ],
-            () => options.DemoAudio is { Length: > 0 } song
-                ? sp.GetRequiredService<IAudioDecoder>().Decode(song).ToInterleaved()
-                : throw new InvalidOperationException($"Set {HostOptions.DemoAudioEnvironmentVariable} to a song file for the demo's sources to play."),
+            DemoMode.Targets,
+            () => sp.GetRequiredService<IAudioDecoder>().Decode(sp.GetRequiredService<DemoSong>().Require().Path).ToInterleaved(),
             clock));
         services.AddSingleton<IPermissions>(new GrantedPermissions());
     }
@@ -162,6 +157,7 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
                 services.AddSingleton<ICaptureProvider, MacCaptureProvider>();
                 services.AddSingleton<IPermissions, MacPermissions>();
                 services.AddSingleton<IShellIntegration, MacShellIntegration>();
+                services.AddSingleton<IAppRelauncher>(new MacAppRelauncher());
                 services.AddSingleton<IPlatformDecoder>(new ShimPlatformDecoder(PlatformKind.MacOS));
                 break;
             case PlatformKind.Windows:
@@ -169,6 +165,7 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
                 services.AddSingleton<ICaptureProvider, WindowsCaptureProvider>();
                 services.AddSingleton<IPermissions, WindowsPermissions>();
                 services.AddSingleton<IShellIntegration, WindowsShellIntegration>();
+                services.AddSingleton<IAppRelauncher>(new UnsupportedAppRelauncher("Only the Mac app restarts itself."));
                 services.AddSingleton<IPlatformDecoder>(new ShimPlatformDecoder(PlatformKind.Windows));
                 break;
             default:
@@ -176,6 +173,7 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
                 services.AddSingleton<ICaptureProvider, LinuxCaptureProvider>();
                 services.AddSingleton<IPermissions, LinuxPermissions>();
                 services.AddSingleton<IShellIntegration, LinuxShellIntegration>();
+                services.AddSingleton<IAppRelauncher>(new UnsupportedAppRelauncher("Only the Mac app restarts itself."));
                 services.AddSingleton<IPlatformDecoder>(new ShimPlatformDecoder(PlatformKind.Linux));
                 break;
         }
