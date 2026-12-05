@@ -19,10 +19,11 @@ namespace StemSplitter.Platform.Audio;
 internal static class StemAudioNative
 {
     internal const string Lib = "stemaudio";
-    internal const int AbiVersion = 3;
+    internal const int AbiVersion = 4;
 
     internal const int Ok = 0;
     internal const int ErrorLost = -8;
+    internal const int ErrorDecode = -9;
 
     internal const int StateClosed = 0;
     internal const int StateStopped = 1;
@@ -99,6 +100,21 @@ internal static class StemAudioNative
     [DllImport(Lib, EntryPoint = "sa_test_lost")] internal static extern int sa_test_lost(StemAudioHandle e);
     [DllImport(Lib, EntryPoint = "sa_test_resample")]
     internal static extern int sa_test_resample(int rateIn, int rateOut, float[] input, int inputFrames, [Out] float[] output, int outputCapacity, int block);
+
+    // File decoding (sa_decode_*): independent of any engine handle. Open, Read and Close run on one thread.
+    [DllImport(Lib, EntryPoint = "sa_decode_available")] internal static extern int sa_decode_available();
+
+    [DllImport(Lib, EntryPoint = "sa_decode_open")]
+    internal static extern int sa_decode_open([MarshalAs(UnmanagedType.LPUTF8Str)] string path, out int rate, out int channels, out long frames,
+        out IntPtr decoder, [Out] byte[] error, int errorCapacity);
+
+    [DllImport(Lib, EntryPoint = "sa_decode_read")]
+    internal static extern int sa_decode_read(IntPtr decoder, ref float frames, int maxFrames, [Out] byte[] error, int errorCapacity);
+
+    [DllImport(Lib, EntryPoint = "sa_decode_close")] internal static extern void sa_decode_close(IntPtr decoder);
+
+    [DllImport(Lib, EntryPoint = "sa_decode_tags")]
+    internal static extern int sa_decode_tags([MarshalAs(UnmanagedType.LPUTF8Str)] string path, [Out] byte[] title, int titleCapacity, [Out] byte[] artist, int artistCapacity);
 
     internal static string Utf8(IntPtr p) => p == IntPtr.Zero ? string.Empty : Marshal.PtrToStringUTF8(p) ?? string.Empty;
 }

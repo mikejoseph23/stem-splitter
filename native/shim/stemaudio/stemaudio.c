@@ -61,12 +61,23 @@
  * clocks may drift without the ring ever running dry or overflowing. The controller's integral is the measured drift
  * (sa_stats.drift_ppm). The raw input tap and the post-master record tap are separate rings read by managed threads.
  *
+ * File decoding
+ * -------------
+ * sa_decode_* turns an audio file into float32 PCM at the file's own rate: AudioToolbox's ExtAudioFile on macOS, Media
+ * Foundation's source reader on Windows, miniaudio's WAV, FLAC and MP3 decoders on Linux. It is independent of the
+ * playback engine above (no engine handle) and is the built-in decoder behind the "Decoder" setting; the sections at
+ * the end of this file describe what each OS handles and how it treats encoder delay.
+ *
  * Conventions: functions return 0 (SA_OK) or a negative SA_E_*; counts are returned as non-negative ints. Bump
  * SA_ABI_VERSION together with StemAudioNative.AbiVersion whenever a signature, a constant or sa_stats changes.
  */
 
 #define MINIAUDIO_IMPLEMENTATION
+#if !defined(__linux__)
+/* Only Linux decodes with miniaudio (WAV, FLAC and MP3; see "File decoding" at the end of this file). macOS and Windows
+ * decode with the operating system, so they carry no decoder code. */
 #define MA_NO_DECODING
+#endif
 #define MA_NO_ENCODING
 #define MA_NO_GENERATION
 #define MA_NO_RESOURCE_MANAGER
@@ -76,6 +87,7 @@
 
 #include <stdatomic.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
@@ -100,7 +112,7 @@
 #define M_PI 3.14159265358979323846
 #endif
 
-#define SA_ABI_VERSION 3
+#define SA_ABI_VERSION 4
 
 #define SA_OK            0
 #define SA_E_FAIL       -1
@@ -1772,3 +1784,491 @@ SA_API int sa_test_resample(int rate_in, int rate_out, const float* in, int n_in
 }
 
 SA_API int sa_test_lost(sa_engine* e) { return e ? atomic_load(&e->lost) : 0; }
+
+/* ---------------------------------------------------------------- file decoding */
+
+/* A decoder is opened on one thread, read and closed on that same thread (the managed caller does all three inside one
+ * call), and shares nothing with the playback engine. Output is interleaved float32 at the file's own sample rate with
+ * one or two channels; the managed side resamples to 44.1 kHz and copies mono to both sides, so the rate conversion is
+ * the same code on every OS. A file with more than two channels is refused (the caller falls back to ffmpeg, which
+ * downmixes). Failures return SA_E_DECODE with a short reason in `err`.
+ *
+ * Encoder delay and padding (gapless): the three decoders are asked for exactly the samples the file's own metadata says
+ * are music, which is what ffmpeg does. macOS: ExtAudioFile applies the packet table's priming and remainder frames
+ * (iTunSMPB, the LAME tag, the edit list). Linux: dr_mp3 reads the LAME tag's delay and padding. Windows: see the
+ * Media Foundation section for what the source reader does and what is added here.
+ */
+
+#define SA_E_DECODE -9
+
+static void dec_err(char* err, int cap, const char* text)
+{
+    if (err == NULL || cap <= 0) return;
+    size_t n = strlen(text);
+    if (n >= (size_t)cap) n = (size_t)cap - 1;
+    memcpy(err, text, n);
+    err[n] = 0;
+}
+
+static void dec_err_code(char* err, int cap, const char* what, long code)
+{
+    char text[160];
+    snprintf(text, sizeof text, "%s (error %ld)", what, code);
+    dec_err(err, cap, text);
+}
+
+#if defined(SA_COREAUDIO)
+/* ---- macOS: AudioToolbox ExtAudioFile (MP3, AAC and M4A, ALAC, WAV, AIFF, FLAC, CAF; whatever the OS reads) */
+
+#include <AudioToolbox/AudioToolbox.h>
+#include <CoreFoundation/CoreFoundation.h>
+
+typedef struct sa_decoder { ExtAudioFileRef file; int channels; } sa_decoder;
+
+static CFURLRef dec_url(const char* path)
+{
+    return CFURLCreateFromFileSystemRepresentation(NULL, (const UInt8*)path, (CFIndex)strlen(path), false);
+}
+
+SA_API int sa_decode_available(void) { return 1; }
+
+SA_API int sa_decode_open(const char* path, int* rate, int* channels, int64_t* frames, void** out, char* err, int err_cap)
+{
+    if (path == NULL || rate == NULL || channels == NULL || frames == NULL || out == NULL) return SA_E_BAD_ARG;
+    *out = NULL;
+    CFURLRef url = dec_url(path);
+    if (url == NULL) { dec_err(err, err_cap, "the file name could not be read"); return SA_E_DECODE; }
+    ExtAudioFileRef file = NULL;
+    OSStatus st = ExtAudioFileOpenURL(url, &file);
+    CFRelease(url);
+    if (st != noErr || file == NULL) {
+        dec_err_code(err, err_cap, "macOS cannot open this file", (long)st);
+        return SA_E_DECODE;
+    }
+    AudioStreamBasicDescription fmt;
+    UInt32 size = sizeof fmt;
+    st = ExtAudioFileGetProperty(file, kExtAudioFileProperty_FileDataFormat, &size, &fmt);
+    if (st != noErr || fmt.mSampleRate < 1 || fmt.mChannelsPerFrame < 1) {
+        ExtAudioFileDispose(file);
+        dec_err_code(err, err_cap, "macOS cannot read the format of this file", (long)st);
+        return SA_E_DECODE;
+    }
+    if (fmt.mChannelsPerFrame > 2) {
+        ExtAudioFileDispose(file);
+        dec_err(err, err_cap, "more than two channels");
+        return SA_E_DECODE;
+    }
+    AudioStreamBasicDescription client;
+    memset(&client, 0, sizeof client);
+    client.mSampleRate = fmt.mSampleRate;
+    client.mFormatID = kAudioFormatLinearPCM;
+    client.mFormatFlags = kAudioFormatFlagIsFloat | kAudioFormatFlagIsPacked;
+    client.mChannelsPerFrame = fmt.mChannelsPerFrame;
+    client.mBitsPerChannel = 32;
+    client.mBytesPerFrame = 4 * fmt.mChannelsPerFrame;
+    client.mFramesPerPacket = 1;
+    client.mBytesPerPacket = client.mBytesPerFrame;
+    st = ExtAudioFileSetProperty(file, kExtAudioFileProperty_ClientDataFormat, sizeof client, &client);
+    if (st != noErr) {
+        ExtAudioFileDispose(file);
+        dec_err_code(err, err_cap, "macOS cannot decode this file", (long)st);
+        return SA_E_DECODE;
+    }
+    SInt64 length = -1;
+    size = sizeof length;
+    if (ExtAudioFileGetProperty(file, kExtAudioFileProperty_FileLengthFrames, &size, &length) != noErr) length = -1;
+    sa_decoder* d = (sa_decoder*)calloc(1, sizeof *d);
+    if (d == NULL) { ExtAudioFileDispose(file); return SA_E_OOM; }
+    d->file = file;
+    d->channels = (int)fmt.mChannelsPerFrame;
+    *rate = (int)(fmt.mSampleRate + 0.5);
+    *channels = d->channels;
+    *frames = (int64_t)length;
+    *out = d;
+    return SA_OK;
+}
+
+SA_API int sa_decode_read(void* handle, float* out, int max_frames, char* err, int err_cap)
+{
+    sa_decoder* d = (sa_decoder*)handle;
+    if (d == NULL || out == NULL || max_frames < 0) return SA_E_BAD_ARG;
+    if (max_frames == 0) return 0;
+    AudioBufferList list;
+    list.mNumberBuffers = 1;
+    list.mBuffers[0].mNumberChannels = (UInt32)d->channels;
+    list.mBuffers[0].mDataByteSize = (UInt32)max_frames * 4u * (UInt32)d->channels;
+    list.mBuffers[0].mData = out;
+    UInt32 frames = (UInt32)max_frames;
+    OSStatus st = ExtAudioFileRead(d->file, &frames, &list);
+    if (st != noErr) {
+        dec_err_code(err, err_cap, "macOS stopped reading the file", (long)st);
+        return SA_E_DECODE;
+    }
+    return (int)frames;
+}
+
+SA_API void sa_decode_close(void* handle)
+{
+    sa_decoder* d = (sa_decoder*)handle;
+    if (d == NULL) return;
+    if (d->file != NULL) ExtAudioFileDispose(d->file);
+    free(d);
+}
+
+static void dec_copy_cf(CFDictionaryRef dict, const char* key, char* dst, int cap)
+{
+    if (dst == NULL || cap <= 0) return;
+    dst[0] = 0;
+    CFStringRef k = CFStringCreateWithCString(NULL, key, kCFStringEncodingUTF8);
+    if (k == NULL) return;
+    CFTypeRef v = CFDictionaryGetValue(dict, k);
+    if (v != NULL && CFGetTypeID(v) == CFStringGetTypeID()) CFStringGetCString((CFStringRef)v, dst, cap, kCFStringEncodingUTF8);
+    CFRelease(k);
+}
+
+/* The title and artist from the file's info dictionary (ID3, the iTunes atoms, RIFF INFO). Empty strings when absent. */
+SA_API int sa_decode_tags(const char* path, char* title, int title_cap, char* artist, int artist_cap)
+{
+    if (title != NULL && title_cap > 0) title[0] = 0;
+    if (artist != NULL && artist_cap > 0) artist[0] = 0;
+    if (path == NULL) return SA_E_BAD_ARG;
+    CFURLRef url = dec_url(path);
+    if (url == NULL) return SA_E_DECODE;
+    AudioFileID af = NULL;
+    OSStatus st = AudioFileOpenURL(url, kAudioFileReadPermission, 0, &af);
+    CFRelease(url);
+    if (st != noErr || af == NULL) return SA_E_DECODE;
+    CFDictionaryRef dict = NULL;
+    UInt32 size = sizeof dict;
+    st = AudioFileGetProperty(af, kAudioFilePropertyInfoDictionary, &size, &dict);
+    if (st == noErr && dict != NULL) {
+        dec_copy_cf(dict, "title", title, title_cap);
+        dec_copy_cf(dict, "artist", artist, artist_cap);
+        CFRelease(dict);
+    }
+    AudioFileClose(af);
+    return SA_OK;
+}
+
+#elif defined(__linux__)
+/* ---- Linux: miniaudio's own decoders (WAV, FLAC, MP3). There is no OS decoder; AAC and M4A fall back to ffmpeg. */
+
+typedef struct sa_decoder { ma_decoder dec; int channels; } sa_decoder;
+
+SA_API int sa_decode_available(void) { return 1; }
+
+SA_API int sa_decode_open(const char* path, int* rate, int* channels, int64_t* frames, void** out, char* err, int err_cap)
+{
+    if (path == NULL || rate == NULL || channels == NULL || frames == NULL || out == NULL) return SA_E_BAD_ARG;
+    *out = NULL;
+    sa_decoder* d = (sa_decoder*)calloc(1, sizeof *d);
+    if (d == NULL) return SA_E_OOM;
+    /* Native channels and rate (0, 0); float32 out. Only the built-in WAV, FLAC and MP3 decoders exist in this build. */
+    ma_decoder_config cfg = ma_decoder_config_init(ma_format_f32, 0, 0);
+    ma_result r = ma_decoder_init_file(path, &cfg, &d->dec);
+    if (r != MA_SUCCESS) {
+        free(d);
+        dec_err(err, err_cap, "this file is not a WAV, FLAC or MP3 file");
+        return SA_E_DECODE;
+    }
+    ma_format format; ma_uint32 ch = 0, sr = 0;
+    if (ma_decoder_get_data_format(&d->dec, &format, &ch, &sr, NULL, 0) != MA_SUCCESS || ch < 1 || sr < 1) {
+        ma_decoder_uninit(&d->dec);
+        free(d);
+        dec_err(err, err_cap, "the format of this file could not be read");
+        return SA_E_DECODE;
+    }
+    if (ch > 2) {
+        ma_decoder_uninit(&d->dec);
+        free(d);
+        dec_err(err, err_cap, "more than two channels");
+        return SA_E_DECODE;
+    }
+    d->channels = (int)ch;
+    *rate = (int)sr;
+    *channels = (int)ch;
+    *frames = -1;   /* an MP3's length is only known by scanning it; the reader does not need it */
+    *out = d;
+    return SA_OK;
+}
+
+SA_API int sa_decode_read(void* handle, float* out, int max_frames, char* err, int err_cap)
+{
+    sa_decoder* d = (sa_decoder*)handle;
+    if (d == NULL || out == NULL || max_frames < 0) return SA_E_BAD_ARG;
+    if (max_frames == 0) return 0;
+    ma_uint64 got = 0;
+    ma_result r = ma_decoder_read_pcm_frames(&d->dec, out, (ma_uint64)max_frames, &got);
+    if (r != MA_SUCCESS && r != MA_AT_END) {
+        dec_err(err, err_cap, "the file ended unexpectedly or is damaged");
+        return SA_E_DECODE;
+    }
+    return (int)got;
+}
+
+SA_API void sa_decode_close(void* handle)
+{
+    sa_decoder* d = (sa_decoder*)handle;
+    if (d == NULL) return;
+    ma_decoder_uninit(&d->dec);
+    free(d);
+}
+
+/* miniaudio does not read tags; the managed side parses ID3 and FLAC comments (Core's EmbeddedTags). */
+SA_API int sa_decode_tags(const char* path, char* title, int title_cap, char* artist, int artist_cap)
+{
+    (void)path;
+    if (title != NULL && title_cap > 0) title[0] = 0;
+    if (artist != NULL && artist_cap > 0) artist[0] = 0;
+    return SA_OK;
+}
+
+#elif defined(_WIN32)
+/* ---- Windows: Media Foundation's source reader (MP3, AAC and M4A, WAV, FLAC, WMA; whatever the OS has codecs for). Its
+ * functions are looked up at run time, so the library still loads on a Windows N edition that has no Media Foundation. */
+
+#define COBJMACROS
+#include <objbase.h>
+#include <initguid.h>
+#include <mfapi.h>
+#include <mfidl.h>
+#include <mfreadwrite.h>
+#include <propsys.h>
+#include <propkey.h>
+#include <propvarutil.h>
+
+typedef HRESULT (WINAPI *mf_startup_fn)(ULONG, DWORD);
+typedef HRESULT (WINAPI *mf_shutdown_fn)(void);
+typedef HRESULT (WINAPI *mf_create_type_fn)(IMFMediaType**);
+typedef HRESULT (WINAPI *mf_create_reader_fn)(LPCWSTR, IMFAttributes*, IMFSourceReader**);
+
+static struct {
+    int tried, ok;
+    mf_startup_fn startup;
+    mf_shutdown_fn shutdown;
+    mf_create_type_fn create_type;
+    mf_create_reader_fn create_reader;
+} g_mf;
+
+static int mf_load(void)
+{
+    if (g_mf.tried) return g_mf.ok;
+    g_mf.tried = 1;
+    HMODULE plat = LoadLibraryW(L"mfplat.dll");
+    HMODULE rw = LoadLibraryW(L"mfreadwrite.dll");
+    if (plat == NULL || rw == NULL) return 0;
+    g_mf.startup = (mf_startup_fn)(void*)GetProcAddress(plat, "MFStartup");
+    g_mf.shutdown = (mf_shutdown_fn)(void*)GetProcAddress(plat, "MFShutdown");
+    g_mf.create_type = (mf_create_type_fn)(void*)GetProcAddress(plat, "MFCreateMediaType");
+    g_mf.create_reader = (mf_create_reader_fn)(void*)GetProcAddress(rw, "MFCreateSourceReaderFromURL");
+    g_mf.ok = g_mf.startup && g_mf.shutdown && g_mf.create_type && g_mf.create_reader;
+    return g_mf.ok;
+}
+
+typedef struct sa_decoder {
+    IMFSourceReader* reader;
+    int channels, rate;
+    int started, com;
+    float* pending;          /* decoded frames not yet handed out */
+    size_t pending_frames, pending_pos, pending_cap;
+    int ended;
+} sa_decoder;
+
+SA_API int sa_decode_available(void) { return mf_load(); }
+
+static int wide_path(const char* utf8, wchar_t** out)
+{
+    int n = MultiByteToWideChar(CP_UTF8, 0, utf8, -1, NULL, 0);
+    if (n <= 0) return 0;
+    wchar_t* w = (wchar_t*)malloc((size_t)n * sizeof(wchar_t));
+    if (w == NULL) return 0;
+    MultiByteToWideChar(CP_UTF8, 0, utf8, -1, w, n);
+    *out = w;
+    return 1;
+}
+
+static void win_close(sa_decoder* d)
+{
+    if (d == NULL) return;
+    if (d->reader != NULL) IMFSourceReader_Release(d->reader);
+    if (d->started) g_mf.shutdown();
+    if (d->com) CoUninitialize();
+    free(d->pending);
+    free(d);
+}
+
+SA_API int sa_decode_open(const char* path, int* rate, int* channels, int64_t* frames, void** out, char* err, int err_cap)
+{
+    if (path == NULL || rate == NULL || channels == NULL || frames == NULL || out == NULL) return SA_E_BAD_ARG;
+    *out = NULL;
+    if (!mf_load()) { dec_err(err, err_cap, "Windows Media Foundation is not installed"); return SA_E_DECODE; }
+    wchar_t* wpath = NULL;
+    if (!wide_path(path, &wpath)) { dec_err(err, err_cap, "the file name could not be read"); return SA_E_DECODE; }
+    sa_decoder* d = (sa_decoder*)calloc(1, sizeof *d);
+    if (d == NULL) { free(wpath); return SA_E_OOM; }
+    HRESULT hr = CoInitializeEx(NULL, COINIT_MULTITHREADED);
+    d->com = SUCCEEDED(hr);   /* RPC_E_CHANGED_MODE: the thread already has COM in another mode; use it as it is */
+    hr = g_mf.startup(MF_VERSION, MFSTARTUP_LITE);
+    if (FAILED(hr)) { free(wpath); win_close(d); dec_err_code(err, err_cap, "Media Foundation did not start", (long)hr); return SA_E_DECODE; }
+    d->started = 1;
+    hr = g_mf.create_reader(wpath, NULL, &d->reader);
+    free(wpath);
+    if (FAILED(hr) || d->reader == NULL) {
+        win_close(d);
+        dec_err_code(err, err_cap, "Windows cannot open this file", (long)hr);
+        return SA_E_DECODE;
+    }
+    IMFSourceReader_SetStreamSelection(d->reader, (DWORD)MF_SOURCE_READER_ALL_STREAMS, FALSE);
+    IMFSourceReader_SetStreamSelection(d->reader, (DWORD)MF_SOURCE_READER_FIRST_AUDIO_STREAM, TRUE);
+    IMFMediaType* want = NULL;
+    hr = g_mf.create_type(&want);
+    if (SUCCEEDED(hr)) {
+        IMFMediaType_SetGUID(want, &MF_MT_MAJOR_TYPE, &MFMediaType_Audio);
+        IMFMediaType_SetGUID(want, &MF_MT_SUBTYPE, &MFAudioFormat_Float);
+        hr = IMFSourceReader_SetCurrentMediaType(d->reader, (DWORD)MF_SOURCE_READER_FIRST_AUDIO_STREAM, NULL, want);
+        IMFMediaType_Release(want);
+    }
+    if (FAILED(hr)) {
+        win_close(d);
+        dec_err_code(err, err_cap, "Windows has no decoder for this file", (long)hr);
+        return SA_E_DECODE;
+    }
+    IMFMediaType* got = NULL;
+    hr = IMFSourceReader_GetCurrentMediaType(d->reader, (DWORD)MF_SOURCE_READER_FIRST_AUDIO_STREAM, &got);
+    UINT32 ch = 0, sr = 0;
+    if (SUCCEEDED(hr)) {
+        IMFMediaType_GetUINT32(got, &MF_MT_AUDIO_NUM_CHANNELS, &ch);
+        IMFMediaType_GetUINT32(got, &MF_MT_AUDIO_SAMPLES_PER_SECOND, &sr);
+        IMFMediaType_Release(got);
+    }
+    if (ch < 1 || sr < 1) { win_close(d); dec_err(err, err_cap, "the format of this file could not be read"); return SA_E_DECODE; }
+    if (ch > 2) { win_close(d); dec_err(err, err_cap, "more than two channels"); return SA_E_DECODE; }
+    d->channels = (int)ch;
+    d->rate = (int)sr;
+    *rate = d->rate;
+    *channels = d->channels;
+    *frames = -1;
+    *out = d;
+    return SA_OK;
+}
+
+/* Fetches the next decoded sample into d->pending. Returns 1 when there is data, 0 at the end, a negative SA_E_* on error. */
+static int win_fill(sa_decoder* d, char* err, int err_cap)
+{
+    while (!d->ended) {
+        DWORD flags = 0;
+        IMFSample* sample = NULL;
+        HRESULT hr = IMFSourceReader_ReadSample(d->reader, (DWORD)MF_SOURCE_READER_FIRST_AUDIO_STREAM, 0, NULL, &flags, NULL, &sample);
+        if (FAILED(hr)) { dec_err_code(err, err_cap, "Windows stopped reading the file", (long)hr); return SA_E_DECODE; }
+        if (flags & MF_SOURCE_READERF_ENDOFSTREAM) d->ended = 1;
+        if (flags & MF_SOURCE_READERF_ERROR) { if (sample) IMFSample_Release(sample); dec_err(err, err_cap, "Windows stopped reading the file"); return SA_E_DECODE; }
+        if (sample == NULL) continue;
+        IMFMediaBuffer* buf = NULL;
+        hr = IMFSample_ConvertToContiguousBuffer(sample, &buf);
+        if (SUCCEEDED(hr)) {
+            BYTE* data = NULL; DWORD len = 0;
+            hr = IMFMediaBuffer_Lock(buf, &data, NULL, &len);
+            if (SUCCEEDED(hr)) {
+                size_t frames = (size_t)len / ((size_t)d->channels * sizeof(float));
+                if (frames > d->pending_cap) {
+                    float* bigger = (float*)realloc(d->pending, frames * (size_t)d->channels * sizeof(float));
+                    if (bigger == NULL) { IMFMediaBuffer_Unlock(buf); IMFMediaBuffer_Release(buf); IMFSample_Release(sample); return SA_E_OOM; }
+                    d->pending = bigger;
+                    d->pending_cap = frames;
+                }
+                memcpy(d->pending, data, frames * (size_t)d->channels * sizeof(float));
+                d->pending_frames = frames;
+                d->pending_pos = 0;
+                IMFMediaBuffer_Unlock(buf);
+            }
+            IMFMediaBuffer_Release(buf);
+        }
+        IMFSample_Release(sample);
+        if (d->pending_frames > 0) return 1;
+    }
+    return 0;
+}
+
+SA_API int sa_decode_read(void* handle, float* out, int max_frames, char* err, int err_cap)
+{
+    sa_decoder* d = (sa_decoder*)handle;
+    if (d == NULL || out == NULL || max_frames < 0) return SA_E_BAD_ARG;
+    int done = 0;
+    while (done < max_frames) {
+        if (d->pending_pos >= d->pending_frames) {
+            d->pending_frames = d->pending_pos = 0;
+            int r = win_fill(d, err, err_cap);
+            if (r < 0) return r;
+            if (r == 0) break;
+        }
+        size_t avail = d->pending_frames - d->pending_pos;
+        size_t take = avail < (size_t)(max_frames - done) ? avail : (size_t)(max_frames - done);
+        memcpy(out + (size_t)done * (size_t)d->channels, d->pending + d->pending_pos * (size_t)d->channels, take * (size_t)d->channels * sizeof(float));
+        d->pending_pos += take;
+        done += (int)take;
+    }
+    return done;
+}
+
+SA_API void sa_decode_close(void* handle) { win_close((sa_decoder*)handle); }
+
+static void win_copy_prop(IPropertyStore* store, const PROPERTYKEY* key, char* dst, int cap)
+{
+    if (dst == NULL || cap <= 0) return;
+    dst[0] = 0;
+    PROPVARIANT pv;
+    PropVariantInit(&pv);
+    if (SUCCEEDED(IPropertyStore_GetValue(store, key, &pv))) {
+        if (pv.vt == VT_LPWSTR && pv.pwszVal != NULL) {
+            WideCharToMultiByte(CP_UTF8, 0, pv.pwszVal, -1, dst, cap, NULL, NULL);
+            dst[cap - 1] = 0;
+        } else if (pv.vt == (VT_VECTOR | VT_LPWSTR) && pv.calpwstr.cElems > 0 && pv.calpwstr.pElems[0] != NULL) {
+            WideCharToMultiByte(CP_UTF8, 0, pv.calpwstr.pElems[0], -1, dst, cap, NULL, NULL);
+            dst[cap - 1] = 0;
+        }
+    }
+    PropVariantClear(&pv);
+}
+
+/* The title and artist from Media Foundation's property handler for the file. Empty strings when absent. */
+SA_API int sa_decode_tags(const char* path, char* title, int title_cap, char* artist, int artist_cap)
+{
+    if (title != NULL && title_cap > 0) title[0] = 0;
+    if (artist != NULL && artist_cap > 0) artist[0] = 0;
+    if (path == NULL) return SA_E_BAD_ARG;
+    if (!mf_load()) return SA_E_DECODE;
+    wchar_t* wpath = NULL;
+    if (!wide_path(path, &wpath)) return SA_E_DECODE;
+    int com = SUCCEEDED(CoInitializeEx(NULL, COINIT_MULTITHREADED));
+    int rc = SA_E_DECODE;
+    if (SUCCEEDED(g_mf.startup(MF_VERSION, MFSTARTUP_LITE))) {
+        IMFSourceReader* reader = NULL;
+        if (SUCCEEDED(g_mf.create_reader(wpath, NULL, &reader)) && reader != NULL) {
+            IPropertyStore* store = NULL;
+            if (SUCCEEDED(IMFSourceReader_GetServiceForStream(reader, (DWORD)MF_SOURCE_READER_MEDIASOURCE, &MF_PROPERTY_HANDLER_SERVICE, &IID_IPropertyStore, (void**)&store)) && store != NULL) {
+                win_copy_prop(store, &PKEY_Title, title, title_cap);
+                win_copy_prop(store, &PKEY_Music_Artist, artist, artist_cap);
+                IPropertyStore_Release(store);
+                rc = SA_OK;
+            }
+            IMFSourceReader_Release(reader);
+        }
+        g_mf.shutdown();
+    }
+    if (com) CoUninitialize();
+    free(wpath);
+    return rc;
+}
+
+#else
+SA_API int sa_decode_available(void) { return 0; }
+SA_API int sa_decode_open(const char* path, int* rate, int* channels, int64_t* frames, void** out, char* err, int err_cap)
+{
+    (void)path; (void)rate; (void)channels; (void)frames; if (out) *out = NULL;
+    dec_err(err, err_cap, "this operating system has no built-in decoder");
+    return SA_E_DECODE;
+}
+SA_API int sa_decode_read(void* h, float* out, int n, char* err, int cap) { (void)h; (void)out; (void)n; (void)err; (void)cap; return SA_E_DECODE; }
+SA_API void sa_decode_close(void* h) { (void)h; }
+SA_API int sa_decode_tags(const char* p, char* t, int tc, char* a, int ac) { (void)p; (void)t; (void)tc; (void)a; (void)ac; return SA_E_DECODE; }
+#endif

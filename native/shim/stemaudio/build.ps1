@@ -9,7 +9,8 @@
 # runs this script there and copies the DLL back.
 #
 # /MT links the C runtime statically, so the DLL needs nothing but the system (no Visual C++ redistributable on the
-# machine that runs it). WASAPI, ole32 and user32 are loaded by miniaudio at run time; nothing else is linked.
+# machine that runs it). WASAPI, ole32 and user32 are loaded by miniaudio at run time. The file decoder (sa_decode_*) links
+# ole32 and uuid (COM) and looks Media Foundation up with LoadLibrary, so the DLL still loads on a Windows N edition.
 # /experimental:c11atomics: stemaudio.c uses C11 <stdatomic.h>, which MSVC supports from Visual Studio 2022 17.5.
 # stretch.cpp (C++17, /EHsc) wraps the vendored Signalsmith Stretch headers in signalsmith\; /MT links its C++ runtime in too.
 [CmdletBinding()]
@@ -50,7 +51,7 @@ try {
     $cmd = "`"$vcvars`" >nul && " +
            "cl /nologo /c /std:c11 /experimental:c11atomics /O2 /MT /utf-8 /D_CRT_SECURE_NO_WARNINGS /W3 /wd4244 /wd4267 /wd4090 `"$here\stemaudio.c`" && " +
            "cl /nologo /c /std:c++17 /EHsc /O2 /MT /utf-8 /W3 /wd4244 /wd4267 /wd4305 /I`"$here\signalsmith`" `"$here\stretch.cpp`" && " +
-           "cl /nologo /LD /MT /Fe:stemaudio.dll stemaudio.obj stretch.obj /link /INCREMENTAL:NO"
+           "cl /nologo /LD /MT /Fe:stemaudio.dll stemaudio.obj stretch.obj /link /INCREMENTAL:NO ole32.lib uuid.lib"
     Push-Location $tmp
     try { cmd.exe /c $cmd; $rc = $LASTEXITCODE } finally { Pop-Location }
     if ($rc -ne 0 -or -not (Test-Path (Join-Path $tmp 'stemaudio.dll'))) { throw "cl failed with exit code $rc" }

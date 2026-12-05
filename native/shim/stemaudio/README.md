@@ -36,9 +36,13 @@ native/shim/stemaudio/build.sh --force    # rebuild even if up to date
 3. Run `build.sh --force`, then `native/gate.sh fast` and `native/gate.sh hardware`.
 4. Update the version here and in the plan's Sources.
 
+## File decoding
+
+`sa_decode_*` reads a song file to float32 for the app's built-in decoder: ExtAudioFile (AudioToolbox) on macOS, Media Foundation's source reader on Windows (loaded with `LoadLibrary` so the DLL still loads on N editions without it; links `ole32.lib` and `uuid.lib`), and miniaudio's decoders on Linux (WAV, FLAC and MP3 only; `MA_NO_DECODING` is no longer defined there). Windows returns the encoder's priming and padding untrimmed; the managed side trims it (`GaplessInfo`).
+
 ## ABI
 
-`sa_abi_version()` must equal `StemAudioNative.AbiVersion` in `Platform/Audio/StemAudioNative.cs`; bump both together whenever a function signature, a constant or a record changes. It is 3 since the transpose control (`sa_set_transpose` is new). 2 was the speed control (`sa_get_clock` gained `held` and `speed`; `sa_set_speed`, `sa_has_stretch` and `sa_set_unstretched_stem` are new). The managed side also checks `sa_stats_size()` (184 bytes: 8 doubles, then 15 int64s) and `sa_device_rec_size()` (520 bytes: `char id[256]; char name[256]; int32 is_default; int32 reserved;`), and refuses a library that differs with `Capability(false, "audio library is out of date; ...")` rather than reading records at the wrong offsets.
+`sa_abi_version()` must equal `StemAudioNative.AbiVersion` in `Platform/Audio/StemAudioNative.cs`; bump both together whenever a function signature, a constant or a record changes. It is 4 since file decoding (`sa_decode_available`, `sa_decode_open`, `sa_decode_read`, `sa_decode_close` and `sa_decode_tags` are new; `sa_decode_open` returns the file's own rate and 1 or 2 channels, the caller resamples). 3 was the transpose control (`sa_set_transpose` is new). 2 was the speed control (`sa_get_clock` gained `held` and `speed`; `sa_set_speed`, `sa_has_stretch` and `sa_set_unstretched_stem` are new). The managed side also checks `sa_stats_size()` (184 bytes: 8 doubles, then 15 int64s) and `sa_device_rec_size()` (520 bytes: `char id[256]; char name[256]; int32 is_default; int32 reserved;`), and refuses a library that differs with `Capability(false, "audio library is out of date; ...")` rather than reading records at the wrong offsets.
 
 ## How it works
 
