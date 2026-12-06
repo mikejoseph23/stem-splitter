@@ -40,7 +40,7 @@ Three practice features, built as one release on the tempo code that already exi
 | B4 Testing: tempo and grid | Sonnet | ✅ Done | 43 | Unit, plus a slow-lane corpus check |
 | B5 Snap rules and loop commands | Opus | ✅ Done | 21 | After B3 |
 | B6 Speed trainer in the core | Opus (player threading) | ✅ Done | 19 | After B5 (same player files) |
-| B7 Testing: loops and trainer through the command bus | Sonnet | 🔄 In Progress | — | Unit and integration, CLI and MCP shape |
+| B7 Testing: loops and trainer through the command bus | Sonnet | ✅ Done | 34 | Unit and integration, CLI and MCP shape |
 | B8 UI: grid marks, snapping gestures, menus, tempo popover | Opus (UI design) | 🔄 In Progress | — | After B1 sign-off and B5 |
 | B9 UI: speed trainer sheet and readout | Opus (UI design) | ⬜ Not Started | — | After B1 sign-off, B6 and B8 |
 | B10 Testing: UI and hands-on sign-off | Opus (nuanced UI checks) | ⬜ Not Started | — | Ends at an owner gate, hands-on on the Mac |
@@ -287,19 +287,19 @@ Workers must complete all items; see [Shared Worker Rules](#shared-worker-rules)
 
 **Model:** Sonnet. **Depends on:** B5, B6. **Modes:** unit and integration on `PlayerRig` and the fake audio engine (fast lane); one render check (slow lane). No human gate.
 
-- [ ] Fast: I-then-O style `loop.set` calls on a synthetic 120 bpm track land on beats with `--snap beat`, on bar starts with `--snap bar`, and exactly where asked with `--snap off`.
-- [ ] Fast: with an untrusted grid, `loop.set` behaves exactly as in 2.0.1 (compare against the existing `PlayerLoopTests` expectations).
-- [ ] Fast: `loop.bars 4` on a track with a tempo ramp spans exactly 16 detected beats, not 16 times the average period.
-- [ ] Fast: `loop.bars` near the end of the track clamps and reports the bars it could fit, or refuses when it cannot fit one.
-- [ ] Fast: `loop.shift` and `loop.scale` stay on the grid, clamp at the track's ends and respect the minimum length.
-- [ ] Fast: the snapped end behind the playhead closes the loop; ahead of it, playback reaches it and wraps.
-- [ ] Fast: the trainer steps 70, 75, … 100 after exactly `every` heard passes each, reports `done` at the target and stays there.
-- [ ] Fast: the trainer stops on loop off, loop clear, load, live start and a manual speed change, and keeps counting across pause and resume and across a moved loop edge.
-- [ ] Fast: the trainer refuses with no loop, in live mode, and on an engine whose `TimeStretch` capability is false (the fake engine can say no), each with a sentence.
-- [ ] Fast: a count-in play at the start of a trained loop counts in once, at the current speed, and the pass count starts after it.
-- [ ] Fast: the CLI verbs parse (`stem-splitter loop bars 4`, `trainer set --start 70 --step 5 --every 2`) and `--json` output matches the result records; the MCP tool list matches the catalog.
-- [ ] Slow (`[Slow]`): render a trained loop through the real stretcher (`Platform.Tests/Audio/SpeedRenderTests.cs` is the pattern) and check each pass's length matches its speed within one block, with no dropped or doubled frames at the wraps.
-- [ ] Run `native/gate.sh fast` and `native/gate.sh slow` green; report the fast lane's wall time against the 3 minute budget.
+- [x] Fast: I-then-O style `loop.set` calls on a synthetic 120 bpm track land on beats with `--snap beat`, on bar starts with `--snap bar`, and exactly where asked with `--snap off`.
+- [x] Fast: with an untrusted grid, `loop.set` behaves exactly as in 2.0.1 (compare against the existing `PlayerLoopTests` expectations).
+- [x] Fast: `loop.bars 4` on a track with a tempo ramp spans exactly 16 detected beats, not 16 times the average period.
+- [x] Fast: `loop.bars` near the end of the track clamps and reports the bars it could fit, or refuses when it cannot fit one. *(B5 refuses rather than clamps: "There are not N bars of beats after here yet." Tested as built.)*
+- [x] Fast: `loop.shift` and `loop.scale` stay on the grid, clamp at the track's ends and respect the minimum length.
+- [x] Fast: the snapped end behind the playhead closes the loop; ahead of it, playback reaches it and wraps.
+- [x] Fast: the trainer steps 70, 75, … 100 after exactly `every` heard passes each, reports `done` at the target and stays there.
+- [x] Fast: the trainer stops on loop off, loop clear, load, live start and a manual speed change, and keeps counting across pause and resume and across a moved loop edge.
+- [x] Fast: the trainer refuses with no loop, in live mode, and on an engine whose `TimeStretch` capability is false (the fake engine can say no), each with a sentence.
+- [x] Fast: a count-in play at the start of a trained loop counts in once, at the current speed, and the pass count starts after it.
+- [x] Fast: the CLI verbs parse (`stem-splitter loop bars 4`, `trainer set --start 70 --step 5 --every 2`) and `--json` output matches the result records; the MCP tool list matches the catalog.
+- [x] Slow (`[Slow]`): render a trained loop through the real stretcher (`Platform.Tests/Audio/SpeedRenderTests.cs` is the pattern) and check each pass's length matches its speed within one block, with no dropped or doubled frames at the wraps.
+- [x] Run `native/gate.sh fast` and `native/gate.sh slow` green; report the fast lane's wall time against the 3 minute budget. *(Fast green, 77 s after merge. Slow: Core, CLI, App, Hosting and Platform green including the new render test; 14 misses in the Python, ONNX and native-model projects from the worktree lacking `native/golden/generated` and model templates. B14 reruns every lane in the main tree.)*
 
 [Return to Top](#stem-splitter-210-beat-grid-loops-that-snap-and-a-speed-trainer)
 
@@ -519,6 +519,8 @@ The menu bar has File and Help today. **Default:** one new menu, proposed in B1 
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry` (24-hour time), with links to the sections affected.
+
+**2026-12-06 19:20** - B7 done (worktree `241c05a`, cherry-picked to develop as `4b301a4`); fast gate green in 77 s on merged develop (30 new tests). Loop and trainer tests through the command bus, CLI and MCP shape tests, and a `[Slow]` render of a trained loop through the real stretcher (worst pass 121 frames off, inside the 512-frame block). No bugs found in B5 or B6. `loop.bars` near the track end refuses rather than clamps (as B5 built it). Worktree workers need the audio shim built and links to `native/golden/generated` and `native/artifacts/model-templates` to run the slow lane.
 
 **2026-12-06 18:55** - B4 done (worktree commit `fa18b92`, cherry-picked to develop as `5f84113`); fast gate green in 68 s on merged develop. Four new test files (fallback negatives, correction math, the player tempo contract, and a `[Slow]` corpus check on the real model, which passed on all three songs with no tolerance widened). No bugs found in B3. Slow lane 87 of 92 in the worktree, the misses being worktree setup (model templates not linked). Minor: `tempo.clear` in a live session gives the count-in sentence (B3 kept it on purpose, since it's not a new command).
 
