@@ -36,9 +36,9 @@ Three practice features, built as one release on the tempo code that already exi
 |---|---|---|---|---|
 | B1 Mockups and owner approval | Opus (UI design) | ✅ Done | 15 | Owner gate skipped by owner's override; worker's picks accepted |
 | B2 Detection accuracy and weak-drum fallback | Opus (signal processing) | ✅ Done | 30 | Corpus only 3 songs (all `test-tracks/` has); FU9 still open |
-| B3 Grid model: bars, manual correction, per-track settings | Opus | 🔄 In Progress | — | After B2; shapes need FU1 and FU2 |
-| B4 Testing: tempo and grid | Sonnet | ⬜ Not Started | — | Unit, plus a slow-lane corpus check |
-| B5 Snap rules and loop commands | Opus | ⬜ Not Started | — | After B3 |
+| B3 Grid model: bars, manual correction, per-track settings | Opus | ✅ Done | 57 | After B2; shapes need FU1 and FU2 |
+| B4 Testing: tempo and grid | Sonnet | 🔄 In Progress | — | Unit, plus a slow-lane corpus check |
+| B5 Snap rules and loop commands | Opus | 🔄 In Progress | — | After B3 |
 | B6 Speed trainer in the core | Opus (player threading) | ⬜ Not Started | — | After B5 (same player files) |
 | B7 Testing: loops and trainer through the command bus | Sonnet | ⬜ Not Started | — | Unit and integration, CLI and MCP shape |
 | B8 UI: grid marks, snapping gestures, menus, tempo popover | Opus (UI design) | ⬜ Not Started | — | After B1 sign-off and B5 |
@@ -200,23 +200,23 @@ Workers must complete all items; see [Shared Worker Rules](#shared-worker-rules)
 
 **Model:** Opus. **Depends on:** B2. **Needs:** FU1 and FU2 (written on their defaults if unanswered; the snapshot fields are then added last and behind one commit that is easy to adjust).
 
-- [ ] Add `Core/Tempo/TrackTempo.cs`: an immutable record of the user's correction for one track (`Bpm?`, `AnchorSeconds?`, `Factor` of 0.5, 1 or 2, `NudgeMs`, `BarStartSeconds?`, `BeatsPerBar`), and pure functions that turn a detected `BeatGrid` plus a `TrackTempo` into the grid in effect.
-  - [ ] Factor 2 inserts a beat midway between each pair; 0.5 keeps every other beat, and which half is kept follows the bar start.
-  - [ ] A manual bpm with an anchor builds a steady grid across the whole track.
-  - [ ] Nudge shifts every beat; the range is plus or minus half a beat.
-- [ ] Add bar positions to the grid in effect: `BarIndexAt`, `IsBarStart(beat)`, `BeatAtOrBefore`, `NearestBeat`, `NearestBar`. Gaps between analysed stretches restart the bar count at the stretch's first beat unless a bar start is set, in which case bars are counted from it by beat count on both sides.
-- [ ] `SettingsStore`: add `tempo.tracks` with typed accessors beside `TrackTempo(...)`; read old `countIn.tempos` numbers as `{bpm}` and move an entry over the first time it is written. Document the keys in the class comment as the other keys are.
-- [ ] Prune: remove a track's entry in the `library.delete` handler, and drop entries whose id is not in the library when the store loads (bounded to once per start).
-- [ ] `StemPlayer`: keep the grid in effect beside `_grid` (a new partial, `StemPlayer.Tempo.cs`), rebuilt when the detector reports or a correction changes. `CountInMath.Plan` is given the grid in effect, so a corrected tempo now clicks **on** the beat. Check the count-in tests still pass and add one for a manual tempo with an anchor.
-- [ ] `tempo.tap` records the heard position at each tap (the handler asks the player, it does not read a clock for phase), so tapping along while the song plays sets the anchor as well as the tempo. With the song paused it sets only the tempo and anchors to the detected grid or the playhead.
-- [ ] New catalog commands with handlers and registration:
-  - [ ] `tempo.set [--bpm N] [--factor half|normal|double] [--nudge ms] [--bar-start seconds|here] [--beats-per-bar N]`, returning the tempo block.
-  - [ ] `tempo.grid`, returning `{bpm, source, confidence, beatsPerBar, revision, beats: [seconds], bars: [index into beats]}` for the open track.
-  - [ ] `tempo.clear` now clears every correction, as its help already promises for the tempo.
-- [ ] `IPlayer` gains the matching methods; `MonitorStemPlayer` and any other implementer forwards or refuses.
-- [ ] Snapshot: add the `tempo` block as approved in FU1; update `SnapshotShapeTests` (exact match), `CommandWire`, `ViewModels/State/PlayerSnapshot.cs`, `App/State/CorePlayerFeed.cs` and `Mock/MockSession.cs` so the view models can read it in B8.
-- [ ] Live mode: every new command refuses with one sentence; add `Player.TempoNotLive` (or reuse the count-in sentence if it reads right) to `CoreStrings.resx`.
-- [ ] Unit tests for the pure functions; the wider checks are B4.
+- [x] Add `Core/Tempo/TrackTempo.cs`: an immutable record of the user's correction for one track (`Bpm?`, `AnchorSeconds?`, `Factor` of 0.5, 1 or 2, `NudgeMs`, `BarStartSeconds?`, `BeatsPerBar`), and pure functions that turn a detected `BeatGrid` plus a `TrackTempo` into the grid in effect.
+  - [x] Factor 2 inserts a beat midway between each pair; 0.5 keeps every other beat, and which half is kept follows the bar start.
+  - [x] A manual bpm with an anchor builds a steady grid across the whole track.
+  - [x] Nudge shifts every beat; the range is plus or minus half a beat.
+- [x] Add bar positions to the grid in effect: `BarIndexAt`, `IsBarStart(beat)`, `BeatAtOrBefore`, `NearestBeat`, `NearestBar`. Gaps between analysed stretches restart the bar count at the stretch's first beat unless a bar start is set, in which case bars are counted from it by beat count on both sides.
+- [x] `SettingsStore`: add `tempo.tracks` with typed accessors beside `TrackTempo(...)`; read old `countIn.tempos` numbers as `{bpm}` and move an entry over the first time it is written. Document the keys in the class comment as the other keys are.
+- [x] Prune: remove a track's entry in the `library.delete` handler, and drop entries whose id is not in the library when the store loads (bounded to once per start).
+- [x] `StemPlayer`: keep the grid in effect beside `_grid` (a new partial, `StemPlayer.Tempo.cs`), rebuilt when the detector reports or a correction changes. `CountInMath.Plan` is given the grid in effect, so a corrected tempo now clicks **on** the beat. Check the count-in tests still pass and add one for a manual tempo with an anchor.
+- [x] `tempo.tap` records the heard position at each tap (the handler asks the player, it does not read a clock for phase), so tapping along while the song plays sets the anchor as well as the tempo. With the song paused it sets only the tempo and anchors to the detected grid or the playhead.
+- [x] New catalog commands with handlers and registration:
+  - [x] `tempo.set [--bpm N] [--factor half|normal|double] [--nudge ms] [--bar-start seconds|here] [--beats-per-bar N]`, returning the tempo block.
+  - [x] `tempo.grid`, returning `{bpm, source, confidence, beatsPerBar, revision, beats: [seconds], bars: [index into beats]}` for the open track.
+  - [x] `tempo.clear` now clears every correction, as its help already promises for the tempo.
+- [x] `IPlayer` gains the matching methods; `MonitorStemPlayer` and any other implementer forwards or refuses.
+- [x] Snapshot: add the `tempo` block as approved in FU1; update `SnapshotShapeTests` (exact match), `CommandWire`, `ViewModels/State/PlayerSnapshot.cs`, `App/State/CorePlayerFeed.cs` and `Mock/MockSession.cs` so the view models can read it in B8.
+- [x] Live mode: every new command refuses with one sentence; add `Player.TempoNotLive` (or reuse the count-in sentence if it reads right) to `CoreStrings.resx`.
+- [x] Unit tests for the pure functions; the wider checks are B4.
 
 Workers must complete all items; see [Shared Worker Rules](#shared-worker-rules).
 
@@ -519,6 +519,8 @@ The menu bar has File and Help today. **Default:** one new menu, proposed in B1 
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry` (24-hour time), with links to the sections affected.
+
+**2026-12-06 17:45** - B3 done (`d92356f`), fast gate green in 55 s including Python (stale staging test fixed in `452486c`). `TrackTempo` and the grid in effect (factor, manual bpm with anchor, nudge, bars), `tempo.tracks` settings with `countIn.tempos` migration, prune on delete and at player start, `StemPlayer.Tempo.cs`, `tempo.set` and `tempo.grid`, wider `tempo.clear`, snapshot `tempo` block. Shape choices for the owner's pre-release review: `--factor half|normal|double` (absolute) rather than the mockup's `--half`/`--double`; `--nudge` is an absolute offset in ms (UI arrows send the value plus or minus 10); setting a bpm resets the factor; `beatsPerBar` 2 to 12 (UI offers 3, 4, 6); the `tempo` block is null with no track and in live mode. `countin.set --bpm` keeps 2.0's speed-only behaviour, so **B8's popover tempo box sends `tempo.set --bpm`** to give a typed tempo a phase. FU7 room: add `SavedLoop? Loop = null` as `TrackTempo`'s last parameter.
 
 **2026-12-06 16:45** - B2 done (`8977a7d`). Fallback to `bass`+`other` where the drums are untrusted, via a new `TempoAnalyzer`, with its own stricter confidence (regularity score); `BeatGrid.Source` (`Drums`/`Mix`); `SyntheticDrums` gains bass, chords and silence; 11 new tests; no tolerance moved. Per-chunk cost 31 to 62 ms mean, detector thread only. Bench: `native/tests/tools/tempo-bench.sh --truth native/tests/tools/TempoBench/corpus.csv SONG...` (report `native/artifacts/bench/tempo-20261206-163656.json`). Provisional corpus (3 songs, all strong drums): 1.m4a true ~155 (drifts) detected 155.37; 2.m4a true 124 detected 124.04; 3.m4a true ~169 (drifts) detected 169.66; all from the drums, confidence 1.00, octave right; the mix alone stays untrusted on all three (by design). Not covered until the owner's corpus: brushed drums, drumless songs, swing, tempo changes, rubato; the fallback's positive case is proven only on synthetic parts. Fast gate's .NET lanes green (1814); gate red from a stale Python test (`test_release_staging`, expects the 2.0.0 MSI), fixed separately.
 
