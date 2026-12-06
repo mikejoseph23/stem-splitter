@@ -35,8 +35,8 @@ Three practice features, built as one release on the tempo code that already exi
 | Milestone | Model | Status | Duration (min) | Notes |
 |---|---|---|---|---|
 | B1 Mockups and owner approval | Opus (UI design) | ✅ Done | 15 | Owner gate skipped by owner's override; worker's picks accepted |
-| B2 Detection accuracy and weak-drum fallback | Opus (signal processing) | 🔄 In Progress | — | Core only; may run beside B1 |
-| B3 Grid model: bars, manual correction, per-track settings | Opus | ⬜ Not Started | — | After B2; shapes need FU1 and FU2 |
+| B2 Detection accuracy and weak-drum fallback | Opus (signal processing) | ✅ Done | 30 | Corpus only 3 songs (all `test-tracks/` has); FU9 still open |
+| B3 Grid model: bars, manual correction, per-track settings | Opus | 🔄 In Progress | — | After B2; shapes need FU1 and FU2 |
 | B4 Testing: tempo and grid | Sonnet | ⬜ Not Started | — | Unit, plus a slow-lane corpus check |
 | B5 Snap rules and loop commands | Opus | ⬜ Not Started | — | After B3 |
 | B6 Speed trainer in the core | Opus (player threading) | ⬜ Not Started | — | After B5 (same player files) |
@@ -182,15 +182,15 @@ Static HTML mockups of every visible change, in the style of `native/artifacts/m
 
 Measure first, then fix what the numbers show.
 
-- [ ] Add a measuring tool under `native/tests/tools/` (or a `[Slow]` test that writes a report) that runs `BeatGrid.Detect` on each stem and on the stem sum of tracks in a library folder, and writes bpm, confidence and beat count per source to `native/artifacts/bench/tempo-<date>.json`. Songs come from the owner's `test-tracks/` through a temp `STEM_CACHE_DIR`; nothing from them is committed.
-- [ ] Run it on at least ten songs covering: strong drums, brushed or quiet drums, no drums (solo guitar or piano), electronic with a four-on-the-floor kick, swing, a tempo change, and a rubato piece. Record a table in the Progress Log: detected bpm, the true bpm (tapped by the worker against a reference or taken from a published value), confidence, and whether the octave was right.
-- [ ] Add a fallback source to `TempoDetector`: when the drums grid is not usable over a stretch (or the track has no `drums`), build the onset envelope from `bass` plus `other` (the mix without vocals) and track that. Choose per analysed stretch, never mix beats from two sources inside one stretch. The session reads the extra stems only when the drums fail, so the cost for ordinary songs does not change.
-- [ ] Give the fallback its own confidence scale if needed, so a pad or a strummed guitar without a pulse still falls under `BeatGrid.Usable`. Rubato must stay untrusted: no grid is better than a wrong one, because loops would snap to it.
-- [ ] Report which source the grid came from in `BeatGrid` (a `Source` member: `Drums` or `Mix`) for diagnostics and the tooltip. This is a core type, not the snapshot.
-- [ ] Extend `SyntheticDrums` with synthetic bass and chord parts so the fallback has fast, deterministic tests: steady bass with no drums gives the tempo; drums that drop out for eight bars keep a grid through the gap; a sustained pad gives none.
-- [ ] Keep every existing test in `Tempo/BeatDetectionTests.cs`, `CountInPlanTests.cs` and `TempoPlayerTests.cs` green without loosening a tolerance. If a tolerance must move, report it instead.
-- [ ] Confirm detection still costs tens of milliseconds per chunk and never touches the audio or feeder threads; put the measured per-chunk time in the summary.
-- [ ] Update the count-in paragraph in `native/README.md` for the fallback.
+- [x] Add a measuring tool under `native/tests/tools/` (or a `[Slow]` test that writes a report) that runs `BeatGrid.Detect` on each stem and on the stem sum of tracks in a library folder, and writes bpm, confidence and beat count per source to `native/artifacts/bench/tempo-<date>.json`. Songs come from the owner's `test-tracks/` through a temp `STEM_CACHE_DIR`; nothing from them is committed.
+- [ ] Run it on at least ten songs covering: strong drums, brushed or quiet drums, no drums (solo guitar or piano), electronic with a four-on-the-floor kick, swing, a tempo change, and a rubato piece. Record a table in the Progress Log: detected bpm, the true bpm (tapped by the worker against a reference or taken from a published value), confidence, and whether the octave was right. *(Partial: only 3 songs exist in `test-tracks/`, all strong drums; awaits the owner's curated corpus, FU9.)*
+- [x] Add a fallback source to `TempoDetector`: when the drums grid is not usable over a stretch (or the track has no `drums`), build the onset envelope from `bass` plus `other` (the mix without vocals) and track that. Choose per analysed stretch, never mix beats from two sources inside one stretch. The session reads the extra stems only when the drums fail, so the cost for ordinary songs does not change.
+- [x] Give the fallback its own confidence scale if needed, so a pad or a strummed guitar without a pulse still falls under `BeatGrid.Usable`. Rubato must stay untrusted: no grid is better than a wrong one, because loops would snap to it.
+- [x] Report which source the grid came from in `BeatGrid` (a `Source` member: `Drums` or `Mix`) for diagnostics and the tooltip. This is a core type, not the snapshot.
+- [x] Extend `SyntheticDrums` with synthetic bass and chord parts so the fallback has fast, deterministic tests: steady bass with no drums gives the tempo; drums that drop out for eight bars keep a grid through the gap; a sustained pad gives none.
+- [x] Keep every existing test in `Tempo/BeatDetectionTests.cs`, `CountInPlanTests.cs` and `TempoPlayerTests.cs` green without loosening a tolerance. If a tolerance must move, report it instead.
+- [x] Confirm detection still costs tens of milliseconds per chunk and never touches the audio or feeder threads; put the measured per-chunk time in the summary.
+- [x] Update the count-in paragraph in `native/README.md` for the fallback.
 
 Workers must complete all items; see [Shared Worker Rules](#shared-worker-rules).
 
@@ -519,6 +519,8 @@ The menu bar has File and Help today. **Default:** one new menu, proposed in B1 
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry` (24-hour time), with links to the sections affected.
+
+**2026-12-06 16:45** - B2 done (`8977a7d`). Fallback to `bass`+`other` where the drums are untrusted, via a new `TempoAnalyzer`, with its own stricter confidence (regularity score); `BeatGrid.Source` (`Drums`/`Mix`); `SyntheticDrums` gains bass, chords and silence; 11 new tests; no tolerance moved. Per-chunk cost 31 to 62 ms mean, detector thread only. Bench: `native/tests/tools/tempo-bench.sh --truth native/tests/tools/TempoBench/corpus.csv SONG...` (report `native/artifacts/bench/tempo-20261206-163656.json`). Provisional corpus (3 songs, all strong drums): 1.m4a true ~155 (drifts) detected 155.37; 2.m4a true 124 detected 124.04; 3.m4a true ~169 (drifts) detected 169.66; all from the drums, confidence 1.00, octave right; the mix alone stays untrusted on all three (by design). Not covered until the owner's corpus: brushed drums, drumless songs, swing, tempo changes, rubato; the fallback's positive case is proven only on synthetic parts. Fast gate's .NET lanes green (1814); gate red from a stale Python test (`test_release_staging`, expects the 2.0.0 MSI), fixed separately.
 
 **2026-12-06 16:30** - B1 done (mockups in `native/artifacts/mockups-2.1.0/`, no commit; gitignored). Owner asked to skip approval gates, so the worker's picks are accepted and B8/B9 build on them: tick treatment B (notches above the chunk ribbon, bar groups only, since beats are under 1 px at normal width); top-level menu **Practice**; remove the tempo caption ("auto"/"tap") and the loop clear (x) button (Clear Loop moves to both menus, Shift+R stays); **no Settings row for snap** (the menus' radio items persist it; replaces B8's planned row); presets Cmd/Ctrl+1/2/4/8, `,` `.` move, Shift+`,`/`.` halve/double; whole-bar loops read "4 bars"; the restored last loop (FU7) comes back turned off. Snapshot additions beyond FU1 accepted under the override: `tempo.detectedFrom` (`drums`|`others`) and `tempo.nudgeMs`; `tempo.grid` gains `usable` spans. All flagged for the owner's review before release.
 
