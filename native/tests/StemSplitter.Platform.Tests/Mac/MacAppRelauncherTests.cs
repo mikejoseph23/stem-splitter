@@ -7,7 +7,8 @@ public class MacAppRelauncherTests
     [Fact]
     public void The_bundle_is_found_only_around_an_app_executable()
     {
-        Assert.Equal("/Apps/Stem Splitter.app", MacAppRelauncher.BundleOf("/Apps/Stem Splitter.app/Contents/MacOS/Stem Splitter"));
+        // Path.GetDirectoryName writes the OS's own separator, so the Windows lane gets backslashes back.
+        Assert.Equal("/Apps/Stem Splitter.app", MacAppRelauncher.BundleOf("/Apps/Stem Splitter.app/Contents/MacOS/Stem Splitter")?.Replace('\\', '/'));
         Assert.Null(MacAppRelauncher.BundleOf("/repo/native/artifacts/bin/StemSplitter.App/debug/StemSplitter.App"));
         Assert.Null(MacAppRelauncher.BundleOf(null));
         Assert.False(new MacAppRelauncher("/usr/local/bin/stem-splitter").Supported.Supported);

@@ -168,6 +168,13 @@
                   <TextBlock Name="UpdatesUnavailable" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource Ink4Brush}"
                              Text="{Binding Updates.UnavailableReason}" IsVisible="{Binding !Updates.IsAvailable}" />
                 </StackPanel>
+
+                <!-- Help: the online guide (the way in on Windows and Linux, which have no Help menu). -->
+                <StackPanel Name="HelpGroup" Spacing="8">
+                  <TextBlock Classes="section" Text="{l:Tr Settings.HelpSection}" />
+                  <Button Name="SettingsGuideLink" Classes="link" Command="{Binding OpenGuideCommand}" HorizontalAlignment="Left"
+                          Content="{l:Tr Menu.Guide}" ToolTip.Tip="{l:Tr Guide.LinkTip}" AutomationProperties.Name="{l:Tr Menu.Guide}" />
+                </StackPanel>
               </StackPanel>
 
               <!-- Audio: the devices; the output check only when something is wrong. -->

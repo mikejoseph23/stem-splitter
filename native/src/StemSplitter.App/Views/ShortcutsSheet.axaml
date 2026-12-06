@@ -56,7 +56,7 @@
             CornerRadius="18" Background="{StaticResource DrawerBackground}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
             BoxShadow="0 30 80 0 #99000000, inset 0 1 0 0 #0DFFFFFF"
             AutomationProperties.Name="{l:Tr Shortcuts.Title}">
-      <Grid RowDefinitions="Auto,*" Margin="34,26,34,10">
+      <Grid RowDefinitions="Auto,*,Auto" Margin="34,26,34,22">
         <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,22">
           <TextBlock Name="ShortcutsTitle" Text="{l:Tr Shortcuts.Title}" Classes="gear" FontSize="28" FontWeight="Bold" VerticalAlignment="Center" />
           <Button Name="ShortcutsClose" Grid.Column="1" Theme="{StaticResource IconButton}" Command="{Binding Shortcuts.CloseCommand}"
@@ -70,6 +70,9 @@
             <ItemsControl Name="RightColumn" Grid.Column="1" ItemsSource="{Binding Shortcuts.RightColumn}" ItemTemplate="{StaticResource Group}" />
           </Grid>
         </ScrollViewer>
+        <!-- The online guide, here too, so Windows and Linux (no Help menu) have a way in. -->
+        <Button Name="ShortcutsGuideLink" Grid.Row="2" Classes="link" Command="{Binding OpenGuideCommand}" HorizontalAlignment="Left" Margin="4,6,0,0"
+                Content="{l:Tr Menu.Guide}" ToolTip.Tip="{l:Tr Guide.LinkTip}" AutomationProperties.Name="{l:Tr Menu.Guide}" />
       </Grid>
     </Border>
   </Panel>

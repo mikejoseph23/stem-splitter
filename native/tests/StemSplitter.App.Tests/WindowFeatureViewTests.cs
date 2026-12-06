@@ -23,8 +23,17 @@ public class WindowFeatureViewTests
         else ui.Pump();
     }
 
-    private static WindowServices Services() => new()
+    private sealed class BrowserShell : IShellIntegration
     {
+        public List<Uri> Opened { get; } = [];
+        public Capability Availability => Capability.Yes;
+        public Task RevealFileAsync(string path, CancellationToken ct = default) => Task.CompletedTask;
+        public Task OpenUrlAsync(Uri url, CancellationToken ct = default) { Opened.Add(url); return Task.CompletedTask; }
+    }
+
+    private static WindowServices Services(IShellIntegration? shell = null) => new()
+    {
+        Shell = shell,
         AppIcons = new DemoAppIcons(),
         M4a = Capability.Yes,
         M4aBitsPerSecond = 256_000,
@@ -164,5 +173,21 @@ public class WindowFeatureViewTests
         ui.Settle(0.3);
         Assert.True(sheet.FindControl<StackPanel>("ModelPane")!.IsVisible);
         Shot(ui, "201-settings-model");
+    }
+
+    [AvaloniaFact]
+    public async Task The_guide_opens_from_the_shortcuts_sheet_and_from_Settings_General_on_every_OS()
+    {
+        var shell = new BrowserShell();
+        var ui = new UiHarness(services: Services(shell));
+        await ui.Vm.InitializeAsync();
+        ui.Vm.Shortcuts.Open();
+        ui.Settle(0.3);
+        Click(ui, ui.Find<ShortcutsSheet>("ShortcutsSheet").FindControl<Button>("ShortcutsGuideLink")!);
+        ui.Vm.Shortcuts.Close();
+        await ui.Vm.Settings.Open();
+        ui.Settle(0.3);
+        Click(ui, ui.Find<SettingsSheet>("SettingsSheet").FindControl<Button>("SettingsGuideLink")!);
+        Assert.Equal([MainWindowViewModel.GuideUrl, MainWindowViewModel.GuideUrl], shell.Opened);
     }
 }

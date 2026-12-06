@@ -834,7 +834,7 @@
   </data>
   <data name="Menu.Guide" xml:space="preserve">
     <value>Stem Splitter Guide</value>
-    <comment>Help menu item that opens the Stem Splitter guide on the web, in the browser. Stem Splitter is the app's name; do not translate it.</comment>
+    <comment>Help menu item, and a link in Settings &gt; General and on the keyboard shortcuts sheet, that opens the Stem Splitter guide on the web, in the browser. Stem Splitter is the app's name; do not translate it.</comment>
   </data>
   <data name="Library.Export" xml:space="preserve">
     <value>Export Stems…</value>
@@ -847,5 +847,13 @@
   <data name="Main.GuideFailed" xml:space="preserve">
     <value>Could not open the guide: {0}</value>
     <comment>Alert when Help &gt; Stem Splitter Guide could not open the browser. {0} is the reason, already translated.</comment>
+  </data>
+  <data name="Settings.HelpSection" xml:space="preserve">
+    <value>Help</value>
+    <comment>Settings &gt; General: heading of the section with a link to the Stem Splitter guide on the web.</comment>
+  </data>
+  <data name="Guide.LinkTip" xml:space="preserve">
+    <value>Opens the guide on the web in your browser</value>
+    <comment>Tooltip on the 'Stem Splitter Guide' links in Settings &gt; General and on the keyboard shortcuts sheet.</comment>
   </data>
 </root>
