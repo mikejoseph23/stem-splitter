@@ -5,6 +5,7 @@ import base64
 import hashlib
 import importlib.util
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -197,10 +198,14 @@ def test_a_linux_feed_signed_with_another_key_is_refused(tmp_path):
 
 
 def test_the_published_windows_feed_in_deploy_names_the_live_msi():
+    # The live version and build come from the build props, so the next release does not strand this test.
+    props = (REPO / "native" / "Directory.Build.props").read_text(encoding="utf-8")
+    version = re.search(r"<Version>([^<]+)</Version>", props).group(1)
+    build = int(re.search(r"<StemBuildNumber>(\d+)</StemBuildNumber>", props).group(1))
     doc = json.loads((REPO / "deploy" / "latest-win-x64.json").read_text(encoding="utf-8"))
-    assert doc["url"] == BASE + "StemSplitter-2.0.0-x64.msi" and doc["build"] == 5 and doc["version"] == "2.0.0"
-    assert doc["sha256"] == "ca730f5e3ac5ea82bdc89b47a53c4c51fcdcad8fe9b91a87b4a71cc74bd2637b"  # the live MSI (2.0.0 onwards)
-
+    assert doc["version"] == version and doc["build"] == build
+    assert doc["url"] == f"{BASE}StemSplitter-{version}-x64.msi"
+    assert re.fullmatch(r"[0-9a-f]{64}", doc["sha256"]) and doc["size"] > 0
 
 
 DOWNLOADS = {"arm64": "StemSplitter-1.1.0-arm64.dmg", "x64": "StemSplitter-1.1.0-x64.dmg", "win-x64": MSI_NAME,
