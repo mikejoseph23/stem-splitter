@@ -74,12 +74,22 @@
     <Style Selector="Button#SlowerButton, Button#FasterButton, Button#TransposeDownButton, Button#TransposeUpButton">
       <Setter Property="Width" Value="40" />
     </Style>
-    <Style Selector="Border#Legend">
-      <Setter Property="Padding" Value="24,10,24,13" />
+    <Style Selector="Border#DeviceBar">
+      <Setter Property="Padding" Value="20,6,20,7" />
     </Style>
-    <Style Selector="Border#Legend WrapPanel">
-      <Setter Property="ItemSpacing" Value="26" />
-      <Setter Property="LineSpacing" Value="8" />
+    <!-- The device line and the Shortcuts link: plain quiet text, a touch brighter under the pointer. -->
+    <Style Selector="Border#DeviceBar Button.quietline">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="6,4" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Foreground" Value="{StaticResource Ink4Brush}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Border#DeviceBar Button.quietline:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#0DFFFFFF" />
+      <Setter Property="Foreground" Value="{StaticResource Ink2Brush}" />
     </Style>
     <Style Selector="TextBlock#SpeedText.slowed, TextBlock#TransposeText.slowed">
       <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
@@ -114,22 +124,17 @@
     <Style Selector="Window.short Border#WaveWell">
       <Setter Property="Height" Value="88" />
     </Style>
-    <!-- Short windows: the shortcut legend packs tighter, so its wrapped lines do not take the mixer's room. -->
     <Style Selector="Border#Transport">
       <Setter Property="Padding" Value="18,14,20,14" />
     </Style>
     <Style Selector="Window.short Border#Transport">
       <Setter Property="Padding" Value="18,9,20,9" />
     </Style>
-    <Style Selector="Window.short Border#Legend">
-      <Setter Property="Padding" Value="20,5,20,7" />
-    </Style>
-    <Style Selector="Window.short Border#Legend WrapPanel">
-      <Setter Property="ItemSpacing" Value="16" />
-      <Setter Property="LineSpacing" Value="3" />
+    <Style Selector="Window.short Border#DeviceBar">
+      <Setter Property="Padding" Value="18,2,18,3" />
     </Style>
     <!-- Narrow windows: speed over transpose as two slim rows, each caption inside its readout and the key caps left to
-         the legend, so the waveform keeps its width. -->
+         the shortcuts sheet, so the waveform keeps its width. -->
     <!-- Narrow: the count-in button is the metronome alone (the tempo and its source are in its tooltip and settings), so the waveform keeps its room. -->
     <Style Selector="Window.narrow Panel#TempoBadgeSlot">
       <Setter Property="IsVisible" Value="False" />
@@ -677,7 +682,11 @@
                 </Panel>
                 <StackPanel VerticalAlignment="Center">
                   <TextBlock Text="{l:Tr Main.ListeningTo}" FontSize="13" Foreground="{StaticResource Ink3Brush}" />
-                  <TextBlock Name="LiveSource" Text="{Binding Live.SourceName}" Classes="gear" FontSize="30" FontWeight="Bold" MaxWidth="320" TextTrimming="CharacterEllipsis" />
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Image Name="LiveSourceIcon" Source="{Binding Live.SourceIcon, Converter={x:Static app:Conv.AppIcon}}" IsVisible="{Binding Live.HasSourceIcon}"
+                           Width="30" Height="30" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                    <TextBlock Name="LiveSource" Text="{Binding Live.SourceName}" Classes="gear" FontSize="30" FontWeight="Bold" MaxWidth="320" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
                   <TextBlock Name="DelayText" Text="{Binding Live.DelayText}" ToolTip.Tip="{Binding Live.DelayTip}" FontSize="13" Foreground="{StaticResource Ink3Brush}"
                              MaxWidth="320" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" />
                 </StackPanel>
@@ -773,37 +782,34 @@
         </Grid>
       </Grid>
 
-      <!-- ============================== Legend ============================== -->
-      <Border Name="Legend" Grid.Row="3" BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="0,1,0,0">
-        <WrapPanel HorizontalAlignment="Center">
-          <ItemsControl ItemsSource="{Binding Shortcuts}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <WrapPanel HorizontalAlignment="Center" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:ShortcutHint">
-                <StackPanel Orientation="Horizontal" Spacing="5">
-                  <ItemsControl ItemsSource="{Binding Lead}">
-                    <ItemsControl.ItemsPanel>
-                      <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="3" /></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="x:String">
-                        <ContentControl Theme="{StaticResource KeyCap}" Content="{Binding}" />
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                  <TextBlock Text="{Binding Joiner}" IsVisible="{Binding Joiner, Converter={x:Static ObjectConverters.IsNotNull}}" FontSize="13" Foreground="{StaticResource Ink3Brush}" VerticalAlignment="Center" />
-                  <ContentControl Theme="{StaticResource KeyCap}" Content="{Binding Last}" IsVisible="{Binding Last, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                  <TextBlock Text="{Binding Text}" FontSize="13" Foreground="{StaticResource Ink3Brush}" VerticalAlignment="Center" Margin="3,0,0,0" />
-                </StackPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <TextBlock Classes="wide" Text="{l:Tr Main.FaderResetHint}" FontSize="13" Foreground="{StaticResource Ink4Brush}" VerticalAlignment="Center" />
-        </WrapPanel>
+      <!-- ============================== Device line ============================== -->
+      <!-- One quiet line: where sound comes in and goes out (click: Settings at Audio), and the Shortcuts link. -->
+      <Border Name="DeviceBar" Grid.Row="3" BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="0,1,0,0">
+        <Grid ColumnDefinitions="*,Auto">
+          <Button Name="DeviceLine" Classes="quietline" Command="{Binding OpenAudioSettingsCommand}" IsVisible="{Binding HasDeviceLine}"
+                  ToolTip.Tip="{Binding DeviceLineTip}" AutomationProperties.Name="{Binding DeviceLineTip}" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <c:StrokeIcon Data="{StaticResource IconMic}" Width="14" Height="14" IsVisible="{Binding HasInputDevice}" />
+              <TextBlock Name="InputDeviceText" Text="{Binding InputDeviceName}" IsVisible="{Binding HasInputDevice}" MaxWidth="320" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="→" Margin="4,0">
+                <TextBlock.IsVisible>
+                  <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="HasInputDevice" />
+                    <Binding Path="HasOutputDevice" />
+                  </MultiBinding>
+                </TextBlock.IsVisible>
+              </TextBlock>
+              <c:StrokeIcon Data="{StaticResource IconSpeaker}" Width="14" Height="14" IsVisible="{Binding HasOutputDevice}" />
+              <TextBlock Name="OutputDeviceText" Text="{Binding OutputDeviceName}" IsVisible="{Binding HasOutputDevice}" MaxWidth="320" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </Button>
+          <Button Name="ShortcutsLink" Grid.Column="1" Classes="quietline" Command="{Binding Shortcuts.OpenCommand}" AutomationProperties.Name="{l:Tr Main.ShortcutsLink}">
+            <StackPanel Orientation="Horizontal" Spacing="7">
+              <ContentControl Theme="{StaticResource KeyCap}" Content="?" />
+              <TextBlock Text="{l:Tr Main.ShortcutsLink}" />
+            </StackPanel>
+          </Button>
+        </Grid>
       </Border>
     </Grid>
 
@@ -814,6 +820,8 @@
     <v:SourcePicker Name="SourcePicker" HorizontalAlignment="Right" />
     <v:SettingsSheet Name="SettingsSheet" IsVisible="{Binding Settings.IsOpen}" />
     <v:FfmpegGuideSheet Name="FfmpegGuideSheet" IsVisible="{Binding Guide.IsOpen}" />
+    <v:ShortcutsSheet Name="ShortcutsSheet" IsVisible="{Binding Shortcuts.IsOpen}" />
+    <v:ExportSheet Name="ExportSheet" IsVisible="{Binding Export.IsOpen}" />
 
     <Border Name="DropOverlay" Background="#BD101215" IsVisible="{Binding !IsEmptyView}">
       <Grid>

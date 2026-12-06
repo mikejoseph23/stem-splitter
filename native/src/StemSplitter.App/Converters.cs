@@ -1,5 +1,12 @@
 using System.Globalization;
+using Avalonia.Controls;
+using Avalonia;
 using Avalonia.Data.Converters;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using StemSplitter.App.Theme;
+using StemSplitter.Core.Platform;
 using StemSplitter.ViewModels;
 
 namespace StemSplitter.App;
@@ -43,9 +50,55 @@ public sealed class FractionToWidthConverter : IValueConverter
         throw new NotSupportedException();
 }
 
+/// <summary>Looks up an application resource by its key (a view model names a line icon, the view draws it).</summary>
+public sealed class ResourceKeyConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is string key && Avalonia.Application.Current is { } app && app.TryFindResource(key, out var found) ? found : null;
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>An app's icon (premultiplied BGRA pixels from the platform) as a bitmap; null stays null.</summary>
+public sealed class AppIconConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value is AppIcon icon ? ToBitmap(icon) : null;
+
+    public static Bitmap ToBitmap(AppIcon icon)
+    {
+        // The bitmap copies the pixels; they are pinned only while it does.
+        var pin = System.Runtime.InteropServices.GCHandle.Alloc(icon.Bgra, System.Runtime.InteropServices.GCHandleType.Pinned);
+        try
+        {
+            return new Bitmap(PixelFormat.Bgra8888, AlphaFormat.Premul, pin.AddrOfPinnedObject(), new PixelSize(icon.Width, icon.Height), new Vector(96, 96), icon.Width * 4);
+        }
+        finally
+        {
+            pin.Free();
+        }
+    }
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>A stem in the Export sheet as the brush of its strip's color.</summary>
+public sealed class StemBrushConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is ExportStemChoice stem ? new SolidColorBrush(StemPalette.For(stem.Name, stem.Index)) : null;
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
 /// <summary>Shared converter instances for XAML.</summary>
 public static class Conv
 {
+    public static AppIconConverter AppIcon { get; } = new();
+    public static StemBrushConverter StemBrush { get; } = new();
     public static StatusLampConverter Lamp { get; } = new();
     public static FractionToWidthConverter Fraction { get; } = new();
+    public static ResourceKeyConverter Resource { get; } = new();
 }

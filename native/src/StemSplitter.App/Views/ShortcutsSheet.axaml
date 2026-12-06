@@ -1,0 +1,76 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:StemSplitter.ViewModels"
+             xmlns:c="using:StemSplitter.App.Controls"
+             xmlns:l="using:StemSplitter.App.Localization"
+             x:Class="StemSplitter.App.Views.ShortcutsSheet"
+             x:DataType="vm:MainWindowViewModel">
+  <!-- Every keyboard shortcut in four groups (?, the Shortcuts link, Help > Keyboard Shortcuts). Closed, it costs the window nothing. -->
+  <UserControl.Resources>
+    <DataTemplate x:Key="Group" x:DataType="vm:ShortcutGroup">
+      <StackPanel Margin="0,0,0,18">
+        <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ink3Brush}" Margin="4,0,0,6" />
+        <ItemsControl ItemsSource="{Binding Items}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ShortcutHint">
+              <Border BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="0,1,0,0" Padding="4,8">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Text}" FontSize="15" VerticalAlignment="Center" />
+                    <!-- In a live session the song-file-only keys say so. -->
+                    <TextBlock Classes="songonly" Text="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).Shortcuts.SongOnlyText}"
+                               FontSize="12" Foreground="{StaticResource Ink4Brush}" VerticalAlignment="Center">
+                      <TextBlock.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                          <Binding Path="SongOnly" />
+                          <Binding Path="$parent[UserControl].((vm:MainWindowViewModel)DataContext).Shortcuts.MarkSongOnly" />
+                        </MultiBinding>
+                      </TextBlock.IsVisible>
+                    </TextBlock>
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                    <ItemsControl ItemsSource="{Binding Lead}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                          <ContentControl Theme="{StaticResource KeyCap}" Content="{Binding}" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding Joiner}" IsVisible="{Binding Joiner, Converter={x:Static ObjectConverters.IsNotNull}}" FontSize="13" Foreground="{StaticResource Ink3Brush}" VerticalAlignment="Center" />
+                    <ContentControl Theme="{StaticResource KeyCap}" Content="{Binding Last}" IsVisible="{Binding Last, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <TextBlock Text="{Binding Gesture}" IsVisible="{Binding Gesture, Converter={x:Static ObjectConverters.IsNotNull}}" FontSize="14" Foreground="{StaticResource Ink3Brush}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.Resources>
+  <Panel>
+    <Border Name="Sheet" Width="980" MaxWidth="1040" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center"
+            CornerRadius="18" Background="{StaticResource DrawerBackground}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+            BoxShadow="0 30 80 0 #99000000, inset 0 1 0 0 #0DFFFFFF"
+            AutomationProperties.Name="{l:Tr Shortcuts.Title}">
+      <Grid RowDefinitions="Auto,*" Margin="34,26,34,10">
+        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,22">
+          <TextBlock Name="ShortcutsTitle" Text="{l:Tr Shortcuts.Title}" Classes="gear" FontSize="28" FontWeight="Bold" VerticalAlignment="Center" />
+          <Button Name="ShortcutsClose" Grid.Column="1" Theme="{StaticResource IconButton}" Command="{Binding Shortcuts.CloseCommand}"
+                  AutomationProperties.Name="{l:Tr Shortcuts.Close}" ToolTip.Tip="{l:Tr Shortcuts.Close}">
+            <c:StrokeIcon Data="{StaticResource IconClose}" />
+          </Button>
+        </Grid>
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="48">
+            <ItemsControl Name="LeftColumn" ItemsSource="{Binding Shortcuts.LeftColumn}" ItemTemplate="{StaticResource Group}" />
+            <ItemsControl Name="RightColumn" Grid.Column="1" ItemsSource="{Binding Shortcuts.RightColumn}" ItemTemplate="{StaticResource Group}" />
+          </Grid>
+        </ScrollViewer>
+      </Grid>
+    </Border>
+  </Panel>
+</UserControl>

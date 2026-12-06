@@ -97,7 +97,7 @@ public sealed class App : Application
                 Tier = _options.CpuTier ? HardwareTier.Cpu : HardwareTier.Gpu,
             });
             _mock.StartTicking();
-            var mockVm = new MainWindowViewModel(_mock, _mock, dispatcher, _mock.Scenario, updates: _app.Host.Get<IUpdateService>());
+            var mockVm = new MainWindowViewModel(_mock, _mock, dispatcher, _mock.Scenario, updates: _app.Host.Get<IUpdateService>(), services: WindowServices());
             mockVm.Live.SimulateEnabled = true; // the mock is for trying the screens out
             return mockVm;
         }
@@ -107,7 +107,7 @@ public sealed class App : Application
         MainWindowViewModel? vm = null;
         var started = new TaskCompletionSource();
         var bus = new GatedCommandBus(() => _app.Commands, started.Task, () => failure);
-        vm = new MainWindowViewModel(bus, feed, dispatcher, updates: _app.Host.Get<IUpdateService>());
+        vm = new MainWindowViewModel(bus, feed, dispatcher, updates: _app.Host.Get<IUpdateService>(), services: WindowServices());
         vm.Live.SimulateEnabled = _options.SimulateSource;
         debug = new DebugViewModel(bus, feed, new DebugOptions(
             _app.Settings.DeveloperMode(Environment.GetEnvironmentVariable),
@@ -150,6 +150,20 @@ public sealed class App : Application
         return vm;
     }
 
+    /// <summary>What the window reads from the platform besides commands: app icons, the browser, the M4A encoder, the export folder.</summary>
+    private WindowServices WindowServices()
+    {
+        var encoder = _app.Host.Get<IPlatformEncoder>();
+        return new WindowServices
+        {
+            AppIcons = _app.Host.Get<IAppIcons>(),
+            Shell = _app.Host.Get<IShellIntegration>(),
+            M4a = encoder.M4a,
+            M4aBitsPerSecond = encoder.M4aBitsPerSecond,
+            ExportFolder = _app.Host.Get<IAppPaths>().RecordingsRoot,
+        };
+    }
+
     /// <summary>Testing only: opens the sheet or drawer <c>STEM_SHOW</c> names once the window has started (<c>guide</c> opens the file <c>STEM_SHOW_FILE</c> the way a drop does, which shows the ffmpeg guide when the file needs ffmpeg and there is none).</summary>
     private async Task ShowAfterStart(MainWindowViewModel vm, Task initialized)
     {
@@ -159,6 +173,9 @@ public sealed class App : Application
             case "settings": await vm.Settings.Open(); break;
             case "picker": await vm.Live.OpenPicker(); break;
             case "library": await vm.Library.Toggle(); break;
+            case "settings-audio": await vm.Settings.OpenAt(SettingsPane.Audio); break;
+            case "shortcuts": vm.Shortcuts.Open(); break;
+            case "export": vm.ExportCurrent(); break;
             case "guide" when Environment.GetEnvironmentVariable("STEM_SHOW_FILE") is { Length: > 0 } file: await vm.OpenPaths([file]); break;
         }
     }

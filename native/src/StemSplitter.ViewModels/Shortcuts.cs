@@ -1,3 +1,6 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using StemSplitter.Core.Platform;
 using StemSplitter.ViewModels.Localization;
 
 namespace StemSplitter.ViewModels;
@@ -58,32 +61,22 @@ public enum Shortcut
 
     /// <summary>Esc: close whatever is open on top.</summary>
     Close,
+
+    /// <summary>?: open the keyboard shortcuts sheet.</summary>
+    ShowShortcuts,
+
+    /// <summary>Command (Ctrl) + E: export the open song's stems.</summary>
+    ExportStems,
 }
 
-/// <summary>One entry in the shortcut legend: the keys as printed, and what they do.</summary>
-/// <param name="Keys">Key caps, each printed in its own box.</param>
+/// <summary>One entry in the keyboard shortcuts sheet: the keys as printed, and what they do.</summary>
+/// <param name="Keys">Key caps, each printed in its own box; empty when the action is a gesture (<paramref name="Gesture"/>).</param>
 /// <param name="Joiner">A word between the first and last cap ("to"), or null.</param>
 /// <param name="Text">What the keys do.</param>
-public sealed record ShortcutHint(IReadOnlyList<string> Keys, string? Joiner, string Text)
+/// <param name="SongOnly">The keys act on a song file only, not in a live session.</param>
+/// <param name="Gesture">For an action with no keys, how it is done ("Double-click it"); otherwise null.</param>
+public sealed record ShortcutHint(IReadOnlyList<string> Keys, string? Joiner, string Text, bool SongOnly = false, string? Gesture = null)
 {
-    /// <summary>Every shortcut from the contract, in the order the legend shows them.</summary>
-    public static IReadOnlyList<ShortcutHint> All { get; } =
-    [
-        new([UiText.Get("Shortcut.SpaceKey")], null, UiText.Get("Shortcut.PlayPause")),
-        new(["←", "→"], null, UiText.Get("Shortcut.Seek")),
-        new(["−", "+"], null, UiText.Get("Shortcut.Speed")),
-        new(["[", "]"], null, UiText.Get("Shortcut.Transpose")),
-        new(["1", "9"], UiText.Get("Shortcut.To"), UiText.Get("Shortcut.Mute")),
-        new(["⇧", "1", "9"], UiText.Get("Shortcut.To"), UiText.Get("Shortcut.Solo")),
-        new(["0"], null, UiText.Get("Shortcut.Clear")),
-        new(["I", "O"], null, UiText.Get("Shortcut.LoopPoints")),
-        new(["R"], null, UiText.Get("Shortcut.LoopToggle")),
-        new(["⇧", "R"], null, UiText.Get("Shortcut.LoopClear")),
-        new(["C", "T"], null, UiText.Get("Shortcut.CountIn")),
-        new(["L"], null, UiText.Get("Shortcut.Library")),
-        new([UiText.Get("Shortcut.EscKey")], null, UiText.Get("Shortcut.Close")),
-    ];
-
     /// <summary>The first key cap.</summary>
     public string First => Keys[0];
 
@@ -92,4 +85,85 @@ public sealed record ShortcutHint(IReadOnlyList<string> Keys, string? Joiner, st
 
     /// <summary>The cap after the joiner, or null.</summary>
     public string? Last => Joiner is null ? null : Keys[^1];
+}
+
+/// <summary>A group of the keyboard shortcuts sheet: Playback, Loop and tempo, Mixer, Window.</summary>
+/// <param name="Title">The group's heading.</param>
+/// <param name="Items">Its shortcuts, in order.</param>
+public sealed record ShortcutGroup(string Title, IReadOnlyList<ShortcutHint> Items)
+{
+    /// <summary>
+    /// Every shortcut, in the four groups the sheet shows. The command key is printed the way the OS prints it
+    /// (⌘ on macOS, Ctrl elsewhere).
+    /// </summary>
+    public static IReadOnlyList<ShortcutGroup> All(PlatformKind os)
+    {
+        var command = os == PlatformKind.MacOS ? "⌘" : UiText.Get("Shortcut.CtrlKey");
+        var to = UiText.Get("Shortcut.To");
+        return
+        [
+            new(UiText.Get("Shortcut.GroupPlayback"),
+            [
+                new([UiText.Get("Shortcut.SpaceKey")], null, UiText.Get("Shortcut.PlayPause")),
+                new(["←", "→"], null, UiText.Get("Shortcut.Seek")),
+                new(["−", "+"], null, UiText.Get("Shortcut.Speed"), SongOnly: true),
+                new(["[", "]"], null, UiText.Get("Shortcut.Transpose"), SongOnly: true),
+            ]),
+            new(UiText.Get("Shortcut.GroupLoop"),
+            [
+                new(["I", "O"], null, UiText.Get("Shortcut.LoopPoints"), SongOnly: true),
+                new(["R"], null, UiText.Get("Shortcut.LoopToggle"), SongOnly: true),
+                new(["⇧", "R"], null, UiText.Get("Shortcut.LoopClear"), SongOnly: true),
+                new(["C"], null, UiText.Get("Shortcut.CountInToggle"), SongOnly: true),
+                new(["T"], null, UiText.Get("Shortcut.TapTempo"), SongOnly: true),
+            ]),
+            new(UiText.Get("Shortcut.GroupMixer"),
+            [
+                new(["1", "9"], to, UiText.Get("Shortcut.Mute")),
+                new(["⇧", "1", "9"], to, UiText.Get("Shortcut.Solo")),
+                new(["0"], null, UiText.Get("Shortcut.Clear")),
+                new([], null, UiText.Get("Shortcut.ResetFader"), Gesture: UiText.Get("Shortcut.ResetFaderGesture")),
+            ]),
+            new(UiText.Get("Shortcut.GroupWindow"),
+            [
+                new(["L"], null, UiText.Get("Shortcut.Library")),
+                new([command, "E"], null, UiText.Get("Shortcut.ExportStems"), SongOnly: true),
+                new(["?"], null, UiText.Get("Shortcut.ShowShortcuts")),
+                new([UiText.Get("Shortcut.EscKey")], null, UiText.Get("Shortcut.CloseOpen")),
+            ]),
+        ];
+    }
+}
+
+/// <summary>The keyboard shortcuts sheet: opened by <c>?</c>, the window's Shortcuts link and Help > Keyboard Shortcuts.</summary>
+public sealed partial class ShortcutsViewModel : ObservableObject
+{
+    /// <summary>The four groups, for this OS.</summary>
+    public IReadOnlyList<ShortcutGroup> Groups { get; } = ShortcutGroup.All(PlatformWording.Current);
+
+    /// <summary>The first two groups (Playback, Loop and tempo): the sheet's left column.</summary>
+    public IReadOnlyList<ShortcutGroup> LeftColumn => Groups.Take(2).ToList();
+
+    /// <summary>The last two groups (Mixer, Window): the sheet's right column.</summary>
+    public IReadOnlyList<ShortcutGroup> RightColumn => Groups.Skip(2).ToList();
+
+    [ObservableProperty]
+    private bool _isOpen;
+
+    /// <summary>
+    /// A live session is on, so keys that act on a song file only are marked as such (they say so when pressed, too).
+    /// </summary>
+    [ObservableProperty]
+    private bool _markSongOnly;
+
+    /// <summary>What the mark beside a song-only key says.</summary>
+    public string SongOnlyText => UiText.Get("Shortcut.SongOnly");
+
+    /// <summary>Opens the sheet (pressing <c>?</c> again leaves it open).</summary>
+    [RelayCommand]
+    public void Open() => IsOpen = true;
+
+    /// <summary>Closes the sheet.</summary>
+    [RelayCommand]
+    public void Close() => IsOpen = false;
 }

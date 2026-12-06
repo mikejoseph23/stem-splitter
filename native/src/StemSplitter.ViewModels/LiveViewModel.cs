@@ -18,15 +18,22 @@ public sealed partial class LiveViewModel : ObservableObject
     private readonly BusClient _bus;
     private readonly Action<string> _onError;
     private readonly Func<Task>? _onStopped;
+    private readonly IAppIcons? _icons;
+    private readonly Dictionary<string, AppIcon?> _iconCache = new(StringComparer.Ordinal);
+
+    /// <summary>The size app icons are read at: the rows draw them at 40 points, so this is sharp on a Retina display.</summary>
+    public const int IconPixels = 96;
 
     /// <param name="bus">The command bus.</param>
     /// <param name="onError">Shows a sentence to the user.</param>
     /// <param name="onStopped">Runs after a session stops (the window reads the library again, so a kept session shows up in the drawer).</param>
-    public LiveViewModel(BusClient bus, Action<string> onError, Func<Task>? onStopped = null)
+    /// <param name="icons">Reads apps' icons; null (or a seam that cannot) leaves every app on the plain tile.</param>
+    public LiveViewModel(BusClient bus, Action<string> onError, Func<Task>? onStopped = null, IAppIcons? icons = null)
     {
         _bus = bus;
         _onError = onError;
         _onStopped = onStopped;
+        _icons = icons is { Availability.Supported: true } ? icons : null;
     }
 
     // ---------------------------------------------------------------- picker
@@ -127,6 +134,62 @@ public sealed partial class LiveViewModel : ObservableObject
         OnPropertyChanged(nameof(InputsReady));
         OnPropertyChanged(nameof(HasApps));
         OnPropertyChanged(nameof(HasIdleApps));
+        await LoadIcons(Apps.Concat(IdleApps).ToList());
+    }
+
+    /// <summary>Reads the icons of the apps listed (once per app; they are kept), off the UI thread.</summary>
+    private async Task LoadIcons(IReadOnlyList<CaptureSourceItemViewModel> apps)
+    {
+        if (_icons is null) return;
+        foreach (var app in apps)
+        {
+            app.Icon = await IconFor(app.Kind, app.Id, app.Name);
+            if (app.Name == SourceName && app.Icon is not null) SourceIcon ??= app.Icon;
+        }
+    }
+
+    private async Task<AppIcon?> IconFor(string kind, string id, string name)
+    {
+        if (_icons is null || kind != "app") return null;
+        if (_iconCache.TryGetValue(id, out var known)) return known;
+        var target = new CaptureTarget(CaptureKind.App, id, name);
+        AppIcon? icon;
+        try { icon = await Task.Run(() => _icons.For(target, IconPixels)); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { icon = null; } // a plain tile, never an error
+        _iconCache[id] = icon;
+        return icon;
+    }
+
+    /// <summary>The icon of the app being heard, beside "Listening to"; null for System, a device, or an app without one.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSourceIcon))]
+    private AppIcon? _sourceIcon;
+
+    /// <summary>The live view shows the app's icon.</summary>
+    public bool HasSourceIcon => SourceIcon is not null;
+
+    partial void OnSourceNameChanged(string value)
+    {
+        SourceIcon = null;
+        if (_icons is not null && value.Length > 0) _ = FindSourceIcon(value);
+    }
+
+    /// <summary>
+    /// The icon of the app a session listens to. The player state names only the source, so the app is looked up among
+    /// what can be captured (the Debug menu and the CLI start sessions without the drawer).
+    /// </summary>
+    private async Task FindSourceIcon(string name)
+    {
+        var listed = Apps.Concat(IdleApps).FirstOrDefault(a => a.Name == name);
+        AppIcon? icon;
+        if (listed is not null) icon = listed.Icon ?? await IconFor(listed.Kind, listed.Id, listed.Name);
+        else
+        {
+            var result = await _bus.RunAsync<CaptureSourcesResult>(UiCommandNames.CaptureSources);
+            var source = result.Value?.Sources.FirstOrDefault(s => s.Kind == "app" && s.Name == name);
+            icon = source is null ? null : await IconFor(source.Kind, source.Id, source.Name);
+        }
+        if (SourceName == name && IsLive) SourceIcon = icon;
     }
 
     /// <summary>Shows the OS prompt for capturing other apps' audio.</summary>
@@ -216,7 +279,8 @@ public sealed partial class LiveViewModel : ObservableObject
     private void Fill(ObservableCollection<CaptureSourceItemViewModel> target, IEnumerable<CaptureSourceInfo> sources)
     {
         target.Clear();
-        foreach (var s in sources) target.Add(new CaptureSourceItemViewModel(s, this, s.Name == SourceName && IsLive));
+        foreach (var s in sources)
+            target.Add(new CaptureSourceItemViewModel(s, this, s.Name == SourceName && IsLive) { Icon = _iconCache.GetValueOrDefault(s.Id) });
     }
 
     partial void OnTierRefusalChanged(string? value) => NotifyReady();
@@ -401,6 +465,17 @@ public sealed partial class CaptureSourceItemViewModel : ObservableObject
     public bool IsIdle { get; }
 
     public bool IsApp => Kind == "app";
+
+    /// <summary>The app's own icon, once read; null draws the plain tile (and for System and devices, their line icons).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasIcon), nameof(ShowAppTile))]
+    private AppIcon? _icon;
+
+    /// <summary>The row shows the app's own icon.</summary>
+    public bool HasIcon => Icon is not null;
+
+    /// <summary>An app without an icon (yet): the plain tile.</summary>
+    public bool ShowAppTile => IsApp && Icon is null;
     public bool IsSystem => Kind == "system";
     public bool IsInput => Kind == "input";
 

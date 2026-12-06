@@ -28,6 +28,15 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:LibraryItemViewModel">
                 <Border Classes="libitem" Classes.active="{Binding IsActive}">
+                  <!-- Right-click: export, show the file, delete. The trash can stays for delete; this menu adds nothing to the row. -->
+                  <Border.ContextMenu>
+                    <ContextMenu>
+                      <MenuItem Header="{l:Tr Library.Export}" Command="{Binding ExportCommand}" ToolTip.Tip="{Binding ExportTip}" ToolTip.ShowOnDisabled="True" />
+                      <MenuItem Header="{Binding RevealText}" Command="{Binding RevealCommand}" />
+                      <Separator />
+                      <MenuItem Header="{l:Tr Library.MenuDelete}" Command="{Binding AskDeleteCommand}" Foreground="{StaticResource DangerBrush}" />
+                    </ContextMenu>
+                  </Border.ContextMenu>
                   <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto">
                     <Button Classes="row" Command="{Binding LoadCommand}" Padding="16,12,8,12" MinHeight="70"
                             AutomationProperties.Name="{Binding Title, StringFormat={l:Tr Library.OpenName}}">

@@ -10,9 +10,10 @@ using StemSplitter.ViewModels.State;
 namespace StemSplitter.ViewModels;
 
 /// <summary>
-/// First run and Settings share one sheet: the tier in one sentence, the model and <c>ffmpeg</c> checks with what to do
-/// when one is missing, the keep-live-stems switch, and the device choices. There is no delay setting and no tier
-/// setting: both are measured.
+/// First run and Settings share one sheet, grouped into four panes (<see cref="SettingsPane"/>): General (language,
+/// updates), Audio (devices), Live audio (keep live stems) and Model and songs (the tier in one sentence, the model, the
+/// decoder and <c>ffmpeg</c>, each check beside the thing it checks). There is no delay setting and no tier setting: both
+/// are measured. Every choice saves at once, so the sheet has no Done button; the first run's Start is the exception.
 /// </summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {
@@ -40,8 +41,44 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>The first launch: the sheet greets, and its button says "Start".</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Heading), nameof(DoneText))]
+    [NotifyPropertyChangedFor(nameof(Heading), nameof(DoneText), nameof(PaneHeading))]
     private bool _isFirstRun;
+
+    // ---------------------------------------------------------------- panes
+
+    /// <summary>The sidebar, in order: General, Audio, Live audio, Model and songs.</summary>
+    public IReadOnlyList<SettingsPaneItem> Panes { get; } =
+    [
+        new(SettingsPane.General, UiText.Get("Settings.PaneGeneral"), "IconSliders"),
+        new(SettingsPane.Audio, UiText.Get("Settings.PaneAudio"), "IconSpeaker"),
+        new(SettingsPane.LiveAudio, UiText.Get("Settings.PaneLiveAudio"), "IconLive"),
+        new(SettingsPane.ModelAndSongs, UiText.Get("Settings.PaneModel"), "IconLibrary"),
+    ];
+
+    /// <summary>The pane on show.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PaneHeading), nameof(IsGeneralPane), nameof(IsAudioPane), nameof(IsLiveAudioPane), nameof(IsModelPane))]
+    private SettingsPane _pane = SettingsPane.General;
+
+    public bool IsGeneralPane => Pane == SettingsPane.General;
+    public bool IsAudioPane => Pane == SettingsPane.Audio;
+    public bool IsLiveAudioPane => Pane == SettingsPane.LiveAudio;
+    public bool IsModelPane => Pane == SettingsPane.ModelAndSongs;
+
+    /// <summary>Over the pane: its name, or the greeting on the first launch.</summary>
+    public string PaneHeading => IsFirstRun ? UiText.Get("Settings.Welcome") : Panes.First(p => p.Pane == Pane).Title;
+
+    partial void OnPaneChanged(SettingsPane value)
+    {
+        foreach (var item in Panes) item.IsSelected = item.Pane == value;
+    }
+
+    /// <summary>Shows a pane (the sidebar).</summary>
+    [RelayCommand]
+    public void ShowPane(SettingsPane pane) => Pane = pane;
+
+    /// <summary>The audio check failed, so its sentence shows on the Audio pane (a healthy output says nothing).</summary>
+    public bool HasAudioProblem => Audio is { Ok: false };
 
     /// <summary>True while the checks run.</summary>
     [ObservableProperty]
@@ -90,6 +127,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private DoctorCheck? _ffmpeg;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasAudioProblem))]
     private DoctorCheck? _audio;
 
     /// <summary>The model id, for the install button.</summary>
@@ -109,6 +147,9 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty]
     private string? _inputDevice;
+
+    /// <summary>Over the sidebar: "Settings", also on the first launch (the greeting goes over the pane).</summary>
+    public string SidebarHeading => UiText.Get("Settings.Heading");
 
     public string Heading => IsFirstRun ? UiText.Get("Settings.Welcome") : UiText.Get("Settings.Heading");
 
@@ -190,10 +231,14 @@ public sealed partial class SettingsViewModel : ObservableObject
         OnPropertyChanged(nameof(AllGood));
     }
 
-    /// <summary>Opens the sheet and runs the checks.</summary>
+    /// <summary>Opens the sheet on General and runs the checks.</summary>
     [RelayCommand]
-    public async Task Open()
+    public Task Open() => OpenAt(SettingsPane.General);
+
+    /// <summary>Opens the sheet on a pane (the device line opens it on Audio) and runs the checks.</summary>
+    public async Task OpenAt(SettingsPane pane)
     {
+        Pane = pane;
         IsOpen = true;
         await Check();
     }
@@ -206,16 +251,17 @@ public sealed partial class SettingsViewModel : ObservableObject
     public void BeginFirstRun(string text)
     {
         IsFirstRun = true;
+        Pane = SettingsPane.ModelAndSongs;
         IsOpen = true;
         CheckingText = text;
         IsChecking = true;
     }
 
-    /// <summary>Opens the sheet as the first-run greeting.</summary>
+    /// <summary>Opens the sheet as the first-run greeting, on Model and songs (where the model is set up).</summary>
     public Task OpenFirstRun()
     {
         IsFirstRun = true;
-        return Open();
+        return OpenAt(SettingsPane.ModelAndSongs);
     }
 
     /// <summary>Closes the sheet; the first time, also records that the greeting was seen.</summary>
@@ -303,6 +349,40 @@ public sealed partial class SettingsViewModel : ObservableObject
         target.Clear();
         foreach (var d in devices ?? []) target.Add(d.Name);
     }
+}
+
+/// <summary>The panes of the Settings sheet, in sidebar order.</summary>
+public enum SettingsPane
+{
+    /// <summary>Language and updates.</summary>
+    General,
+
+    /// <summary>The output and input devices.</summary>
+    Audio,
+
+    /// <summary>Keep live stems.</summary>
+    LiveAudio,
+
+    /// <summary>The measured speed, the model, the decoder and ffmpeg.</summary>
+    ModelAndSongs,
+}
+
+/// <summary>One entry in the Settings sidebar.</summary>
+/// <param name="pane">The pane it shows.</param>
+/// <param name="title">Its name.</param>
+/// <param name="icon">The resource key of its line icon.</param>
+public sealed partial class SettingsPaneItem(SettingsPane pane, string title, string icon) : ObservableObject
+{
+    public SettingsPane Pane { get; } = pane;
+
+    public string Title { get; } = title;
+
+    /// <summary>The resource key of its line icon.</summary>
+    public string Icon { get; } = icon;
+
+    /// <summary>The pane on show.</summary>
+    [ObservableProperty]
+    private bool _isSelected = pane == SettingsPane.General;
 }
 
 /// <summary>One entry in the Settings decoder menu.</summary>

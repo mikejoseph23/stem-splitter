@@ -8,7 +8,10 @@ using StemSplitter.ViewModels.State;
 
 namespace StemSplitter.ViewModels;
 
-/// <summary>The library drawer: recent tracks, click to open, delete with an in-window confirmation.</summary>
+/// <summary>
+/// The library drawer: recent tracks, click to open, delete with an in-window confirmation; a song's right-click menu
+/// exports its stems, shows its file, or deletes it.
+/// </summary>
 public sealed partial class LibraryViewModel : ObservableObject
 {
     private readonly BusClient _bus;
@@ -23,6 +26,9 @@ public sealed partial class LibraryViewModel : ObservableObject
         _open = open;
         _now = now;
     }
+
+    /// <summary>Set by the window: opens the Export sheet for a song (its right-click menu).</summary>
+    public Func<TrackInfo, Task>? ExportTrack { get; set; }
 
     /// <summary>Every track, most recently used first.</summary>
     public ObservableCollection<LibraryItemViewModel> Items { get; } = [];
@@ -144,6 +150,13 @@ public sealed partial class LibraryViewModel : ObservableObject
         HasRecent = Recent.Count > 0;
     }
 
+    internal Task Export(LibraryItemViewModel item) => ExportTrack is null ? Task.CompletedTask : ExportTrack(item.Track);
+
+    internal async Task Reveal(LibraryItemViewModel item)
+    {
+        if (await _bus.RunAsync(UiCommandNames.ShellReveal, new { track = item.Track.Id }) is { } error) _onError(error);
+    }
+
     internal void AskDelete(LibraryItemViewModel item)
     {
         foreach (var other in Items) other.IsConfirmingDelete = ReferenceEquals(other, item);
@@ -198,6 +211,20 @@ public sealed partial class LibraryItemViewModel : ObservableObject
     /// <summary>Opens this track.</summary>
     [RelayCommand]
     private Task Load() => _owner.Load(this);
+
+    /// <summary>Opens the Export sheet for this song (only once it is fully separated).</summary>
+    [RelayCommand(CanExecute = nameof(IsComplete))]
+    private Task Export() => _owner.Export(this);
+
+    /// <summary>Shows this song's file in the file manager.</summary>
+    [RelayCommand]
+    private Task Reveal() => _owner.Reveal(this);
+
+    /// <summary>The menu item: "Show in Finder", "Show in File Explorer", "Show in the file manager".</summary>
+    public string RevealText => UiText.Format("Library.ShowIn", UiText.Core(StemSplitter.Core.Platform.PlatformWording.FileManager(StemSplitter.Core.Platform.PlatformWording.Current)));
+
+    /// <summary>The Export item's tooltip when the song is still separating.</summary>
+    public string? ExportTip => IsComplete ? null : UiText.Get("Main.ExportNotSeparated");
 
     /// <summary>Asks for confirmation in the row.</summary>
     [RelayCommand]

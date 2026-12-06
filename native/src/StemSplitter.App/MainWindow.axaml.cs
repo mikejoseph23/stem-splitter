@@ -40,10 +40,9 @@ public sealed partial class MainWindow : Window
         Waveform.LoopRequested += (_, loop) => { if (Vm is { } vm) Observe(vm.SetLoop(loop.Start, loop.End), "Setting the loop failed.", "Main.LoopFailed"); };
         RewindBar.SeekRequested += (_, seconds) => { if (Vm is { } vm) Observe(vm.SeekTo(seconds), "Seeking failed.", "Main.SeekFailed"); };
 
-        // Help > Run Benchmark… (M23). On macOS the window's menu shows in the menu bar.
-        var benchmark = new NativeMenuItem(ViewText.Get("Menu.RunBenchmark"));
-        benchmark.Click += (_, _) => ShowBenchmark();
-        NativeMenu.SetMenu(this, new NativeMenu { new NativeMenuItem(ViewText.Get("Menu.Help")) { Menu = new NativeMenu { benchmark } } });
+        // File and Help. On macOS the window's menu shows in the menu bar; elsewhere the keys and the window's own
+        // controls do the same things (Ctrl+O, Ctrl+E, ? and the Shortcuts link).
+        NativeMenu.SetMenu(this, BuildMenu());
 
         if (OperatingSystem.IsMacOS())
         {
@@ -55,6 +54,38 @@ public sealed partial class MainWindow : Window
     }
 
     private MainWindowViewModel? Vm => DataContext as MainWindowViewModel;
+
+    private NativeMenuItem? _exportItem;
+
+    private NativeMenu BuildMenu()
+    {
+        var command = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
+        var open = new NativeMenuItem(ViewText.Get("Menu.OpenSong")) { Gesture = new KeyGesture(Key.O, command) };
+        open.Click += (_, _) => { if (Vm is { } vm) vm.ChooseFileCommand.Execute(null); };
+        _exportItem = new NativeMenuItem(ViewText.Get("Menu.ExportStems")) { Gesture = new KeyGesture(Key.E, command), IsEnabled = false };
+        _exportItem.Click += (_, _) => Vm?.ExportCurrent();
+
+        var shortcuts = new NativeMenuItem(ViewText.Get("Menu.KeyboardShortcuts"));
+        shortcuts.Click += (_, _) => Vm?.Shortcuts.Open();
+        var guide = new NativeMenuItem(ViewText.Get("Menu.Guide"));
+        guide.Click += (_, _) => { if (Vm is { } vm) Observe(vm.OpenGuide(), "Opening the guide failed.", "Main.GuideFailed"); };
+        var benchmark = new NativeMenuItem(ViewText.Get("Menu.RunBenchmark"));
+        benchmark.Click += (_, _) => ShowBenchmark();
+
+        return new NativeMenu
+        {
+            new NativeMenuItem(ViewText.Get("Menu.File")) { Menu = new NativeMenu { open, _exportItem } },
+            new NativeMenuItem(ViewText.Get("Menu.Help")) { Menu = new NativeMenu { shortcuts, guide, new NativeMenuItemSeparator(), benchmark } },
+        };
+    }
+
+    /// <summary>File > Export Stems… is enabled only once the open song is fully separated; its tooltip says why not.</summary>
+    private void UpdateExportItem()
+    {
+        if (_exportItem is null || Vm is not { } vm) return;
+        _exportItem.IsEnabled = vm.CanExportCurrent;
+        _exportItem.ToolTip = vm.ExportCurrentTip;
+    }
 
     private Views.BenchmarkWindow? _benchmark;
 
@@ -92,7 +123,16 @@ public sealed partial class MainWindow : Window
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
-        if (Vm is { } vm) vm.PickFile = PickFileAsync;
+        if (Vm is { } vm)
+        {
+            vm.PickFile = PickFileAsync;
+            vm.Export.PickFolder = PickFolderAsync;
+            vm.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName is nameof(MainWindowViewModel.CanExportCurrent) or nameof(MainWindowViewModel.ExportCurrentTip)) UpdateExportItem();
+            };
+            UpdateExportItem();
+        }
     }
 
     protected override void OnOpened(EventArgs e)
@@ -150,12 +190,20 @@ public sealed partial class MainWindow : Window
     {
         if (Vm is not { } vm) return;
         if (FocusManager?.GetFocusedElement() is TextBox) return;
+        // Windows and Linux have no menu bar, so the window takes the File menu's keys itself (macOS's menu does there).
+        if (!OperatingSystem.IsMacOS() && e.KeyModifiers == KeyModifiers.Control)
+        {
+            if (e.Key == Key.O) { vm.ChooseFileCommand.Execute(null); e.Handled = true; }
+            else if (e.Key == Key.E) { e.Handled = vm.HandleShortcut(Shortcut.ExportStems); }
+            return;
+        }
         if (e.KeyModifiers.HasFlag(KeyModifiers.Meta) || e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Alt)) return;
         // An open list (a device selector) has the keys: Esc closes the list, not the sheet under it, and digits and
         // arrows act on the list, not the mixer.
         if (InOpenDropDown(FocusManager?.GetFocusedElement())) return;
 
         var shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+        if (e.KeySymbol == "?") { if (vm.HandleShortcut(Shortcut.ShowShortcuts)) e.Handled = true; return; }
         var digit = Digit(e.Key);
         var handled = e.Key switch
         {
@@ -267,6 +315,14 @@ public sealed partial class MainWindow : Window
             ],
         });
         return files.FirstOrDefault()?.TryGetLocalPath();
+    }
+
+    private async Task<string?> PickFolderAsync(string start)
+    {
+        var options = new FolderPickerOpenOptions { Title = ViewText.Get("Export.PickFolder"), AllowMultiple = false };
+        if (Directory.Exists(start)) options.SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(start);
+        var folders = await StorageProvider.OpenFolderPickerAsync(options);
+        return folders.FirstOrDefault()?.TryGetLocalPath();
     }
 
     private void OnScrimPressed(object? sender, PointerPressedEventArgs e)

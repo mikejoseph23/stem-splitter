@@ -1,3 +1,4 @@
+using StemSplitter.Core.Platform;
 using StemSplitter.ViewModels.Display;
 
 namespace StemSplitter.ViewModels.Tests;
@@ -77,10 +78,45 @@ public class DisplayTests
     }
 
     [Fact]
-    public void Every_contract_shortcut_is_in_the_legend()
+    public void Every_contract_shortcut_is_on_the_shortcuts_sheet_in_four_groups()
     {
-        var texts = ShortcutHint.All.Select(h => h.Text).ToList();
-        foreach (var expected in new[] { "Play or pause", "Seek 5 seconds", "Mute a strip", "Solo a strip", "Clear mutes and solos", "Loop start, end", "Loop on or off", "Clear the loop", "Library", "Close" })
+        var groups = ShortcutGroup.All(PlatformKind.MacOS);
+        Assert.Equal(["Playback", "Loop and tempo", "Mixer", "Window"], groups.Select(g => g.Title));
+        var texts = groups.SelectMany(g => g.Items).Select(h => h.Text).ToList();
+        foreach (var expected in new[] { "Play or pause", "Seek 5 seconds", "Speed", "Transpose", "Mute a strip", "Solo a strip", "Clear mutes and solos",
+                     "Loop start, end", "Loop on or off", "Clear the loop", "Count-in on or off", "Tap to fix the tempo", "Library", "Export stems",
+                     "Keyboard shortcuts", "Close what is open", "Reset a fader to 0 dB" })
             Assert.Contains(expected, texts);
+        Assert.Equal(texts.Count, texts.Distinct().Count());
+    }
+
+    [Fact]
+    public void Keys_that_act_only_on_a_song_file_are_marked_and_the_command_key_is_printed_per_OS()
+    {
+        var items = ShortcutGroup.All(PlatformKind.MacOS).SelectMany(g => g.Items).ToList();
+        var songOnly = items.Where(h => h.SongOnly).Select(h => h.Text).ToList();
+        Assert.Equal(["Speed", "Transpose", "Loop start, end", "Loop on or off", "Clear the loop", "Count-in on or off", "Tap to fix the tempo", "Export stems"], songOnly);
+        Assert.False(items.Single(h => h.Text == "Mute a strip").SongOnly); // mixing works live too
+
+        Assert.Equal(["⌘", "E"], items.Single(h => h.Text == "Export stems").Keys);
+        var windows = ShortcutGroup.All(PlatformKind.Windows).SelectMany(g => g.Items).Single(h => h.Text == "Export stems");
+        Assert.Equal(["Ctrl", "E"], windows.Keys);
+        Assert.Equal("Double-click it", items.Single(h => h.Text == "Reset a fader to 0 dB").Gesture);
+    }
+
+    [Fact]
+    public void The_shortcuts_sheet_splits_its_groups_into_two_columns_and_opens_once()
+    {
+        var sheet = new ShortcutsViewModel();
+        Assert.Equal(["Playback", "Loop and tempo"], sheet.LeftColumn.Select(g => g.Title));
+        Assert.Equal(["Mixer", "Window"], sheet.RightColumn.Select(g => g.Title));
+        var changes = 0;
+        sheet.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(sheet.IsOpen)) changes++; };
+        sheet.Open();
+        sheet.Open();
+        Assert.True(sheet.IsOpen);
+        Assert.Equal(1, changes);
+        sheet.Close();
+        Assert.False(sheet.IsOpen);
     }
 }

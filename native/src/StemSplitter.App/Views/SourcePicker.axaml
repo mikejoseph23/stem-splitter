@@ -3,6 +3,7 @@
              xmlns:vm="using:StemSplitter.ViewModels"
              xmlns:c="using:StemSplitter.App.Controls"
              xmlns:l="using:StemSplitter.App.Localization"
+             xmlns:app="using:StemSplitter.App"
              x:Class="StemSplitter.App.Views.SourcePicker"
              x:DataType="vm:MainWindowViewModel">
   <UserControl.Resources>
@@ -11,13 +12,18 @@
       <Button Classes="row" Command="{Binding StartCommand}" Padding="14,10" MinHeight="64" Margin="0,0,0,4"
               AutomationProperties.Name="{Binding Name, StringFormat={l:Tr SourcePicker.ListenTo}}">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-          <Border Width="40" Height="40" CornerRadius="10" Background="#24282D" BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
-            <Panel>
-              <c:StrokeIcon Data="{StaticResource IconApp}" IsVisible="{Binding IsApp}" Foreground="{StaticResource Ink2Brush}" />
-              <c:StrokeIcon Data="{StaticResource IconSpeaker}" IsVisible="{Binding IsSystem}" Foreground="{StaticResource Ink2Brush}" />
-              <c:StrokeIcon Data="{StaticResource IconMic}" IsVisible="{Binding IsInput}" Foreground="{StaticResource Ink2Brush}" />
-            </Panel>
-          </Border>
+          <Panel Width="40" Height="40">
+            <!-- An app shows its own icon once it is read; until then, and where the OS gives none, the plain tile. -->
+            <Image Name="AppIcon" Source="{Binding Icon, Converter={x:Static app:Conv.AppIcon}}" IsVisible="{Binding HasIcon}"
+                   Width="40" Height="40" RenderOptions.BitmapInterpolationMode="HighQuality" />
+            <Border CornerRadius="10" Background="#24282D" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" IsVisible="{Binding !HasIcon}">
+              <Panel>
+                <c:StrokeIcon Data="{StaticResource IconApp}" IsVisible="{Binding ShowAppTile}" Foreground="{StaticResource Ink2Brush}" />
+                <c:StrokeIcon Data="{StaticResource IconSpeaker}" IsVisible="{Binding IsSystem}" Foreground="{StaticResource Ink2Brush}" />
+                <c:StrokeIcon Data="{StaticResource IconMic}" IsVisible="{Binding IsInput}" Foreground="{StaticResource Ink2Brush}" />
+              </Panel>
+            </Border>
+          </Panel>
           <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
             <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
             <TextBlock Text="{Binding Hint}" FontSize="13" Foreground="{StaticResource Ink3Brush}" />

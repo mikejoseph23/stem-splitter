@@ -1,0 +1,142 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:StemSplitter.ViewModels"
+             xmlns:c="using:StemSplitter.App.Controls"
+             xmlns:l="using:StemSplitter.App.Localization"
+             xmlns:app="using:StemSplitter.App"
+             x:Class="StemSplitter.App.Views.ExportSheet"
+             x:DataType="vm:MainWindowViewModel">
+  <!-- Export stems (File > Export Stems…, a song's menu in the library): format, stems, folder, a size estimate. The plain stems, no mix. -->
+  <UserControl.Resources>
+    <!-- A stem's switch: a pill, lit while on. -->
+    <ControlTheme x:Key="StemChip" TargetType="ToggleButton">
+      <Setter Property="Foreground" Value="{StaticResource Ink3Brush}" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="Body" Background="#1A1D21" BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="1" CornerRadius="8" Padding="12,7">
+            <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:checked">
+        <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+      </Style>
+      <Style Selector="^:checked /template/ Border#Body">
+        <Setter Property="Background" Value="#2A2E34" />
+        <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+      </Style>
+      <Style Selector="^:pointerover /template/ Border#Body">
+        <Setter Property="BorderBrush" Value="#40FFFFFF" />
+      </Style>
+      <Style Selector="^:disabled">
+        <Setter Property="Opacity" Value="0.5" />
+      </Style>
+    </ControlTheme>
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="Width" Value="84" />
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="Foreground" Value="{StaticResource Ink2Brush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+  <Panel>
+    <Border Name="Sheet" Width="620" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center"
+            CornerRadius="18" Background="{StaticResource DrawerBackground}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+            BoxShadow="0 30 80 0 #99000000, inset 0 1 0 0 #0DFFFFFF"
+            AutomationProperties.Name="{l:Tr Export.Title}">
+      <StackPanel>
+        <StackPanel Margin="28,22,28,20" Spacing="18">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2">
+              <TextBlock Name="ExportTitle" Text="{l:Tr Export.Title}" Classes="gear" FontSize="26" FontWeight="Bold" />
+              <TextBlock Name="ExportSong" Text="{Binding Export.Title}" FontSize="14" Foreground="{StaticResource Ink3Brush}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <Button Name="ExportClose" Grid.Column="1" Theme="{StaticResource IconButton}" Command="{Binding Export.CloseCommand}" VerticalAlignment="Top"
+                    AutomationProperties.Name="{l:Tr Export.Close}" ToolTip.Tip="{l:Tr Export.Close}">
+              <c:StrokeIcon Data="{StaticResource IconClose}" />
+            </Button>
+          </Grid>
+
+          <!-- Format: WAV or M4A (M4A only where the OS writes it; otherwise disabled, its tooltip says why). -->
+          <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" RowSpacing="6">
+            <TextBlock Classes="label" Text="{l:Tr Export.Format}" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+              <Button Name="FormatWav" Theme="{StaticResource GearButton}" Classes="quiet chip" Classes.on="{Binding Export.IsWav}" Content="WAV" MinWidth="76" Height="34"
+                      Command="{Binding Export.ChooseFormatCommand}" CommandParameter="wav" IsEnabled="{Binding !Export.IsExporting}" />
+              <Panel ToolTip.Tip="{Binding Export.M4aTip}" Background="Transparent">
+                <Button Name="FormatM4a" Theme="{StaticResource GearButton}" Classes="quiet chip" Classes.on="{Binding Export.IsM4a}" Content="M4A" MinWidth="76" Height="34"
+                        Command="{Binding Export.ChooseFormatCommand}" CommandParameter="m4a">
+                  <Button.IsEnabled>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                      <Binding Path="Export.CanChooseM4a" />
+                      <Binding Path="!Export.IsExporting" />
+                    </MultiBinding>
+                  </Button.IsEnabled>
+                </Button>
+              </Panel>
+            </StackPanel>
+            <TextBlock Name="FormatNote" Grid.Row="1" Grid.Column="1" Text="{Binding Export.FormatNote}" FontSize="13" Foreground="{StaticResource Ink3Brush}" TextWrapping="Wrap" />
+          </Grid>
+
+          <!-- Stems: each with its strip's color, all on when the sheet opens. -->
+          <Grid ColumnDefinitions="Auto,*">
+            <TextBlock Classes="label" Text="{l:Tr Export.Stems}" VerticalAlignment="Top" Margin="0,7,0,0" />
+            <ItemsControl Name="StemChoices" Grid.Column="1" ItemsSource="{Binding Export.Stems}" IsEnabled="{Binding !Export.IsExporting}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ExportStemChoice">
+                  <ToggleButton Theme="{StaticResource StemChip}" IsChecked="{Binding IsOn}" AutomationProperties.Name="{Binding Label}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Ellipse Width="8" Height="8" Fill="{Binding Converter={x:Static app:Conv.StemBrush}}" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding Label}" FontSize="14" VerticalAlignment="Center" />
+                      <c:StrokeIcon Data="{StaticResource IconCheck}" Width="12" Height="12" IsVisible="{Binding IsOn}" Foreground="{StaticResource Ink3Brush}" />
+                    </StackPanel>
+                  </ToggleButton>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Grid>
+
+          <!-- Save to: the folder (a folder named after the song goes inside it), and Choose. -->
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+            <TextBlock Classes="label" Text="{l:Tr Export.SaveTo}" />
+            <Border Grid.Column="1" Classes="well" CornerRadius="8" Padding="12,8" ToolTip.Tip="{Binding Export.Folder}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <c:StrokeIcon Data="{StaticResource IconFolder}" Width="14" Height="14" Foreground="{StaticResource Ink3Brush}" />
+                <TextBlock Name="ExportFolder" Text="{Binding Export.FolderDisplay}" FontSize="14" TextTrimming="LeadingCharacterEllipsis" VerticalAlignment="Center" />
+              </StackPanel>
+            </Border>
+            <Button Name="ChooseFolder" Grid.Column="2" Theme="{StaticResource GearButton}" Classes="quiet" Content="{l:Tr Export.Choose}"
+                    Command="{Binding Export.ChooseFolderCommand}" IsEnabled="{Binding !Export.IsExporting}" />
+          </Grid>
+
+          <!-- While writing: which file, how far. Done: where, and Show in Finder. -->
+          <StackPanel Spacing="6" IsVisible="{Binding Export.IsExporting}">
+            <TextBlock Name="ExportProgressText" Text="{Binding Export.ProgressText}" FontSize="13" Foreground="{StaticResource Ink3Brush}" TextTrimming="CharacterEllipsis" />
+            <ProgressBar Minimum="0" Maximum="1" Value="{Binding Export.Progress}" Height="4" MinHeight="4" CornerRadius="2" />
+          </StackPanel>
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" IsVisible="{Binding Export.IsDone}">
+            <c:StrokeIcon Data="{StaticResource IconCheck}" Width="16" Height="16" StrokeThickness="2.4" Foreground="{StaticResource OkBrush}" VerticalAlignment="Center" />
+            <TextBlock Name="ExportDoneText" Grid.Column="1" Text="{Binding Export.DoneText}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <Button Name="ExportShowInFolder" Grid.Column="2" Theme="{StaticResource GearButton}" Classes="quiet" Content="{Binding Export.ShowInFolderText}"
+                    Command="{Binding Export.ShowInFolderCommand}" />
+          </Grid>
+        </StackPanel>
+
+        <!-- Footer: the estimate, Cancel, Export. -->
+        <Border BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="0,1,0,0" Padding="28,14">
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+            <TextBlock Name="ExportSize" Text="{Binding Export.SizeText}" FontSize="13" Foreground="{StaticResource Ink3Brush}" VerticalAlignment="Center" />
+            <Button Name="ExportCancel" Grid.Column="1" Theme="{StaticResource GearButton}" Classes="quiet large" Content="{Binding Export.CancelText}" Command="{Binding Export.CloseCommand}" />
+            <Button Name="ExportGo" Grid.Column="2" Theme="{StaticResource GearButton}" Classes="primary large" Content="{l:Tr Export.Export}" Command="{Binding Export.ExportCommand}" />
+          </Grid>
+        </Border>
+      </StackPanel>
+    </Border>
+  </Panel>
+</UserControl>

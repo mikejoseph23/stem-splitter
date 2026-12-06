@@ -37,9 +37,10 @@ public class BenchmarkWindowTests
     public async Task The_help_menu_opens_the_window_which_runs_and_offers_Email_and_Copy()
     {
         var ui = new UiHarness();
-        var help = Assert.Single(NativeMenu.GetMenu(ui.Window)!.Items.OfType<NativeMenuItem>());
-        Assert.Equal("Help", help.Header);
-        Assert.Equal("Run Benchmark…", Assert.Single(help.Menu!.Items.OfType<NativeMenuItem>()).Header);
+        var menus = NativeMenu.GetMenu(ui.Window)!.Items.OfType<NativeMenuItem>().ToList();
+        Assert.Equal(["File", "Help"], menus.Select(m => m.Header));
+        var help = menus[1].Menu!.Items.OfType<NativeMenuItem>().Where(i => i is not NativeMenuItemSeparator).Select(i => i.Header).ToList();
+        Assert.Equal(["Keyboard Shortcuts", "Stem Splitter Guide", "Run Benchmark…"], help);
 
         ui.Window.ShowBenchmark();
         ui.Pump();

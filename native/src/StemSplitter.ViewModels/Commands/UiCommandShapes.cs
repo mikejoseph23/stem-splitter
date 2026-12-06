@@ -56,7 +56,13 @@ public static class UiCommandNames
 
     /// <summary>Measure this machine (Help > Run Benchmark; the same command as <c>stem-splitter bench</c>).</summary>
     public const string Bench = "bench";
+
+    /// <summary>Write a finished track's stems to files (File > Export Stems…; the same command as <c>stem-splitter export</c>).</summary>
+    public const string Export = "export";
 }
+
+/// <summary><c>export</c>: the folder written and its files, in stem order.</summary>
+public sealed record ExportFilesResult(string TrackId, string Title, string OutputDir, IReadOnlyList<string> Files);
 
 /// <summary><c>bench</c>, as the benchmark window reads it: only the short report and its message (M23).</summary>
 public sealed record BenchShareResult(StemSplitter.Core.Hardware.BenchmarkShareMessage? Share);

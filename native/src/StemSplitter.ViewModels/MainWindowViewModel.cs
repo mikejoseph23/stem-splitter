@@ -48,6 +48,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// <c>gainInterval</c> is the shortest gap between two gain commands while a fader moves
     /// (<see cref="LatestValueSender{T}.DefaultInterval"/> when null; tests that want every move sent at once pass zero).
     /// <c>updates</c> is the app's updater; without one, the menu item and the Updates group say updates come through the app.
+    /// <c>services</c> is what the window reads from the platform besides commands (app icons, the browser, the M4A encoder,
+    /// the export folder); without it, apps get the plain tile and M4A is not offered.
     /// </remarks>
     public MainWindowViewModel(
         ICommandBus bus,
@@ -56,8 +58,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         MockScenario? mock = null,
         Func<DateTimeOffset>? now = null,
         TimeSpan? gainInterval = null,
-        IUpdateService? updates = null)
+        IUpdateService? updates = null,
+        WindowServices? services = null)
     {
+        services ??= new WindowServices();
+        _shell = services.Shell;
         _bus = new BusClient(bus);
         _feed = feed;
         _dispatcher = dispatcher;
@@ -66,8 +71,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         Status = new StatusViewModel();
         Master = new MasterStripViewModel(_bus, ShowError, ClearMutesAndSolos, ResetMixer, gainInterval);
-        Library = new LibraryViewModel(_bus, ShowError, LoadTrack, _now);
-        Live = new LiveViewModel(_bus, ShowError, () => Library.Refresh());
+        Library = new LibraryViewModel(_bus, ShowError, LoadTrack, _now) { ExportTrack = OpenExport };
+        Live = new LiveViewModel(_bus, ShowError, () => Library.Refresh(), services.AppIcons);
         Live.PickFile = () => PickFile is null ? Task.FromResult<string?>(null) : PickFile();
         Input = new InputStripViewModel(_bus, ShowError, gainInterval);
         Recorder = new RecorderViewModel(_bus, ShowError);
@@ -76,11 +81,21 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Benchmark = new BenchmarkViewModel(_bus, dispatcher);
         if (mock is not null) MockControls = new MockControlsViewModel(mock, Settings.Check);
         Updates = new UpdatesViewModel(updates ?? new NoUpdates(), dispatcher, ShowError);
+        Export = new ExportViewModel(_bus, ShowError,
+            services.M4a ?? Capability.No(StemSplitter.Core.Localization.CoreText.Get("Encoder.NoM4a")), services.M4aBitsPerSecond,
+            services.ExportFolder ?? Environment.GetFolderPath(Environment.SpecialFolder.MyMusic));
 
         Library.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(LibraryViewModel.IsOpen)) OnPropertyChanged(nameof(IsOverlayOpen)); };
         Live.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(LiveViewModel.IsPickerOpen)) OnPropertyChanged(nameof(IsOverlayOpen)); };
         Settings.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(SettingsViewModel.IsOpen)) OnPropertyChanged(nameof(IsOverlayOpen)); };
         Guide.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(FfmpegGuideViewModel.IsOpen)) OnPropertyChanged(nameof(IsOverlayOpen)); };
+        Shortcuts.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ShortcutsViewModel.IsOpen)) OnPropertyChanged(nameof(IsOverlayOpen)); };
+        Export.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ExportViewModel.IsOpen)) OnPropertyChanged(nameof(IsOverlayOpen)); };
+        Input.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(InputStripViewModel.Device)) OnDevicesChanged(); };
+        Settings.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SettingsViewModel.OutputDevice) && Settings.OutputDevice is { } output) OutputDeviceName = output;
+        };
         Settings.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(SettingsViewModel.IsOpen) && Settings.IsOpen) Updates.Refresh(); };
 
         _feed.Changed += OnFeedChanged;
@@ -113,8 +128,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// <summary>True with <c>--mock</c>.</summary>
     public bool IsMock => MockControls is not null;
 
-    /// <summary>The keyboard legend.</summary>
-    public IReadOnlyList<ShortcutHint> Shortcuts => ShortcutHint.All;
+    /// <summary>The keyboard shortcuts sheet (<c>?</c>, the Shortcuts link, Help > Keyboard Shortcuts).</summary>
+    public ShortcutsViewModel Shortcuts { get; } = new();
+
+    /// <summary>The Export stems sheet (File > Export Stems…, a song's menu in the library).</summary>
+    public ExportViewModel Export { get; }
 
     /// <summary>The latest state (tests, and views that draw from it).</summary>
     public PlayerSnapshot State => _state;
@@ -160,7 +178,94 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public string WindowTitle => _trackId is null && !IsLiveView ? UiText.Get("Main.AppName") : UiText.Format("Main.WindowTitle", Title);
 
     /// <summary>A drawer or sheet is open (the scrim shows, Esc closes it).</summary>
-    public bool IsOverlayOpen => Library.IsOpen || Live.IsPickerOpen || Settings.IsOpen || Guide.IsOpen;
+    public bool IsOverlayOpen => Library.IsOpen || Live.IsPickerOpen || Settings.IsOpen || Guide.IsOpen || Shortcuts.IsOpen || Export.IsOpen;
+
+    /// <summary>A sheet is open over the window: transport and mixer keys wait until it closes.</summary>
+    private bool IsSheetOpen => Settings.IsOpen || Guide.IsOpen || Shortcuts.IsOpen || Export.IsOpen;
+
+    // ---------------------------------------------------------------- devices (the quiet line at the bottom)
+
+    /// <summary>The output device in use, by name; null until it has been read.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasOutputDevice), nameof(HasDeviceLine))]
+    private string? _outputDeviceName;
+
+    /// <summary>The input device on the Input strip, by name, or null.</summary>
+    public string? InputDeviceName => string.IsNullOrEmpty(Input.Device) ? null : Input.Device;
+
+    public bool HasInputDevice => InputDeviceName is not null;
+
+    public bool HasOutputDevice => !string.IsNullOrEmpty(OutputDeviceName);
+
+    /// <summary>The device line shows (something has been read).</summary>
+    public bool HasDeviceLine => HasInputDevice || HasOutputDevice;
+
+    /// <summary>The device line's tooltip.</summary>
+    public string DeviceLineTip => UiText.Get("Main.DeviceLineTip");
+
+    private void OnDevicesChanged()
+    {
+        OnPropertyChanged(nameof(InputDeviceName));
+        OnPropertyChanged(nameof(HasInputDevice));
+        OnPropertyChanged(nameof(HasDeviceLine));
+    }
+
+    /// <summary>Reads which output device plays: the one chosen in Settings, else the system's default.</summary>
+    public async Task RefreshOutputDevice()
+    {
+        var settings = await _bus.RunAsync<UiSettings>(UiCommandNames.SettingsGet);
+        if (settings.Value?.OutputDevice is { Length: > 0 } chosen) { OutputDeviceName = chosen; return; }
+        var outputs = await _bus.RunAsync<DevicesResult>(UiCommandNames.DevicesList, new { kind = "output" });
+        OutputDeviceName = outputs.Value?.Devices.FirstOrDefault(d => d.IsDefault)?.Name ?? outputs.Value?.Devices.FirstOrDefault()?.Name;
+    }
+
+    /// <summary>Opens Settings on the Audio pane (clicking the device line).</summary>
+    [RelayCommand]
+    public Task OpenAudioSettings() => Settings.OpenAt(SettingsPane.Audio);
+
+    // ---------------------------------------------------------------- help
+
+    /// <summary>The Stem Splitter guide on the web (Help > Stem Splitter Guide).</summary>
+    public static Uri GuideUrl { get; } = new("https://www.iadev.net/stem-splitter/guide/");
+
+    private readonly IShellIntegration? _shell;
+
+    /// <summary>Opens the guide in the browser; where the browser cannot be opened from here, says why.</summary>
+    [RelayCommand]
+    public async Task OpenGuide()
+    {
+        if (_shell is not { Availability.Supported: true } shell)
+        {
+            ShowError(UiText.Core(_shell?.Availability.Reason ?? StemSplitter.Core.Localization.CoreText.Get("Shell.Unavailable")));
+            return;
+        }
+        try { await shell.OpenUrlAsync(GuideUrl); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { ShowError(UiText.Core(ex.Message)); }
+    }
+
+    // ---------------------------------------------------------------- export
+
+    /// <summary>The open song can be exported: a song file (not live audio), every chunk separated.</summary>
+    public bool CanExportCurrent => !IsLiveView && _state.Track is { } t && (t.Complete || (_state.ChunksReady.Count > 0 && _state.ChunksReady.All(r => r)));
+
+    /// <summary>File > Export Stems…'s tooltip: what it does, or why it cannot yet.</summary>
+    public string ExportCurrentTip => CanExportCurrent ? UiText.Get("Main.ExportTip")
+        : _state.Track is null || IsLiveView ? UiText.Get("Main.ExportNoSong")
+        : UiText.Get("Main.ExportNotSeparated");
+
+    /// <summary>Opens the Export sheet for the open song (File > Export Stems…, Command-E).</summary>
+    [RelayCommand(CanExecute = nameof(CanExportCurrent))]
+    public void ExportCurrent()
+    {
+        if (CanExportCurrent) Export.Open(_state.Track!);
+    }
+
+    /// <summary>Opens the Export sheet for a library song (its menu in the drawer).</summary>
+    private Task OpenExport(TrackInfo track)
+    {
+        Export.Open(track);
+        return Task.CompletedTask;
+    }
 
     // ---------------------------------------------------------------- transport
 
@@ -534,6 +639,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
         await Library.Refresh();
         await Input.RefreshDevices();
+        await RefreshOutputDevice();
         if (firstRun) await Settings.OpenFirstRun();
     }
 
@@ -705,6 +811,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [RelayCommand]
     public void CloseOverlays()
     {
+        if (Export.IsOpen) { Export.Close(); return; }
+        if (Shortcuts.IsOpen) { Shortcuts.Close(); return; }
         var confirming = Library.Items.FirstOrDefault(i => i.IsConfirmingDelete);
         if (confirming is not null) { confirming.IsConfirmingDelete = false; return; }
         if (Library.IsOpen) { Library.Close(); return; }
@@ -732,7 +840,18 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
 
         // Transport and mixer keys do nothing under a sheet, so they cannot act on something hidden.
-        if (Settings.IsOpen || Guide.IsOpen) return false;
+        if (IsSheetOpen) return false;
+
+        switch (shortcut)
+        {
+            case Shortcut.ShowShortcuts:
+                Shortcuts.Open();
+                return true;
+            case Shortcut.ExportStems:
+                if (CanExportCurrent) ExportCurrent();
+                else ShowError(ExportCurrentTip);
+                return true;
+        }
 
         switch (shortcut)
         {
@@ -850,6 +969,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Recorder.Apply(s.Recording);
         Live.Apply(s);
         Status.Apply(s, OpeningName);
+        Shortcuts.MarkSongOnly = live;
 
         // Track and transport.
         var track = s.Track;
@@ -910,6 +1030,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             ? UiText.Get(PlatformWording.Current == PlatformKind.MacOS ? "Main.SplitsFirst.Mac" : "Main.SplitsFirst.Other")
             : null;
 
+        OnPropertyChanged(nameof(CanExportCurrent));
+        OnPropertyChanged(nameof(ExportCurrentTip));
+        ExportCurrentCommand.NotifyCanExecuteChanged();
+
         if (s.Status == PlayerStatus.Error && s.Error is { } error && error != _shownError)
         {
             _shownError = error;
@@ -930,4 +1054,26 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _feed.Changed -= OnFeedChanged;
         Updates.Dispose();
     }
+}
+
+/// <summary>
+/// What the window reads from the platform besides commands: app icons for the Live audio drawer, the browser for the
+/// guide, whether M4A can be written (and at what bitrate), and the folder exports go to by default.
+/// </summary>
+public sealed record WindowServices
+{
+    /// <summary>Apps' icons; null leaves every app on the plain tile.</summary>
+    public IAppIcons? AppIcons { get; init; }
+
+    /// <summary>Opens the guide in the browser; null says it cannot.</summary>
+    public IShellIntegration? Shell { get; init; }
+
+    /// <summary>Whether M4A can be written here; null means it cannot.</summary>
+    public Capability? M4a { get; init; }
+
+    /// <summary>The AAC bitrate written, in bits per second.</summary>
+    public int M4aBitsPerSecond { get; init; }
+
+    /// <summary>Where exports go until the user picks another folder; null for the user's Music folder.</summary>
+    public string? ExportFolder { get; init; }
 }

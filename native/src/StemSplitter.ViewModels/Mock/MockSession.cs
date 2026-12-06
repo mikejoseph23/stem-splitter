@@ -27,6 +27,12 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
 
     // simulation state, guarded by _gate
     private TrackInfo? _track;
+
+    /// <summary>The last <c>export</c> asked of the mock: track, format, stems, folder (for tests).</summary>
+    public (string Id, string Format, IReadOnlyList<string> Stems, string Folder)? LastExport { get; private set; }
+
+    /// <summary>The last path or track id <c>shell.reveal</c> was asked to show (for tests).</summary>
+    public string? LastReveal { get; private set; }
     private bool[] _ready = [];
     private int _priority;
     private double _sepCredit;
@@ -563,7 +569,22 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 return (_settings, false);
 
             case UiCommandNames.ShellReveal:
+                LastReveal = Str(a, "path") ?? Str(a, "track");
                 return (null, false);
+
+            case UiCommandNames.Export:
+            {
+                var id = Str(a, "id");
+                var track = (_track?.Id == id ? _track : null) ?? _library.FirstOrDefault(t => t.Id == id)
+                    ?? throw new MockCommandException("No track with that id. See library list.");
+                var format = Str(a, "format") ?? "wav";
+                var stems = a.TryGetProperty("stem", out var s) && s.ValueKind == JsonValueKind.Array
+                    ? s.EnumerateArray().Select(e => e.GetString()!).ToList()
+                    : track.Sources.ToList();
+                var folder = Path.Combine(Str(a, "outputDir") ?? Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), track.Title);
+                LastExport = (id!, format, stems, folder);
+                return (new ExportFilesResult(track.Id, track.Title, folder, stems.Select(n => Path.Combine(folder, n + "." + format)).ToList()), false);
+            }
 
             case UiCommandNames.PermissionsRequest:
                 if (Str(a, "kind") == "microphone")
@@ -1042,6 +1063,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             (UiCommandNames.SettingsGet, "Read the settings.", CommandScope.Remote),
             (UiCommandNames.SettingsSet, "Change the settings.", CommandScope.Remote),
             (UiCommandNames.ShellReveal, "Show a file in the file manager.", CommandScope.Remote),
+            (UiCommandNames.Export, "Write a finished track's stems to files.", CommandScope.Batch),
             (UiCommandNames.PermissionsRequest, "Ask the OS for a permission.", CommandScope.Remote),
         ];
         return specs.Select(s => new CommandSpec(s.Name, s.Summary, s.Scope, typeof(JsonElement), typeof(JsonElement))).ToList();

@@ -105,7 +105,7 @@ public class LocalizationCatalogTests
         RegexOptions.Compiled);
 
     /// <summary>Literal values that are not words to translate: the brand, key caps and symbols.</summary>
-    private static readonly HashSet<string> AllowedLiterals = ["Stem Splitter", "L", "0", "1", "9", "←", "→", "⇧", "·", "−∞", "∞", "+", "–", "—"];
+    private static readonly HashSet<string> AllowedLiterals = ["Stem Splitter", "L", "0", "1", "9", "←", "→", "⇧", "·", "−∞", "∞", "+", "–", "—", "?", "WAV", "M4A"];
 
     [Fact]
     public void Views_contain_no_literal_user_facing_text()

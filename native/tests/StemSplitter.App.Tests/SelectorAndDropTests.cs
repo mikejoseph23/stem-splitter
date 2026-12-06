@@ -10,6 +10,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using StemSplitter.App.Controls;
 using StemSplitter.App.Views;
+using StemSplitter.ViewModels;
 using StemSplitter.ViewModels.Commands;
 
 namespace StemSplitter.App.Tests;
@@ -23,10 +24,10 @@ public class SelectorAndDropTests
     private static async Task<(UiHarness Ui, ComboBox Output)> SettingsOpen()
     {
         var ui = new UiHarness();
-        await ui.Vm.Settings.Open();
+        await ui.Vm.Settings.OpenAt(SettingsPane.Audio);
         ui.Settle(0.3);
-        var output = ui.Find<SettingsSheet>("SettingsSheet").GetVisualDescendants().OfType<ComboBox>().First();
-        output.BringIntoView(); // the sheet scrolls; the devices sit at its end
+        var output = ui.Find<SettingsSheet>("SettingsSheet").GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "OutputCombo");
+        output.BringIntoView();
         ui.Settle(0.1);
         return (ui, output);
     }
@@ -71,9 +72,9 @@ public class SelectorAndDropTests
         var ui = new UiHarness();
         await ui.Vm.OpenPath("/music/Song.mp3");
         ui.Advance(3);
-        await ui.Vm.Settings.Open();
+        await ui.Vm.Settings.OpenAt(SettingsPane.Audio);
         ui.Settle(0.3);
-        var output = ui.Find<SettingsSheet>("SettingsSheet").GetVisualDescendants().OfType<ComboBox>().First();
+        var output = ui.Find<SettingsSheet>("SettingsSheet").GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "OutputCombo");
         output.BringIntoView();
         ui.Settle(0.1);
         Click(ui, output);
