@@ -1704,4 +1704,32 @@
     <value>未知的解码器“{0}”。请从以下选项中选择：{1}。</value>
     <comment>Error for settings set with a decoder name that does not exist. {0} what was typed; {1} the valid names (auto, builtin, ffmpeg), kept as is.</comment>
   </data>
+  <data name="Encoder.NoM4a.Linux" xml:space="preserve">
+    <value>Linux 没有内置的 AAC 编码器，因此这里的分轨导出为 WAV。</value>
+    <comment>Export sheet and CLI, on Linux: why the M4A (AAC) format is not offered. One sentence.</comment>
+  </data>
+  <data name="Encoder.NoM4a" xml:space="preserve">
+    <value>这台电脑没有 AAC 编码器，因此分轨导出为 WAV。</value>
+    <comment>Export sheet and CLI: why the M4A (AAC) format is not offered on this computer (on Windows, an edition without Media Foundation). One sentence.</comment>
+  </data>
+  <data name="Encoder.Failed" xml:space="preserve">
+    <value>无法写入 M4A 文件：{0}</value>
+    <comment>Export error. {0} is the operating system's short reason, in English (for example: macOS stopped writing the AAC file (error -50)).</comment>
+  </data>
+  <data name="Encoder.FailedCode" xml:space="preserve">
+    <value>无法写入 M4A 文件（错误 {0}）。</value>
+    <comment>Export error when the operating system gave no reason. {0} is a number.</comment>
+  </data>
+  <data name="Export.NoSuchFormat" xml:space="preserve">
+    <value>{0} 不是导出格式。请使用以下之一：{1}。</value>
+    <comment>CLI error for export --format. {0} is what was typed; {1} is the list of formats (wav, m4a, mp3); keep those names as they are.</comment>
+  </data>
+  <data name="Export.FormatAndMp3" xml:space="preserve">
+    <value>--mp3 和 --format {0} 指定了不同的格式，请只给出其中一个。</value>
+    <comment>CLI error when export is given both --mp3 and another --format. {0} is the format typed. Keep --mp3 and --format as they are (command line options).</comment>
+  </data>
+  <data name="Icons.NoneOnLinux" xml:space="preserve">
+    <value>Linux 为每个应用显示普通图块，而不是应用自己的图标。</value>
+    <comment>Live audio drawer, on Linux: why apps show a plain tile instead of their icon. One sentence.</comment>
+  </data>
 </root>

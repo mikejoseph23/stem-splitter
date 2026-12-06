@@ -544,6 +544,22 @@
       "source": "This machine has not been measured yet. It is measured the first time a model is loaded.",
       "state": "needs_review"
     },
+    "Encoder.Failed": {
+      "source": "The M4A file could not be written: {0}",
+      "state": "needs_review"
+    },
+    "Encoder.FailedCode": {
+      "source": "The M4A file could not be written (error {0}).",
+      "state": "needs_review"
+    },
+    "Encoder.NoM4a": {
+      "source": "This computer has no AAC encoder, so stems export as WAV.",
+      "state": "needs_review"
+    },
+    "Encoder.NoM4a.Linux": {
+      "source": "Linux has no built-in AAC encoder, so stems export as WAV here.",
+      "state": "needs_review"
+    },
     "Engine.CannotRun": {
       "source": "{0} cannot run here.",
       "state": "needs_review"
@@ -716,12 +732,24 @@
       "source": "Could not make the folder {0}: {1}",
       "state": "needs_review"
     },
+    "Export.FormatAndMp3": {
+      "source": "--mp3 and --format {0} ask for different formats; give one of them.",
+      "state": "needs_review"
+    },
+    "Export.NoSuchFormat": {
+      "source": "{0} is not an export format. Use one of: {1}.",
+      "state": "needs_review"
+    },
     "Export.NotFinished": {
       "source": "\"{0}\" is only {1} of {2} parts separated. Let it finish in the app, or run `stem-splitter split` on the file.",
       "state": "needs_review"
     },
     "Export.Writing": {
       "source": "Writing {0}",
+      "state": "needs_review"
+    },
+    "Icons.NoneOnLinux": {
+      "source": "Linux shows a plain tile for each app, not the app's own icon.",
       "state": "needs_review"
     },
     "License.OwnerBuild": {
@@ -1758,6 +1786,50 @@
       "source": "Debug",
       "state": "needs_review"
     },
+    "Export.Cancel": {
+      "source": "Cancel",
+      "state": "needs_review"
+    },
+    "Export.Done.One": {
+      "source": "{0} stem saved in {1}.",
+      "state": "needs_review"
+    },
+    "Export.Done.Other": {
+      "source": "{0} stems saved in {1}.",
+      "state": "needs_review"
+    },
+    "Export.DoneButton": {
+      "source": "Done",
+      "state": "needs_review"
+    },
+    "Export.M4aNote": {
+      "source": "AAC at {0} kbps, about a fifth of the size of WAV.",
+      "state": "needs_review"
+    },
+    "Export.M4aTip": {
+      "source": "Smaller files: AAC at {0} kbps",
+      "state": "needs_review"
+    },
+    "Export.NoStems": {
+      "source": "Choose at least one stem.",
+      "state": "needs_review"
+    },
+    "Export.ShowIn": {
+      "source": "Show in {0}",
+      "state": "needs_review"
+    },
+    "Export.Size.One": {
+      "source": "{0} file, about {1}",
+      "state": "needs_review"
+    },
+    "Export.Size.Other": {
+      "source": "{0} files, about {1}",
+      "state": "needs_review"
+    },
+    "Export.WavNote": {
+      "source": "Full quality, {0} kHz, 16-bit.",
+      "state": "needs_review"
+    },
     "Format.Clock": {
       "source": "HH:mm",
       "state": "needs_review"
@@ -1774,6 +1846,10 @@
       "source": "{0} days ago",
       "state": "needs_review"
     },
+    "Format.Gigabytes": {
+      "source": "{0} GB",
+      "state": "needs_review"
+    },
     "Format.HoursAgo.One": {
       "source": "{0} hour ago",
       "state": "needs_review"
@@ -1784,6 +1860,14 @@
     },
     "Format.JustNow": {
       "source": "just now",
+      "state": "needs_review"
+    },
+    "Format.Kilobytes": {
+      "source": "{0} KB",
+      "state": "needs_review"
+    },
+    "Format.Megabytes": {
+      "source": "{0} MB",
       "state": "needs_review"
     },
     "Format.MinutesAgo.One": {
@@ -1832,6 +1916,10 @@
     },
     "Library.DeleteTrack": {
       "source": "Delete the stems of “{0}”? The original file is not touched, and opening it again separates it again.",
+      "state": "needs_review"
+    },
+    "Library.ShowIn": {
+      "source": "Show in {0}",
       "state": "needs_review"
     },
     "Live.AppsUnsupported": {
@@ -1940,6 +2028,22 @@
     },
     "Main.CountInTappedNoDetection": {
       "source": "Your tempo.",
+      "state": "needs_review"
+    },
+    "Main.DeviceLineTip": {
+      "source": "Change the input and output devices in Settings",
+      "state": "needs_review"
+    },
+    "Main.ExportNoSong": {
+      "source": "Open a song to export its stems.",
+      "state": "needs_review"
+    },
+    "Main.ExportNotSeparated": {
+      "source": "Stems can be exported once the song is fully separated.",
+      "state": "needs_review"
+    },
+    "Main.ExportTip": {
+      "source": "Save each stem of this song as an audio file",
       "state": "needs_review"
     },
     "Main.LiveMeta.One": {
@@ -2222,6 +2326,22 @@
       "source": "Same as the computer",
       "state": "needs_review"
     },
+    "Settings.PaneAudio": {
+      "source": "Audio",
+      "state": "needs_review"
+    },
+    "Settings.PaneGeneral": {
+      "source": "General",
+      "state": "needs_review"
+    },
+    "Settings.PaneLiveAudio": {
+      "source": "Live audio",
+      "state": "needs_review"
+    },
+    "Settings.PaneModel": {
+      "source": "Model and songs",
+      "state": "needs_review"
+    },
     "Settings.Start": {
       "source": "Start",
       "state": "needs_review"
@@ -2238,12 +2358,44 @@
       "source": "Close",
       "state": "needs_review"
     },
+    "Shortcut.CloseOpen": {
+      "source": "Close what is open",
+      "state": "needs_review"
+    },
     "Shortcut.CountIn": {
       "source": "Count-in, tap to fix tempo",
       "state": "needs_review"
     },
+    "Shortcut.CountInToggle": {
+      "source": "Count-in on or off",
+      "state": "needs_review"
+    },
+    "Shortcut.CtrlKey": {
+      "source": "Ctrl",
+      "state": "needs_review"
+    },
     "Shortcut.EscKey": {
       "source": "Esc",
+      "state": "needs_review"
+    },
+    "Shortcut.ExportStems": {
+      "source": "Export stems",
+      "state": "needs_review"
+    },
+    "Shortcut.GroupLoop": {
+      "source": "Loop and tempo",
+      "state": "needs_review"
+    },
+    "Shortcut.GroupMixer": {
+      "source": "Mixer",
+      "state": "needs_review"
+    },
+    "Shortcut.GroupPlayback": {
+      "source": "Playback",
+      "state": "needs_review"
+    },
+    "Shortcut.GroupWindow": {
+      "source": "Window",
       "state": "needs_review"
     },
     "Shortcut.Library": {
@@ -2270,12 +2422,28 @@
       "source": "Play or pause",
       "state": "needs_review"
     },
+    "Shortcut.ResetFader": {
+      "source": "Reset a fader to 0 dB",
+      "state": "needs_review"
+    },
+    "Shortcut.ResetFaderGesture": {
+      "source": "Double-click it",
+      "state": "needs_review"
+    },
     "Shortcut.Seek": {
       "source": "Seek 5 seconds",
       "state": "needs_review"
     },
+    "Shortcut.ShowShortcuts": {
+      "source": "Keyboard shortcuts",
+      "state": "needs_review"
+    },
     "Shortcut.Solo": {
       "source": "Solo a strip",
+      "state": "needs_review"
+    },
+    "Shortcut.SongOnly": {
+      "source": "Songs only",
       "state": "needs_review"
     },
     "Shortcut.SpaceKey": {
@@ -2284,6 +2452,10 @@
     },
     "Shortcut.Speed": {
       "source": "Speed",
+      "state": "needs_review"
+    },
+    "Shortcut.TapTempo": {
+      "source": "Tap to fix the tempo",
       "state": "needs_review"
     },
     "Shortcut.To": {
@@ -2512,8 +2684,44 @@
       "source": "Run Benchmark",
       "state": "needs_review"
     },
+    "Export.Choose": {
+      "source": "Choose…",
+      "state": "needs_review"
+    },
+    "Export.Close": {
+      "source": "Close export",
+      "state": "needs_review"
+    },
+    "Export.Export": {
+      "source": "Export",
+      "state": "needs_review"
+    },
+    "Export.Format": {
+      "source": "Format",
+      "state": "needs_review"
+    },
+    "Export.PickFolder": {
+      "source": "Choose where to save the stems",
+      "state": "needs_review"
+    },
+    "Export.SaveTo": {
+      "source": "Save to",
+      "state": "needs_review"
+    },
+    "Export.Stems": {
+      "source": "Stems",
+      "state": "needs_review"
+    },
+    "Export.Title": {
+      "source": "Export stems",
+      "state": "needs_review"
+    },
     "Guide.CheckAgain": {
       "source": "Check again",
+      "state": "needs_review"
+    },
+    "Guide.LinkTip": {
+      "source": "Opens the guide on the web in your browser",
       "state": "needs_review"
     },
     "Guide.Name": {
@@ -2588,6 +2796,10 @@
       "source": "Nothing here yet. Songs you open are kept here.",
       "state": "needs_review"
     },
+    "Library.Export": {
+      "source": "Export Stems…",
+      "state": "needs_review"
+    },
     "Library.Intro": {
       "source": "Songs you've opened and live sessions you kept. Their stems stay on this computer, so they open instantly.",
       "state": "needs_review"
@@ -2598,6 +2810,10 @@
     },
     "Library.LiveSession": {
       "source": "Live session",
+      "state": "needs_review"
+    },
+    "Library.MenuDelete": {
+      "source": "Delete",
       "state": "needs_review"
     },
     "Library.OpenName": {
@@ -2736,6 +2952,10 @@
       "source": "Forward 5 seconds",
       "state": "needs_review"
     },
+    "Main.GuideFailed": {
+      "source": "Could not open the guide: {0}",
+      "state": "needs_review"
+    },
     "Main.KeySpace": {
       "source": "Space",
       "state": "needs_review"
@@ -2749,15 +2969,15 @@
       "state": "needs_review"
     },
     "Main.ListenLive": {
-      "source": "Listen live",
+      "source": "Live audio",
       "state": "needs_review"
     },
     "Main.ListenLiveInstead": {
-      "source": "Listen live instead",
+      "source": "Use live audio instead",
       "state": "needs_review"
     },
     "Main.ListenLiveTip": {
-      "source": "Separate what an app, the whole computer or an input is playing, live",
+      "source": "Split what's playing in another app, or coming in from a device.",
       "state": "needs_review"
     },
     "Main.ListeningTo": {
@@ -2842,6 +3062,10 @@
     },
     "Main.SettingsTip": {
       "source": "Settings: checks, devices, live stems",
+      "state": "needs_review"
+    },
+    "Main.ShortcutsLink": {
+      "source": "Shortcuts",
       "state": "needs_review"
     },
     "Main.Slower": {
@@ -2940,8 +3164,28 @@
       "source": "Check for Updates…",
       "state": "needs_review"
     },
+    "Menu.ExportStems": {
+      "source": "Export Stems…",
+      "state": "needs_review"
+    },
+    "Menu.File": {
+      "source": "File",
+      "state": "needs_review"
+    },
+    "Menu.Guide": {
+      "source": "Stem Splitter Guide",
+      "state": "needs_review"
+    },
     "Menu.Help": {
       "source": "Help",
+      "state": "needs_review"
+    },
+    "Menu.KeyboardShortcuts": {
+      "source": "Keyboard Shortcuts",
+      "state": "needs_review"
+    },
+    "Menu.OpenSong": {
+      "source": "Open Song…",
       "state": "needs_review"
     },
     "Menu.RunBenchmark": {
@@ -3068,12 +3312,20 @@
       "source": "Devices",
       "state": "needs_review"
     },
+    "Settings.HelpSection": {
+      "source": "Help",
+      "state": "needs_review"
+    },
     "Settings.Input": {
       "source": "Input",
       "state": "needs_review"
     },
     "Settings.InputDevice": {
       "source": "Input device",
+      "state": "needs_review"
+    },
+    "Settings.InputNote": {
+      "source": "The input is the instrument or microphone on the Input strip. It is mixed in with the stems.",
       "state": "needs_review"
     },
     "Settings.KeepLiveStems": {
@@ -3108,6 +3360,10 @@
       "source": "Live sessions",
       "state": "needs_review"
     },
+    "Settings.ModelSection": {
+      "source": "Separation model",
+      "state": "needs_review"
+    },
     "Settings.NeedsSection": {
       "source": "What Stem Splitter needs",
       "state": "needs_review"
@@ -3124,8 +3380,20 @@
       "source": "Output device",
       "state": "needs_review"
     },
+    "Settings.Sidebar": {
+      "source": "Settings sections",
+      "state": "needs_review"
+    },
     "Settings.UpdatesSection": {
       "source": "Updates",
+      "state": "needs_review"
+    },
+    "Shortcuts.Close": {
+      "source": "Close keyboard shortcuts",
+      "state": "needs_review"
+    },
+    "Shortcuts.Title": {
+      "source": "Keyboard shortcuts",
       "state": "needs_review"
     },
     "SourcePicker.AllowAccess": {
@@ -3197,7 +3465,7 @@
       "state": "needs_review"
     },
     "SourcePicker.Title": {
-      "source": "Listen live",
+      "source": "Live audio",
       "state": "needs_review"
     },
     "Strip.ChannelName": {

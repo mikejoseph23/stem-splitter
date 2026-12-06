@@ -21,11 +21,11 @@
     <comment>Top bar: the app's name next to its logo. Product name; do not translate.</comment>
   </data>
   <data name="Main.ListenLive" xml:space="preserve">
-    <value>Escuchar en vivo</value>
+    <value>Audio en vivo</value>
     <comment>Top bar button (and its accessibility name) that opens the live source picker. Short, about 12 characters; the button can hide this text on narrow windows.</comment>
   </data>
   <data name="Main.ListenLiveTip" xml:space="preserve">
-    <value>Separa en vivo lo que reproduce una aplicación, toda la computadora o una entrada</value>
+    <value>Separa lo que se reproduce en otra aplicación o lo que entra desde un dispositivo.</value>
     <comment>Tooltip on the top bar's Listen live button.</comment>
   </data>
   <data name="Main.OpenSongName" xml:space="preserve">
@@ -69,7 +69,7 @@
     <comment>Primary button in the empty window that opens the file picker.</comment>
   </data>
   <data name="Main.ListenLiveInstead" xml:space="preserve">
-    <value>O escuchar en vivo</value>
+    <value>Usar audio en vivo</value>
     <comment>Button in the empty window that opens the live source picker instead of a file.</comment>
   </data>
   <data name="Main.Opening" xml:space="preserve">
@@ -305,7 +305,7 @@
     <comment>Accessibility name of a source row in the live picker. {0} is an app, device or system audio name.</comment>
   </data>
   <data name="SourcePicker.Title" xml:space="preserve">
-    <value>Escuchar en vivo</value>
+    <value>Audio en vivo</value>
     <comment>Heading of the live source picker drawer.</comment>
   </data>
   <data name="SourcePicker.Close" xml:space="preserve">
@@ -649,7 +649,7 @@
     <comment>Settings: shown in amber after the user picked a different language than the one in use now. Stem Splitter is the app's name.</comment>
   </data>
   <data name="Main.LoopHint" xml:space="preserve">
-    <value>Arrastra con Mayúsculas sobre la forma de onda, o pulsa I y O en el cursor de reproducción, para definir un bucle. Arrastra un borde para moverlo. R lo activa o desactiva; Mayúsculas R lo limpia.</value>
+    <value>Arrastre con Mayúsculas sobre la forma de onda, o pulse I y O en el cursor de reproducción, para definir un bucle. Arrastre un borde para moverlo. R lo activa o desactiva; Mayúsculas R lo limpia.</value>
     <comment>Tooltip of the waveform and the loop button: how to set and use the A/B loop.</comment>
   </data>
   <data name="Main.LoopToggle" xml:space="preserve">
@@ -689,7 +689,7 @@
     <comment>Count-in settings: the button you tap along to the beat to set the tempo. One short word.</comment>
   </data>
   <data name="Main.CountInTapHint" xml:space="preserve">
-    <value>Marca el compás con toques si el tempo detectado es incorrecto; tu tempo es la media de tus últimos toques. La tecla T también marca.</value>
+    <value>Marque el compás con toques si el tempo detectado es incorrecto; su tempo es la media de sus últimos toques. La tecla T también marca.</value>
     <comment>Tooltip of the Tap button in the count-in settings.</comment>
   </data>
   <data name="Main.CountInUseDetected" xml:space="preserve">
@@ -717,7 +717,7 @@
     <comment>Accessibility name of the decoder menu in Settings.</comment>
   </data>
   <data name="Settings.DecoderNote" xml:space="preserve">
-    <value>Automático usa el decodificador de tu computadora, y ffmpeg solo para las canciones que no puede abrir.</value>
+    <value>Automático usa el decodificador de su computadora, y ffmpeg solo para las canciones que no puede abrir.</value>
     <comment>Settings: small note under the decoder menu. Do not translate ffmpeg. Automatic is the name of a menu choice and must match it.</comment>
   </data>
   <data name="Guide.Title" xml:space="preserve">
@@ -759,5 +759,101 @@
   <data name="Master.SoloOthersTip" xml:space="preserve">
     <value>Solo suave: mientras una pista está en solo, las demás suenan más bajo en lugar de callar, como referencia</value>
     <comment>Tooltip on the master strip's soft solo picker.</comment>
+  </data>
+  <data name="Settings.ModelSection" xml:space="preserve">
+    <value>Modelo de separación</value>
+    <comment>Settings, Model and songs pane: small section heading over the model's status, where it came from, and its Rebuild link.</comment>
+  </data>
+  <data name="Settings.InputNote" xml:space="preserve">
+    <value>La entrada es el instrumento o micrófono del canal Entrada. Se mezcla con los stems.</value>
+    <comment>Settings, Audio pane: note under the Output and Input device menus, saying what the input device is for.</comment>
+  </data>
+  <data name="Settings.Sidebar" xml:space="preserve">
+    <value>Secciones de configuración</value>
+    <comment>Accessibility name of the Settings sheet's sidebar (the list of panes: General, Audio, Live audio, Model and songs).</comment>
+  </data>
+  <data name="Main.ShortcutsLink" xml:space="preserve">
+    <value>Atajos</value>
+    <comment>Small link at the far right of the line at the bottom of the window; opens the keyboard shortcuts sheet. Shown after a ? key cap.</comment>
+  </data>
+  <data name="Shortcuts.Title" xml:space="preserve">
+    <value>Atajos de teclado</value>
+    <comment>Title of the sheet listing every keyboard shortcut.</comment>
+  </data>
+  <data name="Shortcuts.Close" xml:space="preserve">
+    <value>Cerrar atajos de teclado</value>
+    <comment>Accessibility name and tooltip of the close (x) button on the keyboard shortcuts sheet.</comment>
+  </data>
+  <data name="Export.Title" xml:space="preserve">
+    <value>Exportar stems</value>
+    <comment>Title of the sheet that saves a song's stems as audio files.</comment>
+  </data>
+  <data name="Export.Close" xml:space="preserve">
+    <value>Cerrar exportación</value>
+    <comment>Accessibility name and tooltip of the close (x) button on the Export stems sheet.</comment>
+  </data>
+  <data name="Export.Format" xml:space="preserve">
+    <value>Formato</value>
+    <comment>Export sheet: label beside the WAV and M4A buttons (the audio file format).</comment>
+  </data>
+  <data name="Export.Stems" xml:space="preserve">
+    <value>Stems</value>
+    <comment>Export sheet: label beside the switches for each stem (Drums, Bass, Other, Vocals).</comment>
+  </data>
+  <data name="Export.SaveTo" xml:space="preserve">
+    <value>Guardar en</value>
+    <comment>Export sheet: label beside the folder the files are saved in.</comment>
+  </data>
+  <data name="Export.Choose" xml:space="preserve">
+    <value>Elegir…</value>
+    <comment>Export sheet: button that opens the folder picker. Keep the ellipsis.</comment>
+  </data>
+  <data name="Export.Export" xml:space="preserve">
+    <value>Exportar</value>
+    <comment>Export sheet: the button that writes the files.</comment>
+  </data>
+  <data name="Export.PickFolder" xml:space="preserve">
+    <value>Elija dónde guardar los stems</value>
+    <comment>Title of the folder picker opened from the Export sheet.</comment>
+  </data>
+  <data name="Menu.File" xml:space="preserve">
+    <value>Archivo</value>
+    <comment>Menu bar: the File menu's title. Use the platform's standard name for it.</comment>
+  </data>
+  <data name="Menu.OpenSong" xml:space="preserve">
+    <value>Abrir canción…</value>
+    <comment>File menu item that opens an audio file. Keep the ellipsis.</comment>
+  </data>
+  <data name="Menu.ExportStems" xml:space="preserve">
+    <value>Exportar stems…</value>
+    <comment>File menu item that opens the Export stems sheet for the open song. Keep the ellipsis.</comment>
+  </data>
+  <data name="Menu.KeyboardShortcuts" xml:space="preserve">
+    <value>Atajos de teclado</value>
+    <comment>Help menu item that opens the sheet listing every keyboard shortcut.</comment>
+  </data>
+  <data name="Menu.Guide" xml:space="preserve">
+    <value>Guía de Stem Splitter</value>
+    <comment>Help menu item, and a link in Settings &gt; General and on the keyboard shortcuts sheet, that opens the Stem Splitter guide on the web, in the browser. Stem Splitter is the app's name; do not translate it.</comment>
+  </data>
+  <data name="Library.Export" xml:space="preserve">
+    <value>Exportar stems…</value>
+    <comment>A library song's right-click menu: opens the Export stems sheet for that song. Keep the ellipsis.</comment>
+  </data>
+  <data name="Library.MenuDelete" xml:space="preserve">
+    <value>Eliminar</value>
+    <comment>A library song's right-click menu: deletes the song's stems (it still asks first, in the row).</comment>
+  </data>
+  <data name="Main.GuideFailed" xml:space="preserve">
+    <value>No se pudo abrir la guía: {0}</value>
+    <comment>Alert when Help &gt; Stem Splitter Guide could not open the browser. {0} is the reason, already translated.</comment>
+  </data>
+  <data name="Settings.HelpSection" xml:space="preserve">
+    <value>Ayuda</value>
+    <comment>Settings &gt; General: heading of the section with a link to the Stem Splitter guide on the web.</comment>
+  </data>
+  <data name="Guide.LinkTip" xml:space="preserve">
+    <value>Abre la guía web en su navegador</value>
+    <comment>Tooltip on the 'Stem Splitter Guide' links in Settings &gt; General and on the keyboard shortcuts sheet.</comment>
   </data>
 </root>

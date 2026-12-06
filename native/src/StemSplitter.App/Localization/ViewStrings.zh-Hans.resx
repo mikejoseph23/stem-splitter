@@ -21,11 +21,11 @@
     <comment>Top bar: the app's name next to its logo. Product name; do not translate.</comment>
   </data>
   <data name="Main.ListenLive" xml:space="preserve">
-    <value>实时聆听</value>
+    <value>实时音频</value>
     <comment>Top bar button (and its accessibility name) that opens the live source picker. Short, about 12 characters; the button can hide this text on narrow windows.</comment>
   </data>
   <data name="Main.ListenLiveTip" xml:space="preserve">
-    <value>实时分离某个应用、整台电脑或某个输入正在播放的声音</value>
+    <value>分离另一个应用正在播放的声音，或从设备输入的声音。</value>
     <comment>Tooltip on the top bar's Listen live button.</comment>
   </data>
   <data name="Main.OpenSongName" xml:space="preserve">
@@ -69,7 +69,7 @@
     <comment>Primary button in the empty window that opens the file picker.</comment>
   </data>
   <data name="Main.ListenLiveInstead" xml:space="preserve">
-    <value>改为实时聆听</value>
+    <value>改用实时音频</value>
     <comment>Button in the empty window that opens the live source picker instead of a file.</comment>
   </data>
   <data name="Main.Opening" xml:space="preserve">
@@ -305,7 +305,7 @@
     <comment>Accessibility name of a source row in the live picker. {0} is an app, device or system audio name.</comment>
   </data>
   <data name="SourcePicker.Title" xml:space="preserve">
-    <value>实时聆听</value>
+    <value>实时音频</value>
     <comment>Heading of the live source picker drawer.</comment>
   </data>
   <data name="SourcePicker.Close" xml:space="preserve">
@@ -759,5 +759,101 @@
   <data name="Master.SoloOthersTip" xml:space="preserve">
     <value>柔和独奏：独奏时其他分轨不静音，而是降低这么多作为参考</value>
     <comment>Tooltip on the master strip's soft solo picker.</comment>
+  </data>
+  <data name="Settings.ModelSection" xml:space="preserve">
+    <value>分离模型</value>
+    <comment>Settings, Model and songs pane: small section heading over the model's status, where it came from, and its Rebuild link.</comment>
+  </data>
+  <data name="Settings.InputNote" xml:space="preserve">
+    <value>输入是“输入”通道条上的乐器或麦克风，它会与分轨混合在一起。</value>
+    <comment>Settings, Audio pane: note under the Output and Input device menus, saying what the input device is for.</comment>
+  </data>
+  <data name="Settings.Sidebar" xml:space="preserve">
+    <value>设置分区</value>
+    <comment>Accessibility name of the Settings sheet's sidebar (the list of panes: General, Audio, Live audio, Model and songs).</comment>
+  </data>
+  <data name="Main.ShortcutsLink" xml:space="preserve">
+    <value>快捷键</value>
+    <comment>Small link at the far right of the line at the bottom of the window; opens the keyboard shortcuts sheet. Shown after a ? key cap.</comment>
+  </data>
+  <data name="Shortcuts.Title" xml:space="preserve">
+    <value>键盘快捷键</value>
+    <comment>Title of the sheet listing every keyboard shortcut.</comment>
+  </data>
+  <data name="Shortcuts.Close" xml:space="preserve">
+    <value>关闭键盘快捷键</value>
+    <comment>Accessibility name and tooltip of the close (x) button on the keyboard shortcuts sheet.</comment>
+  </data>
+  <data name="Export.Title" xml:space="preserve">
+    <value>导出分轨</value>
+    <comment>Title of the sheet that saves a song's stems as audio files.</comment>
+  </data>
+  <data name="Export.Close" xml:space="preserve">
+    <value>关闭导出</value>
+    <comment>Accessibility name and tooltip of the close (x) button on the Export stems sheet.</comment>
+  </data>
+  <data name="Export.Format" xml:space="preserve">
+    <value>格式</value>
+    <comment>Export sheet: label beside the WAV and M4A buttons (the audio file format).</comment>
+  </data>
+  <data name="Export.Stems" xml:space="preserve">
+    <value>分轨</value>
+    <comment>Export sheet: label beside the switches for each stem (Drums, Bass, Other, Vocals).</comment>
+  </data>
+  <data name="Export.SaveTo" xml:space="preserve">
+    <value>保存到</value>
+    <comment>Export sheet: label beside the folder the files are saved in.</comment>
+  </data>
+  <data name="Export.Choose" xml:space="preserve">
+    <value>选择…</value>
+    <comment>Export sheet: button that opens the folder picker. Keep the ellipsis.</comment>
+  </data>
+  <data name="Export.Export" xml:space="preserve">
+    <value>导出</value>
+    <comment>Export sheet: the button that writes the files.</comment>
+  </data>
+  <data name="Export.PickFolder" xml:space="preserve">
+    <value>选择分轨的保存位置</value>
+    <comment>Title of the folder picker opened from the Export sheet.</comment>
+  </data>
+  <data name="Menu.File" xml:space="preserve">
+    <value>文件</value>
+    <comment>Menu bar: the File menu's title. Use the platform's standard name for it.</comment>
+  </data>
+  <data name="Menu.OpenSong" xml:space="preserve">
+    <value>打开歌曲…</value>
+    <comment>File menu item that opens an audio file. Keep the ellipsis.</comment>
+  </data>
+  <data name="Menu.ExportStems" xml:space="preserve">
+    <value>导出分轨…</value>
+    <comment>File menu item that opens the Export stems sheet for the open song. Keep the ellipsis.</comment>
+  </data>
+  <data name="Menu.KeyboardShortcuts" xml:space="preserve">
+    <value>键盘快捷键</value>
+    <comment>Help menu item that opens the sheet listing every keyboard shortcut.</comment>
+  </data>
+  <data name="Menu.Guide" xml:space="preserve">
+    <value>Stem Splitter 使用指南</value>
+    <comment>Help menu item, and a link in Settings &gt; General and on the keyboard shortcuts sheet, that opens the Stem Splitter guide on the web, in the browser. Stem Splitter is the app's name; do not translate it.</comment>
+  </data>
+  <data name="Library.Export" xml:space="preserve">
+    <value>导出分轨…</value>
+    <comment>A library song's right-click menu: opens the Export stems sheet for that song. Keep the ellipsis.</comment>
+  </data>
+  <data name="Library.MenuDelete" xml:space="preserve">
+    <value>删除</value>
+    <comment>A library song's right-click menu: deletes the song's stems (it still asks first, in the row).</comment>
+  </data>
+  <data name="Main.GuideFailed" xml:space="preserve">
+    <value>无法打开使用指南：{0}</value>
+    <comment>Alert when Help &gt; Stem Splitter Guide could not open the browser. {0} is the reason, already translated.</comment>
+  </data>
+  <data name="Settings.HelpSection" xml:space="preserve">
+    <value>帮助</value>
+    <comment>Settings &gt; General: heading of the section with a link to the Stem Splitter guide on the web.</comment>
+  </data>
+  <data name="Guide.LinkTip" xml:space="preserve">
+    <value>在浏览器中打开网上的使用指南</value>
+    <comment>Tooltip on the 'Stem Splitter Guide' links in Settings &gt; General and on the keyboard shortcuts sheet.</comment>
   </data>
 </root>

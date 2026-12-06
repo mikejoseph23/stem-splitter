@@ -1704,4 +1704,32 @@
     <value>不明なデコーダー「{0}」です。次から選んでください：{1}。</value>
     <comment>Error for settings set with a decoder name that does not exist. {0} what was typed; {1} the valid names (auto, builtin, ffmpeg), kept as is.</comment>
   </data>
+  <data name="Encoder.NoM4a.Linux" xml:space="preserve">
+    <value>LinuxにはAACエンコーダーが内蔵されていないため、ここではステムをWAVで書き出します。</value>
+    <comment>Export sheet and CLI, on Linux: why the M4A (AAC) format is not offered. One sentence.</comment>
+  </data>
+  <data name="Encoder.NoM4a" xml:space="preserve">
+    <value>このコンピューターにはAACエンコーダーがないため、ステムをWAVで書き出します。</value>
+    <comment>Export sheet and CLI: why the M4A (AAC) format is not offered on this computer (on Windows, an edition without Media Foundation). One sentence.</comment>
+  </data>
+  <data name="Encoder.Failed" xml:space="preserve">
+    <value>M4Aファイルを書き込めませんでした：{0}</value>
+    <comment>Export error. {0} is the operating system's short reason, in English (for example: macOS stopped writing the AAC file (error -50)).</comment>
+  </data>
+  <data name="Encoder.FailedCode" xml:space="preserve">
+    <value>M4Aファイルを書き込めませんでした（エラー{0}）。</value>
+    <comment>Export error when the operating system gave no reason. {0} is a number.</comment>
+  </data>
+  <data name="Export.NoSuchFormat" xml:space="preserve">
+    <value>「{0}」は書き出しのフォーマットではありません。次のいずれかを指定してください：{1}。</value>
+    <comment>CLI error for export --format. {0} is what was typed; {1} is the list of formats (wav, m4a, mp3); keep those names as they are.</comment>
+  </data>
+  <data name="Export.FormatAndMp3" xml:space="preserve">
+    <value>--mp3と--format {0}は異なるフォーマットを指定しています。どちらか一方を指定してください。</value>
+    <comment>CLI error when export is given both --mp3 and another --format. {0} is the format typed. Keep --mp3 and --format as they are (command line options).</comment>
+  </data>
+  <data name="Icons.NoneOnLinux" xml:space="preserve">
+    <value>Linuxでは、各アプリはアプリ独自のアイコンではなく無地のタイルで表示されます。</value>
+    <comment>Live audio drawer, on Linux: why apps show a plain tile instead of their icon. One sentence.</comment>
+  </data>
 </root>

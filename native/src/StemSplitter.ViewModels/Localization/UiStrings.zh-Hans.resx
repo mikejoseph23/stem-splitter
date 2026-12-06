@@ -812,4 +812,148 @@
     <value>其他 {0}</value>
     <comment>Master strip picker: while a strip is soloed, the other strips play this much quieter. {0} is the level in decibels without the unit, such as "−18". Very short, about 10 characters.</comment>
   </data>
+  <data name="Settings.PaneGeneral" xml:space="preserve">
+    <value>通用</value>
+    <comment>Settings sidebar: the pane with the language and updates. One or two words.</comment>
+  </data>
+  <data name="Settings.PaneAudio" xml:space="preserve">
+    <value>音频</value>
+    <comment>Settings sidebar: the pane with the output and input devices. One or two words.</comment>
+  </data>
+  <data name="Settings.PaneLiveAudio" xml:space="preserve">
+    <value>实时音频</value>
+    <comment>Settings sidebar: the pane about live sessions (keep live stems). Live audio is the name of the live mode (the top bar button); use the same words.</comment>
+  </data>
+  <data name="Settings.PaneModel" xml:space="preserve">
+    <value>模型和歌曲</value>
+    <comment>Settings sidebar: the pane with the separation model, how fast this computer separates, and how songs are read (decoder, ffmpeg). A few words.</comment>
+  </data>
+  <data name="Shortcut.CtrlKey" xml:space="preserve">
+    <value>Ctrl</value>
+    <comment>Keyboard shortcuts sheet: the Control key on Windows and Linux, printed on a small key cap (macOS shows the ⌘ symbol instead). Use the name printed on keyboards in the language.</comment>
+  </data>
+  <data name="Shortcut.GroupPlayback" xml:space="preserve">
+    <value>播放</value>
+    <comment>Keyboard shortcuts sheet: heading of the group with play, seek, speed and transpose. One or two words.</comment>
+  </data>
+  <data name="Shortcut.GroupLoop" xml:space="preserve">
+    <value>循环和速度</value>
+    <comment>Keyboard shortcuts sheet: heading of the group with the A/B loop, the count-in and tap tempo keys. A few words.</comment>
+  </data>
+  <data name="Shortcut.GroupMixer" xml:space="preserve">
+    <value>混音器</value>
+    <comment>Keyboard shortcuts sheet: heading of the group with the mute, solo and fader keys. One word.</comment>
+  </data>
+  <data name="Shortcut.GroupWindow" xml:space="preserve">
+    <value>窗口</value>
+    <comment>Keyboard shortcuts sheet: heading of the group with the keys that open the library, export, this sheet, and close things. One word.</comment>
+  </data>
+  <data name="Shortcut.CountInToggle" xml:space="preserve">
+    <value>开启或关闭预备拍</value>
+    <comment>Keyboard shortcuts sheet: key C turns the count-in (clicks before the music starts) on or off. Short.</comment>
+  </data>
+  <data name="Shortcut.TapTempo" xml:space="preserve">
+    <value>敲击修正速度</value>
+    <comment>Keyboard shortcuts sheet: key T, tapped on the beat, sets the song's tempo when the detected one is wrong. Short.</comment>
+  </data>
+  <data name="Shortcut.ResetFader" xml:space="preserve">
+    <value>将推子复位到 0 dB</value>
+    <comment>Keyboard shortcuts sheet: putting a mixer fader back to 0 dB (no change in level). dB is decibels. Short.</comment>
+  </data>
+  <data name="Shortcut.ResetFaderGesture" xml:space="preserve">
+    <value>双击推子</value>
+    <comment>Keyboard shortcuts sheet: printed where the keys would be, for resetting a fader: double-click the fader. Very short.</comment>
+  </data>
+  <data name="Shortcut.ExportStems" xml:space="preserve">
+    <value>导出分轨</value>
+    <comment>Keyboard shortcuts sheet: Command (Ctrl) + E saves the open song's stems as audio files. Short.</comment>
+  </data>
+  <data name="Shortcut.ShowShortcuts" xml:space="preserve">
+    <value>键盘快捷键</value>
+    <comment>Keyboard shortcuts sheet: the ? key opens this list of keyboard shortcuts. Short.</comment>
+  </data>
+  <data name="Shortcut.CloseOpen" xml:space="preserve">
+    <value>关闭打开的面板</value>
+    <comment>Keyboard shortcuts sheet: Esc closes the drawer or sheet on top. Short.</comment>
+  </data>
+  <data name="Shortcut.SongOnly" xml:space="preserve">
+    <value>仅限歌曲</value>
+    <comment>Keyboard shortcuts sheet, during a live session: small mark beside keys that only work on a song file (speed, transpose, loop, count-in, export), not on live audio. Very short.</comment>
+  </data>
+  <data name="Main.DeviceLineTip" xml:space="preserve">
+    <value>在设置中更改输入和输出设备</value>
+    <comment>Tooltip on the quiet line at the bottom of the window that shows the input device and the output device in use (for example: Scarlett 2i2 USB → Studio Display Speakers). Clicking it opens Settings at the Audio pane.</comment>
+  </data>
+  <data name="Main.ExportTip" xml:space="preserve">
+    <value>将这首歌曲的每个分轨存为音频文件</value>
+    <comment>Tooltip on File &gt; Export Stems… when it can be used.</comment>
+  </data>
+  <data name="Main.ExportNoSong" xml:space="preserve">
+    <value>打开一首歌曲即可导出它的分轨。</value>
+    <comment>Tooltip on File &gt; Export Stems… (and the alert for Command-E) when no song file is open, or during live audio.</comment>
+  </data>
+  <data name="Main.ExportNotSeparated" xml:space="preserve">
+    <value>歌曲完全分离后即可导出分轨。</value>
+    <comment>Tooltip on File &gt; Export Stems… and on a library song's Export Stems… item while the song is still being separated into stems.</comment>
+  </data>
+  <data name="Library.ShowIn" xml:space="preserve">
+    <value>在{0}中显示</value>
+    <comment>A library song's right-click menu: shows the song's file in the file manager. {0} is Finder, File Explorer or 'the file manager' (Platform.FileManager.*); place it as your language needs.</comment>
+  </data>
+  <data name="Export.ShowIn" xml:space="preserve">
+    <value>在{0}中显示</value>
+    <comment>Export sheet, after the stems are written: shows the folder in the file manager. {0} is Finder, File Explorer or 'the file manager' (Platform.FileManager.*).</comment>
+  </data>
+  <data name="Export.WavNote" xml:space="preserve">
+    <value>完整音质，{0} kHz，16 位。</value>
+    <comment>Export sheet, under the format buttons when WAV is chosen. {0} is the sample rate in kHz (44.1).</comment>
+  </data>
+  <data name="Export.M4aNote" xml:space="preserve">
+    <value>AAC，{0} kbps，大小约为 WAV 的五分之一。</value>
+    <comment>Export sheet, under the format buttons when M4A is chosen. {0} is the bitrate in kilobits per second (256 or 192). AAC is the audio format inside M4A files; keep it.</comment>
+  </data>
+  <data name="Export.M4aTip" xml:space="preserve">
+    <value>文件更小：AAC，{0} kbps</value>
+    <comment>Tooltip on the Export sheet's M4A button. {0} is the bitrate in kilobits per second.</comment>
+  </data>
+  <data name="Export.NoStems" xml:space="preserve">
+    <value>至少选择一个分轨。</value>
+    <comment>Export sheet, at the bottom, when every stem has been switched off.</comment>
+  </data>
+  <data name="Export.Size.One" xml:space="preserve">
+    <value>{0} 个文件，约 {1}</value>
+    <comment>Export sheet, at the bottom: how many files the export writes and about how much space. {0} is 1; {1} is a size such as 32 MB.</comment>
+  </data>
+  <data name="Export.Size.Other" xml:space="preserve">
+    <value>{0} 个文件，约 {1}</value>
+    <comment>Export sheet, at the bottom: how many files the export writes and about how much space. {0} is the number of files; {1} is a size such as 129 MB.</comment>
+  </data>
+  <data name="Export.Done.One" xml:space="preserve">
+    <value>{0} 个分轨已保存到 {1}。</value>
+    <comment>Export sheet, when it has finished. {0} is 1; {1} is the folder's name (the song's title).</comment>
+  </data>
+  <data name="Export.Done.Other" xml:space="preserve">
+    <value>{0} 个分轨已保存到 {1}。</value>
+    <comment>Export sheet, when it has finished. {0} is the number of stems; {1} is the folder's name (the song's title).</comment>
+  </data>
+  <data name="Format.Kilobytes" xml:space="preserve">
+    <value>{0} KB</value>
+    <comment>A file size in kilobytes. {0} is a whole number. Use your language's unit abbreviation.</comment>
+  </data>
+  <data name="Format.Megabytes" xml:space="preserve">
+    <value>{0} MB</value>
+    <comment>A file size in megabytes. {0} is a whole number. Use your language's unit abbreviation.</comment>
+  </data>
+  <data name="Format.Gigabytes" xml:space="preserve">
+    <value>{0} GB</value>
+    <comment>A file size in gigabytes. {0} is a number with one decimal. Use your language's unit abbreviation.</comment>
+  </data>
+  <data name="Export.Cancel" xml:space="preserve">
+    <value>取消</value>
+    <comment>Export sheet's footer button that closes the sheet without exporting (stops an export that is running).</comment>
+  </data>
+  <data name="Export.DoneButton" xml:space="preserve">
+    <value>完成</value>
+    <comment>Export sheet's footer button after the stems have been written: closes the sheet.</comment>
+  </data>
 </root>
