@@ -98,6 +98,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         };
         Settings.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(SettingsViewModel.IsOpen) && Settings.IsOpen) Updates.Refresh(); };
 
+        BuildPractice();
         _feed.Changed += OnFeedChanged;
         Apply(_feed.Current);
     }
@@ -400,7 +401,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>The A/B loop of the open track, or null.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasLoop), nameof(IsLoopOn), nameof(LoopStart), nameof(LoopEnd), nameof(LoopText))]
+    [NotifyPropertyChangedFor(nameof(HasLoop), nameof(IsLoopOn), nameof(LoopStart), nameof(LoopEnd), nameof(LoopText), nameof(LoopTimesText))]
     [NotifyCanExecuteChangedFor(nameof(ToggleLoopCommand), nameof(ClearLoopCommand))]
     private LoopSnapshot? _loop;
 
@@ -416,25 +417,40 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// <summary>Where the loop ends, in seconds (0 when none).</summary>
     public double LoopEnd => Loop?.End ?? 0;
 
-    /// <summary>The loop button's label: the range, or "Loop".</summary>
-    public string LoopText => Loop is { } l ? UiText.Format("Main.LoopRange", Format.Time(l.Start), Format.Time(l.End)) : UiText.Get("Main.LoopNone");
+    /// <summary>The loop button's label: its length in whole bars ("4 bars") when it sits on the grid, else the range ("1:25 to 1:33"), or "Loop".</summary>
+    public string LoopText => Loop switch
+    {
+        { Bars: > 0 and var bars } => UiText.Plural("Main.LoopBars", bars),
+        { } l => UiText.Format("Main.LoopRange", Format.Time(l.Start), Format.Time(l.End)),
+        _ => UiText.Get("Main.LoopNone"),
+    };
+
+    /// <summary>The loop button's tooltip, under what it does: the loop's exact times (and its bars), or null with no loop.</summary>
+    public string? LoopTimesText => Loop switch
+    {
+        { Bars: > 0 and var bars } l => UiText.Format("Main.LoopTipBars", Format.Elapsed(l.Start), Format.Elapsed(l.End), UiText.Plural("Main.LoopBars", bars)),
+        { } l => UiText.Format("Main.LoopTipTimes", Format.Elapsed(l.Start), Format.Elapsed(l.End)),
+        _ => null,
+    };
 
     /// <summary>Turns the loop on or off (R, the loop button).</summary>
     [RelayCommand(CanExecute = nameof(HasLoop))]
     public Task ToggleLoop() => RunLoop(UiCommandNames.LoopToggle, new { on = !IsLoopOn });
 
-    /// <summary>Removes the loop (Shift + R, the loop's clear button).</summary>
+    /// <summary>Removes the loop (Shift + R, Clear Loop in the Practice menu).</summary>
     [RelayCommand(CanExecute = nameof(HasLoop))]
     public Task ClearLoop() => RunLoop(UiCommandNames.LoopClear);
 
-    /// <summary>Sets the loop to a region (a Shift-drag across the waveform, or dragging one of its edges).</summary>
-    public Task SetLoop(double start, double end) => RunLoop(UiCommandNames.LoopSet, new { start, end });
+    /// <summary>Sets the loop to a region, both ends snapping as the snap setting says.</summary>
+    public Task SetLoop(double start, double end) => SetLoop(new LoopRequest(start, end));
 
-    /// <summary>The loop starts at the playhead (I).</summary>
-    public Task SetLoopStartHere() => RunLoop(UiCommandNames.LoopSet, new { start = _feed.Current.Position });
+    /// <summary>The loop starts at the playhead (I); off the beat with the bypass key (<paramref name="free"/>).</summary>
+    public Task SetLoopStartHere(bool free = false) =>
+        RunLoop(UiCommandNames.LoopSet, new { start = _feed.Current.Position, snap = free ? "off" : SnapName(SnapMode) });
 
-    /// <summary>The loop ends at the playhead (O).</summary>
-    public Task SetLoopEndHere() => RunLoop(UiCommandNames.LoopSet, new { end = _feed.Current.Position });
+    /// <summary>The loop ends at the playhead (O); off the beat with the bypass key (<paramref name="free"/>).</summary>
+    public Task SetLoopEndHere(bool free = false) =>
+        RunLoop(UiCommandNames.LoopSet, new { end = _feed.Current.Position, snap = free ? "off" : SnapName(SnapMode) });
 
     private async Task RunLoop(string name, object? args = null)
     {
@@ -450,7 +466,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasCountIn), nameof(IsCountInOn), nameof(CountInBeats), nameof(CountInBpmText), nameof(CountInFromLoopStart),
         nameof(IsCountInBeats2), nameof(IsCountInBeats4), nameof(IsCountInBeats8), nameof(CountInOfText), nameof(CountInHint),
-        nameof(HasTempoBadge), nameof(TempoBadgeText), nameof(TempoBadgeCaption), nameof(IsTempoTapped), nameof(TempoSourceText))]
+        nameof(HasTempoBadge), nameof(TempoBadgeText), nameof(IsTempoTapped), nameof(TempoSourceText))]
     private CountInSnapshot? _countIn;
 
     /// <summary>The beat sounding now (1 to the number of clicks), or 0 when not counting in. Moves every frame.</summary>
@@ -503,33 +519,34 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         ? Math.Round(c.Bpm).ToString(CultureInfo.CurrentCulture)
         : UiText.Get("Main.CountInBadgePreRoll");
 
-    /// <summary>Under the badge's number: "auto" for a detected tempo, "tap" for a tapped one; empty for the pre-roll.</summary>
-    public string TempoBadgeCaption => CountIn?.Source switch
-    {
-        TempoSource.Detected => UiText.Get("Main.CountInBadgeAuto"),
-        TempoSource.Tapped => UiText.Get("Main.CountInBadgeTap"),
-        _ => string.Empty,
-    };
+    /// <summary>The tempo or grid is the user's (tapped, typed or corrected), so "use detected" is offered.</summary>
+    public bool IsTempoTapped => (Tempo?.Source ?? CountIn?.Source) == TempoSource.Tapped;
 
-    /// <summary>The tempo is the user's (tapped or typed), so "use detected" is offered.</summary>
-    public bool IsTempoTapped => CountIn?.Source == TempoSource.Tapped;
-
-    /// <summary>The settings' line about the tempo: detected and how sure, tapped, or the pre-roll and why.</summary>
-    public string TempoSourceText => CountIn switch
+    /// <summary>
+    /// The popover's line about the grid: detected from the drums or from the other parts and how sure, the user's, or
+    /// the pre-roll and why.
+    /// </summary>
+    public string TempoSourceText => (CountIn, Tempo) switch
     {
-        null => string.Empty,
-        { Source: TempoSource.Detected } c => UiText.Format("Main.CountInDetected", Percent(c.Confidence)),
-        { Source: TempoSource.Tapped, DetectedBpm: { } d } => UiText.Format("Main.CountInTapped", d.ToString("0.#", CultureInfo.CurrentCulture)),
-        { Source: TempoSource.Tapped } => UiText.Get("Main.CountInTappedNoDetection"),
+        (null, _) => string.Empty,
+        (_, { Source: TempoSource.Detected, DetectedFrom: TempoOrigin.Others } t) => UiText.Format("Main.TempoFromOthers", Percent(t.Confidence)),
+        (_, { Source: TempoSource.Detected } t) => UiText.Format("Main.CountInDetected", Percent(t.Confidence)),
+        ({ Source: TempoSource.Detected } c, null) => UiText.Format("Main.CountInDetected", Percent(c.Confidence)),
+        ({ DetectedBpm: { } d }, _) when IsTempoTapped => UiText.Format("Main.CountInTapped", d.ToString("0.#", CultureInfo.CurrentCulture)),
+        _ when IsTempoTapped => UiText.Get("Main.CountInTappedNoDetection"),
         _ when _trackId is null => string.Empty,
         _ => UiText.Get("Main.CountInPreRoll"),
     };
 
     private static string Percent(double fraction) => Math.Round(fraction * 100).ToString(CultureInfo.CurrentCulture);
 
-    /// <summary>Forgets the tapped or typed tempo and goes back to the detected one.</summary>
+    /// <summary>Forgets the tapped or typed tempo and every correction, and goes back to the detected grid.</summary>
     [RelayCommand(CanExecute = nameof(IsTempoTapped))]
-    public Task UseDetectedTempo() => RunCountIn(UiCommandNames.TempoClear);
+    public Task UseDetectedTempo()
+    {
+        ForgetCorrections();
+        return RunCountIn(UiCommandNames.TempoClear);
+    }
 
     /// <summary>Turns the count-in on or off (C, the count-in switch).</summary>
     [RelayCommand(CanExecute = nameof(HasCountIn))]
@@ -547,7 +564,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(HasCountIn))]
     public Task ToggleCountInFromLoopStart() => RunCountIn(UiCommandNames.CountInSet, new { fromLoopStart = !CountInFromLoopStart });
 
-    /// <summary>Sets the tempo from what was typed; an entry that is not a number puts the old tempo back.</summary>
+    /// <summary>
+    /// Sets the tempo from what was typed; an entry that is not a number puts the old tempo back. With a track open it is
+    /// the song's tempo (<c>tempo.set</c>), so the grid gets a phase as well as a speed.
+    /// </summary>
     public async Task SetCountInBpmFromText(string? text)
     {
         if (!TryParseTempo(text, out var bpm))
@@ -555,7 +575,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(CountInBpmText));
             return;
         }
-        await RunCountIn(UiCommandNames.CountInSet, new { bpm });
+        if (_state.Track is not null)
+        {
+            _factorSent = 1; // a typed tempo resets half or double
+            await RunCountIn(UiCommandNames.TempoSet, new { bpm });
+        }
+        else await RunCountIn(UiCommandNames.CountInSet, new { bpm });
         OnPropertyChanged(nameof(CountInBpmText));
     }
 
@@ -637,6 +662,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 Status.Apply(_state, OpeningName);
             }
         }
+        if (settings.Ok) ApplySnapSetting(settings.Value!.LoopSnap);
         await Library.Refresh();
         await Input.RefreshDevices();
         await RefreshOutputDevice();
@@ -826,7 +852,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// Runs a keyboard shortcut. Returns true when it did something, so the view marks the key handled (which is what
     /// stops a focused button from also taking Space).
     /// </summary>
-    public bool HandleShortcut(Shortcut shortcut, int digit = 0)
+    /// <remarks><paramref name="free"/>: the bypass key was held (I and O set the edge off the beat).</remarks>
+    public bool HandleShortcut(Shortcut shortcut, int digit = 0, bool free = false)
     {
         switch (shortcut)
         {
@@ -892,15 +919,24 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 if (_state.Track is null && !IsLiveView) return false;
                 _ = shortcut == Shortcut.CountInToggle ? RunCountIn(UiCommandNames.CountInSet, new { on = !IsCountInOn }) : RunCountIn(UiCommandNames.TempoTap);
                 return true;
-            case Shortcut.LoopStart or Shortcut.LoopEnd or Shortcut.LoopToggle or Shortcut.LoopClear:
+            case Shortcut.LoopStart or Shortcut.LoopEnd or Shortcut.LoopToggle or Shortcut.LoopClear
+                or Shortcut.LoopHalve or Shortcut.LoopDouble or Shortcut.LoopBack or Shortcut.LoopForward:
                 if (_state.Track is null && !IsLiveView) return false;
                 _ = shortcut switch
                 {
-                    Shortcut.LoopStart => SetLoopStartHere(),
-                    Shortcut.LoopEnd => SetLoopEndHere(),
+                    Shortcut.LoopStart => SetLoopStartHere(free),
+                    Shortcut.LoopEnd => SetLoopEndHere(free),
                     Shortcut.LoopToggle => RunLoop(UiCommandNames.LoopToggle),
+                    Shortcut.LoopHalve => RunLoop(UiCommandNames.LoopScale, new { change = "half" }),
+                    Shortcut.LoopDouble => RunLoop(UiCommandNames.LoopScale, new { change = "double" }),
+                    Shortcut.LoopBack => RunLoop(UiCommandNames.LoopShift, new { direction = "back" }),
+                    Shortcut.LoopForward => RunLoop(UiCommandNames.LoopShift, new { direction = "forward" }),
                     _ => RunLoop(UiCommandNames.LoopClear),
                 };
+                return true;
+            case Shortcut.LoopBars:
+                if (digit is not (1 or 2 or 4 or 8) || (_state.Track is null && !IsLiveView)) return false;
+                _ = LoopBars(digit);
                 return true;
         }
         return false;
@@ -977,6 +1013,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             _trackId = track?.Id;
             Peaks = null;
+            ForgetCorrections();
             Library.MarkActive(_trackId);
             if (track is not null) _ = FetchPeaks(track.Id);
             OnPropertyChanged(nameof(WindowTitle));
@@ -1003,6 +1040,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Position = s.Position;
         Loop = live ? null : s.Loop;
         CountIn = live ? null : s.CountIn;
+        Tempo = live ? null : s.Tempo;
+        FollowGrid(s, live);
         CountInBeat = live ? 0 : s.CountIn?.Beat ?? 0;
         OnPropertyChanged(nameof(CountInHint));
         ToggleCountInCommand.NotifyCanExecuteChanged();
@@ -1033,6 +1072,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(CanExportCurrent));
         OnPropertyChanged(nameof(ExportCurrentTip));
         ExportCurrentCommand.NotifyCanExecuteChanged();
+        UpdatePractice();
 
         if (s.Status == PlayerStatus.Error && s.Error is { } error && error != _shownError)
         {

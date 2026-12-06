@@ -4,8 +4,11 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using StemSplitter.App.Localization;
+using StemSplitter.Core.Platform;
+using StemSplitter.ViewModels;
 using StemSplitter.ViewModels.Commands;
 using StemSplitter.ViewModels.Display;
+using StemSplitter.ViewModels.State;
 
 namespace StemSplitter.App.Controls;
 
@@ -15,7 +18,9 @@ namespace StemSplitter.App.Controls;
 /// geometry and the hatch are built once per track and size and reused on every frame; only the playhead, the clip
 /// regions and the ribbon change. Click or drag to seek; the hover readout says when a spot is not separated yet.
 /// The A/B loop shows as a tinted band with an edge at each end: Shift-drag across the bar to set it, drag an edge to
-/// move it.
+/// move it. Edges snap to the beat grid while they are dragged (the core's rule, through <see cref="BeatGuide"/>) unless
+/// the bypass key is held (<see cref="SnapBypass"/>). Where the grid is trusted, short notches in the strip above the
+/// ribbon mark groups of bars (or beats, when there is room); their geometry is cached like the bars'.
 /// </summary>
 public sealed class WaveformControl : Control
 {
@@ -49,6 +54,12 @@ public sealed class WaveformControl : Control
     public static readonly StyledProperty<double> LoopEndProperty =
         AvaloniaProperty.Register<WaveformControl, double>(nameof(LoopEnd));
 
+    public static readonly StyledProperty<BeatGuide?> GridProperty =
+        AvaloniaProperty.Register<WaveformControl, BeatGuide?>(nameof(Grid));
+
+    public static readonly StyledProperty<LoopSnap> SnapModeProperty =
+        AvaloniaProperty.Register<WaveformControl, LoopSnap>(nameof(SnapMode), LoopSnap.Beat);
+
     private static readonly Color Ink = Color.Parse("#ece7dd");
     private static readonly IBrush Played = new SolidColorBrush(Ink).ToImmutable();
     private static readonly IBrush Unplayed = new SolidColorBrush(Color.FromArgb(110, 236, 231, 221)).ToImmutable();
@@ -62,6 +73,8 @@ public sealed class WaveformControl : Control
     private static readonly IBrush LoopBandOff = new SolidColorBrush(Color.FromArgb(16, 169, 210, 255)).ToImmutable();
     private static readonly IBrush LoopEdge = new SolidColorBrush(Color.Parse("#a9d2ff")).ToImmutable();
     private static readonly IBrush LoopEdgeOff = new SolidColorBrush(Color.FromArgb(110, 169, 210, 255)).ToImmutable();
+    private static readonly IBrush MarkMinor = new SolidColorBrush(Color.FromArgb(70, 236, 231, 221)).ToImmutable();
+    private static readonly IBrush MarkMajor = new SolidColorBrush(Color.FromArgb(150, 236, 231, 221)).ToImmutable();
 
     private StreamGeometry? _bars;
     private StreamGeometry? _hatch;
@@ -70,14 +83,25 @@ public sealed class WaveformControl : Control
     private double? _scrub;
     private double? _hover;
     private TopLevel? _pulseHost;
-    private (double From, double To)? _loopDrag;   // a Shift-drag, or an edge being moved: the fixed end and the moving one
+    private LoopDrag? _loopDrag;   // a Shift-drag, or an edge being moved
+    private bool _free;            // the bypass key is held: edges follow the pointer
+    private StreamGeometry? _minorMarks;
+    private StreamGeometry? _majorMarks;
+    private (Size Size, BeatGuide? Grid, double Duration) _marksFor;
+
+    /// <summary>A loop being set by hand, in seconds as the pointer put it.</summary>
+    /// <param name="From">The end that stays put: the edge not being dragged, or where a Shift-drag began.</param>
+    /// <param name="To">The end that follows the pointer.</param>
+    /// <param name="FromFixed">An existing edge stays where it is (an edge drag); a Shift-drag snaps both ends.</param>
+    /// <param name="MovingStart">An edge drag of the loop's start (so the request names the start when it does not cross the end).</param>
+    private readonly record struct LoopDrag(double From, double To, bool FromFixed, bool MovingStart);
 
     private const double EdgeGrab = 6;
 
     static WaveformControl()
     {
         AffectsRender<WaveformControl>(PeaksProperty, ChunksReadyProperty, ChunkSecondsProperty, DurationProperty, PositionProperty, IsBufferingProperty,
-            HasLoopProperty, IsLoopOnProperty, LoopStartProperty, LoopEndProperty);
+            HasLoopProperty, IsLoopOnProperty, LoopStartProperty, LoopEndProperty, GridProperty, SnapModeProperty);
         FocusableProperty.OverrideDefaultValue<WaveformControl>(true);
         CursorProperty.OverrideDefaultValue<WaveformControl>(new Cursor(StandardCursorType.Hand));
     }
@@ -93,14 +117,26 @@ public sealed class WaveformControl : Control
     public double LoopStart { get => GetValue(LoopStartProperty); set => SetValue(LoopStartProperty, value); }
     public double LoopEnd { get => GetValue(LoopEndProperty); set => SetValue(LoopEndProperty, value); }
 
+    /// <summary>The open track's beat grid: the marks, and where loop edges snap. Null draws and snaps nothing (as 2.0.1).</summary>
+    public BeatGuide? Grid { get => GetValue(GridProperty); set => SetValue(GridProperty, value); }
+
+    /// <summary>What dragged loop edges snap to (the <c>loop.snap</c> setting).</summary>
+    public LoopSnap SnapMode { get => GetValue(SnapModeProperty); set => SetValue(SnapModeProperty, value); }
+
     /// <summary>Raised with a time in seconds when the user clicks or finishes dragging.</summary>
     public event EventHandler<double>? SeekRequested;
 
-    /// <summary>Raised with a loop (start, end in seconds) when the user finishes a Shift-drag or moves a loop edge.</summary>
-    public event EventHandler<(double Start, double End)>? LoopRequested;
+    /// <summary>Raised with a loop when the user finishes a Shift-drag or moves a loop edge (the player snaps it as asked).</summary>
+    public event EventHandler<LoopRequest>? LoopRequested;
 
     /// <summary>How many times the bar geometry has been built (tests: only on load and resize).</summary>
     public int GeometryBuilds { get; private set; }
+
+    /// <summary>How many times the grid marks have been built (tests: only on a new grid, a resize or a new duration).</summary>
+    public int MarkBuilds { get; private set; }
+
+    /// <summary>The marks drawn now (tests).</summary>
+    public IReadOnlyList<GridMark> DrawnMarks { get; private set; } = [];
 
     private const double Bar = 3;
     private const double RibbonH = 5;
@@ -117,6 +153,30 @@ public sealed class WaveformControl : Control
 
     private double XAt(double t) => Duration <= 0 ? 0 : Math.Clamp(t / Duration, 0, 1) * Bounds.Width;
 
+    private static bool IsFree(KeyModifiers m) =>
+        SnapBypass.IsHeld(PlatformWording.Current, m.HasFlag(KeyModifiers.Alt), m.HasFlag(KeyModifiers.Control));
+
+    /// <summary>Where a dragged edge shows: on the grid as the snap mode says, or at the pointer with the bypass key.</summary>
+    private double Snapped(double t) => _free || Grid is not { HasGrid: true } g ? t : g.Snap(t, SnapMode);
+
+    /// <summary>The loop as it shows while being set: the fixed end where it is, the moving end (and a Shift-drag's first end) snapped.</summary>
+    private (double Start, double End, double Moving) Shown(LoopDrag drag)
+    {
+        var a = drag.FromFixed ? drag.From : Snapped(drag.From);
+        var b = Snapped(drag.To);
+        return (Math.Min(a, b), Math.Max(a, b), b);
+    }
+
+    /// <summary>What a finished drag asks for: the ends that moved snap; an edge drag that crossed the other end names both.</summary>
+    private LoopRequest RequestFor(LoopDrag drag)
+    {
+        double start = Math.Min(drag.From, drag.To), end = Math.Max(drag.From, drag.To);
+        if (!drag.FromFixed) return new LoopRequest(start, end, true, true, _free);
+        var crossed = drag.MovingStart ? drag.To > drag.From : drag.To < drag.From;
+        if (crossed) return new LoopRequest(start, end, true, true, _free);
+        return drag.MovingStart ? new LoopRequest(start, end, true, false, _free) : new LoopRequest(start, end, false, true, _free);
+    }
+
     /// <summary>The loop edge under <paramref name="x"/>: the other end, which stays put while it is dragged; or null.</summary>
     private double? FixedEndForEdgeAt(double x)
     {
@@ -126,14 +186,18 @@ public sealed class WaveformControl : Control
         return null;
     }
 
+    /// <summary>True when the edge under <paramref name="x"/> is the loop's start (checked after the end, as <see cref="FixedEndForEdgeAt"/> does).</summary>
+    private bool IsStartEdgeAt(double x) => HasLoop && Math.Abs(x - XAt(LoopEnd)) > EdgeGrab && Math.Abs(x - XAt(LoopStart)) <= EdgeGrab;
+
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
         if (Duration <= 0 || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
         var x = e.GetPosition(this).X;
         var t = TimeAt(x);
-        if (e.KeyModifiers.HasFlag(KeyModifiers.Shift)) _loopDrag = (t, t);
-        else if (FixedEndForEdgeAt(x) is { } other) _loopDrag = (other, t);
+        _free = IsFree(e.KeyModifiers);
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Shift)) _loopDrag = new LoopDrag(t, t, false, false);
+        else if (FixedEndForEdgeAt(x) is { } other) _loopDrag = new LoopDrag(other, t, true, IsStartEdgeAt(x));
         else _scrub = t;
         _hover = t;
         e.Pointer.Capture(this);
@@ -148,8 +212,9 @@ public sealed class WaveformControl : Control
         var x = e.GetPosition(this).X;
         var t = TimeAt(x);
         _hover = t;
+        _free = IsFree(e.KeyModifiers);
         if (_scrub is not null) _scrub = t;
-        if (_loopDrag is { } drag) _loopDrag = (drag.From, t);
+        if (_loopDrag is { } drag) _loopDrag = drag with { To = t };
         Cursor = _loopDrag is not null || (_scrub is null && FixedEndForEdgeAt(x) is not null) ? new Cursor(StandardCursorType.SizeWestEast) : null;
         InvalidateVisual();
     }
@@ -161,8 +226,9 @@ public sealed class WaveformControl : Control
         {
             _loopDrag = null;
             e.Pointer.Capture(null);
+            _free = IsFree(e.KeyModifiers);
             // A Shift-click that did not move is a seek; a drag of a few pixels or more is a loop.
-            if (Math.Abs(XAt(drag.To) - XAt(drag.From)) >= 3) LoopRequested?.Invoke(this, (Math.Min(drag.From, drag.To), Math.Max(drag.From, drag.To)));
+            if (Math.Abs(XAt(drag.To) - XAt(drag.From)) >= 3) LoopRequested?.Invoke(this, RequestFor(drag));
             else SeekRequested?.Invoke(this, drag.To);
             InvalidateVisual();
             return;
@@ -289,8 +355,9 @@ public sealed class WaveformControl : Control
         var (top, bottom, ribbonY) = Layout(h);
         double XOf(double t) => Math.Clamp(t / Duration * w, 0, w);
 
-        // The loop band sits under the bars.
-        var loop = _loopDrag is { } drag ? (Math.Min(drag.From, drag.To), Math.Max(drag.From, drag.To), true)
+        // The loop band sits under the bars. A restored loop (turned off) shows dim until R turns it on.
+        var shown = _loopDrag is { } drag ? Shown(drag) : ((double Start, double End, double Moving)?)null;
+        var loop = shown is { } sh ? (sh.Start, sh.End, true)
             : HasLoop ? (LoopStart, LoopEnd, IsLoopOn) : ((double, double, bool)?)null;
         if (loop is var (ls, le, lon))
         {
@@ -328,6 +395,11 @@ public sealed class WaveformControl : Control
             var x1 = XOf((i + 1) * chunkSec);
             ctx.DrawRectangle(ready[i] ? RibbonOn : RibbonOff, null, new RoundedRect(new Rect(x0 + 0.5, ribbonY, Math.Max(1, x1 - x0 - 1.5), RibbonH), 1));
         }
+
+        // Grid marks: short notches in the strip between the bars and the ribbon, only where the grid is trusted.
+        EnsureMarks(w, ribbonY);
+        if (_minorMarks is not null) ctx.DrawGeometry(MarkMinor, null, _minorMarks);
+        if (_majorMarks is not null) ctx.DrawGeometry(MarkMajor, null, _majorMarks);
 
         // The chunk the player waits on breathes while buffering.
         if (IsBuffering && ready.Count > 0)
@@ -373,16 +445,51 @@ public sealed class WaveformControl : Control
         }
         ctx.DrawGeometry(head, null, tri);
 
-        if (_hover is { } hover) DrawHover(ctx, hover, ready, chunkSec, w);
+        // While a loop is set by hand the readout follows the moving edge and adds the loop's length.
+        if (shown is { } s) DrawHover(ctx, s.Moving, ready, chunkSec, w, BeatGuide.LengthText(Grid, s.Start, s.End, _free));
+        else if (_hover is { } hover) DrawHover(ctx, hover, ready, chunkSec, w);
     }
 
-    private void DrawHover(DrawingContext ctx, double t, IReadOnlyList<bool> ready, double chunkSec, double w)
+    /// <summary>Builds the grid marks' geometry when the grid, the size or the duration changed; reused on every other frame.</summary>
+    private void EnsureMarks(double w, double ribbonY)
+    {
+        var key = (Bounds.Size, Grid, Duration);
+        if (key == _marksFor) return;
+        _marksFor = key;
+        MarkBuilds++;
+        DrawnMarks = Grid?.Marks(w, Duration) ?? [];
+        if (DrawnMarks.Count == 0) { _minorMarks = _majorMarks = null; return; }
+        var minor = new StreamGeometry();
+        var major = new StreamGeometry();
+        using (var gMinor = minor.Open())
+        using (var gMajor = major.Open())
+        {
+            var bottom = ribbonY - 2;
+            foreach (var mark in DrawnMarks)
+            {
+                var x = Math.Round(Math.Clamp(mark.Seconds / Duration * w, 0, w - 1));
+                var g = mark.Major ? gMajor : gMinor;
+                var top = bottom - (mark.Major ? 6 : 3);
+                g.BeginFigure(new Point(x, top), true);
+                g.LineTo(new Point(x + 1, top));
+                g.LineTo(new Point(x + 1, bottom));
+                g.LineTo(new Point(x, bottom));
+                g.EndFigure(true);
+            }
+        }
+        _minorMarks = minor;
+        _majorMarks = major;
+    }
+
+    private void DrawHover(DrawingContext ctx, double t, IReadOnlyList<bool> ready, double chunkSec, double w, string? length = null)
     {
         var chunk = ready.Count == 0 ? 0 : Math.Clamp((int)(t / chunkSec), 0, ready.Count - 1);
         var separated = ready.Count == 0 || ready[chunk];
         var face = new Typeface(this.TryFindResource("GearFont", out var f) && f is FontFamily ff ? ff : FontFamily.Default, FontStyle.Normal, FontWeight.Medium);
         var text = new FormattedText(Format.Time(t), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, face, 13, Played);
-        FormattedText? note = separated ? null
+        FormattedText? note = length is not null
+            ? new FormattedText(length, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, face, 13, LoopEdge)
+            : separated ? null
             : new FormattedText(ViewText.Get("Main.NotSeparatedYet"), CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, face, 13, Warn);
         var width = text.Width + (note is null ? 0 : note.Width + 8) + 16;
         var x = Math.Clamp(t / Duration * w - width / 2, 4, Math.Max(4, w - width - 4)); // a bar narrower than the readout: it starts at the left

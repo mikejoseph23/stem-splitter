@@ -91,6 +91,13 @@
       <Setter Property="Background" Value="#0DFFFFFF" />
       <Setter Property="Foreground" Value="{StaticResource Ink2Brush}" />
     </Style>
+    <!-- The nudge between its arrows: quiet at 0 ms, in the accent once the grid is moved. -->
+    <Style Selector="TextBlock#NudgeText">
+      <Setter Property="Foreground" Value="{StaticResource Ink3Brush}" />
+    </Style>
+    <Style Selector="TextBlock#NudgeText.on">
+      <Setter Property="Foreground" Value="{StaticResource FocusBrush}" />
+    </Style>
     <Style Selector="TextBlock#SpeedText.slowed, TextBlock#TransposeText.slowed">
       <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
     </Style>
@@ -574,35 +581,35 @@
                 <TextBlock Name="ClockNow" Text="{Binding PositionText}" Classes="gear" FontSize="46" FontWeight="Bold" />
                 <TextBlock Text="{Binding DurationText}" Classes="gear" FontSize="16" FontWeight="Medium" Foreground="{StaticResource Ink3Brush}" Margin="0,4,0,0" />
                 <StackPanel Name="LoopRow" Orientation="Horizontal" Spacing="2" Margin="0,8,0,0">
+                  <!-- The loop: its length in bars when it sits on the grid ("4 bars"), else its start and end. Clear Loop is in the Practice menus (and Shift R). -->
                   <Button Name="LoopButton" Theme="{StaticResource GearButton}" Classes="quiet loop" Classes.on="{Binding IsLoopOn}" Height="30" Padding="9,0,11,0"
-                          Command="{Binding ToggleLoopCommand}" AutomationProperties.Name="{l:Tr Main.LoopToggle}" ToolTip.Tip="{l:Tr Main.LoopHint}"
-                          ToolTip.ShowOnDisabled="True">
+                          Command="{Binding ToggleLoopCommand}" AutomationProperties.Name="{l:Tr Main.LoopToggle}" ToolTip.ShowOnDisabled="True">
+                    <ToolTip.Tip>
+                      <StackPanel Spacing="8" MaxWidth="320">
+                        <TextBlock Text="{l:Tr Main.LoopHint}" TextWrapping="Wrap" />
+                        <TextBlock Name="LoopTimes" Text="{Binding LoopTimesText}" TextWrapping="Wrap"
+                                   IsVisible="{Binding LoopTimesText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      </StackPanel>
+                    </ToolTip.Tip>
                     <StackPanel Orientation="Horizontal" Spacing="6">
                       <c:StrokeIcon Data="{StaticResource IconLoop}" Width="16" Height="16" StrokeThickness="2" VerticalAlignment="Center" />
-                      <TextBlock Text="{Binding LoopText}" Classes="gear" FontSize="13" VerticalAlignment="Center" />
+                      <TextBlock Name="LoopText" Text="{Binding LoopText}" Classes="gear" FontSize="13" VerticalAlignment="Center" />
                     </StackPanel>
-                  </Button>
-                  <Button Name="LoopClearButton" Theme="{StaticResource IconButton}" Width="30" Height="30" IsVisible="{Binding HasLoop}"
-                          Command="{Binding ClearLoopCommand}" AutomationProperties.Name="{l:Tr Main.LoopClear}" ToolTip.Tip="{l:Tr Main.LoopClear}">
-                    <c:StrokeIcon Data="{StaticResource IconClose}" Width="14" Height="14" StrokeThickness="2" />
                   </Button>
                   <Button Name="CountInButton" Theme="{StaticResource GearButton}" Classes="quiet loop" Classes.on="{Binding IsCountInOn}" MinWidth="36" Height="30" Padding="10,0"
                           HorizontalAlignment="Left" IsEnabled="{Binding HasCountIn}" AutomationProperties.Name="{l:Tr Main.CountIn}"
                           ToolTip.Tip="{Binding CountInHint}" ToolTip.ShowOnDisabled="True">
-                    <!-- The tempo the count-in will use, and where it comes from ("auto" detected, "tap" the user's), or "pre-roll". -->
+                    <!-- The tempo the count-in will use, or "pre-roll"; where it comes from is in the tooltip and the popover. -->
                     <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
                       <c:StrokeIcon Data="{StaticResource IconMetronome}" Width="16" Height="16" StrokeThickness="2" VerticalAlignment="Center" />
                       <Panel Name="TempoBadgeSlot" VerticalAlignment="Center">
-                        <StackPanel Name="TempoBadge" IsVisible="{Binding HasTempoBadge}" Spacing="-2">
-                          <TextBlock Name="TempoBadgeNumber" Text="{Binding TempoBadgeText}" Classes="gear" FontSize="13" HorizontalAlignment="Center" />
-                          <TextBlock Name="TempoBadgeCaption" Text="{Binding TempoBadgeCaption}" FontSize="9" Foreground="{StaticResource Ink3Brush}" HorizontalAlignment="Center"
-                                     IsVisible="{Binding TempoBadgeCaption, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                        </StackPanel>
+                        <TextBlock Name="TempoBadgeNumber" Text="{Binding TempoBadgeText}" IsVisible="{Binding HasTempoBadge}" Classes="gear" FontSize="13" />
                       </Panel>
                     </StackPanel>
                     <Button.Flyout>
                       <Flyout Placement="BottomEdgeAlignedLeft">
-                        <StackPanel Name="CountInPanel" Spacing="12" Width="270" Margin="6">
+                        <!-- 316 px in English; a longer language widens it rather than cutting a label (the sentences wrap at their own width). -->
+                        <StackPanel Name="CountInPanel" Spacing="12" MinWidth="316" Margin="6">
                           <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Text="{l:Tr Main.CountInOn}" VerticalAlignment="Center" />
                             <ToggleSwitch Name="CountInSwitch" Grid.Column="1" IsChecked="{Binding IsCountInOn, Mode=OneWay}" Command="{Binding ToggleCountInCommand}"
@@ -611,32 +618,71 @@
                           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                             <TextBlock Text="{l:Tr Main.CountInClicks}" VerticalAlignment="Center" />
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-                              <Button Name="Beats2" Theme="{StaticResource GearButton}" Classes="quiet chip" Classes.on="{Binding IsCountInBeats2}" Content="2" Width="40" Height="30"
+                              <Button Name="Beats2" Theme="{StaticResource GearButton}" Classes="quiet chip" Classes.on="{Binding IsCountInBeats2}" Content="2" Width="40" Height="30" Padding="0"
                                       Command="{Binding PickCountInBeatsCommand}" CommandParameter="2" />
-                              <Button Name="Beats4" Theme="{StaticResource GearButton}" Classes="quiet chip" Classes.on="{Binding IsCountInBeats4}" Content="4" Width="40" Height="30"
+                              <Button Name="Beats4" Theme="{StaticResource GearButton}" Classes="quiet chip" Classes.on="{Binding IsCountInBeats4}" Content="4" Width="40" Height="30" Padding="0"
                                       Command="{Binding PickCountInBeatsCommand}" CommandParameter="4" />
-                              <Button Name="Beats8" Theme="{StaticResource GearButton}" Classes="quiet chip" Classes.on="{Binding IsCountInBeats8}" Content="8" Width="40" Height="30"
+                              <Button Name="Beats8" Theme="{StaticResource GearButton}" Classes="quiet chip" Classes.on="{Binding IsCountInBeats8}" Content="8" Width="40" Height="30" Padding="0"
                                       Command="{Binding PickCountInBeatsCommand}" CommandParameter="8" />
                             </StackPanel>
                           </Grid>
-                          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                          <Border Height="1" Background="{StaticResource LineSoftBrush}" />
+                          <!-- The grid, smallest correction first: the tempo (halve, double, tap), the nudge, then the bars. -->
+                          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
                             <TextBlock Text="{l:Tr Main.CountInTempo}" VerticalAlignment="Center" />
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
-                              <TextBox Name="BpmBox" Width="70" LostFocus="OnBpmLostFocus" KeyDown="OnBpmKeyDown" Text="{Binding CountInBpmText, Mode=OneWay}" HorizontalContentAlignment="Right"
+                              <TextBox Name="BpmBox" Width="58" LostFocus="OnBpmLostFocus" KeyDown="OnBpmKeyDown" Text="{Binding CountInBpmText, Mode=OneWay}" HorizontalContentAlignment="Right"
                                        AutomationProperties.Name="{l:Tr Main.CountInTempo}" />
-                              <TextBlock Text="{l:Tr Main.CountInBpm}" Foreground="{StaticResource Ink3Brush}" VerticalAlignment="Center" />
+                              <TextBlock Text="{l:Tr Main.CountInBpm}" Foreground="{StaticResource Ink3Brush}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                              <Button Name="HalfTempoButton" Theme="{StaticResource GearButton}" Classes="quiet chip" Content="½×" Width="36" Height="30" Padding="0"
+                                      Command="{Binding HalfTempoCommand}" AutomationProperties.Name="{l:Tr Main.TempoHalf}"
+                                      ToolTip.Tip="{Binding CorrectionTip, FallbackValue={l:Tr Main.TempoHalf}, TargetNullValue={l:Tr Main.TempoHalf}}" ToolTip.ShowOnDisabled="True" />
+                              <Button Name="DoubleTempoButton" Theme="{StaticResource GearButton}" Classes="quiet chip" Content="2×" Width="36" Height="30" Padding="0"
+                                      Command="{Binding DoubleTempoCommand}" AutomationProperties.Name="{l:Tr Main.TempoDouble}"
+                                      ToolTip.Tip="{Binding CorrectionTip, FallbackValue={l:Tr Main.TempoDouble}, TargetNullValue={l:Tr Main.TempoDouble}}" ToolTip.ShowOnDisabled="True" />
                             </StackPanel>
-                            <Button Name="TapButton" Grid.Column="2" Theme="{StaticResource GearButton}" Content="{l:Tr Main.CountInTap}" Height="30" Padding="14,0"
+                            <Button Name="TapButton" Grid.Column="2" Theme="{StaticResource GearButton}" Content="{l:Tr Main.CountInTap}" Height="30" Padding="12,0"
                                     Command="{Binding TapTempoCommand}" ToolTip.Tip="{l:Tr Main.CountInTapHint}" />
                           </Grid>
-                          <!-- Where the tempo comes from: detected (and how sure), tapped (with the way back), or the pre-roll. -->
+                          <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="4">
+                            <TextBlock Text="{l:Tr Main.CountInNudge}" VerticalAlignment="Center" />
+                            <Button Name="NudgeEarlierButton" Grid.Column="1" Theme="{StaticResource GearButton}" Classes="quiet chip" Width="30" Height="30" Padding="0"
+                                    Command="{Binding NudgeEarlierCommand}" AutomationProperties.Name="{l:Tr Main.NudgeEarlier}"
+                                    ToolTip.Tip="{Binding CorrectionTip, TargetNullValue={l:Tr Main.NudgeEarlier}}" ToolTip.ShowOnDisabled="True">
+                              <c:StrokeIcon Data="{StaticResource IconChevronLeft}" Width="14" Height="14" StrokeThickness="2" />
+                            </Button>
+                            <TextBlock Name="NudgeText" Grid.Column="2" Text="{Binding TempoNudgeText}" Classes="gear" FontSize="12" MinWidth="58" TextAlignment="Center"
+                                       Classes.on="{Binding IsNudged}" VerticalAlignment="Center" />
+                            <Button Name="NudgeLaterButton" Grid.Column="3" Theme="{StaticResource GearButton}" Classes="quiet chip" Width="30" Height="30" Padding="0"
+                                    Command="{Binding NudgeLaterCommand}" AutomationProperties.Name="{l:Tr Main.NudgeLater}"
+                                    ToolTip.Tip="{Binding CorrectionTip, TargetNullValue={l:Tr Main.NudgeLater}}" ToolTip.ShowOnDisabled="True">
+                              <c:StrokeIcon Data="{StaticResource IconChevronRight}" Width="14" Height="14" StrokeThickness="2" />
+                            </Button>
+                          </Grid>
+                          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                            <TextBlock Text="{l:Tr Main.CountInBar}" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                              <Button Name="BeatsPerBar3" Theme="{StaticResource GearButton}" Classes="quiet chip" Classes.on="{Binding IsBeatsPerBar3}" Content="3" Width="30" Height="30" Padding="0"
+                                      Command="{Binding PickBeatsPerBarCommand}" CommandParameter="3" ToolTip.Tip="{Binding CorrectionTip}" ToolTip.ShowOnDisabled="True" />
+                              <Button Name="BeatsPerBar4" Theme="{StaticResource GearButton}" Classes="quiet chip" Classes.on="{Binding IsBeatsPerBar4}" Content="4" Width="30" Height="30" Padding="0"
+                                      Command="{Binding PickBeatsPerBarCommand}" CommandParameter="4" ToolTip.Tip="{Binding CorrectionTip}" ToolTip.ShowOnDisabled="True" />
+                              <Button Name="BeatsPerBar6" Theme="{StaticResource GearButton}" Classes="quiet chip" Classes.on="{Binding IsBeatsPerBar6}" Content="6" Width="30" Height="30" Padding="0"
+                                      Command="{Binding PickBeatsPerBarCommand}" CommandParameter="6" ToolTip.Tip="{Binding CorrectionTip}" ToolTip.ShowOnDisabled="True" />
+                              <TextBlock Text="{l:Tr Main.CountInBeats}" Foreground="{StaticResource Ink3Brush}" VerticalAlignment="Center" Margin="2,0,0,0" />
+                            </StackPanel>
+                            <Button Name="BarStartsHereButton" Grid.Column="2" Theme="{StaticResource GearButton}" Classes="quiet chip" Classes.on="{Binding IsBarStartSet}"
+                                    Content="{l:Tr Main.BarStartsHere}" Height="30" Padding="10,0" Command="{Binding BarStartsHereCommand}"
+                                    ToolTip.Tip="{Binding CorrectionTip, TargetNullValue={l:Tr Main.BarStartsHereHint}}" ToolTip.ShowOnDisabled="True" />
+                          </Grid>
+                          <!-- Where the grid comes from: the drums or the other parts (and how sure), the user's (with the way back), or the pre-roll. -->
                           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding TempoSourceText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                            <TextBlock Name="TempoSourceLine" Text="{Binding TempoSourceText}" FontSize="12" Foreground="{StaticResource Ink3Brush}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <TextBlock Name="TempoSourceLine" Text="{Binding TempoSourceText}" MaxWidth="300" FontSize="12" Foreground="{StaticResource Ink3Brush}" TextWrapping="Wrap" VerticalAlignment="Center" />
                             <Button Name="UseDetectedButton" Grid.Column="1" Theme="{StaticResource GearButton}" Classes="quiet chip" Content="{l:Tr Main.CountInUseDetected}" Height="28" Padding="10,0"
                                     IsVisible="{Binding IsTempoTapped}" Command="{Binding UseDetectedTempoCommand}" VerticalAlignment="Center" />
                           </Grid>
+                          <Border Height="1" Background="{StaticResource LineSoftBrush}" />
                           <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Text="{l:Tr Main.CountInFromLoop}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,0" />
+                            <TextBlock Text="{l:Tr Main.CountInFromLoop}" MaxWidth="250" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,0" />
                             <ToggleSwitch Name="FromLoopSwitch" Grid.Column="1" IsChecked="{Binding CountInFromLoopStart, Mode=OneWay}" Command="{Binding ToggleCountInFromLoopStartCommand}"
                                           OnContent="" OffContent="" AutomationProperties.Name="{l:Tr Main.CountInFromLoop}" />
                           </Grid>
@@ -652,6 +698,7 @@
                   <c:WaveformControl Name="Waveform" Peaks="{Binding Peaks}" ChunksReady="{Binding ChunksReady}" ChunkSeconds="{Binding ChunkSeconds}"
                                      Duration="{Binding Duration}" Position="{Binding Position}"
                                      HasLoop="{Binding HasLoop}" IsLoopOn="{Binding IsLoopOn}" LoopStart="{Binding LoopStart}" LoopEnd="{Binding LoopEnd}"
+                                     Grid="{Binding BeatGrid}" SnapMode="{Binding SnapMode}"
                                      IsBuffering="{Binding IsWaiting}" AutomationProperties.Name="{l:Tr Main.Seek}" />
                   <!-- The count-in: the beat that is sounding, over the waveform, until the music starts. -->
                   <Border Name="CountInOverlay" IsVisible="{Binding IsCountingIn}" IsHitTestVisible="False" Background="#D90B0F14">

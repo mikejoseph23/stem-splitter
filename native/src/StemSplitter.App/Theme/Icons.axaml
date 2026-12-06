@@ -21,4 +21,6 @@
   <StreamGeometry x:Key="IconLoop">M17 7.5H8 A4.5 4.5 0 0 0 8 16.5 M14.5 5L17 7.5L14.5 10 M7 16.5H16 A4.5 4.5 0 0 0 16 7.5</StreamGeometry>
   <StreamGeometry x:Key="IconMetronome">M8.5 19.5 L10.5 5 H13.5 L15.5 19.5 Z M12 15.5 L15.5 8.5 M7 19.5H17</StreamGeometry>
   <StreamGeometry x:Key="IconHeadphones">M4.5 15V12 A7.5 7.5 0 0 1 19.5 12 V15 M4.5 14.5H7.5V19.5H6 A1.5 1.5 0 0 1 4.5 18 Z M19.5 14.5H16.5V19.5H18 A1.5 1.5 0 0 0 19.5 18 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconChevronLeft">M14.5 6L8.5 12L14.5 18</StreamGeometry>
+  <StreamGeometry x:Key="IconChevronRight">M9.5 6L15.5 12L9.5 18</StreamGeometry>
 </ResourceDictionary>

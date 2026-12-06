@@ -175,3 +175,17 @@ public sealed record UiSettings
     /// <summary>What loop edges snap to: <c>beat</c>, <c>bar</c> or <c>off</c>; null from an older host.</summary>
     [JsonPropertyName("loopSnap")] public string? LoopSnap { get; init; }
 }
+
+/// <summary>
+/// <c>tempo.grid</c>: the open track's grid in effect. Beats in seconds, ascending; <see cref="Bars"/> are indices into
+/// them where bars start; <see cref="Usable"/> lists where the grid is trusted as <c>[from, to]</c> pairs in seconds.
+/// </summary>
+public sealed record UiTempoGrid(
+    double? Bpm,
+    double Confidence,
+    int BeatsPerBar,
+    long Revision,
+    IReadOnlyList<double> Beats,
+    IReadOnlyList<int> Bars,
+    int? BarStartIndex,
+    IReadOnlyList<IReadOnlyList<double>> Usable);

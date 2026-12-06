@@ -413,13 +413,19 @@ public class MainWindowViewModelTests
         Assert.Equal("Loop", vm.LoopText);
         Assert.False(vm.ToggleLoopCommand.CanExecute(null));
 
-        await vm.SeekTo(10);
+        // The mock's grid is 120 bpm from 0.5 s: I and O land a few milliseconds before the nearest beat (the snap setting is beats).
+        await vm.SeekTo(10.1);
         Assert.True(vm.HandleShortcut(Shortcut.LoopStart));
-        await vm.SeekTo(14);
+        await vm.SeekTo(14.1);
         Assert.True(vm.HandleShortcut(Shortcut.LoopEnd));
-        Assert.Equal(new LoopSnapshot(10, 14, true), mock.Current.Loop);
+        var loop = mock.Current.Loop!;
+        Assert.Equal(10 - StemSplitter.Core.Tempo.BeatSnap.LeadSeconds, loop.Start, 3);
+        Assert.Equal(14 - StemSplitter.Core.Tempo.BeatSnap.LeadSeconds, loop.End, 3);
+        Assert.Equal(LoopSnap.Beat, loop.Snap);
+        Assert.Equal(2, loop.Bars);
         Assert.True(vm.IsLoopOn);
-        Assert.Equal("0:10 to 0:14", vm.LoopText);
+        Assert.Equal("2 bars", vm.LoopText);
+        Assert.Equal("Loop 0:09.9 to 0:13.9, 2 bars.", vm.LoopTimesText);
         Assert.True(vm.ToggleLoopCommand.CanExecute(null));
 
         await vm.SeekTo(12);
@@ -434,8 +440,17 @@ public class MainWindowViewModelTests
         Assert.Null(mock.Current.Loop);
         Assert.False(vm.HasLoop);
 
-        await vm.SetLoop(20, 25); // the waveform's Shift-drag
-        Assert.Equal(new LoopSnapshot(20, 25, true), vm.Loop);
+        await vm.SetLoop(20.1, 25.3); // the waveform's Shift-drag: on beats, but not whole bars
+        Assert.Equal(LoopSnap.Beat, vm.Loop!.Snap);
+        Assert.Null(vm.Loop.Bars);
+        Assert.Equal("0:19 to 0:25", vm.LoopText);
+
+        // With the bypass key, I sets the start exactly at the playhead.
+        await vm.SeekTo(20.2);
+        Assert.True(vm.HandleShortcut(Shortcut.LoopStart, free: true));
+        Assert.Equal(20.2, vm.Loop!.Start, 3);
+        Assert.Equal(LoopSnap.Off, vm.Loop.Snap);
+        Assert.Equal("0:20 to 0:25", vm.LoopText);
     }
 
     [Fact]

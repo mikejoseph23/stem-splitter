@@ -656,10 +656,6 @@
     <value>Schleife an oder aus</value>
     <comment>Accessibility name of the button that turns the A/B loop on or off.</comment>
   </data>
-  <data name="Main.LoopClear" xml:space="preserve">
-    <value>Schleife aufheben</value>
-    <comment>Accessibility name and tooltip of the small button that removes the A/B loop.</comment>
-  </data>
   <data name="Main.LoopFailed" xml:space="preserve">
     <value>Die Schleife konnte nicht gesetzt werden. ({0})</value>
     <comment>Alert bar after setting the A/B loop failed unexpectedly. {0} is the technical reason (may be in English).</comment>

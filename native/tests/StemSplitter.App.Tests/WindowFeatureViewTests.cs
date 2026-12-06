@@ -1,19 +1,24 @@
 #pragma warning disable xUnit1051 // short tests: responsiveness to a cancelled test run is not worth a token on every call
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using StemSplitter.App.Controls;
 using StemSplitter.App.Views;
 using StemSplitter.Core.Platform;
 using StemSplitter.ViewModels;
+using StemSplitter.ViewModels.Display;
+using StemSplitter.ViewModels.State;
 
 namespace StemSplitter.App.Tests;
 
 /// <summary>
 /// The 2.0.1 surfaces as a user meets them: the device line in place of the shortcut bar, the shortcuts sheet, the
-/// Export sheet, a library song's right-click menu, settings panes, and app icons in the Live audio drawer. Images are
-/// written when <c>STEM_GALLERY_DIR</c> is set.
+/// Export sheet, a library song's right-click menu, settings panes, and app icons in the Live audio drawer; and 2.1.0's
+/// (B8): the grid marks, the Practice menus, the loop keys and snapping drags, and the loop and count-in buttons with
+/// what they lost. Images are written when <c>STEM_GALLERY_DIR</c> is set.
 /// </summary>
 public class WindowFeatureViewTests
 {
@@ -189,5 +194,171 @@ public class WindowFeatureViewTests
         ui.Settle(0.3);
         Click(ui, ui.Find<SettingsSheet>("SettingsSheet").FindControl<Button>("SettingsGuideLink")!);
         Assert.Equal([MainWindowViewModel.GuideUrl, MainWindowViewModel.GuideUrl], shell.Opened);
+    }
+
+    // ---------------------------------------------------------------- 2.1.0: grid, loops, Practice
+
+    private static async Task<UiHarness> WithGrid()
+    {
+        var ui = await Separated();
+        await ui.Vm.GridFetch;
+        ui.Pump();
+        return ui;
+    }
+
+    [AvaloniaFact]
+    public async Task The_waveform_marks_groups_of_bars_once_and_keeps_a_paused_redraw_cheap()
+    {
+        var ui = await WithGrid();
+        var wave = ui.Find<WaveformControl>("Waveform");
+        Assert.Same(ui.Vm.BeatGrid, wave.Grid);
+        var marks = wave.DrawnMarks;
+        Assert.NotEmpty(marks);
+        Assert.Contains(marks, m => m.Major);
+        var duration = ui.Mock.Current.Duration;
+        Assert.All(marks.Zip(marks.Skip(1)), p => Assert.True((p.Second.Seconds - p.First.Seconds) / duration * wave.Bounds.Width >= BeatGuide.MinMarkSpacing - 0.01));
+
+        // Paused frames redraw nothing new: the marks' geometry is built once per grid and size.
+        var builds = wave.MarkBuilds;
+        ui.Advance(1);
+        ui.Settle(0.2);
+        Assert.Equal(builds, wave.MarkBuilds);
+        await ui.Vm.NudgeLater(); // a new grid: built again
+        await ui.Vm.GridFetch;
+        ui.Settle(0.2);
+        Assert.Equal(builds + 1, wave.MarkBuilds);
+        Shot(ui, "210-grid-marks");
+    }
+
+    [AvaloniaFact]
+    public async Task The_Practice_menu_sits_between_File_and_Help_and_the_waveform_menu_is_the_same_list()
+    {
+        var ui = await WithGrid();
+        var bar = NativeMenu.GetMenu(ui.Window)!;
+        var tops = bar.Items.OfType<NativeMenuItem>().ToList();
+        Assert.Equal(["File", "Practice", "Help"], tops.Select(m => m.Header));
+        var practice = tops[1].Menu!.Items.OfType<NativeMenuItem>().Where(i => i is not NativeMenuItemSeparator).ToList();
+        Assert.Equal(ui.Vm.PracticeItems.Select(i => i.Header), practice.Select(m => m.Header));
+        Assert.Equal(new KeyGesture(Key.D4, KeyModifiers.Meta), practice.Single(m => m.Header == "Loop 4 Bars").Gesture);
+        Assert.Equal(new KeyGesture(Key.OemComma, KeyModifiers.Shift), practice.Single(m => m.Header == "Halve Loop").Gesture);
+        Assert.Equal(MenuItemToggleType.Radio, practice.Single(m => m.Header == "Snap to Bars").ToggleType);
+        Assert.True(practice.Single(m => m.Header == "Snap to Beats").IsChecked);
+        Assert.False(practice.Single(m => m.Header == "Halve Loop").IsEnabled); // no loop yet
+        Assert.Equal(3, tops[1].Menu!.Items.OfType<NativeMenuItemSeparator>().Count());
+
+        ((INativeMenuItemExporterEventsImplBridge)practice.Single(m => m.Header == "Loop 4 Bars")).RaiseClicked();
+        ui.Pump();
+        Assert.Equal("4 bars", ui.Find<TextBlock>("LoopText").Text);
+        Assert.True(practice.Single(m => m.Header == "Halve Loop").IsEnabled);
+
+        // The right-click menu: no reason line while everything works, the same items, the keys shown.
+        var wave = ui.Find<WaveformControl>("Waveform");
+        var menu = wave.ContextMenu!;
+        menu.Open(wave);
+        ui.Settle(0.3);
+        Shot(ui, "210-waveform-menu");
+        var items = menu.Items.OfType<MenuItem>().Where(m => (m.Header as string) != "-").ToList();
+        Assert.False(items[0].IsVisible); // the reason line
+        Assert.Equal(ui.Vm.PracticeItems.Select(i => i.Header), items.Skip(1).Select(m => m.Header as string));
+        Assert.NotNull(items.Single(m => (m.Header as string) == "Move Loop Forward").InputGesture);
+        menu.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task With_no_steady_beat_the_waveform_menu_says_why_the_presets_are_dimmed()
+    {
+        var ui = new UiHarness(services: Services(), scenario: new ViewModels.Mock.MockScenario { NoSteadyBeat = true });
+        await ui.Vm.InitializeAsync();
+        await ui.Vm.OpenPath("/music/Practice Track.mp3");
+        ui.Advance(20, step: 5);
+        await ui.Vm.GridFetch;
+        ui.Pump();
+        var wave = ui.Find<WaveformControl>("Waveform");
+        Assert.Empty(wave.DrawnMarks);
+        var menu = wave.ContextMenu!;
+        menu.Open(wave);
+        ui.Settle(0.3);
+        Shot(ui, "210-waveform-menu-no-grid");
+        var items = menu.Items.OfType<MenuItem>().ToList();
+        Assert.True(items[0].IsVisible);
+        Assert.Equal("No steady beat found. Loops follow your marks.", items[0].Header);
+        Assert.False(items.Single(m => (m.Header as string) == "Loop 1 Bar").IsEffectivelyEnabled);
+        menu.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task Comma_and_period_move_the_loop_Shift_halves_and_doubles_and_Option_I_sets_an_edge_off_the_beat()
+    {
+        var ui = await WithGrid();
+        await ui.Vm.SeekTo(10.2);
+        await ui.Vm.LoopBars(4);
+        ui.Pump();
+        var start = ui.Mock.Current.Loop!.Start;
+
+        ui.Window.KeyPress(Key.OemPeriod, RawInputModifiers.None, PhysicalKey.Period, ".");
+        ui.Pump();
+        Assert.Equal(start + 8, ui.Mock.Current.Loop!.Start, 3);
+        ui.Window.KeyPress(Key.OemComma, RawInputModifiers.None, PhysicalKey.Comma, ",");
+        ui.Pump();
+        Assert.Equal(start, ui.Mock.Current.Loop!.Start, 3);
+        ui.Window.KeyPress(Key.OemComma, RawInputModifiers.Shift, PhysicalKey.Comma, "<");
+        ui.Pump();
+        Assert.Equal(2, ui.Mock.Current.Loop!.Bars);
+        ui.Window.KeyPress(Key.OemPeriod, RawInputModifiers.Shift, PhysicalKey.Period, ">");
+        ui.Pump();
+        Assert.Equal(4, ui.Mock.Current.Loop!.Bars);
+        Assert.Equal("4 bars", ui.Find<TextBlock>("LoopText").Text);
+
+        await ui.Vm.SeekTo(12.3);
+        ui.Window.KeyPress(Key.I, RawInputModifiers.Alt, PhysicalKey.I, "ˆ");
+        ui.Pump();
+        Assert.Equal(12.3, ui.Mock.Current.Loop!.Start, 3);
+        Assert.Equal(LoopSnap.Off, ui.Mock.Current.Loop.Snap);
+        Assert.Equal("0:12 to 0:17", ui.Find<TextBlock>("LoopText").Text);
+    }
+
+    [AvaloniaFact]
+    public async Task A_drag_snaps_its_edges_and_with_Option_held_the_edge_follows_the_pointer()
+    {
+        var ui = await WithGrid();
+        var wave = ui.Find<WaveformControl>("Waveform");
+        var duration = ui.Mock.Current.Duration;
+        Point At(double seconds) => wave.TranslatePoint(new Point(wave.Bounds.Width * seconds / duration, wave.Bounds.Height / 2), ui.Window)!.Value;
+
+        ui.Window.MouseDown(At(20.2), MouseButton.Left, RawInputModifiers.Shift);
+        ui.Window.MouseMove(At(28.1), RawInputModifiers.Shift | RawInputModifiers.LeftMouseButton);
+        Shot(ui, "210-drag-readout");
+        ui.Window.MouseUp(At(28.1), MouseButton.Left, RawInputModifiers.Shift);
+        ui.Pump();
+        var loop = ui.Mock.Current.Loop!;
+        Assert.Equal(LoopSnap.Beat, loop.Snap);
+        Assert.Equal(ui.Vm.SnapPreview(loop.Start, false), loop.Start, 4); // already on the grid
+
+        // Option held: the end goes exactly where the pointer lets go.
+        var end = wave.TranslatePoint(new Point(wave.Bounds.Width * loop.End / duration, wave.Bounds.Height / 2), ui.Window)!.Value;
+        ui.Window.MouseDown(end, MouseButton.Left, RawInputModifiers.Alt);
+        ui.Window.MouseMove(At(33.37), RawInputModifiers.Alt | RawInputModifiers.LeftMouseButton);
+        ui.Window.MouseUp(At(33.37), MouseButton.Left, RawInputModifiers.Alt);
+        ui.Pump();
+        Assert.Equal(loop.Start, ui.Mock.Current.Loop!.Start, 6);
+        Assert.Equal(LoopSnap.Off, ui.Mock.Current.Loop.Snap);
+        Assert.Equal(33.37, ui.Mock.Current.Loop.End, 0.05);
+    }
+
+    [AvaloniaFact]
+    public async Task The_loop_has_no_clear_button_and_the_count_in_button_shows_the_tempo_alone()
+    {
+        var ui = await WithGrid();
+        Assert.Null(ui.Window.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Name == "LoopClearButton"));
+        Assert.Null(ui.Window.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(b => b.Name == "TempoBadgeCaption"));
+        Assert.Equal("120", ui.Find<TextBlock>("TempoBadgeNumber").Text);
+
+        // A restored loop comes back turned off: the button and the band are dim until R.
+        await ui.Vm.LoopBars(2);
+        await ui.Vm.ToggleLoop();
+        ui.Pump();
+        Assert.DoesNotContain("on", ui.Find<Button>("LoopButton").Classes);
+        Assert.False(ui.Find<WaveformControl>("Waveform").IsLoopOn);
+        Assert.EndsWith(", 2 bars.", ui.Vm.LoopTimesText);
     }
 }

@@ -736,14 +736,6 @@
     <value>sur {0}</value>
     <comment>Under the big count-in number over the waveform, as in "of 4": {0} is how many clicks the count-in has. Very short.</comment>
   </data>
-  <data name="Main.CountInBadgeAuto" xml:space="preserve">
-    <value>auto</value>
-    <comment>On the count-in button, under the tempo number: the tempo was detected automatically from the drums. One very short word.</comment>
-  </data>
-  <data name="Main.CountInBadgeTap" xml:space="preserve">
-    <value>tapé</value>
-    <comment>On the count-in button, under the tempo number: the tempo was tapped or typed by the user. One very short word.</comment>
-  </data>
   <data name="Main.CountInBadgePreRoll" xml:space="preserve">
     <value>pré-roll</value>
     <comment>On the count-in button when no tempo was found: play starts a couple of seconds early instead of clicking (a pre-roll). One short word.</comment>

@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
@@ -7,6 +8,7 @@ using Avalonia.Platform.Storage;
 using StemSplitter.App.Localization;
 using StemSplitter.Core.Platform;
 using StemSplitter.ViewModels;
+using StemSplitter.ViewModels.Display;
 using StemSplitter.ViewModels.Localization;
 
 namespace StemSplitter.App;
@@ -37,12 +39,13 @@ public sealed partial class MainWindow : Window
         AddHandler(DragDrop.DropEvent, OnDrop);
 
         Waveform.SeekRequested += (_, seconds) => { if (Vm is { } vm) Observe(vm.SeekTo(seconds), "Seeking failed.", "Main.SeekFailed"); };
-        Waveform.LoopRequested += (_, loop) => { if (Vm is { } vm) Observe(vm.SetLoop(loop.Start, loop.End), "Setting the loop failed.", "Main.LoopFailed"); };
+        Waveform.LoopRequested += (_, loop) => { if (Vm is { } vm) Observe(vm.SetLoop(loop), "Setting the loop failed.", "Main.LoopFailed"); };
         RewindBar.SeekRequested += (_, seconds) => { if (Vm is { } vm) Observe(vm.SeekTo(seconds), "Seeking failed.", "Main.SeekFailed"); };
 
-        // File and Help. On macOS the window's menu shows in the menu bar; elsewhere the keys and the window's own
-        // controls do the same things (Ctrl+O, Ctrl+E, ? and the Shortcuts link).
-        NativeMenu.SetMenu(this, BuildMenu());
+        // File, Practice and Help. On macOS the window's menu shows in the menu bar; elsewhere the keys and the window's
+        // own controls do the same things (Ctrl+O, Ctrl+E, ? and the Shortcuts link, the waveform's right-click menu).
+        _menu = BuildMenu();
+        NativeMenu.SetMenu(this, _menu);
 
         if (OperatingSystem.IsMacOS())
         {
@@ -56,6 +59,8 @@ public sealed partial class MainWindow : Window
     private MainWindowViewModel? Vm => DataContext as MainWindowViewModel;
 
     private NativeMenuItem? _exportItem;
+    private readonly NativeMenu _menu;
+    private NativeMenuItem? _practiceMenu;
 
     private NativeMenu BuildMenu()
     {
@@ -120,11 +125,95 @@ public sealed partial class MainWindow : Window
         }, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.FromCurrentSynchronizationContext());
     }
 
+    // ------------------------------------------------------------------ the Practice menus
+
+    /// <summary>The key that runs a Practice item, as the menus show it (and as the window handles it), or null.</summary>
+    internal static KeyGesture? GestureFor(PracticeAction action)
+    {
+        var command = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
+        return action switch
+        {
+            PracticeAction.Loop1Bar => new KeyGesture(Key.D1, command),
+            PracticeAction.Loop2Bars => new KeyGesture(Key.D2, command),
+            PracticeAction.Loop4Bars => new KeyGesture(Key.D4, command),
+            PracticeAction.Loop8Bars => new KeyGesture(Key.D8, command),
+            PracticeAction.HalveLoop => new KeyGesture(Key.OemComma, KeyModifiers.Shift),
+            PracticeAction.DoubleLoop => new KeyGesture(Key.OemPeriod, KeyModifiers.Shift),
+            PracticeAction.MoveLoopBack => new KeyGesture(Key.OemComma),
+            PracticeAction.MoveLoopForward => new KeyGesture(Key.OemPeriod),
+            PracticeAction.ClearLoop => new KeyGesture(Key.R, KeyModifiers.Shift),
+            _ => null,
+        };
+    }
+
+    // The Practice item the window's key handler ran last, and when: the Mac menu bar may see the same key press as its
+    // own item's key and must not run it a second time.
+    private (PracticeAction Action, long Tick)? _keyed;
+
+    private void NoteKeyed(PracticeAction action) => _keyed = (action, Environment.TickCount64);
+
+    private bool JustKeyed(PracticeAction action) => _keyed is { } k && k.Action == action && Environment.TickCount64 - k.Tick < 300;
+
+    /// <summary>The menu bar's Practice menu (between File and Help), from the view model's one list.</summary>
+    private NativeMenuItem BuildPracticeMenu(MainWindowViewModel vm)
+    {
+        var menu = new NativeMenu();
+        foreach (var item in vm.PracticeItems)
+        {
+            if (item.SeparatorBefore) menu.Items.Add(new NativeMenuItemSeparator());
+            var native = new NativeMenuItem(item.Header) { Gesture = GestureFor(item.Action) };
+            if (item.IsRadio) native.ToggleType = MenuItemToggleType.Radio;
+            native.Bind(NativeMenuItem.IsEnabledProperty, new Binding(nameof(PracticeItem.IsEnabled)) { Source = item });
+            native.Bind(NativeMenuItem.IsCheckedProperty, new Binding(nameof(PracticeItem.IsChecked)) { Source = item });
+            native.Bind(NativeMenuItem.ToolTipProperty, new Binding(nameof(PracticeItem.Tip)) { Source = item });
+            var practice = item;
+            native.Click += (_, _) =>
+            {
+                if (JustKeyed(practice.Action) || !practice.IsEnabled) return;
+                Observe(practice.Command.ExecuteAsync(null), "A Practice menu item failed.", "Main.LoopFailed");
+            };
+            menu.Items.Add(native);
+        }
+        return new NativeMenuItem(ViewText.Get("Menu.Practice")) { Menu = menu };
+    }
+
+    /// <summary>The waveform's right-click menu (every system): the same list, with the reason items are dimmed on top.</summary>
+    private static ContextMenu BuildPracticeContextMenu(MainWindowViewModel vm)
+    {
+        var menu = new ContextMenu { Name = "PracticeContextMenu" };
+        var reason = new MenuItem { Name = "PracticeReason", IsEnabled = false, Classes = { "reason" } };
+        reason.Bind(MenuItem.HeaderProperty, new Binding(nameof(MainWindowViewModel.PracticeReason)) { Source = vm });
+        reason.Bind(IsVisibleProperty, new Binding(nameof(MainWindowViewModel.HasPracticeReason)) { Source = vm });
+        var reasonLine = new Separator();
+        reasonLine.Bind(IsVisibleProperty, new Binding(nameof(MainWindowViewModel.HasPracticeReason)) { Source = vm });
+        menu.Items.Add(reason);
+        menu.Items.Add(reasonLine);
+        foreach (var item in vm.PracticeItems)
+        {
+            if (item.SeparatorBefore) menu.Items.Add(new Separator());
+            var entry = new MenuItem { Header = item.Header, Command = item.Command, InputGesture = GestureFor(item.Action), Tag = item.Action };
+            if (item.IsRadio)
+            {
+                entry.ToggleType = MenuItemToggleType.Radio;
+                entry.GroupName = "snap";
+                entry.Bind(MenuItem.IsCheckedProperty, new Binding(nameof(PracticeItem.IsChecked)) { Source = item, Mode = BindingMode.OneWay });
+            }
+            entry.Bind(ToolTip.TipProperty, new Binding(nameof(PracticeItem.Tip)) { Source = item });
+            ToolTip.SetShowOnDisabled(entry, true);
+            menu.Items.Add(entry);
+        }
+        return menu;
+    }
+
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
+        if (_practiceMenu is not null) { _menu.Items.Remove(_practiceMenu); _practiceMenu = null; }
         if (Vm is { } vm)
         {
+            _practiceMenu = BuildPracticeMenu(vm);
+            _menu.Items.Insert(1, _practiceMenu);
+            Waveform.ContextMenu = BuildPracticeContextMenu(vm);
             vm.PickFile = PickFileAsync;
             vm.Export.PickFolder = PickFolderAsync;
             vm.PropertyChanged += (_, e) =>
@@ -190,11 +279,22 @@ public sealed partial class MainWindow : Window
     {
         if (Vm is not { } vm) return;
         if (FocusManager?.GetFocusedElement() is TextBox) return;
-        // Windows and Linux have no menu bar, so the window takes the File menu's keys itself (macOS's menu does there).
+        // Windows and Linux have no menu bar, so the window takes the File and Practice menus' keys itself (macOS's menu
+        // does there). On Linux Ctrl is also the off-the-beat key, so Ctrl+I sets the loop start off the beat (Ctrl+O
+        // stays Open Song).
         if (!OperatingSystem.IsMacOS() && e.KeyModifiers == KeyModifiers.Control)
         {
+            var bars = Digit(e.Key);
             if (e.Key == Key.O) { vm.ChooseFileCommand.Execute(null); e.Handled = true; }
             else if (e.Key == Key.E) { e.Handled = vm.HandleShortcut(Shortcut.ExportStems); }
+            else if (bars is 1 or 2 or 4 or 8) { e.Handled = vm.HandleShortcut(Shortcut.LoopBars, bars); }
+            else if (e.Key == Key.I && SnapBypass.IsHeld(PlatformWording.Current, false, true)) { e.Handled = vm.HandleShortcut(Shortcut.LoopStart, free: true); }
+            return;
+        }
+        // The off-the-beat key with I or O: the loop edge goes exactly at the playhead.
+        if (e.KeyModifiers == KeyModifiers.Alt && e.Key is Key.I or Key.O && FocusManager?.GetFocusedElement() is not TextBox)
+        {
+            e.Handled = vm.HandleShortcut(e.Key == Key.I ? Shortcut.LoopStart : Shortcut.LoopEnd, free: true);
             return;
         }
         if (e.KeyModifiers.HasFlag(KeyModifiers.Meta) || e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Alt)) return;
@@ -217,7 +317,9 @@ public sealed partial class MainWindow : Window
             Key.L => vm.HandleShortcut(Shortcut.Library),
             Key.I when !shift => vm.HandleShortcut(Shortcut.LoopStart),
             Key.O when !shift => vm.HandleShortcut(Shortcut.LoopEnd),
-            Key.R => vm.HandleShortcut(shift ? Shortcut.LoopClear : Shortcut.LoopToggle),
+            Key.R => Keyed(shift ? PracticeAction.ClearLoop : null, vm.HandleShortcut(shift ? Shortcut.LoopClear : Shortcut.LoopToggle)),
+            Key.OemComma => Keyed(shift ? PracticeAction.HalveLoop : PracticeAction.MoveLoopBack, vm.HandleShortcut(shift ? Shortcut.LoopHalve : Shortcut.LoopBack)),
+            Key.OemPeriod => Keyed(shift ? PracticeAction.DoubleLoop : PracticeAction.MoveLoopForward, vm.HandleShortcut(shift ? Shortcut.LoopDouble : Shortcut.LoopForward)),
             Key.C when !shift => vm.HandleShortcut(Shortcut.CountInToggle),
             Key.T when !shift => HandleTap(vm),
             Key.Escape => vm.HandleShortcut(Shortcut.Close),
@@ -226,6 +328,12 @@ public sealed partial class MainWindow : Window
             _ => false,
         };
         if (handled) e.Handled = true;
+    }
+
+    private bool Keyed(PracticeAction? action, bool handled)
+    {
+        if (handled && action is { } a) NoteKeyed(a);
+        return handled;
     }
 
     private static bool InOpenDropDown(object? focused)

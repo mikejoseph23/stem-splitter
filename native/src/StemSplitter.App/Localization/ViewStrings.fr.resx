@@ -656,10 +656,6 @@
     <value>Activer ou désactiver la boucle</value>
     <comment>Accessibility name of the button that turns the A/B loop on or off.</comment>
   </data>
-  <data name="Main.LoopClear" xml:space="preserve">
-    <value>Effacer la boucle</value>
-    <comment>Accessibility name and tooltip of the small button that removes the A/B loop.</comment>
-  </data>
   <data name="Main.LoopFailed" xml:space="preserve">
     <value>La boucle n’a pas pu être définie. ({0})</value>
     <comment>Alert bar after setting the A/B loop failed unexpectedly. {0} is the technical reason (may be in English).</comment>

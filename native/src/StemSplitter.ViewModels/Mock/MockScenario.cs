@@ -35,6 +35,15 @@ public sealed class MockScenario
     /// <summary>Show the first-run sheet on start.</summary>
     public bool FirstRun { get; set; }
 
+    /// <summary>No steady beat is detected: no grid, no tempo until one is tapped or typed (the presets are dimmed).</summary>
+    public bool NoSteadyBeat { get; set; }
+
+    /// <summary>The grid is not trusted in a drumless break from 45 % to 55 % of the song (nothing is drawn or snapped there).</summary>
+    public bool PatchyGrid { get; set; }
+
+    /// <summary>The tempo is detected from the bass and other parts (weak drums) rather than the drums.</summary>
+    public bool TempoFromOthers { get; set; }
+
     /// <summary>The fixed delay a live session reports.</summary>
     public double LiveDelaySeconds { get; set; } = 8.6;
 

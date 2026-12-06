@@ -413,7 +413,42 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 double e = end ?? (_loop is { } c2 && c2.End - start!.Value >= 0.1 ? c2.End : d);
                 (s, e) = (Math.Clamp(Math.Min(s, e), 0, d), Math.Clamp(Math.Max(s, e), 0, d));
                 if (e - s < 0.1) throw new MockCommandException("A loop must be at least 0.1 seconds long.");
-                _loop = new LoopSnapshot(s, e, true);
+                // As the player: the ends given snap where the grid is trusted (the snap asked for, else the setting).
+                var unit = SnapOf(Str(a, "snap") ?? _settings.LoopSnap);
+                bool both = start is not null && end is not null;
+                var (gs, ge) = StemSplitter.Core.Tempo.BeatSnap.SnapRegion(ToSample(s), ToSample(e), both || start is not null, both || end is not null,
+                    MockGrid(), unit, ToSample(0.1));
+                SetLoopRegion(gs, ge, on: true);
+                return (new { loop = _loop }, true);
+            }
+
+            case UiCommandNames.LoopBars:
+            {
+                RequireTrack();
+                if (_live is not null) throw new MockCommandException(StemSplitter.Core.Player.StemPlayer.LoopNotLive);
+                int count = (int)(Num(a, "count") ?? 0);
+                if (count is < 1 or > StemSplitter.Core.Tempo.BeatSnap.MaxBars) throw new MockCommandException("Give a number of bars from 1 to 64.");
+                var unit = SnapOf(_settings.LoopSnap) == StemSplitter.Core.Player.LoopSnap.Beat ? StemSplitter.Core.Player.LoopSnap.Beat : StemSplitter.Core.Player.LoopSnap.Bar;
+                var region = StemSplitter.Core.Tempo.BeatSnap.Bars(MockGrid(), ToSample(Num(a, "from") ?? _position), count, unit, out bool noGrid)
+                    ?? throw new MockCommandException(noGrid ? "There is no steady beat here to count bars on. Set the loop with I and O instead."
+                        : $"There are not {count} bars left after the playhead.");
+                SetLoopRegion(region.Start, region.End, on: true);
+                return (new { loop = _loop }, true);
+            }
+
+            case UiCommandNames.LoopShift:
+            case UiCommandNames.LoopScale:
+            {
+                RequireTrack();
+                if (_live is not null) throw new MockCommandException(StemSplitter.Core.Player.StemPlayer.LoopNotLive);
+                if (_loop is null) throw new MockCommandException("There is no loop to change. Set one first.");
+                var grid = MockGrid();
+                long n = ToSample(_track!.Duration);
+                var region = name == UiCommandNames.LoopShift
+                    ? StemSplitter.Core.Tempo.BeatSnap.Shift(ToSample(_loop.Start), ToSample(_loop.End), grid, Str(a, "direction") == "forward", n)
+                    : StemSplitter.Core.Tempo.BeatSnap.Scale(ToSample(_loop.Start), ToSample(_loop.End), grid, Str(a, "change") == "double", n);
+                if (region.End - region.Start < ToSample(0.1)) throw new MockCommandException("A loop must be at least 0.1 seconds long.");
+                SetLoopRegion(region.Start, region.End, on: _loop.On);
                 return (new { loop = _loop }, true);
             }
 
@@ -428,7 +463,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 if (Num(a, "bpm") is { } bpm)
                 {
                     if (!StemSplitter.Core.Player.CountInMath.IsValidBpm(bpm)) throw new MockCommandException("The tempo must be between 30 and 300 beats per minute.");
-                    if (_track is not null) _ciTapped = Math.Round(bpm, 1);
+                    if (_track is not null) { _ciTapped = Math.Round(bpm, 1); _tempoRevision++; }
                     else _ciBpm = Math.Round(bpm, 1);
                 }
                 if (Bool(a, "on") is { } on) _ciOn = on;
@@ -440,7 +475,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             {
                 if (_live is not null) throw new MockCommandException(StemSplitter.Core.Player.StemPlayer.CountInNotLive);
                 var (bpm, taps) = _tap.Tap(DateTimeOffset.UtcNow);
-                if (bpm is { } tempo && _track is not null) _ciTapped = tempo;
+                if (bpm is { } tempo && _track is not null) { _ciTapped = tempo; _tempoRevision++; }
                 return (new { bpm, taps, countIn = CountInNow() }, true);
             }
 
@@ -480,16 +515,14 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 if (_live is not null) throw new MockCommandException(StemSplitter.Core.Player.StemPlayer.TempoNotLive);
                 RequireTrack();
                 var tempo = TempoNow()!;
-                double beat = 60.0 / tempo.Bpm!.Value, first = 0.5 + _tempoNudgeMs / 1000;
-                var beats = new List<double>();
-                for (double t = first; t < _track!.Duration; t += beat) beats.Add(Math.Round(t, 5));
-                int barStart = _tempoBarStart is { } bs ? (int)Math.Round((bs - first) / beat) : 0;
-                var bars = Enumerable.Range(0, beats.Count).Where(i => ((i - barStart) % _tempoBeatsPerBar + _tempoBeatsPerBar) % _tempoBeatsPerBar == 0).ToArray();
+                var grid = MockGrid();
+                double sr = grid.SampleRate;
                 return (new
                 {
                     bpm = tempo.Bpm, source = tempo.Source, confidence = tempo.Confidence, beatsPerBar = tempo.BeatsPerBar, revision = tempo.Revision,
-                    beats, bars, barStartIndex = Math.Clamp(barStart, 0, Math.Max(0, beats.Count - 1)),
-                    usable = new[] { new[] { 0.0, _track.Duration } },
+                    beats = grid.Beats.Select(b => Math.Round(b / sr, 5)).ToArray(), bars = grid.Bars.ToArray(),
+                    barStartIndex = grid.BarStartIndex >= 0 ? grid.BarStartIndex : (int?)null,
+                    usable = grid.Usable.Select(u => new[] { Math.Round(u.From / sr, 5), Math.Round(u.To / sr, 5) }).ToArray(),
                 }, false);
             }
 
@@ -613,8 +646,9 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                     InputDevice = Str(a, "inputDevice") ?? _settings.InputDevice,
                     FirstRunDone = Bool(a, "firstRunDone") ?? _settings.FirstRunDone,
                     Decoder = Str(a, "decoder") ?? _settings.Decoder,
+                    LoopSnap = Str(a, "loopSnap") is { } snap ? (snap == "beat" ? null : snap) : _settings.LoopSnap,
                 };
-                return (_settings, false);
+                return (_settings, true);
 
             case UiCommandNames.ShellReveal:
                 LastReveal = Str(a, "path") ?? Str(a, "track");
@@ -978,7 +1012,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 },
                 Monitor = _monitor,
                 Recording = _recording,
-                Loop = _live is null ? _loop : null,
+                Loop = _live is null ? LoopNow() : null,
                 CountIn = _live is null ? CountInNow() : null,
                 Tempo = _live is null ? TempoNow() : null,
                 Error = _status == PlayerStatus.Error ? _error : null,
@@ -992,9 +1026,69 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
     {
         if (_track is null) return null;
         bool corrected = _ciTapped is not null || _tempoFactor != 1 || _tempoNudgeMs != 0 || _tempoBeatsPerBar != 4 || _tempoBarStart is not null;
+        bool detected = !Scenario.NoSteadyBeat;
+        if (!detected && _ciTapped is null)
+            return new TempoSnapshot(null, TempoSource.None, null, 0, _tempoBeatsPerBar, null, 0, _tempoRevision);
         double bpm = Math.Round((_ciTapped ?? MockDetectedBpm) * _tempoFactor, 1);
-        return new TempoSnapshot(bpm, corrected ? TempoSource.Tapped : TempoSource.Detected, TempoOrigin.Drums, 0.9, _tempoBeatsPerBar,
-            _tempoBarStart ?? 0.5, _tempoNudgeMs, _tempoRevision);
+        var origin = detected ? Scenario.TempoFromOthers ? TempoOrigin.Others : TempoOrigin.Drums : (TempoOrigin?)null;
+        return new TempoSnapshot(bpm, corrected ? TempoSource.Tapped : TempoSource.Detected, origin, detected ? Scenario.TempoFromOthers ? 0.71 : 0.92 : 0,
+            _tempoBeatsPerBar, _tempoBarStart ?? 0.5, _tempoNudgeMs, _tempoRevision);
+    }
+
+    // The mock's grid in effect: a steady one at the tempo in effect from 0.5 s in (as a typed tempo would be), with the
+    // corrections applied by the core's own grid code; none with no steady beat; a drumless break with a patchy one.
+    private StemSplitter.Core.Tempo.TempoGrid? _grid;
+    private long _gridRevision = -1;
+    private (string?, double?, bool, bool) _gridKey;
+
+    private StemSplitter.Core.Tempo.TempoGrid MockGrid()
+    {
+        int sr = _track?.SampleRate ?? 44100;
+        var key = (_track?.Id, _ciTapped, Scenario.NoSteadyBeat, Scenario.PatchyGrid);
+        if (_grid is not null && _gridRevision == _tempoRevision && _gridKey == key) return _grid;
+        _gridRevision = _tempoRevision;
+        _gridKey = key;
+        if (_track is null || (Scenario.NoSteadyBeat && _ciTapped is null)) return _grid = StemSplitter.Core.Tempo.TempoGrid.None(sr);
+        var correction = new StemSplitter.Core.Tempo.TrackTempo(_ciTapped ?? MockDetectedBpm, 0.5, _tempoFactor, _tempoNudgeMs, _tempoBarStart, _tempoBeatsPerBar);
+        var grid = correction.Apply(null, ToSample(_track.Duration), sr);
+        if (Scenario.PatchyGrid && _ciTapped is null && grid.Usable.Count > 0)
+        {
+            // Nothing trusted in a drumless break from 45 % to 55 % of the song.
+            var span = grid.Usable[0];
+            double cutFrom = _track.Duration * 0.45 * sr, cutTo = _track.Duration * 0.55 * sr;
+            grid = StemSplitter.Core.Tempo.TempoGrid.FromParts(sr, grid.Bpm, 0.9, grid.BeatsPerBar, grid.Beats, grid.Bars, grid.BarStartIndex,
+                [new(span.From, cutFrom), new(cutTo, span.To)]);
+        }
+        return _grid = grid;
+    }
+
+    private long ToSample(double seconds) => (long)Math.Round(seconds * (_track?.SampleRate ?? 44100));
+
+    private static StemSplitter.Core.Player.LoopSnap SnapOf(string? name) => name switch
+    {
+        "off" => StemSplitter.Core.Player.LoopSnap.Off,
+        "bar" => StemSplitter.Core.Player.LoopSnap.Bar,
+        _ => StemSplitter.Core.Player.LoopSnap.Beat,
+    };
+
+    private void SetLoopRegion(long start, long end, bool on)
+    {
+        double sr = _track?.SampleRate ?? 44100;
+        _loop = new LoopSnapshot(Math.Round(start / sr, 6), Math.Round(end / sr, 6), on);
+    }
+
+    /// <summary>The loop with what its edges sit on, worked out from the grid each time (as the player does).</summary>
+    private LoopSnapshot? LoopNow()
+    {
+        if (_loop is null || _track is null) return _loop;
+        var on = StemSplitter.Core.Tempo.BeatSnap.Classify(ToSample(_loop.Start), ToSample(_loop.End), MockGrid());
+        var snap = on.Snap switch
+        {
+            StemSplitter.Core.Player.LoopSnap.Bar => LoopSnap.Bar,
+            StemSplitter.Core.Player.LoopSnap.Beat => LoopSnap.Beat,
+            _ => LoopSnap.Off,
+        };
+        return _loop with { Snap = snap, Bars = on.Bars };
     }
 
     private CountInSnapshot CountInNow()
@@ -1003,8 +1097,8 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
         double bpm = source == TempoSource.None ? _ciBpm : TempoNow()!.Bpm!.Value;
         double beat = 60.0 / bpm;
         int sounding = _countLeft > 0 ? Math.Min(_ciBeats, (int)((_ciBeats * beat - _countLeft) / beat) + 1) : 0;
-        double? detected = _track is null ? null : MockDetectedBpm;
-        return new CountInSnapshot(_ciOn, _ciBeats, bpm, _ciFromLoop, sounding, source, detected, _track is null ? 0 : 0.9);
+        double? detected = _track is null || Scenario.NoSteadyBeat ? null : MockDetectedBpm;
+        return new CountInSnapshot(_ciOn, _ciBeats, bpm, _ciFromLoop, sounding, source, detected, detected is null ? 0 : 0.9);
     }
 
     private void ReplaceInLibrary(TrackInfo track)
@@ -1099,9 +1193,14 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             (UiCommandNames.LoopSet, "Set the A/B loop.", CommandScope.Remote),
             (UiCommandNames.LoopToggle, "Turn the A/B loop on or off.", CommandScope.Remote),
             (UiCommandNames.LoopClear, "Remove the A/B loop.", CommandScope.Remote),
+            (UiCommandNames.LoopBars, "Loop a number of bars from the playhead.", CommandScope.Remote),
+            (UiCommandNames.LoopShift, "Move the loop back or forward by its length.", CommandScope.Remote),
+            (UiCommandNames.LoopScale, "Halve or double the loop.", CommandScope.Remote),
             (UiCommandNames.CountInSet, "Set the count-in.", CommandScope.Remote),
             (UiCommandNames.TempoTap, "Tap the tempo.", CommandScope.Remote),
             (UiCommandNames.TempoClear, "Go back to the detected tempo.", CommandScope.Remote),
+            (UiCommandNames.TempoSet, "Correct the tempo and grid.", CommandScope.Remote),
+            (UiCommandNames.TempoGrid, "Show the beat grid.", CommandScope.Remote),
             (UiCommandNames.StemGain, "Set a stem's gain in dB.", CommandScope.Remote),
             (UiCommandNames.StemMute, "Mute or unmute a stem.", CommandScope.Remote),
             (UiCommandNames.StemSolo, "Solo or unsolo a stem.", CommandScope.Remote),

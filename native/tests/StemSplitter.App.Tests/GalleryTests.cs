@@ -113,6 +113,75 @@ public class GalleryTests
         Shot(ui, "count-in-counting");
     }
 
+    private static T InFlyout<T>(Avalonia.Controls.Flyout flyout, string name) where T : Avalonia.Controls.Control =>
+        Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants((Avalonia.Controls.Control)flyout.Content!).OfType<T>().First(c => c.Name == name);
+
+    [AvaloniaFact]
+    public async Task Beat_grid_a_snapped_loop_and_the_tempo_corrections()
+    {
+        var ui = new UiHarness(scenario: new MockScenario { SeparationSpeed = 200 });
+        await ui.Vm.OpenPath("/m/Practice Track.mp3");
+        ui.Advance(10);
+        await ui.Vm.GridFetch;
+        await ui.Vm.SeekTo(86);
+        await ui.Vm.LoopBars(4);
+        ui.Pump();
+        var wave = ui.Find<Avalonia.Controls.Control>("Waveform") as StemSplitter.App.Controls.WaveformControl;
+        Assert.NotEmpty(wave!.DrawnMarks);
+        Assert.Equal("4 bars", ui.Find<Avalonia.Controls.TextBlock>("LoopText").Text);
+        Shot(ui, "practice-grid-snapped-loop");
+
+        var button = ui.Find<Avalonia.Controls.Button>("CountInButton");
+        var flyout = (Avalonia.Controls.Flyout)button.Flyout!;
+        flyout.ShowAt(button);
+        ui.Pump();
+        Assert.True(InFlyout<Avalonia.Controls.Button>(flyout, "HalfTempoButton").IsEffectivelyEnabled);
+        Shot(ui, "practice-popover-detected");
+        flyout.Hide();
+
+        // Corrected: halved, 20 ms later, bar 1 moved.
+        await ui.Vm.HalfTempo();
+        await ui.Vm.NudgeLater();
+        await ui.Vm.NudgeLater();
+        await ui.Vm.BarStartsHere();
+        await ui.Vm.GridFetch;
+        flyout.ShowAt(button);
+        ui.Pump();
+        Assert.True(InFlyout<Avalonia.Controls.Button>(flyout, "UseDetectedButton").IsVisible);
+        Assert.Equal("+20 ms", InFlyout<Avalonia.Controls.TextBlock>(flyout, "NudgeText").Text);
+        Shot(ui, "practice-popover-corrected");
+        flyout.Hide();
+    }
+
+    [AvaloniaFact]
+    public async Task Patchy_grid_and_no_steady_beat()
+    {
+        var patchy = new UiHarness(scenario: new MockScenario { SeparationSpeed = 200, PatchyGrid = true });
+        await patchy.Vm.OpenPath("/m/Practice Track.mp3");
+        patchy.Advance(10);
+        await patchy.Vm.GridFetch;
+        patchy.Pump();
+        var duration = patchy.Mock.Current.Duration;
+        var marks = (patchy.Find<Avalonia.Controls.Control>("Waveform") as StemSplitter.App.Controls.WaveformControl)!.DrawnMarks;
+        Assert.NotEmpty(marks);
+        Assert.DoesNotContain(marks, m => m.Seconds > duration * 0.46 && m.Seconds < duration * 0.54);
+        Shot(patchy, "practice-grid-patchy");
+
+        var none = new UiHarness(scenario: new MockScenario { SeparationSpeed = 200, NoSteadyBeat = true });
+        await none.Vm.OpenPath("/m/Practice Track.mp3");
+        none.Advance(10);
+        await none.Vm.GridFetch;
+        var button = none.Find<Avalonia.Controls.Button>("CountInButton");
+        var flyout = (Avalonia.Controls.Flyout)button.Flyout!;
+        flyout.ShowAt(button);
+        none.Pump();
+        Assert.False(InFlyout<Avalonia.Controls.Button>(flyout, "HalfTempoButton").IsEffectivelyEnabled);
+        Assert.False(InFlyout<Avalonia.Controls.Button>(flyout, "BarStartsHereButton").IsEffectivelyEnabled);
+        Assert.True(InFlyout<Avalonia.Controls.Button>(flyout, "TapButton").IsEffectivelyEnabled);
+        Shot(none, "practice-popover-no-tempo");
+        flyout.Hide();
+    }
+
     [AvaloniaFact]
     public async Task Error_from_a_non_audio_file()
     {

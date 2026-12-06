@@ -182,6 +182,31 @@ public sealed class TempoGrid
     // ------------------------------------------------------------------------------------------- build
 
     /// <summary>
+    /// A grid put back together from what <c>tempo.grid</c> reports (beats, bar starts and trusted spans, here in source
+    /// samples), so a client can apply the same snap rules (<see cref="BeatSnap"/>) the player applies, for example to
+    /// show a loop edge where it will land while it is dragged. Nothing is worked out again: the bars and spans are taken
+    /// as given. Every beat is as sure as the grid (<paramref name="confidence"/>).
+    /// </summary>
+    public static TempoGrid FromParts(int sampleRate, double bpm, double confidence, int beatsPerBar, IReadOnlyList<double> beats,
+        IReadOnlyList<int> bars, int barStartIndex, IReadOnlyList<SampleSpan> usable)
+    {
+        int bpb = TrackTempo.IsValidBeatsPerBar(beatsPerBar) ? beatsPerBar : TrackTempo.DefaultBeatsPerBar;
+        var b = beats.ToArray();
+        var isBar = new bool[b.Length];
+        foreach (int i in bars) if ((uint)i < (uint)b.Length) isBar[i] = true;
+        var inBar = new int[b.Length];
+        int last = -1;
+        for (int i = 0; i < b.Length; i++)
+        {
+            if (isBar[i]) { last = i; continue; }
+            int k = last >= 0 ? (int)Mod(i - last, bpb) : (int)Mod(i - (bars.Count > 0 ? bars[0] : 0), bpb);
+            inBar[i] = k == 0 ? 1 : k; // only the bar starts given are bar starts
+        }
+        return new TempoGrid(sampleRate > 0 ? sampleRate : 44100, bpm, confidence, false, false, BeatSource.Drums, bpb, 0, b, Fill(b.Length, confidence),
+            inBar, barStartIndex, usable.ToArray(), null);
+    }
+
+    /// <summary>
     /// The grid in effect: <paramref name="correction"/> applied to <paramref name="detected"/> (null when nothing is
     /// detected yet) for a track of <paramref name="numSamples"/> samples (0 when unknown) at <paramref name="sampleRate"/>.
     /// In order: the base beats (a steady grid from a manual tempo with an anchor, else the detected beats), the factor,

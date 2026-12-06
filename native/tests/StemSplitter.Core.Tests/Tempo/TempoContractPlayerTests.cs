@@ -50,7 +50,7 @@ public class TempoContractPlayerTests
         tempo.Publish(Grid(1000));
         long detected = Rev();
         Assert.NotEqual(start, detected);
-        Assert.Contains(rig.Seen, s => s.Tempo?.Revision == detected); // a client is told
+        lock (rig.Seen) Assert.Contains(rig.Seen, s => s.Tempo?.Revision == detected); // a client is told (the player thread adds to Seen)
         tempo.Publish(Grid(1000, confidence: 0.8)); // the same beats, a different confidence: nothing to redraw
         Assert.Equal(detected, Rev());
         tempo.Publish(Grid(1000, length: 400_000)); // more beats as more chunks are analysed

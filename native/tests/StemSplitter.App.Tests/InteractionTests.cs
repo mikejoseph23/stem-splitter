@@ -217,9 +217,11 @@ public class InteractionTests
         ui.Window.MouseMove(At(0.4), RawInputModifiers.Shift | RawInputModifiers.LeftMouseButton);
         ui.Window.MouseUp(At(0.4), MouseButton.Left, RawInputModifiers.Shift);
         ui.Pump();
+        // Both ends land on the nearest beat of the mock's grid (120 bpm), a beat being 0.5 s.
         var loop = ui.Mock.Current.Loop!;
-        Assert.Equal(duration * 0.2, loop.Start, 0);
-        Assert.Equal(duration * 0.4, loop.End, 0);
+        Assert.Equal(duration * 0.2, loop.Start, 0.3);
+        Assert.Equal(duration * 0.4, loop.End, 0.3);
+        Assert.Equal(LoopSnap.Beat, loop.Snap);
         Assert.Equal(0, ui.Mock.Current.Position, 3); // a loop drag does not seek
         Assert.True(wave.HasLoop);
         Assert.Contains("on", ui.Find<Button>("LoopButton").Classes);
@@ -230,8 +232,8 @@ public class InteractionTests
         ui.Window.MouseMove(At(0.5), RawInputModifiers.LeftMouseButton);
         ui.Window.MouseUp(At(0.5), MouseButton.Left);
         ui.Pump();
-        Assert.Equal(duration * 0.2, ui.Mock.Current.Loop!.Start, 0);
-        Assert.Equal(duration * 0.5, ui.Mock.Current.Loop!.End, 0);
+        Assert.Equal(loop.Start, ui.Mock.Current.Loop!.Start, 6); // the edge not dragged stays exactly where it was
+        Assert.Equal(duration * 0.5, ui.Mock.Current.Loop!.End, 0.3);
 
         // R turns it off, Shift R clears it.
         ui.Window.KeyPress(Key.R, RawInputModifiers.None, PhysicalKey.R, "r");

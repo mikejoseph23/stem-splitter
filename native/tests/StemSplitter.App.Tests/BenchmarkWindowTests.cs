@@ -38,8 +38,8 @@ public class BenchmarkWindowTests
     {
         var ui = new UiHarness();
         var menus = NativeMenu.GetMenu(ui.Window)!.Items.OfType<NativeMenuItem>().ToList();
-        Assert.Equal(["File", "Help"], menus.Select(m => m.Header));
-        var help = menus[1].Menu!.Items.OfType<NativeMenuItem>().Where(i => i is not NativeMenuItemSeparator).Select(i => i.Header).ToList();
+        Assert.Equal(["File", "Practice", "Help"], menus.Select(m => m.Header));
+        var help = menus[2].Menu!.Items.OfType<NativeMenuItem>().Where(i => i is not NativeMenuItemSeparator).Select(i => i.Header).ToList();
         Assert.Equal(["Keyboard Shortcuts", "Stem Splitter Guide", "Run Benchmark…"], help);
 
         ui.Window.ShowBenchmark();

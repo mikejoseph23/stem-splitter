@@ -95,13 +95,34 @@ public class DisplayTests
     {
         var items = ShortcutGroup.All(PlatformKind.MacOS).SelectMany(g => g.Items).ToList();
         var songOnly = items.Where(h => h.SongOnly).Select(h => h.Text).ToList();
-        Assert.Equal(["Speed", "Transpose", "Loop start, end", "Loop on or off", "Clear the loop", "Count-in on or off", "Tap to fix the tempo", "Export stems"], songOnly);
+        Assert.Equal(["Speed", "Transpose", "Loop start, end", "Off the beat (hold while setting)", "Loop 1, 2, 4, 8 bars", "Halve, double the loop",
+            "Move the loop back, forward", "Loop on or off", "Clear the loop", "Count-in on or off", "Tap to fix the tempo", "Export stems"], songOnly);
         Assert.False(items.Single(h => h.Text == "Mute a strip").SongOnly); // mixing works live too
 
         Assert.Equal(["⌘", "E"], items.Single(h => h.Text == "Export stems").Keys);
         var windows = ShortcutGroup.All(PlatformKind.Windows).SelectMany(g => g.Items).Single(h => h.Text == "Export stems");
         Assert.Equal(["Ctrl", "E"], windows.Keys);
         Assert.Equal("Double-click it", items.Single(h => h.Text == "Reset a fader to 0 dB").Gesture);
+
+        // The presets and the off-the-beat key, per OS (FU4: Option on the Mac, Alt on Windows, Alt or Ctrl on Linux).
+        var bars = items.Single(h => h.Text == "Loop 1, 2, 4, 8 bars");
+        Assert.Equal(["⌘", "1", "8"], bars.Keys);
+        Assert.Equal("to", bars.Joiner);
+        Assert.Equal(["⇧", ","], items.Single(h => h.Text == "Halve, double the loop").Lead);
+        Assert.Equal(["⌥"], items.Single(h => h.Text == "Off the beat (hold while setting)").Keys);
+        HintFor(PlatformKind.Windows, out var win);
+        Assert.Equal(["Alt"], win.Keys);
+        HintFor(PlatformKind.Linux, out var linux);
+        Assert.Equal(["Alt", "Ctrl"], linux.Keys);
+        Assert.Equal("or", linux.Joiner);
+        Assert.Equal("Option", SnapBypass.KeyName(PlatformKind.MacOS));
+        Assert.Equal("Alt or Ctrl", SnapBypass.KeyName(PlatformKind.Linux));
+        Assert.True(SnapBypass.IsHeld(PlatformKind.Linux, alt: false, ctrl: true));
+        Assert.False(SnapBypass.IsHeld(PlatformKind.MacOS, alt: false, ctrl: true)); // Control-click is a right-click on the Mac
+        Assert.True(SnapBypass.IsHeld(PlatformKind.Windows, alt: true, ctrl: false));
+
+        static void HintFor(PlatformKind os, out ShortcutHint hint) =>
+            hint = ShortcutGroup.All(os).SelectMany(g => g.Items).Single(h => h.Text == "Off the beat (hold while setting)");
     }
 
     [Fact]

@@ -656,10 +656,6 @@
     <value>Loop on or off</value>
     <comment>Accessibility name of the button that turns the A/B loop on or off.</comment>
   </data>
-  <data name="Main.LoopClear" xml:space="preserve">
-    <value>Clear the loop</value>
-    <comment>Accessibility name and tooltip of the small button that removes the A/B loop.</comment>
-  </data>
   <data name="Main.LoopFailed" xml:space="preserve">
     <value>Setting the loop failed. ({0})</value>
     <comment>Alert bar after setting the A/B loop failed unexpectedly. {0} is the technical reason (may be in English).</comment>
@@ -855,5 +851,45 @@
   <data name="Guide.LinkTip" xml:space="preserve">
     <value>Opens the guide on the web in your browser</value>
     <comment>Tooltip on the 'Stem Splitter Guide' links in Settings &gt; General and on the keyboard shortcuts sheet.</comment>
+  </data>
+  <data name="Menu.Practice" xml:space="preserve">
+    <value>Practice</value>
+    <comment>Menu bar (macOS): the menu that holds the loop presets, the snap choice and the speed trainer, between File and Help. One short word.</comment>
+  </data>
+  <data name="Main.TempoHalf" xml:space="preserve">
+    <value>Halve the tempo</value>
+    <comment>Count-in popover: the ½× button's tooltip and accessible name. Halves the tempo in effect (124 becomes 62), the usual detection error.</comment>
+  </data>
+  <data name="Main.TempoDouble" xml:space="preserve">
+    <value>Double the tempo</value>
+    <comment>Count-in popover: the 2× button's tooltip and accessible name. Doubles the tempo in effect (62 becomes 124).</comment>
+  </data>
+  <data name="Main.CountInNudge" xml:space="preserve">
+    <value>Nudge</value>
+    <comment>Count-in popover: label of the row that moves every beat of the grid a little earlier or later. One short word.</comment>
+  </data>
+  <data name="Main.NudgeEarlier" xml:space="preserve">
+    <value>Move every beat 10 ms earlier</value>
+    <comment>Count-in popover: the left arrow's tooltip and accessible name in the Nudge row.</comment>
+  </data>
+  <data name="Main.NudgeLater" xml:space="preserve">
+    <value>Move every beat 10 ms later</value>
+    <comment>Count-in popover: the right arrow's tooltip and accessible name in the Nudge row.</comment>
+  </data>
+  <data name="Main.CountInBar" xml:space="preserve">
+    <value>Bar</value>
+    <comment>Count-in popover: label of the row that sets how many beats are in a bar and where bar 1 starts. One short word.</comment>
+  </data>
+  <data name="Main.CountInBeats" xml:space="preserve">
+    <value>beats</value>
+    <comment>Count-in popover: after the 3, 4 and 6 buttons, as in '4 beats' (in a bar). One short word, lower case.</comment>
+  </data>
+  <data name="Main.BarStartsHere" xml:space="preserve">
+    <value>Starts here</value>
+    <comment>Count-in popover: button that makes bar 1 start on the beat nearest the playhead. Very short: it sits on a small button.</comment>
+  </data>
+  <data name="Main.BarStartsHereHint" xml:space="preserve">
+    <value>Bar 1 starts on the beat nearest the playhead.</value>
+    <comment>Tooltip of the 'Starts here' button in the count-in popover.</comment>
   </data>
 </root>

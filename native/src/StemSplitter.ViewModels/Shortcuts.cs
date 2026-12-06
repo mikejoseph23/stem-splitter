@@ -67,6 +67,21 @@ public enum Shortcut
 
     /// <summary>Command (Ctrl) + E: export the open song's stems.</summary>
     ExportStems,
+
+    /// <summary>Command (Ctrl) + 1, 2, 4 or 8: a loop of that many bars from the playhead.</summary>
+    LoopBars,
+
+    /// <summary>Shift + comma: half the loop's length.</summary>
+    LoopHalve,
+
+    /// <summary>Shift + period: twice the loop's length.</summary>
+    LoopDouble,
+
+    /// <summary>Comma: the loop moves back by its length.</summary>
+    LoopBack,
+
+    /// <summary>Period: the loop moves forward by its length.</summary>
+    LoopForward,
 }
 
 /// <summary>One entry in the keyboard shortcuts sheet: the keys as printed, and what they do.</summary>
@@ -100,6 +115,8 @@ public sealed record ShortcutGroup(string Title, IReadOnlyList<ShortcutHint> Ite
     {
         var command = os == PlatformKind.MacOS ? "⌘" : UiText.Get("Shortcut.CtrlKey");
         var to = UiText.Get("Shortcut.To");
+        var or = UiText.Get("Shortcut.Or");
+        var bypass = Display.SnapBypass.KeyCaps(os);
         return
         [
             new(UiText.Get("Shortcut.GroupPlayback"),
@@ -112,6 +129,10 @@ public sealed record ShortcutGroup(string Title, IReadOnlyList<ShortcutHint> Ite
             new(UiText.Get("Shortcut.GroupLoop"),
             [
                 new(["I", "O"], null, UiText.Get("Shortcut.LoopPoints"), SongOnly: true),
+                new(bypass, bypass.Count > 1 ? or : null, UiText.Get("Shortcut.OffBeat"), SongOnly: true),
+                new([command, "1", "8"], to, UiText.Get("Shortcut.LoopBars"), SongOnly: true),
+                new(["⇧", ",", "."], or, UiText.Get("Shortcut.LoopScale"), SongOnly: true),
+                new([",", "."], null, UiText.Get("Shortcut.LoopMove"), SongOnly: true),
                 new(["R"], null, UiText.Get("Shortcut.LoopToggle"), SongOnly: true),
                 new(["⇧", "R"], null, UiText.Get("Shortcut.LoopClear"), SongOnly: true),
                 new(["C"], null, UiText.Get("Shortcut.CountInToggle"), SongOnly: true),

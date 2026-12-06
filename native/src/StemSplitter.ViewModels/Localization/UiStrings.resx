@@ -736,14 +736,6 @@
     <value>of {0}</value>
     <comment>Under the big count-in number over the waveform, as in "of 4": {0} is how many clicks the count-in has. Very short.</comment>
   </data>
-  <data name="Main.CountInBadgeAuto" xml:space="preserve">
-    <value>auto</value>
-    <comment>On the count-in button, under the tempo number: the tempo was detected automatically from the drums. One very short word.</comment>
-  </data>
-  <data name="Main.CountInBadgeTap" xml:space="preserve">
-    <value>tap</value>
-    <comment>On the count-in button, under the tempo number: the tempo was tapped or typed by the user. One very short word.</comment>
-  </data>
   <data name="Main.CountInBadgePreRoll" xml:space="preserve">
     <value>pre-roll</value>
     <comment>On the count-in button when no tempo was found: play starts a couple of seconds early instead of clicking (a pre-roll). One short word.</comment>
@@ -753,11 +745,11 @@
     <comment>Count-in settings: the tempo was detected from the drums. {0} is a whole number percentage of how sure the detection is, like 92.</comment>
   </data>
   <data name="Main.CountInTapped" xml:space="preserve">
-    <value>Your tempo. Detected: {0} bpm.</value>
+    <value>Your grid. Detected: {0} bpm.</value>
     <comment>Count-in settings: the user tapped or typed the tempo, which overrides the detected one. {0} is the detected tempo in beats per minute, like 124.</comment>
   </data>
   <data name="Main.CountInTappedNoDetection" xml:space="preserve">
-    <value>Your tempo.</value>
+    <value>Your grid.</value>
     <comment>Count-in settings: the user tapped or typed the tempo, and nothing was detected from the drums.</comment>
   </data>
   <data name="Main.CountInPreRoll" xml:space="preserve">
@@ -955,5 +947,125 @@
   <data name="Export.DoneButton" xml:space="preserve">
     <value>Done</value>
     <comment>Export sheet's footer button after the stems have been written: closes the sheet.</comment>
+  </data>
+  <data name="Main.LoopBars.One" xml:space="preserve">
+    <value>{0} bar</value>
+    <comment>The loop button's label when the loop is a whole number of bars on the beat grid (1). {0} is the number. Very short: it replaces the word 'Loop' on a small button.</comment>
+  </data>
+  <data name="Main.LoopBars.Other" xml:space="preserve">
+    <value>{0} bars</value>
+    <comment>The loop button's label when the loop is a whole number of bars on the beat grid, as in '4 bars'. {0} is the number. Very short: it replaces the word 'Loop' on a small button.</comment>
+  </data>
+  <data name="Main.LoopTipTimes" xml:space="preserve">
+    <value>Loop {0} to {1}.</value>
+    <comment>Loop button's tooltip, second paragraph: the loop's exact start and end. {0} and {1} are times with tenths, like 1:25.5.</comment>
+  </data>
+  <data name="Main.LoopTipBars" xml:space="preserve">
+    <value>Loop {0} to {1}, {2}.</value>
+    <comment>Loop button's tooltip, second paragraph: the loop's exact start and end and its length. {0} and {1} are times with tenths, like 1:25.5; {2} is a length such as '4 bars'.</comment>
+  </data>
+  <data name="Main.TempoFromOthers" xml:space="preserve">
+    <value>Detected from the bass and other parts ({0} % sure).</value>
+    <comment>Count-in popover: the drums were too weak, so the beat was detected from the bass and the other instruments. {0} is a whole number percentage of how sure the detection is, like 71.</comment>
+  </data>
+  <data name="Main.TempoFirst" xml:space="preserve">
+    <value>Tap or type a tempo first.</value>
+    <comment>Tooltip of the tempo corrections (half, double, nudge, bars) in the count-in popover while there is no tempo to correct.</comment>
+  </data>
+  <data name="Main.TempoOutOfRange" xml:space="preserve">
+    <value>The tempo must be between 30 and 300 beats per minute.</value>
+    <comment>Alert when halving or doubling the tempo would take it out of the range the app accepts.</comment>
+  </data>
+  <data name="Main.NudgeMs" xml:space="preserve">
+    <value>{0} ms</value>
+    <comment>Count-in popover, between the nudge arrows: how far the beat grid is moved, in milliseconds. {0} is a signed whole number like +20 or −10. Very short.</comment>
+  </data>
+  <data name="Practice.LoopBars.One" xml:space="preserve">
+    <value>Loop {0} Bar</value>
+    <comment>Practice menu and the waveform's right-click menu: sets a loop of {0} bar (1) from the playhead. Menu item capitalization.</comment>
+  </data>
+  <data name="Practice.LoopBars.Other" xml:space="preserve">
+    <value>Loop {0} Bars</value>
+    <comment>Practice menu and the waveform's right-click menu: sets a loop of {0} bars (2, 4 or 8) from the playhead. Menu item capitalization.</comment>
+  </data>
+  <data name="Practice.Halve" xml:space="preserve">
+    <value>Halve Loop</value>
+    <comment>Practice menu item: makes the loop half as long, keeping its start. Menu item capitalization.</comment>
+  </data>
+  <data name="Practice.Double" xml:space="preserve">
+    <value>Double Loop</value>
+    <comment>Practice menu item: makes the loop twice as long, keeping its start. Menu item capitalization.</comment>
+  </data>
+  <data name="Practice.MoveBack" xml:space="preserve">
+    <value>Move Loop Back</value>
+    <comment>Practice menu item: moves the loop earlier by its own length. Menu item capitalization.</comment>
+  </data>
+  <data name="Practice.MoveForward" xml:space="preserve">
+    <value>Move Loop Forward</value>
+    <comment>Practice menu item: moves the loop later by its own length. Menu item capitalization.</comment>
+  </data>
+  <data name="Practice.ClearLoop" xml:space="preserve">
+    <value>Clear Loop</value>
+    <comment>Practice menu item: removes the loop. Menu item capitalization.</comment>
+  </data>
+  <data name="Practice.SnapBeats" xml:space="preserve">
+    <value>Snap to Beats</value>
+    <comment>Practice menu, a choice of three: loop edges land on the nearest beat. Menu item capitalization.</comment>
+  </data>
+  <data name="Practice.SnapBars" xml:space="preserve">
+    <value>Snap to Bars</value>
+    <comment>Practice menu, a choice of three: loop edges land on the nearest bar start. Menu item capitalization.</comment>
+  </data>
+  <data name="Practice.SnapOff" xml:space="preserve">
+    <value>Snap Off</value>
+    <comment>Practice menu, a choice of three: loop edges stay exactly where they are put. Menu item capitalization.</comment>
+  </data>
+  <data name="Practice.SpeedTrainer" xml:space="preserve">
+    <value>Speed Trainer…</value>
+    <comment>Practice menu item: opens the speed trainer, which raises the playback speed step by step while a loop repeats. Keep the ellipsis.</comment>
+  </data>
+  <data name="Practice.NoSong" xml:space="preserve">
+    <value>Open a song first.</value>
+    <comment>Why the Practice menu's items are dimmed: no song is open.</comment>
+  </data>
+  <data name="Practice.NoGrid" xml:space="preserve">
+    <value>No steady beat found. Loops follow your marks.</value>
+    <comment>Why the bar presets are dimmed: no steady beat was found in this song, so loops are set exactly where the user marks them. First line of the waveform's right-click menu and the items' tooltip.</comment>
+  </data>
+  <data name="Practice.NoLoop" xml:space="preserve">
+    <value>Set a loop first, with I and O or a Shift-drag.</value>
+    <comment>Tooltip of the loop items (halve, double, move, clear) while no loop is set.</comment>
+  </data>
+  <data name="Shortcut.Or" xml:space="preserve">
+    <value>or</value>
+    <comment>Keyboard legend: the word between two key caps that do related things, as in 'Shift , or .'. One short word.</comment>
+  </data>
+  <data name="Shortcut.AltKey" xml:space="preserve">
+    <value>Alt</value>
+    <comment>Keyboard shortcuts sheet: the Alt key on Windows and Linux, printed on a small key cap. Use the name printed on keyboards in the language.</comment>
+  </data>
+  <data name="Shortcut.OptionName" xml:space="preserve">
+    <value>Option</value>
+    <comment>The Option key on a Mac, named in a sentence (for example in a tooltip). Use the name Apple uses in the language.</comment>
+  </data>
+  <data name="Shortcut.AltOrCtrlName" xml:space="preserve">
+    <value>Alt or Ctrl</value>
+    <comment>The Alt or Control key on Linux, named in a sentence. Use the names printed on keyboards in the language.</comment>
+  </data>
+  <data name="Shortcut.OffBeat" xml:space="preserve">
+    <value>Off the beat (hold while setting)</value>
+    <comment>Keyboard legend: holding this key while dragging a loop edge or pressing I or O puts the edge exactly there, not on the nearest beat. Short.</comment>
+  </data>
+  <data name="Shortcut.LoopBars" xml:space="preserve">
+    <value>Loop 1, 2, 4, 8 bars</value>
+    <comment>Keyboard legend: Command (Ctrl) with 1, 2, 4 or 8 sets a loop of that many bars. Short.</comment>
+  </data>
+  <data name="Shortcut.LoopScale" xml:space="preserve">
+    <value>Halve, double the loop</value>
+    <comment>Keyboard legend: Shift with comma halves the loop, Shift with period doubles it. Short.</comment>
+  </data>
+  <data name="Shortcut.LoopMove" xml:space="preserve">
+    <value>Move the loop back, forward</value>
+    <comment>Keyboard legend: comma moves the loop back by its length, period forward. Short.</comment>
   </data>
 </root>
