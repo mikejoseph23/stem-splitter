@@ -310,7 +310,7 @@ def test_the_english_page_is_the_old_page_word_for_word(staged, tmp_path):
     alone = rs.render_site(TEMPLATE, write_i18n(tmp_path / "i18n", [{"code": "en", "name": "English"}], {"en": english_tree()}),
                            BASE)["index.html"]
     assert '<html lang="en">' in alone and "hreflang" not in alone and 'class="langs"' not in alone  # one language: no switcher
-    assert "Practice along with any song, split into drums, bass, vocals and other." in html
+    assert "Practice along with any song, stream or app. Split into drums, bass, vocals and other." in html
     # Two screenshots behind a Live and File switch with no script: Live is the one selected.
     assert '<input type="radio" name="shot" id="shot-live" checked>' in html and 'src="screenshot-live.png"' in html
     # Each tab plays a silent loop with its still as the poster, and the still stays for reduced motion.

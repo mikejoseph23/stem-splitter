@@ -4,7 +4,7 @@
     "@title": "The browser tab title. Keep {version} as is: the release script puts the version there."
   },
   "hero": {
-    "pitch": "Practice along with any song, split into drums, bass, vocals and other. Open a song file, or split whatever is playing on your computer, from a browser or a music app, as it plays.",
+    "pitch": "Practice along with any song, stream or app. Split into drums, bass, vocals and other. Split whatever is playing on your computer as it plays, or open a song file for loops, speed and transpose.",
     "@pitch": "The one-line pitch under the name. US English spelling of practice (the verb).",
     "download": "Download",
     "@download": "The big button under the pitch; it jumps to the downloads further down the page. A verb.",
