@@ -34,8 +34,8 @@ Three practice features, built as one release on the tempo code that already exi
 
 | Milestone | Model | Status | Duration (min) | Notes |
 |---|---|---|---|---|
-| B1 Mockups and owner approval | Opus (UI design) | ⬜ Not Started | — | Ends at an owner gate; also confirms the contract additions (FU1) |
-| B2 Detection accuracy and weak-drum fallback | Opus (signal processing) | ⬜ Not Started | — | Core only; may run beside B1 |
+| B1 Mockups and owner approval | Opus (UI design) | ✅ Done | 15 | Owner gate skipped by owner's override; worker's picks accepted |
+| B2 Detection accuracy and weak-drum fallback | Opus (signal processing) | 🔄 In Progress | — | Core only; may run beside B1 |
 | B3 Grid model: bars, manual correction, per-track settings | Opus | ⬜ Not Started | — | After B2; shapes need FU1 and FU2 |
 | B4 Testing: tempo and grid | Sonnet | ⬜ Not Started | — | Unit, plus a slow-lane corpus check |
 | B5 Snap rules and loop commands | Opus | ⬜ Not Started | — | After B3 |
@@ -161,18 +161,18 @@ Every milestone prompt includes these, plus `CLAUDE.md` and the Shared Worker Ru
 
 Static HTML mockups of every visible change, in the style of `native/artifacts/mockups-2.0.1/` (`build.py` writes `index.html`; the folder is gitignored, and the scratchpad gets wiped, so they live here). No application code.
 
-- [ ] Create `native/artifacts/mockups-2.1.0/` with a `build.py` that reuses the 2.0.1 base (window chrome, icons from `App/Theme/Icons.axaml`, colours).
-- [ ] Mockup 1, **waveform with the grid**: beat ticks and bar ticks at normal width and at the narrow width (under 1240 px), with a trusted grid, with a patchy grid (a break in the middle), and with none. Show at least two tick treatments so the owner can pick the quieter one.
-- [ ] Mockup 2, **a snapped loop**: the loop band on bar lines, its length shown as "4 bars" where the loop button's text is today, and the same loop unsnapped.
-- [ ] Mockup 3, **the menus**: the waveform's context menu and the Mac menu-bar menu with the loop presets, snap choice and "Speed trainer…". Propose the menu's name (Practice, Loop or Playback).
-- [ ] Mockup 4, **the count-in popover with corrections**: half, double, nudge, "bar starts here", beats per bar, and the existing Tap and "Use detected". Show the detected, corrected and no-tempo states.
-- [ ] Mockup 5, **the speed trainer sheet**: start, step, every N passes, target, a one-line preview ("70 → 100 % in 14 passes"), Start and Stop.
-- [ ] Mockup 6, **the speed readout while training**, plus its tooltip, at normal and narrow widths.
-- [ ] For each mockup, one sentence on what was considered and left out to keep the window calm, and whether anything existing can be removed in exchange (candidate: the tempo caption "auto" once the popover says it).
-- [ ] Write the proposed contract additions (the `tempo`, `loop` and `trainer` shapes and the new commands from [Decisions](#decisions-the-plan-is-written-on)) as a short section at the bottom of `index.html`, so one review covers both.
-- [ ] Render PNGs to `native/artifacts/mockups-2.1.0/png/m1.png` to `m6.png` with a `render.sh` like 2.0.1's.
-- [ ] **Owner gate.** The orchestrator hands the owner the absolute path `native/artifacts/mockups-2.1.0/index.html` and the six PNG paths, and asks for: approve or change per mockup, the tick treatment, the menu name, and answers to FU1, FU4 and FU5. B8 and B9 do not start before this.
-- [ ] Record the answers in [Progress Log / Notes](#progress-log--notes) and mark the Follow Ups answered.
+- [x] Create `native/artifacts/mockups-2.1.0/` with a `build.py` that reuses the 2.0.1 base (window chrome, icons from `App/Theme/Icons.axaml`, colours).
+- [x] Mockup 1, **waveform with the grid**: beat ticks and bar ticks at normal width and at the narrow width (under 1240 px), with a trusted grid, with a patchy grid (a break in the middle), and with none. Show at least two tick treatments so the owner can pick the quieter one.
+- [x] Mockup 2, **a snapped loop**: the loop band on bar lines, its length shown as "4 bars" where the loop button's text is today, and the same loop unsnapped.
+- [x] Mockup 3, **the menus**: the waveform's context menu and the Mac menu-bar menu with the loop presets, snap choice and "Speed trainer…". Propose the menu's name (Practice, Loop or Playback).
+- [x] Mockup 4, **the count-in popover with corrections**: half, double, nudge, "bar starts here", beats per bar, and the existing Tap and "Use detected". Show the detected, corrected and no-tempo states.
+- [x] Mockup 5, **the speed trainer sheet**: start, step, every N passes, target, a one-line preview ("70 → 100 % in 14 passes"), Start and Stop.
+- [x] Mockup 6, **the speed readout while training**, plus its tooltip, at normal and narrow widths.
+- [x] For each mockup, one sentence on what was considered and left out to keep the window calm, and whether anything existing can be removed in exchange (candidate: the tempo caption "auto" once the popover says it).
+- [x] Write the proposed contract additions (the `tempo`, `loop` and `trainer` shapes and the new commands from [Decisions](#decisions-the-plan-is-written-on)) as a short section at the bottom of `index.html`, so one review covers both.
+- [x] Render PNGs to `native/artifacts/mockups-2.1.0/png/m1.png` to `m6.png` with a `render.sh` like 2.0.1's.
+- [ ] **Owner gate.** *(Skipped 2026-12-06 by the owner's override; review before release.)* The orchestrator hands the owner the absolute path `native/artifacts/mockups-2.1.0/index.html` and the six PNG paths, and asks for: approve or change per mockup, the tick treatment, the menu name, and answers to FU1, FU4 and FU5. B8 and B9 do not start before this.
+- [x] Record the answers in [Progress Log / Notes](#progress-log--notes) and mark the Follow Ups answered.
 
 [Return to Top](#stem-splitter-210-beat-grid-loops-that-snap-and-a-speed-trainer)
 
@@ -519,6 +519,8 @@ The menu bar has File and Help today. **Default:** one new menu, proposed in B1 
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry` (24-hour time), with links to the sections affected.
+
+**2026-12-06 16:30** - B1 done (mockups in `native/artifacts/mockups-2.1.0/`, no commit; gitignored). Owner asked to skip approval gates, so the worker's picks are accepted and B8/B9 build on them: tick treatment B (notches above the chunk ribbon, bar groups only, since beats are under 1 px at normal width); top-level menu **Practice**; remove the tempo caption ("auto"/"tap") and the loop clear (x) button (Clear Loop moves to both menus, Shift+R stays); **no Settings row for snap** (the menus' radio items persist it; replaces B8's planned row); presets Cmd/Ctrl+1/2/4/8, `,` `.` move, Shift+`,`/`.` halve/double; whole-bar loops read "4 bars"; the restored last loop (FU7) comes back turned off. Snapshot additions beyond FU1 accepted under the override: `tempo.detectedFrom` (`drums`|`others`) and `tempo.nudgeMs`; `tempo.grid` gains `usable` spans. All flagged for the owner's review before release.
 
 **2026-12-06 17:00** - Owner answered the follow ups: FU1 to FU6 and FU10 on their defaults; FU7 saves the last loop per track in B5; FU8 adds one page feature line; FU9 deferred until the owner curates the corpus (B2 waits for it). Edge-case pass not yet done. See [Follow Ups](#follow-ups).
 
