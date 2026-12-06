@@ -39,9 +39,9 @@ Three practice features, built as one release on the tempo code that already exi
 | B3 Grid model: bars, manual correction, per-track settings | Opus | ✅ Done | 57 | After B2; shapes need FU1 and FU2 |
 | B4 Testing: tempo and grid | Sonnet | 🔄 In Progress | — | Unit, plus a slow-lane corpus check |
 | B5 Snap rules and loop commands | Opus | ✅ Done | 21 | After B3 |
-| B6 Speed trainer in the core | Opus (player threading) | 🔄 In Progress | — | After B5 (same player files) |
-| B7 Testing: loops and trainer through the command bus | Sonnet | ⬜ Not Started | — | Unit and integration, CLI and MCP shape |
-| B8 UI: grid marks, snapping gestures, menus, tempo popover | Opus (UI design) | ⬜ Not Started | — | After B1 sign-off and B5 |
+| B6 Speed trainer in the core | Opus (player threading) | ✅ Done | 19 | After B5 (same player files) |
+| B7 Testing: loops and trainer through the command bus | Sonnet | 🔄 In Progress | — | Unit and integration, CLI and MCP shape |
+| B8 UI: grid marks, snapping gestures, menus, tempo popover | Opus (UI design) | 🔄 In Progress | — | After B1 sign-off and B5 |
 | B9 UI: speed trainer sheet and readout | Opus (UI design) | ⬜ Not Started | — | After B1 sign-off, B6 and B8 |
 | B10 Testing: UI and hands-on sign-off | Opus (nuanced UI checks) | ⬜ Not Started | — | Ends at an owner gate, hands-on on the Mac |
 | B11 Windows and Linux | Opus | ⬜ Not Started | — | Remote lanes, menus and the bypass key on both |
@@ -269,15 +269,15 @@ Workers must complete all items; see [Shared Worker Rules](#shared-worker-rules)
 
 **Model:** Opus (player threading). **Depends on:** B5 (both edit the player's loop code; run in sequence).
 
-- [ ] `Core/Player/SpeedTrainer.cs`: `SpeedTrainerPlan(Start, Step, Every, Target)` with validation against `PlaybackSpeed` (on the step grid, start below target for stepping up; a start above the target steps down, which is allowed and tested), and pure functions: `SpeedAtPass(plan, pass)`, `TotalPasses(plan)`, `IsDone(plan, pass)`.
-- [ ] `StemPlayer.Trainer.cs`: state under the player's lock. Count a pass when the wrap is **heard**: derive it from the run's consumed frames (`PlaybackSpeed.Heard` and `LoopMath.SourceAt` already give the position; add `LoopMath.WrapsHeard`) on the thread that already publishes position, not on the audio thread.
-- [ ] On the pass that completes a step, call the existing speed path (`ApplySpeedLocked`), so the count-in recount, the clock and the snapshot behave exactly as a manual speed change does. Measure how far after the heard wrap the new speed takes hold and put the number in the summary; the target is under 50 ms.
-- [ ] Starting the trainer needs a loop that is set and on, and `IAudioEngine.TimeStretch`; otherwise it refuses with a sentence (the capability's own reason where there is no stretcher). It sets the start speed at once and counts from the next wrap.
-- [ ] Stop conditions from [Decisions](#decisions-the-plan-is-written-on): loop off or cleared, a load, a live session, a manual `playback.speed`. Stopping leaves the speed where it is. A loop edge moved while training keeps the trainer running and does not reset the count.
-- [ ] Settings: `trainer.start`, `trainer.step`, `trainer.every`, `trainer.target` (defaults 70, 5, 2, 100), remembered when the trainer is started.
-- [ ] Catalog commands with handlers and registration: `trainer.set [--start N] [--step N] [--every N] [--target N] [--on]` and `trainer.stop`, each returning the trainer block. `IPlayer` gains `SetTrainer` and `StopTrainer`.
-- [ ] Snapshot `trainer` block as approved in FU1; `pass` and `passesLeft` move without a change event, like the position, and a step raises one (the speed changed).
-- [ ] Unit tests for the pure rules; player tests are B7.
+- [x] `Core/Player/SpeedTrainer.cs`: `SpeedTrainerPlan(Start, Step, Every, Target)` with validation against `PlaybackSpeed` (on the step grid, start below target for stepping up; a start above the target steps down, which is allowed and tested), and pure functions: `SpeedAtPass(plan, pass)`, `TotalPasses(plan)`, `IsDone(plan, pass)`.
+- [x] `StemPlayer.Trainer.cs`: state under the player's lock. Count a pass when the wrap is **heard**: derive it from the run's consumed frames (`PlaybackSpeed.Heard` and `LoopMath.SourceAt` already give the position; add `LoopMath.WrapsHeard`) on the thread that already publishes position, not on the audio thread.
+- [x] On the pass that completes a step, call the existing speed path (`ApplySpeedLocked`), so the count-in recount, the clock and the snapshot behave exactly as a manual speed change does. Measure how far after the heard wrap the new speed takes hold and put the number in the summary; the target is under 50 ms.
+- [x] Starting the trainer needs a loop that is set and on, and `IAudioEngine.TimeStretch`; otherwise it refuses with a sentence (the capability's own reason where there is no stretcher). It sets the start speed at once and counts from the next wrap.
+- [x] Stop conditions from [Decisions](#decisions-the-plan-is-written-on): loop off or cleared, a load, a live session, a manual `playback.speed`. Stopping leaves the speed where it is. A loop edge moved while training keeps the trainer running and does not reset the count.
+- [x] Settings: `trainer.start`, `trainer.step`, `trainer.every`, `trainer.target` (defaults 70, 5, 2, 100), remembered when the trainer is started.
+- [x] Catalog commands with handlers and registration: `trainer.set [--start N] [--step N] [--every N] [--target N] [--on]` and `trainer.stop`, each returning the trainer block. `IPlayer` gains `SetTrainer` and `StopTrainer`.
+- [x] Snapshot `trainer` block as approved in FU1; `pass` and `passesLeft` move without a change event, like the position, and a step raises one (the speed changed).
+- [x] Unit tests for the pure rules; player tests are B7.
 
 Workers must complete all items; see [Shared Worker Rules](#shared-worker-rules).
 
@@ -519,6 +519,8 @@ The menu bar has File and Help today. **Default:** one new menu, proposed in B1 
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry` (24-hour time), with links to the sections affected.
+
+**2026-12-06 18:35** - B6 done (`d546f6f`), fast gate green (63 s, 1902 tests). Speed trainer in the core: `SpeedTrainer`, `trainer.set`/`trainer.stop`, snapshot `trainer` block, `LoopMath.WrapsHeard`; a step is heard 6 to 21 ms after the wrap (target 50 ms). Choices for the owner's pre-release review: `trainer.set` starts by default (`--on false` only saves); a pass begins when the loop start is heard, and a trainer started partway through a pass doesn't count it; step 5 to 15 %, every 1 to 8 passes, start equal to target refused; the block stays after a stop (`on: false`). For B9: `MockSession` lacks `trainer.set`/`stop`. For B13: contract text for the `trainer` block and commands.
 
 **2026-12-06 18:15** - B5 done (`6b12f89`), fast gate green in 63 s. `BeatSnap`, `loop.set --snap`, `loop.bars` (1 to 64), `loop.shift`, `loop.scale`, the `loop.snap` setting, snapshot `loop.snap`/`loop.bars`, the close-the-loop grace for snapped ends, and FU7 (last loop saved per track as `{start, end}`, restored turned off). Choices for the owner's pre-release review: `bars` is the whole-bar length (a 2-bar loop from beat 3 reads "2 bars", `snap: beat`); presets start on the current beat under the default `beat` snap (one line in `StemPlayer.SetLoopBars` to start on the bar instead); shift and scale carry the playhead with the loop; the saved loop stores no snap (derived); "on the grid" tolerance 4 ms, so a nudge shows the loop as unsnapped. For B8: `MockSession` lacks the three new loop commands.
 
