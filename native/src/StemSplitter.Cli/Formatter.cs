@@ -239,7 +239,7 @@ internal static class Formatter
     private static void CaptureStart(CaptureStartResult r, TextWriter o)
     {
         string what = r.Kind == "simulate" ? $"Simulating a capture of {r.Source}" : $"Capturing {r.Source}";
-        o.WriteLine($"{what}. The separated stems play {r.DelaySeconds:0.0} s behind{(r.SourceMuted ? ", and the original sound is silenced" : "")}.");
+        o.WriteLine($"{what}. The separated stems play {r.DelaySeconds:0.0} s after the original{(r.SourceMuted ? ", and the original sound is silenced" : "")}.");
         if (r.KeepingStems) o.WriteLine("The session is added to the library when you stop.");
         o.WriteLine("Mix it with `stem mute`, `stem gain` and `stem solo`; end it with `capture stop`.");
     }

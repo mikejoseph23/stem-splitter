@@ -46,9 +46,8 @@ public static class Format
         return string.Create(Inv, $"{tenths / 600}:{tenths / 10 % 60:00}{CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator}{tenths % 10}");
     }
 
-    /// <summary>A delay in plain words: "8.6 seconds".</summary>
-    public static string Seconds(double seconds) =>
-        UiText.Format(Math.Abs(seconds - 1) < 0.05 ? "Format.Seconds.One" : "Format.Seconds.Other", seconds);
+    /// <summary>A live delay, short: "8.6 s".</summary>
+    public static string Delay(double seconds) => UiText.Format("Format.SecondsShort", seconds);
 
     /// <summary>How long ago, for the library: "just now", "12 minutes ago", "yesterday", "3 days ago", "Nov 2".</summary>
     public static string Ago(DateTimeOffset when, DateTimeOffset now)

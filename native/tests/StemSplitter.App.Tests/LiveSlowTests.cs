@@ -75,7 +75,7 @@ public class LiveSlowTests
             Assert.True(vm.Live.IsFilling);
             double delay = vm.Live.DelaySeconds;
             Assert.InRange(delay, 7.8, 12);
-            Assert.Equal($"{delay:0.0} seconds behind fixture-26s", vm.Live.DelayText);
+            Assert.Equal($"Stems play {delay:0.0} s after fixture-26s.", vm.Live.DelayText);
 
             // The delay fills, then the separated sound is on air.
             await WaitFor(vm, feed, ui, () => !vm.Live.IsFilling, "the delay to fill", delay + 20);

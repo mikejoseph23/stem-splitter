@@ -94,12 +94,14 @@ public class LanguageTests
         try
         {
             CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("de-DE");
-            Assert.Equal("8,6 Sekunden", Display.Format.Seconds(8.6)); // the German catalog's words, German digits
+            var now = DateTimeOffset.UtcNow;
+            Assert.Equal("vor 12 Minuten", Display.Format.Ago(now.AddMinutes(-12), now)); // the German catalog's plural words
+            Assert.Equal("8,6 s", Display.Format.Delay(8.6)); // German digits
             Assert.Equal("+3,5", Display.Format.Db(3.5));
             Assert.Equal("0:07,4", Display.Format.Elapsed(7.4));
         }
         finally { (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = before; }
-        Assert.Equal("1.0 second", Display.Format.Seconds(1.0));
+        Assert.Equal("1 minute ago", Display.Format.Ago(DateTimeOffset.UtcNow.AddSeconds(-90), DateTimeOffset.UtcNow));
         Assert.Equal("Bass", Display.Format.StemLabel("bass"));
         Assert.Equal("Cowbell", Display.Format.StemLabel("cowbell"));
     }

@@ -83,12 +83,12 @@ public class CaptureVerbTests : IDisposable
     public void Starting_and_stopping_say_what_happened()
     {
         Assert.Equal(
-            "Capturing Tone Player. The separated stems play 9.3 s behind, and the original sound is silenced.\n" +
+            "Capturing Tone Player. The separated stems play 9.3 s after the original, and the original sound is silenced.\n" +
             "The session is added to the library when you stop.\n" +
             "Mix it with `stem mute`, `stem gain` and `stem solo`; end it with `capture stop`.\n",
             Text("capture.start", new CaptureStartResult("Tone Player", "app", 9.3, true, true)));
 
-        Assert.StartsWith("Simulating a capture of song. The separated stems play 9.3 s behind.\n",
+        Assert.StartsWith("Simulating a capture of song. The separated stems play 9.3 s after the original.\n",
             Text("capture.start", new CaptureStartResult("song", "simulate", 9.3, false, false)));
 
         var kept = new TrackWire { Id = "live1-htdemucs", Title = "Tone Player 2026-12-01 10.00" };

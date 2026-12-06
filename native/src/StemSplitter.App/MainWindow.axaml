@@ -34,15 +34,12 @@
     <Style Selector="Window.narrow TextBlock.wide">
       <Setter Property="IsVisible" Value="False" />
     </Style>
-    <!-- Live status on small windows: the delay readout loses its explanation, the rewind bar gets slimmer. -->
+    <!-- Live status on small windows: the replay note goes, the rewind bar gets slimmer. -->
     <Style Selector="Window.short StackPanel.explain">
       <Setter Property="IsVisible" Value="False" />
     </Style>
     <Style Selector="Window.narrow StackPanel.explain">
       <Setter Property="IsVisible" Value="False" />
-    </Style>
-    <Style Selector="Border#LiveWell">
-      <Setter Property="Height" Value="104" />
     </Style>
     <Style Selector="TextBlock#SpeedText, TextBlock#TransposeText">
       <Setter Property="Foreground" Value="{StaticResource Ink2Brush}" />
@@ -92,10 +89,6 @@
     </Style>
     <Style Selector="c|RewindBarControl#RewindBar">
       <Setter Property="Height" Value="52" />
-    </Style>
-    <Style Selector="Window.short Border#LiveWell">
-      <Setter Property="Height" Value="74" />
-      <Setter Property="Padding" Value="20,4" />
     </Style>
     <Style Selector="Window.short c|RewindBarControl#RewindBar">
       <Setter Property="Height" Value="38" />
@@ -673,7 +666,7 @@
             </Grid>
           </Border>
 
-          <!-- Live transport: what is captured, how far behind, whether it is kept. -->
+          <!-- Live transport: what is captured, whether it is kept, and (quietly) how long after the source the stems play. -->
           <Border Name="LiveTransport" Classes="panel" IsVisible="{Binding IsLiveView}">
            <StackPanel Name="LiveStack" Spacing="14">
             <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="26">
@@ -685,39 +678,32 @@
                 <StackPanel VerticalAlignment="Center">
                   <TextBlock Text="{l:Tr Main.ListeningTo}" FontSize="13" Foreground="{StaticResource Ink3Brush}" />
                   <TextBlock Name="LiveSource" Text="{Binding Live.SourceName}" Classes="gear" FontSize="30" FontWeight="Bold" MaxWidth="320" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Name="DelayText" Text="{Binding Live.DelayText}" ToolTip.Tip="{Binding Live.DelayTip}" FontSize="13" Foreground="{StaticResource Ink3Brush}"
+                             MaxWidth="320" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" />
                 </StackPanel>
               </StackPanel>
 
-              <!-- The delay readout: an LCD, because it is the one number a karaoke host needs. -->
-              <Border Name="LiveWell" Grid.Column="1" Classes="well" Padding="22,12" VerticalAlignment="Center">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="22">
-                  <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <TextBlock Name="DelayNumber" Text="{Binding Live.DelayNumber}" Classes="gear" FontSize="52" FontWeight="Bold" Foreground="{StaticResource InkBrush}" />
-                    <TextBlock Text="{l:Tr Main.SecondsUnit}" Classes="gear" FontSize="22" Foreground="{StaticResource Ink3Brush}" VerticalAlignment="Bottom" Margin="0,0,0,9" />
+              <!-- Session facts: filling, replaying, kept or not, how much is captured; on the delay line's level. -->
+              <StackPanel Name="LiveFacts" Grid.Column="1" VerticalAlignment="Bottom" Spacing="6">
+                <StackPanel Spacing="6" IsVisible="{Binding Live.IsFilling}">
+                  <TextBlock Text="{Binding Live.FillText}" FontSize="13" Foreground="{StaticResource WarnBrush}" />
+                  <ProgressBar Minimum="0" Maximum="1" Value="{Binding Live.FillProgress}" Height="4" MinHeight="4" CornerRadius="2" MaxWidth="460" HorizontalAlignment="Stretch"
+                               Foreground="{StaticResource WarnBrush}" Background="#24282D" />
+                </StackPanel>
+                <StackPanel Classes="explain" IsVisible="{Binding !Live.AtLiveEdge}">
+                  <TextBlock Name="ReplayExplain" Text="{Binding Live.ReplayExplain}"
+                             FontSize="13" Foreground="{StaticResource Ink3Brush}" TextWrapping="Wrap" MaxWidth="460" HorizontalAlignment="Left" />
+                </StackPanel>
+                <WrapPanel Orientation="Horizontal">
+                  <StackPanel Orientation="Horizontal" Spacing="7" Margin="0,0,16,0">
+                    <Ellipse Width="8" Height="8" Fill="{StaticResource OkBrush}" IsVisible="{Binding Live.KeepingStems}" VerticalAlignment="Center" />
+                    <Ellipse Width="8" Height="8" Fill="{StaticResource Ink4Brush}" IsVisible="{Binding !Live.KeepingStems}" VerticalAlignment="Center" />
+                    <TextBlock Name="KeepStemsText" Text="{Binding Live.KeepStemsText}" FontSize="13" Foreground="{StaticResource Ink2Brush}" />
                   </StackPanel>
-                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="6">
-                    <TextBlock Text="{Binding Live.DelayText}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                    <StackPanel Classes="explain">
-                      <TextBlock Name="DelayExplain" Text="{Binding Live.DelayExplain}" IsVisible="{Binding !Live.IsFilling}"
-                                 FontSize="13" Foreground="{StaticResource Ink3Brush}" TextWrapping="Wrap" MaxWidth="460" HorizontalAlignment="Left" />
-                    </StackPanel>
-                    <StackPanel Spacing="6" IsVisible="{Binding Live.IsFilling}">
-                      <TextBlock Text="{Binding Live.FillText}" FontSize="13" Foreground="{StaticResource WarnBrush}" />
-                      <ProgressBar Minimum="0" Maximum="1" Value="{Binding Live.FillProgress}" Height="4" MinHeight="4" CornerRadius="2" MaxWidth="460" HorizontalAlignment="Stretch"
-                                   Foreground="{StaticResource WarnBrush}" Background="#24282D" />
-                    </StackPanel>
-                    <WrapPanel Orientation="Horizontal">
-                      <StackPanel Orientation="Horizontal" Spacing="7" Margin="0,0,16,0">
-                        <Ellipse Width="8" Height="8" Fill="{StaticResource OkBrush}" IsVisible="{Binding Live.KeepingStems}" VerticalAlignment="Center" />
-                        <Ellipse Width="8" Height="8" Fill="{StaticResource Ink4Brush}" IsVisible="{Binding !Live.KeepingStems}" VerticalAlignment="Center" />
-                        <TextBlock Name="KeepStemsText" Text="{Binding Live.KeepStemsText}" FontSize="13" Foreground="{StaticResource Ink2Brush}" />
-                      </StackPanel>
-                      <TextBlock Name="CapturedText" Text="{Binding Live.ElapsedText, StringFormat={l:Tr Main.Captured}}" FontSize="13" Foreground="{StaticResource Ink3Brush}" Classes="gear" />
-                      <TextBlock Name="LateText" Text="{Binding Live.LateText}" FontSize="13" Foreground="{StaticResource WarnBrush}" IsVisible="{Binding Live.HasLateWindows}" Margin="16,0,0,0" />
-                    </WrapPanel>
-                  </StackPanel>
-                </Grid>
-              </Border>
+                  <TextBlock Name="CapturedText" Text="{Binding Live.ElapsedText, StringFormat={l:Tr Main.Captured}}" FontSize="13" Foreground="{StaticResource Ink3Brush}" Classes="gear" />
+                  <TextBlock Name="LateText" Text="{Binding Live.LateText}" FontSize="13" Foreground="{StaticResource WarnBrush}" IsVisible="{Binding Live.HasLateWindows}" Margin="16,0,0,0" />
+                </WrapPanel>
+              </StackPanel>
 
               <Button Grid.Column="2" Theme="{StaticResource GearButton}" Classes="large" Command="{Binding Live.StopCommand}" VerticalAlignment="Center"
                       AutomationProperties.Name="{l:Tr Main.StopListening}" ToolTip.Tip="{l:Tr Main.StopListeningTip}">

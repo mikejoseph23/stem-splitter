@@ -12,13 +12,9 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="Format.Seconds.One" xml:space="preserve">
-    <value>{0:0.0} second</value>
-    <comment>A delay length used inside other sentences, singular (about 1.0). {0} is the number of seconds with one decimal.</comment>
-  </data>
-  <data name="Format.Seconds.Other" xml:space="preserve">
-    <value>{0:0.0} seconds</value>
-    <comment>A delay length used inside other sentences, e.g. '8.6 seconds'. {0} is the number of seconds with one decimal.</comment>
+  <data name="Format.SecondsShort" xml:space="preserve">
+    <value>{0:0.0} s</value>
+    <comment>A live delay length used inside other short lines, e.g. '8.6 s'. {0} is the number of seconds with one decimal; 's' is the seconds unit.</comment>
   </data>
   <data name="Format.JustNow" xml:space="preserve">
     <value>just now</value>
@@ -117,8 +113,8 @@
     <comment>Status window, first line, while a live session fills its delay. {0} is the source: an app name, 'System', or an input device.</comment>
   </data>
   <data name="Status.SoundStartsIn" xml:space="preserve">
-    <value>Sound starts in {0} s, {1} behind</value>
-    <comment>Status window, second line while a live session fills. {0} is whole seconds until sound; {1} is the delay, e.g. '8.6 seconds'. 's' is the seconds unit.</comment>
+    <value>Sound starts in {0} s ({1} delay)</value>
+    <comment>Status window, second line while a live session fills. {0} is whole seconds until sound; {1} is the session's fixed delay, e.g. '8.6 s'. 's' is the seconds unit. Short.</comment>
   </data>
   <data name="Status.LiveFrom" xml:space="preserve">
     <value>Live from {0}</value>
@@ -141,8 +137,8 @@
     <comment>Status window, second line when a live session is paused: capture continues.</comment>
   </data>
   <data name="Status.Behind" xml:space="preserve">
-    <value>{0} behind</value>
-    <comment>Status window, second line during a live session. {0} is the delay, e.g. '8.6 seconds'.</comment>
+    <value>{0} delay</value>
+    <comment>Status window, second line during a live session: the stems play this long after the source. {0} is the delay, e.g. '8.6 s'. Short.</comment>
   </data>
   <data name="Status.CouldNotOpen" xml:space="preserve">
     <value>Could not open that file</value>
@@ -405,12 +401,12 @@
     <comment>Source picker: shown when capturing from a microphone or instrument input is not possible here.</comment>
   </data>
   <data name="Live.DelayBehind" xml:space="preserve">
-    <value>{0} behind {1}</value>
-    <comment>Live status: how far behind the source playback is. {0} is the delay, e.g. '8.6 seconds'; {1} is the source (an app name, 'System' or an input device).</comment>
+    <value>Stems play {0} after {1}.</value>
+    <comment>Live view, a small line under the source name: the separated stems play this long after the source's own sound. {0} is the delay, e.g. '8.6 s'; {1} is the source (an app name, 'System' or an input device).</comment>
   </data>
-  <data name="Live.DelayExplain" xml:space="preserve">
-    <value>What you hear happened {0} ago. The delay is fixed for the whole session.</value>
-    <comment>Live status, under the delay readout. {0} is the delay, e.g. '8.6 seconds'.</comment>
+  <data name="Live.DelayFixed" xml:space="preserve">
+    <value>The delay stays the same for the whole session.</value>
+    <comment>Live view: tooltip on the line that says how long after the source the stems play.</comment>
   </data>
   <data name="Live.ReplayExplain" xml:space="preserve">
     <value>Replaying the session. Back to live follows the sound again.</value>

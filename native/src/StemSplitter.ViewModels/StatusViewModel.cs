@@ -66,13 +66,13 @@ public sealed partial class StatusViewModel : ObservableObject
 
         if (s.Mode == PlayerMode.Live && s.Live is { } live)
         {
-            var behind = Format.Seconds(live.DelaySeconds);
+            var delay = Format.Delay(live.DelaySeconds);
             if (s.Status == PlayerStatus.Error) Set(StatusKind.Error, UiText.Get("Status.LiveStopped"), UiText.Get("Status.SeeMessage"));
-            else if (live.SecondsCaptured < live.DelaySeconds) Set(StatusKind.Buffering, UiText.Format("Status.ListeningTo", live.Source), UiText.Format("Status.SoundStartsIn", Math.Max(1, (int)Math.Ceiling(live.DelaySeconds - live.SecondsCaptured)), behind));
+            else if (live.SecondsCaptured < live.DelaySeconds) Set(StatusKind.Buffering, UiText.Format("Status.ListeningTo", live.Source), UiText.Format("Status.SoundStartsIn", Math.Max(1, (int)Math.Ceiling(live.DelaySeconds - live.SecondsCaptured)), delay));
             else if (live.Notice is { Length: > 0 } notice && live.NoticeKind is LiveNoticeKind.SourceQuit or LiveNoticeKind.SilenceSuspected) Set(StatusKind.Buffering, UiText.Format("Status.LiveFrom", live.Source), UiText.Core(notice));
             else if (!live.AtLiveEdge) Set(StatusKind.Live, UiText.Format("Status.Replaying", live.Source), UiText.Format("Status.BehindLive", Format.Time(Math.Max(0, s.Duration - s.Position))));
             else if (s.Status == PlayerStatus.Paused) Set(StatusKind.Live, UiText.Format("Status.PausedOn", live.Source), UiText.Get("Status.StillListening"));
-            else Set(StatusKind.Live, UiText.Format("Status.LiveFrom", live.Source), UiText.Format("Status.Behind", behind));
+            else Set(StatusKind.Live, UiText.Format("Status.LiveFrom", live.Source), UiText.Format("Status.Behind", delay));
             return;
         }
 

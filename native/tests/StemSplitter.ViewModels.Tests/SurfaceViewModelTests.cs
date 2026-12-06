@@ -169,7 +169,7 @@ public class SurfaceViewModelTests
         Assert.True(vm.IsLiveView);
         Assert.False(vm.IsFileDeck);
         Assert.Equal("Safari", vm.Live.SourceName);
-        Assert.Equal("8.6 seconds behind Safari", vm.Live.DelayText);
+        Assert.Equal("Stems play 8.6 s after Safari.", vm.Live.DelayText);
         Assert.Equal("Not keeping stems", vm.Live.KeepStemsText);
         Assert.Equal(4, vm.Strips.Count);
 

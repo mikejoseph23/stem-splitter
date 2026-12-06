@@ -162,7 +162,7 @@ public sealed class LiveWiringTests : IAsyncLifetime
         Assert.Equal(4, _vm.Strips.Count);
         double delay = _vm.Live.DelaySeconds;
         Assert.InRange(delay, 7.8, 12);
-        Assert.Equal($"{delay:0.0} seconds behind Tone Player", _vm.Live.DelayText);
+        Assert.Equal($"Stems play {delay:0.0} s after Tone Player.", _vm.Live.DelayText);
         Assert.Equal("Not keeping stems", _vm.Live.KeepStemsText);
         Assert.Contains(_vm.Live.Apps, a => a.Name == "Tone Player");
 

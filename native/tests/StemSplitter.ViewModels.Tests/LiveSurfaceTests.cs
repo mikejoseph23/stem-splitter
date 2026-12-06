@@ -45,7 +45,7 @@ public class LiveSurfaceTests
         Assert.Equal(3 / vm.Live.DelaySeconds, vm.Live.FillProgress, 2);
         Assert.Equal("Sound in 6 s", vm.Live.FillText); // 8.6 s delay, 3 s captured
         Assert.Equal(StatusKind.Buffering, vm.Status.Kind);
-        Assert.Contains("Sound starts in 6 s", vm.Status.Sub);
+        Assert.Equal("Sound starts in 6 s (8.6 s delay)", vm.Status.Sub);
 
         Run(mock, vm, 6);
         Assert.False(vm.Live.IsFilling);
@@ -59,9 +59,8 @@ public class LiveSurfaceTests
         var (mock, vm) = Make();
         await StartSystem(vm);
         Run(mock, vm, 10);
-        Assert.Equal("8.6 seconds behind System", vm.Live.DelayText);
-        Assert.Contains("happened 8.6 seconds ago", vm.Live.DelayExplain);
-        Assert.Equal("8.6 seconds behind", vm.Status.Sub);
+        Assert.Equal("Stems play 8.6 s after System.", vm.Live.DelayText);
+        Assert.Equal("8.6 s delay", vm.Status.Sub);
     }
 
     [Fact]
@@ -120,7 +119,6 @@ public class LiveSurfaceTests
         Assert.Equal(2, vm.Position, 1);
         Assert.Equal("Replaying System", vm.Status.Text);
         Assert.Equal("0:09 behind live", vm.Status.Sub);
-        Assert.Contains("Back to live", vm.Live.DelayExplain);
 
         Run(mock, vm, 5);
         Assert.Equal(7, vm.Position, 1); // it plays on from where it was put

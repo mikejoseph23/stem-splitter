@@ -242,7 +242,7 @@ public sealed partial class LiveViewModel : ObservableObject
 
     /// <summary>The session's fixed delay in seconds.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(DelayText), nameof(DelayNumber), nameof(DelayExplain))]
+    [NotifyPropertyChangedFor(nameof(DelayText))]
     private double _delaySeconds;
 
     /// <summary>True while the stems are being kept in the library.</summary>
@@ -257,7 +257,6 @@ public sealed partial class LiveViewModel : ObservableObject
 
     /// <summary>True while playback follows the live edge; false while replaying earlier audio of a kept session.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(DelayExplain))]
     private bool _atLiveEdge = true;
 
     /// <summary>Model windows that were late (played as silence where late).</summary>
@@ -303,16 +302,14 @@ public sealed partial class LiveViewModel : ObservableObject
     /// <summary>How much of the session has been captured: "1:12".</summary>
     public string ElapsedText => Format.Time(SecondsCaptured);
 
-    /// <summary>The delay as a big number: "8.6".</summary>
-    public string DelayNumber => DelaySeconds.ToString("0.0", System.Globalization.CultureInfo.CurrentCulture);
+    /// <summary>The delay as a quiet line under the source: "Stems play 8.6 s after Safari."</summary>
+    public string DelayText => UiText.Format("Live.DelayBehind", Format.Delay(DelaySeconds), SourceName);
 
-    /// <summary>The delay in plain words: "8.6 seconds behind Safari".</summary>
-    public string DelayText => UiText.Format("Live.DelayBehind", Format.Seconds(DelaySeconds), SourceName);
+    /// <summary>The tooltip on the delay line: it never changes during a session.</summary>
+    public string DelayTip => UiText.Get("Live.DelayFixed");
 
-    /// <summary>What the delay means, said once and plainly; while replaying, where the playhead is instead.</summary>
-    public string DelayExplain => AtLiveEdge
-        ? UiText.Format("Live.DelayExplain", Format.Seconds(DelaySeconds))
-        : UiText.Get("Live.ReplayExplain");
+    /// <summary>Shown while replaying earlier audio of a kept session: how to return to the live sound.</summary>
+    public string ReplayExplain => UiText.Get("Live.ReplayExplain");
 
     /// <summary>Whether the session is being kept.</summary>
     public string KeepStemsText => KeepingStems ? UiText.Get("Live.KeepingStems") : UiText.Get("Live.NotKeepingStems");
