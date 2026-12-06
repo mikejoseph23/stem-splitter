@@ -131,7 +131,7 @@ Noted here so nobody widens the scope to fix them in passing.
 - **Loop edges on the beat can clip the hit.** The wrap fades about 5 ms out and in. An edge exactly on the attack fades the hit in. B5 places snapped edges a few milliseconds before the beat and the amount is tuned by ear in B10.
 - **Menus on Windows and Linux are unverified.** The app builds a `NativeMenu` (File, Help) and has no `NativeMenuBar` in the window, so those menus may not be visible off the Mac. A new menu cannot be the only path to a feature; the waveform's context menu is. B11 checks this and reports what it finds for File and Help too, without fixing them.
 - **Saved tempos are never pruned.** `SettingsStore.RemoveTrackTempo` is only called by `tempo.clear`; deleting or evicting a track leaves its entry. More per-track data makes this grow faster. B3 prunes on `library.delete`; eviction by the other version cannot be seen, so B3 also drops entries for ids no longer in the library when the settings load.
-- **Loops are not saved per track.** A load clears the loop. Saving loops (and naming them) is a natural next ask and is out of scope; FU7.
+- **Loops are not saved per track.** A load clears the loop. Per FU7, B5 saves the last loop per track; named saved loops stay out of scope.
 - **The fast gate is at about 30 s of a 3 minute budget**; nothing here should move it much. Corpus checks on real songs go in the slow lane.
 
 [Return to Top](#stem-splitter-210-beat-grid-loops-that-snap-and-a-speed-trainer)
@@ -258,6 +258,7 @@ Workers must complete all items; see [Shared Worker Rules](#shared-worker-rules)
 - [ ] Snapshot `loop` gains `snap` and `bars` as approved in FU1; update `PlayerLoop`, `SnapshotShapeTests`, the wire and the view-model snapshot.
 - [ ] When a correction changes the grid while a loop is set, the loop stays where it is in seconds (it is the user's) and `snap` and `bars` are recomputed. It is not silently moved.
 - [ ] Live mode refuses each new command with the existing loop sentence.
+- [ ] Save the last loop per track in `tempo.tracks` (start, end, snap) and restore it on load (FU7). A load of a track with no saved loop still clears it.
 - [ ] Unit tests for `BeatSnap` and the commands' rules; the end-to-end checks are B7.
 
 Workers must complete all items; see [Shared Worker Rules](#shared-worker-rules).
@@ -408,10 +409,10 @@ Workers must complete all items; see [Shared Worker Rules](#shared-worker-rules)
 - [ ] `deploy/guide/index.html` (English only): rewrite "Count-in and tap tempo" to cover the grid and corrections; add "Loops that snap to the beat" and "Speed trainer" sections; add the new keys to the "Loop and tempo" shortcut table. Plain words for a musician, in the guide's existing voice.
 - [ ] Retake `deploy/guide/loop.png` and `count-in.png` and add `trainer.png`, using the isolated demo copy described in `RESUME.md` (`STEM_DEMO=1`, temp data and cache, never activating the app with osascript; warn the owner that a launch takes focus). Three images, no more.
 - [ ] `deploy/release-notes-2.1.0.html`, in the form of the 2.0.1 notes.
-- [ ] `deploy/i18n/en.json`: the feature line or lines for the download page, if the owner wants the page to mention them (FU8). No new page section by default.
+- [ ] `deploy/i18n/en.json`: one new feature line for the download page (FU8), no new screenshot or section; B12 translates it.
 - [ ] `native/README.md`: the app section (grid, snapping, trainer, the settings keys, the new commands) and the count-in paragraph.
 - [ ] `docs/stem-splitter-native-plan.md`, Player State and Mixer Rules: add "Tempo grid additions", "Loop snap additions" and "Speed trainer addition" paragraphs exactly as approved, dated with the owner's confirmation.
-- [ ] `README.md` feature list, `BACKLOG.md` (remove what shipped; add saved loops and a live tempo readout under Later if FU5 and FU7 stay deferred), and the version lines in `CLAUDE.md`.
+- [ ] `README.md` feature list, `BACKLOG.md` (remove what shipped; named saved loops and the live tempo readout are already under Later), and the version lines in `CLAUDE.md`.
 - [ ] `THIRD-PARTY-NOTICES.md` only if a package was added (none is expected).
 
 [Return to Top](#stem-splitter-210-beat-grid-loops-that-snap-and-a-speed-trainer)
@@ -475,39 +476,51 @@ Questions the planner could not settle from the repo. The plan is written on eac
 
 **FU1. Are the snapshot additions approved?**
 The player state shape is a contract. The plan adds a `tempo` block, `snap` and `bars` on `loop`, a `trainer` block, and seven commands, all additive (shapes in [Decisions](#decisions-the-plan-is-written-on)). Changes: B3, B5, B6, B13. **Default:** approved as proposed, confirmed at the B1 gate. **Alternatives:** (a) no snapshot change at all: clients poll `tempo.grid` and a new `trainer.status`, which costs the UI a polling loop and loses change events; (b) put the tempo fields inside the existing `countIn` block, which keeps one block but ties the grid to a feature named for something else.
+**Answered 2026-12-06:** Approved as proposed (FU7 adds the last loop to the per-track data).
 
 **FU2. Where does per-track tempo data live?**
 Changes: B3, B14 (upgrade check). **Default:** a new `tempo.tracks` object in `settings.json`, with `countIn.tempos` still read and migrated on write. **Alternatives:** (a) extend `countIn.tempos` values from a number to an object, which breaks a 2.0.1 app reading a 2.1.0 settings file after a downgrade; (b) a sidecar file in the track folder, which the library contract allows readers to ignore but which the web version's eviction would delete with the track (arguably correct) and which makes the data follow the library to another machine. The planner prefers settings: it matches `countIn.tempos` and touches no contract.
+**Answered 2026-12-06:** Default: `tempo.tracks` in `settings.json`. Fine for now; revisit if corrections should travel with the library.
 
 **FU3. Is a 5 % trainer step fine enough?**
 `PlaybackSpeed.Step` is 0.05 and the speed contract says so. Changes: B6, B9. **Default:** yes; steps of 5, 10 or 15 %. **Alternative:** allow 1 % speeds for the trainer only, which changes the documented speed range and step, the `playback.speed` argument check and the readout, and needs the owner's decision as a contract change.
+**Answered 2026-12-06:** Default: 5 % steps.
 
 **FU4. Which key bypasses snapping?**
 Shift is taken (it starts a loop drag). Changes: B8, B11, B13. **Default:** Option on the Mac, Alt on Windows, Alt or Ctrl on Linux. **Alternatives:** Cmd/Ctrl everywhere; or no modifier, only the setting and the menu's "Snap: off".
+**Answered 2026-12-06:** Default: Option on the Mac, Alt on Windows, Alt or Ctrl on Linux.
 
 **FU5. Should live audio show a tempo?**
 Live mode has no loop, count-in or speed, so snapping and the trainer cannot apply. A rolling tempo readout from the live drums is possible but adds something to the live window and needs a separate detector path over `LiveSession`. Changes: would add a milestone after B3. **Default:** not in 2.1.0; kept captures get everything once opened from the library. **Alternative:** a readout in the live status line, with a mockup in B1.
+**Answered 2026-12-06:** Default: not in 2.1.0. Added to `BACKLOG.md` under Later.
 
 **FU6. Should the app guess where the bar starts?**
 Changes: B2, B3. **Default:** no; bar 1 is the first beat until the user presses "bar starts here". **Alternative:** a low-band (kick) heuristic for 4/4, shown as a guess. It will be wrong on enough songs that loops snapping to wrong bars could feel worse than counting from the first beat.
+**Answered 2026-12-06:** Default: no guessing.
 
 **FU7. Should loops be saved per track?**
 Today a load clears the loop. With bar-accurate loops, users will want them back the next day, and perhaps several named ones. Changes: would add a core milestone and a UI home (the library drawer or the waveform menu). **Default:** out of scope for 2.1.0; add to `BACKLOG.md`. **Alternative:** save just the last loop per track in `tempo.tracks`, which is small and could ride along in B5.
+**Answered 2026-12-06:** Alternative: save just the last loop per track in `tempo.tracks`, riding along in B5. Named saved loops go to `BACKLOG.md` under Later.
 
 **FU8. Does the download page mention these features?**
 Changes: B12, B13. **Default:** release notes and the guide only; the page keeps its current copy. **Alternative:** one new feature line and a retaken screenshot, translated in B12.
+**Answered 2026-12-06:** Alternative: one new feature line on the download page, translated in B12. No new screenshot.
 
 **FU9. Which songs make up the accuracy corpus?**
 B2 needs about ten songs with known tempos from `test-tracks/`, including weak-drum and no-drum ones. **Default:** the worker picks from what is there and lists them (by file name only) in the Progress Log for the owner to amend. **Alternative:** the owner names the songs that matter to them, especially ones 2.0.0 got wrong.
+**Answered 2026-12-06:** Deferred. The owner will curate the corpus and watch the B2 trials; B2 waits for the list.
 
 **FU10. What is the new Mac menu called, and is a new top-level menu acceptable?**
 The menu bar has File and Help today. **Default:** one new menu, proposed in B1 mockup 3, holding the loop presets, snap choice and the trainer. **Alternative:** no new menu; everything under the waveform's context menu and the shortcuts sheet only.
+**Answered 2026-12-06:** Default: try one new top-level menu (working name "Practice") in the B1 mockups.
 
 [Return to Top](#stem-splitter-210-beat-grid-loops-that-snap-and-a-speed-trainer)
 
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry` (24-hour time), with links to the sections affected.
+
+**2026-12-06 17:00** - Owner answered the follow ups: FU1 to FU6 and FU10 on their defaults; FU7 saves the last loop per track in B5; FU8 adds one page feature line; FU9 deferred until the owner curates the corpus (B2 waits for it). Edge-case pass not yet done. See [Follow Ups](#follow-ups).
 
 **2026-12-06 15:50** - Plan written from `RESUME.md`, `CLAUDE.md`, `BACKLOG.md`, `native/README.md` and the code in `Core/Tempo`, `Core/Player`, `Core/Commands`, `Core/Settings`, `App/MainWindow.axaml` and `App/Controls/WaveformControl.cs`. Defaults applied without asking: incremental testing (B4, B7, B10); unit and integration tests first, hands-on for the interactive pass, no Playwright, no screenshot review beyond the B1 mockups; no schema review (no database); not a LymeStack app. Ten follow ups recorded. Nothing built. See [Decisions](#decisions-the-plan-is-written-on) and [Concerns](#concerns-found-while-reading-the-code).
 

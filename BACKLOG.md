@@ -11,6 +11,8 @@
 
 ## Later
 
+- Live tempo readout: a rolling BPM from the live drums in the live status line. Deferred from 2.1.0: live mode has no loop, count-in or speed to use it, and it needs its own detector over `LiveSession`. Kept captures already get the full grid once opened from the library.
+- Named saved loops per track (2.1.0 saves only the last loop).
 - Other models (`htdemucs_ft`).
 - Lower-delay live mode.
 - Live capture on Windows and Linux.
