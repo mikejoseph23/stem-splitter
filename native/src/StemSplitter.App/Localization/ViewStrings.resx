@@ -21,12 +21,12 @@
     <comment>Top bar: the app's name next to its logo. Product name; do not translate.</comment>
   </data>
   <data name="Main.ListenLive" xml:space="preserve">
-    <value>Listen live</value>
-    <comment>Top bar button (and its accessibility name) that opens the live source picker. Short, about 12 characters; the button can hide this text on narrow windows.</comment>
+    <value>Live audio</value>
+    <comment>Top bar button (and its accessibility name) that opens the Live audio drawer, where the user picks an app, the whole computer or an input device to separate as it plays. The mode is called Live audio everywhere; use the same words as SourcePicker.Title. Short, about 12 characters; the button can hide this text on narrow windows.</comment>
   </data>
   <data name="Main.ListenLiveTip" xml:space="preserve">
-    <value>Separate what an app, the whole computer or an input is playing, live</value>
-    <comment>Tooltip on the top bar's Listen live button.</comment>
+    <value>Split what's playing in another app, or coming in from a device.</value>
+    <comment>Tooltip on the top bar's Live audio button. "Split" means separate into stems; a device is an instrument or microphone input.</comment>
   </data>
   <data name="Main.OpenSongName" xml:space="preserve">
     <value>Open a song</value>
@@ -69,8 +69,8 @@
     <comment>Primary button in the empty window that opens the file picker.</comment>
   </data>
   <data name="Main.ListenLiveInstead" xml:space="preserve">
-    <value>Listen live instead</value>
-    <comment>Button in the empty window that opens the live source picker instead of a file.</comment>
+    <value>Use live audio instead</value>
+    <comment>Button in the empty window that opens the Live audio drawer instead of a file. "Live audio" is the mode's name (Main.ListenLive).</comment>
   </data>
   <data name="Main.Opening" xml:space="preserve">
     <value>Opening {0}</value>
@@ -305,8 +305,8 @@
     <comment>Accessibility name of a source row in the live picker. {0} is an app, device or system audio name.</comment>
   </data>
   <data name="SourcePicker.Title" xml:space="preserve">
-    <value>Listen live</value>
-    <comment>Heading of the live source picker drawer.</comment>
+    <value>Live audio</value>
+    <comment>Heading of the Live audio drawer (the live source picker); the same words as the top bar's button (Main.ListenLive).</comment>
   </data>
   <data name="SourcePicker.Close" xml:space="preserve">
     <value>Close</value>
