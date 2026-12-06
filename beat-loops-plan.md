@@ -42,8 +42,8 @@ Three practice features, built as one release on the tempo code that already exi
 | B6 Speed trainer in the core | Opus (player threading) | ✅ Done | 19 | After B5 (same player files) |
 | B7 Testing: loops and trainer through the command bus | Sonnet | ✅ Done | 34 | Unit and integration, CLI and MCP shape |
 | B8 UI: grid marks, snapping gestures, menus, tempo popover | Opus (UI design) | ✅ Done | 34 | After B1 sign-off and B5 |
-| B9 UI: speed trainer sheet and readout | Opus (UI design) | 🔄 In Progress | — | After B1 sign-off, B6 and B8 |
-| B10 Testing: UI and hands-on sign-off | Opus (nuanced UI checks) | ⬜ Not Started | — | Ends at an owner gate, hands-on on the Mac |
+| B9 UI: speed trainer sheet and readout | Opus (UI design) | ✅ Done | 22 | After B1 sign-off, B6 and B8 |
+| B10 Testing: UI and hands-on sign-off | Opus (nuanced UI checks) | 🔄 In Progress | — | Ends at an owner gate, hands-on on the Mac |
 | B11 Windows and Linux | Opus | ⬜ Not Started | — | Remote lanes, menus and the bypass key on both |
 | B12 Localization drafts | Sonnet | ⬜ Not Started | — | `/iadev:localize`, five languages, drafts marked needs review |
 | B13 Online guide, page copy and docs | Sonnet | ⬜ Not Started | — | `deploy/guide/`, release notes, README, contract text |
@@ -330,14 +330,14 @@ Workers must complete all items; see [Shared Worker Rules](#shared-worker-rules)
 
 **Model:** Opus (UI design). **Depends on:** B1 sign-off, B6, B8 (same window files; run after B8).
 
-- [ ] `ViewModels/SpeedTrainerViewModel.cs`: the four values with steppers bound to the allowed range, the one-line preview computed by the core's `SpeedTrainerPlan` functions, Start and Stop, and the refusal sentence shown inline when there is no loop.
-- [ ] `App/Views/SpeedTrainerSheet.axaml`: built like `ExportSheet` and `ShortcutsSheet` (same chrome, spacing and dismissal), per the mockup. Opening it with no loop offers "Loop 4 bars from here" when there is a grid.
-- [ ] Open it from the menu item added in B8 and from a right-click on the speed readout.
-- [ ] While training: the speed readout carries the approved mark, its tooltip gives the pass and the next speed, and clicking the readout (which resets to 100 % today) stops the trainer first; confirm that behaviour against the mockup.
-- [ ] The readout's change at each step is visible but calm: a brief highlight, no animation that draws the eye from the instrument.
-- [ ] Strings in the catalogs with translator comments; pseudo-locale check on the sheet.
-- [ ] Tests: view-model tests for validation, the preview text and the states; a `GalleryTests` state for the sheet and the readout while training.
-- [ ] `native/gate.sh fast` green.
+- [x] `ViewModels/SpeedTrainerViewModel.cs`: the four values with steppers bound to the allowed range, the one-line preview computed by the core's `SpeedTrainerPlan` functions, Start and Stop, and the refusal sentence shown inline when there is no loop.
+- [x] `App/Views/SpeedTrainerSheet.axaml`: built like `ExportSheet` and `ShortcutsSheet` (same chrome, spacing and dismissal), per the mockup. Opening it with no loop offers "Loop 4 bars from here" when there is a grid.
+- [x] Open it from the menu item added in B8 and from a right-click on the speed readout.
+- [x] While training: the speed readout carries the approved mark, its tooltip gives the pass and the next speed, and clicking the readout (which resets to 100 % today) stops the trainer first; confirm that behaviour against the mockup.
+- [x] The readout's change at each step is visible but calm: a brief highlight, no animation that draws the eye from the instrument.
+- [x] Strings in the catalogs with translator comments; pseudo-locale check on the sheet.
+- [x] Tests: view-model tests for validation, the preview text and the states; a `GalleryTests` state for the sheet and the readout while training.
+- [x] `native/gate.sh fast` green.
 
 Workers must complete all items; see [Shared Worker Rules](#shared-worker-rules).
 
@@ -519,6 +519,8 @@ The menu bar has File and Help today. **Default:** one new menu, proposed in B1 
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry` (24-hour time), with links to the sections affected.
+
+**2026-12-06 19:55** - B9 done (`86c7779`), fast gate green in 58 s. `SpeedTrainerViewModel` and `SpeedTrainerSheet` (from the Practice menu, the waveform menu and a right-click on the speed readout), the staircase mark on the readout, first click stops and second resets; snapshot `tempo.factor` added and B8's ½×/2× now read it. Gallery shots in `.orchestrator/beat-loops-plan/review-B9/`. Choices for the owner's pre-release review: Start on a loop that is off turns it on; Start seeks to the loop start only when the playhead is outside it; the sheet widens past 540 px for long translations; Cancel is 40 px beside the 58 px Start (as in Export; the mockup shows them equal). Check the readout's right-click (and ctrl-click on the Mac) in the real app. For B13: contract text for `tempo.factor` and `settings.get`'s `trainer`.
 
 **2026-12-06 19:30** - B8 done (`4b301a4`), fast gate green. Grid notches above the chunk ribbon, live snapping drags through the core's `BeatSnap` (new `TempoGrid.FromParts`), the Practice menu and matching waveform context menu, presets and move/halve/double keys, "4 bars" loop text and drag readout, the popover's correction row, the tempo caption and loop clear (x) button removed, `MockSession` loop commands. Gallery shots in `.orchestrator/beat-loops-plan/review-B8/`. Notes: ½×/2× and "starts here" lit states live in view-model memory because the snapshot has no `factor` (B9 adds `tempo.factor`); on Linux Ctrl+O stays Open Song, so off-the-beat O is Alt+O there; on the Mac a menu-bar click and a window key press can both fire, deduped within 300 ms (check in the real app); new strings fall back to English until B12.
 
