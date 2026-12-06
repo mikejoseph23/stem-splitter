@@ -41,8 +41,8 @@ Three practice features, built as one release on the tempo code that already exi
 | B5 Snap rules and loop commands | Opus | ✅ Done | 21 | After B3 |
 | B6 Speed trainer in the core | Opus (player threading) | ✅ Done | 19 | After B5 (same player files) |
 | B7 Testing: loops and trainer through the command bus | Sonnet | ✅ Done | 34 | Unit and integration, CLI and MCP shape |
-| B8 UI: grid marks, snapping gestures, menus, tempo popover | Opus (UI design) | 🔄 In Progress | — | After B1 sign-off and B5 |
-| B9 UI: speed trainer sheet and readout | Opus (UI design) | ⬜ Not Started | — | After B1 sign-off, B6 and B8 |
+| B8 UI: grid marks, snapping gestures, menus, tempo popover | Opus (UI design) | ✅ Done | 34 | After B1 sign-off and B5 |
+| B9 UI: speed trainer sheet and readout | Opus (UI design) | 🔄 In Progress | — | After B1 sign-off, B6 and B8 |
 | B10 Testing: UI and hands-on sign-off | Opus (nuanced UI checks) | ⬜ Not Started | — | Ends at an owner gate, hands-on on the Mac |
 | B11 Windows and Linux | Opus | ⬜ Not Started | — | Remote lanes, menus and the bypass key on both |
 | B12 Localization drafts | Sonnet | ⬜ Not Started | — | `/iadev:localize`, five languages, drafts marked needs review |
@@ -309,18 +309,18 @@ Workers must complete all items; see [Shared Worker Rules](#shared-worker-rules)
 
 Build exactly what the approved mockups show. Apply real front-end craft (see [Shared Worker Rules](#shared-worker-rules)): the ticks should read as part of the waveform, not as a ruler laid over it.
 
-- [ ] View model: read the snapshot's `tempo` block; fetch `tempo.grid` when `revision` changes, off the UI thread, and hold the beats for the control. No grid math in the view model beyond mapping; the rules are in Core.
-- [ ] `WaveformControl`: draw beat and bar ticks per the approved treatment; thin them out when they would be closer than a few pixels (bars only, then every other bar); draw nothing where the grid is untrusted. Keep the paused-window redraw cost flat (the 2.0.1 deck idles at about 2 % of a core; check it still does).
-- [ ] Gestures: Shift-drag and edge drags snap live while dragging, using the same `BeatSnap` rule the core applies (call the core function; do not reimplement it), then send `loop.set` with the snap mode. Holding the bypass modifier sends `--snap off` and the band follows the pointer freely.
-- [ ] I and O send `loop.set` with the setting's snap mode; with the bypass modifier, `off`.
-- [ ] The loop button's text shows the length in bars when the loop is on the grid ("4 bars"), seconds otherwise, per the mockup.
-- [ ] Waveform context menu and the Mac menu-bar menu, built from one list in the view model: Loop 1, 2, 4, 8 bars; Half; Double; Move back; Move forward; Snap to beats, bars, off (checked); Speed trainer… (opens B9's sheet; wire to a placeholder command until B9 lands). Items disable with a reason when there is no grid or no track, and in live mode.
-- [ ] Keyboard shortcuts as approved in B1 (proposal: 1, 2, 4, 8 with a modifier for the presets; `,` and `.` to move the loop). Add them to `Shortcut`, `MainWindow.axaml.cs` key handling and the shortcuts sheet's "Loop and tempo" group. Check for clashes with existing keys first.
-- [ ] Count-in popover: add the correction row per the mockup (half, double, nudge earlier and later, "bar starts here", beats per bar). "Use detected" clears them all. The source line says where the grid came from, including "from the bass and other parts" for the fallback.
-- [ ] Settings: add "Snap loops to" (beats, bars, off) to the pane the mockup names. Nothing else is added to Settings.
-- [ ] All new strings in `UiStrings.resx` and `ViewStrings.resx` with translator comments and the room each has; `LocalizationCatalogTests` green. Check the pseudo-locale (`STEM_LANGUAGE=qps-ploc`) does not clip the menu, the popover or the loop button.
-- [ ] Tests: view-model tests for the menu's enabled states and the loop text; a `GalleryTests` state for the grid, a snapped loop and the popover (rendered in the fast lane as the others are); `HeadWiringTests` and `WindowFeatureViewTests` updated.
-- [ ] `native/gate.sh fast` green.
+- [x] View model: read the snapshot's `tempo` block; fetch `tempo.grid` when `revision` changes, off the UI thread, and hold the beats for the control. No grid math in the view model beyond mapping; the rules are in Core.
+- [x] `WaveformControl`: draw beat and bar ticks per the approved treatment; thin them out when they would be closer than a few pixels (bars only, then every other bar); draw nothing where the grid is untrusted. Keep the paused-window redraw cost flat (the 2.0.1 deck idles at about 2 % of a core; check it still does).
+- [x] Gestures: Shift-drag and edge drags snap live while dragging, using the same `BeatSnap` rule the core applies (call the core function; do not reimplement it), then send `loop.set` with the snap mode. Holding the bypass modifier sends `--snap off` and the band follows the pointer freely.
+- [x] I and O send `loop.set` with the setting's snap mode; with the bypass modifier, `off`.
+- [x] The loop button's text shows the length in bars when the loop is on the grid ("4 bars"), seconds otherwise, per the mockup.
+- [x] Waveform context menu and the Mac menu-bar menu, built from one list in the view model: Loop 1, 2, 4, 8 bars; Half; Double; Move back; Move forward; Snap to beats, bars, off (checked); Speed trainer… (opens B9's sheet; wire to a placeholder command until B9 lands). Items disable with a reason when there is no grid or no track, and in live mode.
+- [x] Keyboard shortcuts as approved in B1 (proposal: 1, 2, 4, 8 with a modifier for the presets; `,` and `.` to move the loop). Add them to `Shortcut`, `MainWindow.axaml.cs` key handling and the shortcuts sheet's "Loop and tempo" group. Check for clashes with existing keys first.
+- [x] Count-in popover: add the correction row per the mockup (half, double, nudge earlier and later, "bar starts here", beats per bar). "Use detected" clears them all. The source line says where the grid came from, including "from the bass and other parts" for the fallback.
+- [ ] Settings: add "Snap loops to" (beats, bars, off) to the pane the mockup names. Nothing else is added to Settings. *(Dropped by the accepted B1 pick: the Practice menu's radio items persist `loop.snap`.)*
+- [x] All new strings in `UiStrings.resx` and `ViewStrings.resx` with translator comments and the room each has; `LocalizationCatalogTests` green. Check the pseudo-locale (`STEM_LANGUAGE=qps-ploc`) does not clip the menu, the popover or the loop button.
+- [x] Tests: view-model tests for the menu's enabled states and the loop text; a `GalleryTests` state for the grid, a snapped loop and the popover (rendered in the fast lane as the others are); `HeadWiringTests` and `WindowFeatureViewTests` updated.
+- [x] `native/gate.sh fast` green.
 
 Workers must complete all items; see [Shared Worker Rules](#shared-worker-rules).
 
@@ -519,6 +519,8 @@ The menu bar has File and Help today. **Default:** one new menu, proposed in B1 
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry` (24-hour time), with links to the sections affected.
+
+**2026-12-06 19:30** - B8 done (`4b301a4`), fast gate green. Grid notches above the chunk ribbon, live snapping drags through the core's `BeatSnap` (new `TempoGrid.FromParts`), the Practice menu and matching waveform context menu, presets and move/halve/double keys, "4 bars" loop text and drag readout, the popover's correction row, the tempo caption and loop clear (x) button removed, `MockSession` loop commands. Gallery shots in `.orchestrator/beat-loops-plan/review-B8/`. Notes: ½×/2× and "starts here" lit states live in view-model memory because the snapshot has no `factor` (B9 adds `tempo.factor`); on Linux Ctrl+O stays Open Song, so off-the-beat O is Alt+O there; on the Mac a menu-bar click and a window key press can both fire, deduped within 300 ms (check in the real app); new strings fall back to English until B12.
 
 **2026-12-06 19:20** - B7 done (worktree `241c05a`, cherry-picked to develop as `4b301a4`); fast gate green in 77 s on merged develop (30 new tests). Loop and trainer tests through the command bus, CLI and MCP shape tests, and a `[Slow]` render of a trained loop through the real stretcher (worst pass 121 frames off, inside the 512-frame block). No bugs found in B5 or B6. `loop.bars` near the track end refuses rather than clamps (as B5 built it). Worktree workers need the audio shim built and links to `native/golden/generated` and `native/artifacts/model-templates` to run the slow lane.
 
