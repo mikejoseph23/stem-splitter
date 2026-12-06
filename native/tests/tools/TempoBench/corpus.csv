@@ -1,0 +1,8 @@
+# Provisional tempo corpus (B2, 2026-12-06): the three songs in test-tracks/, by file name only. The owner will replace
+# it with a curated list (FU9). No published tempos are known for these files (they carry no tags), so the values were
+# measured by fitting a line to the detected drum beats in 30 second sections (TempoBench --sections 30); the octave
+# is the one the drums are counted in and has not been checked by ear.
+file,bpm,category,note
+1.m4a,155,"strong drums, live, tempo drifts up, 20 s intro without drums","uncertain: measured, rises from about 152 to 160 over the song; 155 is the mean"
+2.m4a,124,"steady programmed beat","measured: 124.0 in every 30 s section"
+3.m4a,169,"strong drums, live, weak stretches, tempo drifts up","uncertain: measured, about 166 to 176 over the song; 169 is the mean"

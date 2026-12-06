@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>TempoBench</AssemblyName>
+    <RootNamespace>TempoBench</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\StemSplitter.Core\StemSplitter.Core.csproj" />
+  </ItemGroup>
+</Project>

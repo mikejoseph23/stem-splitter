@@ -173,15 +173,22 @@ public class TempoDetectorTests
         return (library, info, drums);
     }
 
-    private static void Write(StemLibrary library, TrackInfo info, float[] drums, int chunk)
+    private static void Write(StemLibrary library, TrackInfo info, float[] drums, int chunk) =>
+        Write(library, info, new Dictionary<string, float[]> { ["drums"] = drums }, chunk);
+
+    /// <summary>Writes chunk <paramref name="chunk"/> with each named stem's audio on both channels (silence for the rest).</summary>
+    private static void Write(StemLibrary library, TrackInfo info, IReadOnlyDictionary<string, float[]> stems, int chunk)
     {
         var (start, end) = library.ChunkBounds(info.Id, chunk);
         int n = (int)(end - start);
         var planar = new float[info.Sources.Count * 2 * n];
-        int d = info.Sources.ToList().IndexOf("drums");
-        if (d >= 0)
-            for (int c = 0; c < 2; c++)
-                Array.Copy(drums, start, planar, (d * 2 + c) * n, n);
+        foreach (var (name, audio) in stems)
+        {
+            int d = info.Sources.ToList().IndexOf(name);
+            if (d >= 0)
+                for (int c = 0; c < 2; c++)
+                    Array.Copy(audio, start, planar, (d * 2 + c) * n, n);
+        }
         library.WriteChunk(info.Id, chunk, planar);
     }
 
@@ -221,7 +228,7 @@ public class TempoDetectorTests
     }
 
     [Fact]
-    public void A_track_without_a_drums_stem_gets_no_grid()
+    public void A_track_without_a_drums_stem_and_nothing_else_to_follow_gets_no_grid()
     {
         using var dir = new TempDir();
         var (library, info, drums) = Track(dir, ["vocals", "other"], seconds: 12);
@@ -232,6 +239,62 @@ public class TempoDetectorTests
         session.ChunksReady(Enumerable.Repeat(true, info.NumChunks).ToArray());
         Assert.True(session.WaitIdle(TimeSpan.FromSeconds(5)));
         Assert.Equal(0, calls);
+    }
+
+    [Fact]
+    public void A_track_without_a_drums_stem_follows_its_bass_and_other_stems()
+    {
+        using var dir = new TempDir();
+        var (library, info, _) = Track(dir, ["bass", "other", "vocals"]);
+        using var lib = library;
+        var beats = SyntheticDrums.Steady(120, 24);
+        var stems = new Dictionary<string, float[]>
+        {
+            ["bass"] = SyntheticDrums.Bass(beats, 24),
+            ["other"] = SyntheticDrums.Chords(beats, 24),
+            ["vocals"] = SyntheticDrums.Render(SyntheticDrums.Steady(97, 24), 24), // left out of the mix: another tempo
+        };
+        var grids = new List<BeatGrid>();
+        using var session = new TempoDetector(library).Open(info, g => { lock (grids) grids.Add(g); });
+        for (int c = 0; c < info.NumChunks; c++) Write(library, info, stems, c);
+        session.ChunksReady(Enumerable.Repeat(true, info.NumChunks).ToArray());
+        Assert.True(session.WaitIdle(TimeSpan.FromSeconds(10)));
+        BeatGrid last;
+        lock (grids) last = grids[^1];
+        Assert.Equal(BeatSource.Mix, last.Source);
+        Assert.InRange(last.Bpm, 118.8, 121.2);
+        Assert.True(last.IsUsable, $"confidence {last.Confidence}");
+    }
+
+    [Fact]
+    public void Drums_that_stop_for_a_break_are_carried_through_it_by_the_mix_as_the_chunks_arrive()
+    {
+        using var dir = new TempDir();
+        var (library, info, _) = Track(dir, ["drums", "bass", "other", "vocals"], seconds: 48);
+        using var lib = library;
+        var beats = SyntheticDrums.Steady(120, 48);
+        var stems = new Dictionary<string, float[]>
+        {
+            ["drums"] = SyntheticDrums.Silence(SyntheticDrums.Render(beats, 48, jitterMs: 4), 18, 34),
+            ["bass"] = SyntheticDrums.Bass(beats, 48),
+            ["other"] = SyntheticDrums.Chords(beats, 48),
+        };
+        var grids = new List<BeatGrid>();
+        using var session = new TempoDetector(library).Open(info, g => { lock (grids) grids.Add(g); });
+        var ready = new bool[info.NumChunks];
+        for (int c = 0; c < info.NumChunks; c++)
+        {
+            Write(library, info, stems, c);
+            ready[c] = true;
+            session.ChunksReady(ready);
+            Assert.True(session.WaitIdle(TimeSpan.FromSeconds(10)));
+        }
+        BeatGrid last;
+        lock (grids) last = grids[^1];
+        Assert.Equal(BeatSource.Drums, last.Source);
+        Assert.True(last.TryBeatNear(26 * Sr, 0, out double beat, out _, out double sure));
+        Assert.True(sure >= BeatGrid.Usable, $"the middle of the break: confidence {sure}");
+        Assert.InRange(Math.Abs(beat - beats.Select(t => t * Sr).MinBy(t => Math.Abs(t - beat))), 0, 0.025 * Sr);
     }
 
     [Fact]

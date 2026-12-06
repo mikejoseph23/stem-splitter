@@ -19,6 +19,8 @@ public sealed record TempoEstimate(double Bpm, double Confidence, IReadOnlyList<
 /// 70 and 180 bpm unless the audio says otherwise, and the period is then followed from window to window so a song that
 /// drifts or ramps keeps its grid. The beats come from a dynamic-programming tracker (Ellis 2007) that places one beat
 /// near every period, on the onsets. Stretches of envelope that are not known yet (not separated) are analysed apart.
+/// A tracker for the mix (<see cref="BeatSource.Mix"/>) follows the period more tightly and trusts its beats only where
+/// they are also regular, because a mix has onsets off the beat that the drums do not.
 /// </summary>
 /// <remarks>
 /// Keeps the autocorrelation of windows it has seen, so calling it again as more of the track arrives costs only the
@@ -46,9 +48,16 @@ public sealed class BeatTracker
     private const double Tightness = 100;          // the tracker's penalty for a beat off the period (Ellis's alpha)
     private const double FollowRange = 0.06;       // a window's period may move this much from its neighbour's
     private const double MaxDrift = 0.2;           // and this much from the song's
+    private const int RegularSpan = 8;             // intervals either side of a beat for its regularity
+    private const double RegularTolerance = 0.05;  // an interval this close to the period is steady
+    private const double MixFollowRange = 0.03;    // the same for the mix, whose periodicity is less clear
+    private const double MixMaxDrift = 0.08;
     private const double FasterOctaveRatio = 0.35; // off-beat strength (of the on-beat) that makes the faster octave the beat
 
     private readonly double _fps;
+    private readonly BeatSource _source;
+    private readonly double _followRange;
+    private readonly double _maxDrift;
     private readonly int _window;
     private readonly int _hop;
     private readonly int _lagMin;
@@ -65,11 +74,14 @@ public sealed class BeatTracker
         public double Center => Start + Length / 2.0;
     }
 
-    /// <summary>A tracker for envelopes at <paramref name="frameRate"/> frames a second.</summary>
-    public BeatTracker(double frameRate)
+    /// <summary>A tracker for envelopes at <paramref name="frameRate"/> frames a second, of the drums or of the mix.</summary>
+    public BeatTracker(double frameRate, BeatSource source = BeatSource.Drums)
     {
         if (!(frameRate > 0)) throw new ArgumentOutOfRangeException(nameof(frameRate));
         _fps = frameRate;
+        _source = source;
+        _followRange = source == BeatSource.Mix ? MixFollowRange : FollowRange;
+        _maxDrift = source == BeatSource.Mix ? MixMaxDrift : MaxDrift;
         _window = (int)Math.Round(WindowSeconds * frameRate);
         _hop = (int)Math.Round(WindowHopSeconds * frameRate);
         _lagMin = (int)Math.Floor(60 * frameRate / MaxBpm);
@@ -79,9 +91,11 @@ public sealed class BeatTracker
     /// <summary>
     /// Analyses <paramref name="flux"/> (the onset envelope) where <paramref name="known"/> is true. <paramref name="lowFlux"/>
     /// is the envelope of the low and middle frequencies only (kick and snare, not hats), which decides between two
-    /// octaves of the tempo; <paramref name="level"/> is each frame's RMS, for the silence test.
+    /// octaves of the tempo; <paramref name="level"/> is each frame's RMS, for the silence test. A
+    /// <paramref name="hintBpm"/> above zero (the drums' tempo, when the mix fills a stretch where they are missing) is
+    /// taken as the tempo when the envelope has a peak near it, instead of choosing one.
     /// </summary>
-    public TempoEstimate Analyze(ReadOnlySpan<float> flux, ReadOnlySpan<float> lowFlux, ReadOnlySpan<float> level, ReadOnlySpan<bool> known)
+    public TempoEstimate Analyze(ReadOnlySpan<float> flux, ReadOnlySpan<float> lowFlux, ReadOnlySpan<float> level, ReadOnlySpan<bool> known, double hintBpm = 0)
     {
         var segments = Segments(known);
         if (segments.Count == 0) return TempoEstimate.None;
@@ -101,12 +115,13 @@ public sealed class BeatTracker
         foreach (var w in all)
             for (int l = 0; l < lags; l++) rho[l] += w.Rho[l] / all.Count;
 
-        double period = ChoosePeriod(rho, lowFlux, all);
+        double period = hintBpm > 0 ? HintedPeriod(rho, hintBpm) : ChoosePeriod(rho, lowFlux, all);
         if (period <= 0) return TempoEstimate.None;
 
         // Follow the period through each stretch, then track the beats.
         var beats = new List<double>();
         var beatWindow = new List<double>(); // each beat's periodicity score (of the window nearest it)
+        var regular = new List<double>();    // each beat's regularity (the share of steady intervals around it)
         var windowScores = new List<double>();
         double onBeat = 0, overall = 0;
         int beatCount = 0, frameCount = 0;
@@ -115,10 +130,11 @@ public sealed class BeatTracker
             var (a, b) = segments[s];
             var ws = windows[s].Where(w => w.Energy >= 1e-4 * maxEnergy).ToList();
             if (ws.Count == 0) continue;
-            Follow(ws, period);
+            Follow(ws, period, _followRange, _maxDrift);
             var scores = ws.Select(Periodicity).ToArray();
             windowScores.AddRange(scores);
-            var (segBeats, onsets) = Track(flux, a, b, ws);
+            var (segBeats, onsets, segPeriods) = Track(flux, a, b, ws);
+            regular.AddRange(Regularity(segBeats, segPeriods));
             int k = 0;
             foreach (double t in segBeats)
             {
@@ -140,7 +156,7 @@ public sealed class BeatTracker
         }
         if (beats.Count < 2 || windowScores.Count == 0) return TempoEstimate.None;
 
-        double bpm = BpmOf(beats);
+        double bpm = BpmOf(beats, _source == BeatSource.Mix ? RegularTolerance : 0.15);
         if (bpm <= 0) return TempoEstimate.None;
 
         // Alignment says whether the beats sit on onsets (noise has none); each window's periodicity says whether there
@@ -152,7 +168,42 @@ public sealed class BeatTracker
         double typical = sorted[(int)(0.75 * (sorted.Count - 1))];
         double confidence = Math.Round(typical * alignScore, 3);
         var strength = beatWindow.Select(v => Math.Round(v * alignScore, 3)).ToArray();
+        if (_source == BeatSource.Mix)
+        {
+            // The mix has onsets off the beat (syncopated bass, chords on the "and", melody), so a periodicity can be
+            // clear while the beats placed on it are not: the mix is trusted only where its beats are also regular.
+            var regSorted = regular.OrderBy(v => v).ToList();
+            confidence = Math.Round(confidence * RegularScore(regSorted[(int)(0.75 * (regSorted.Count - 1))]), 3);
+            for (int i = 0; i < strength.Length; i++) strength[i] = Math.Round(strength[i] * RegularScore(regular[i]), 3);
+        }
         return new TempoEstimate(bpm, confidence, beats, strength);
+    }
+
+    /// <summary>Maps a regularity to a factor of the mix's confidence: scattered beats (below 0.6) give 0, a steady pulse (0.8 and up) 1.</summary>
+    private static double RegularScore(double regularity) => Math.Clamp((regularity - 0.6) / 0.2, 0, 1);
+
+    /// <summary>
+    /// How regular the beats are around each beat, 0 to 1: the share of the intervals among the nearest
+    /// <see cref="RegularSpan"/> either side that are within <see cref="RegularTolerance"/> of the period there. A clear
+    /// pulse gives beats a period apart; where the tracker has to bend to reach the onsets (syncopation with no pulse
+    /// under it, rubato) the intervals scatter.
+    /// </summary>
+    private static double[] Regularity(List<double> beats, List<double> periods)
+    {
+        int n = beats.Count;
+        var result = new double[n];
+        if (n < 2) return result;
+        var steady = new double[n - 1];
+        for (int i = 0; i + 1 < n; i++)
+            steady[i] = Math.Abs((beats[i + 1] - beats[i]) / periods[i] - 1) <= RegularTolerance ? 1 : 0;
+        for (int i = 0; i < n; i++)
+        {
+            int lo = Math.Max(0, i - RegularSpan), hi = Math.Min(n - 2, i + RegularSpan - 1);
+            double sum = 0;
+            for (int j = lo; j <= hi; j++) sum += steady[j];
+            result[i] = sum / (hi - lo + 1);
+        }
+        return result;
     }
 
     /// <summary>
@@ -279,6 +330,15 @@ public sealed class BeatTracker
 
     private double BpmAt(double lag) => 60 * _fps / lag;
 
+    /// <summary>The period nearest <paramref name="bpm"/>: the autocorrelation's peak within 4 % of it, else the hint itself.</summary>
+    private double HintedPeriod(float[] rho, double bpm)
+    {
+        double lag = 60 * _fps / bpm;
+        if (lag < _lagMin || lag > rho.Length - 3) return 0;
+        var peak = PeakNear(rho, lag, 0.04);
+        return peak.Interior && peak.Value > 0 ? peak.Lag : lag;
+    }
+
     /// <summary>
     /// Picks the beat period (frames): the strongest pulse, then the octave of it that is musically sensible. Of the
     /// octaves in the preferred range, the slower is the beat unless the faster is the stronger periodicity, or kick and
@@ -370,9 +430,10 @@ public sealed class BeatTracker
     /// <summary>
     /// Follows the period from window to window: from the window where it is clearest, each neighbour takes the peak
     /// within a few percent of the last. A window with no clear peak there (a break, a fill, a section in another feel)
-    /// keeps its neighbour's, and the period never wanders more than <see cref="MaxDrift"/> from the song's.
+    /// keeps its neighbour's, and the period never wanders more than <paramref name="maxDrift"/> from the song's
+    /// (<see cref="MaxDrift"/> for the drums; less for the mix, whose periodicity is less clear).
     /// </summary>
-    private static void Follow(List<Window> ws, double period)
+    private static void Follow(List<Window> ws, double period, double followRange, double maxDrift)
     {
         int anchor = 0;
         double best = double.NegativeInfinity;
@@ -388,8 +449,8 @@ public sealed class BeatTracker
 
         double Step(Window w, double from)
         {
-            var peak = PeakNear(w.Rho, from, FollowRange);
-            bool near = Math.Abs(Math.Log(peak.Lag / period)) <= Math.Log(1 + MaxDrift);
+            var peak = PeakNear(w.Rho, from, followRange);
+            bool near = Math.Abs(Math.Log(peak.Lag / period)) <= Math.Log(1 + maxDrift);
             return peak.Interior && peak.Value >= 0.1 && near ? peak.Lag : from;
         }
     }
@@ -400,7 +461,7 @@ public sealed class BeatTracker
     /// The beats of one stretch: dynamic programming over the onset envelope with the followed period, then each beat
     /// moved to the onset peak beside it. Returns the beats (frames) and the normalised onset strength of the stretch.
     /// </summary>
-    private (List<double> Beats, float[] Onsets) Track(ReadOnlySpan<float> flux, int a, int b, List<Window> ws)
+    private (List<double> Beats, float[] Onsets, List<double> Periods) Track(ReadOnlySpan<float> flux, int a, int b, List<Window> ws)
     {
         int n = b - a;
         var onsets = new float[n];
@@ -410,7 +471,7 @@ public sealed class BeatTracker
         double var = 0;
         for (int i = 0; i < n; i++) var += (flux[a + i] - mean) * (flux[a + i] - mean);
         double std = Math.Sqrt(var / Math.Max(1, n - 1));
-        if (std <= 0) return ([], onsets);
+        if (std <= 0) return ([], onsets, []);
         for (int i = 0; i < n; i++) onsets[i] = (float)(flux[a + i] / std);
 
         // The period at every frame, between window centres.
@@ -497,17 +558,20 @@ public sealed class BeatTracker
             }
             refined.Add(a + pos);
         }
-        return (refined, onsets);
+        return (refined, onsets, beats.Select(t => period[(int)t]).ToList());
     }
 
-    /// <summary>The tempo of the beats: from the mean interval, leaving out gaps and doubled beats (more than 15 % off the median).</summary>
-    private double BpmOf(List<double> beats)
+    /// <summary>
+    /// The tempo of the beats: from the mean interval, leaving out gaps and doubled beats (more than
+    /// <paramref name="tolerance"/> off the median; 15 % for the drums, 5 % for the mix, whose bent intervals would pull the mean).
+    /// </summary>
+    private double BpmOf(List<double> beats, double tolerance)
     {
         var intervals = new List<double>();
         for (int i = 1; i < beats.Count; i++) intervals.Add(beats[i] - beats[i - 1]);
         var sorted = intervals.OrderBy(v => v).ToList();
         double median = sorted[sorted.Count / 2];
-        var kept = intervals.Where(v => Math.Abs(v - median) <= 0.15 * median).ToList();
+        var kept = intervals.Where(v => Math.Abs(v - median) <= tolerance * median).ToList();
         if (kept.Count == 0 || median <= 0) return 0;
         return 60 * _fps / kept.Average();
     }

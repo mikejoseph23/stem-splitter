@@ -24,5 +24,6 @@
   </Folder>
   <Folder Name="/tests/tools/">
     <Project Path="tests/tools/LibraryProbe/LibraryProbe.csproj" />
+    <Project Path="tests/tools/TempoBench/TempoBench.csproj" />
   </Folder>
 </Solution>

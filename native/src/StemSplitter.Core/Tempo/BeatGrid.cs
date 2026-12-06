@@ -1,16 +1,21 @@
 namespace StemSplitter.Core.Tempo;
 
 /// <summary>
-/// A track's detected beat grid, in source samples: the beats the tracker found in the separated drums, their average
-/// tempo, and how sure it is. Beats are only where the drums have been separated and analysed; between analysed
-/// stretches there are none. Immutable.
+/// A track's detected beat grid, in source samples: the beats the tracker found in the separated drums (or, where the
+/// drums fail, in the mix without them; see <see cref="TempoAnalyzer"/>), their average tempo, and how sure it is.
+/// Beats are only where the audio has been separated and analysed; between analysed stretches there are none. Immutable.
 /// </summary>
 /// <param name="Bpm">The average tempo of the beats (beats per minute).</param>
 /// <param name="Confidence">0 to 1; the count-in uses the grid at <see cref="Usable"/> or above.</param>
 /// <param name="Beats">Beat positions in source samples (fractional), ascending.</param>
 /// <param name="Strength">The confidence where each beat is (0 to 1), one per beat.</param>
 /// <param name="SampleRate">The track's sample rate.</param>
-public sealed record BeatGrid(double Bpm, double Confidence, IReadOnlyList<double> Beats, IReadOnlyList<double> Strength, int SampleRate)
+/// <param name="Source">
+/// Where most of the beats came from (diagnostics and the tooltip): the drums, or the mix where a track has no drums or
+/// they are too weak to follow. <see cref="Bpm"/> and <see cref="Confidence"/> are that source's.
+/// </param>
+public sealed record BeatGrid(double Bpm, double Confidence, IReadOnlyList<double> Beats, IReadOnlyList<double> Strength, int SampleRate,
+    BeatSource Source = BeatSource.Drums)
 {
     /// <summary>No grid: nothing detected.</summary>
     public static BeatGrid None(int sampleRate) => new(0, 0, [], [], sampleRate);
@@ -28,14 +33,40 @@ public sealed record BeatGrid(double Bpm, double Confidence, IReadOnlyList<doubl
     public bool IsUsable => Confidence >= Usable && Bpm > 0 && Beats.Count >= 2;
 
     /// <summary>Converts the tracker's frames into a grid in source samples.</summary>
-    public static BeatGrid From(TempoEstimate estimate, OnsetFraming framing)
+    public static BeatGrid From(TempoEstimate estimate, OnsetFraming framing, BeatSource source = BeatSource.Drums)
     {
         double offset = PhaseOffsetSeconds * framing.SampleRate;
         var beats = estimate.Beats.Select(t => framing.SampleAt(t) + offset).ToArray();
-        return new BeatGrid(Math.Round(estimate.Bpm, 2), estimate.Confidence, beats, estimate.Strength, framing.SampleRate);
+        return new BeatGrid(Math.Round(estimate.Bpm, 2), estimate.Confidence, beats, estimate.Strength, framing.SampleRate, source);
     }
 
-    /// <summary>Detects the grid of a whole mono signal at once (tests and offline use).</summary>
+    /// <summary>
+    /// Detects the grid of a whole track at once as the detector does it (tests and offline use): from the mono
+    /// <paramref name="drums"/>, falling back on the mono <paramref name="mix"/> (the stems without drums and vocals,
+    /// summed) where the drums fail. Either may be empty: no drums stem, or no stems for a mix.
+    /// </summary>
+    public static BeatGrid Detect(ReadOnlySpan<float> drums, ReadOnlySpan<float> mix, int sampleRate)
+    {
+        var framing = new OnsetFraming(sampleRate);
+        int frames = framing.FrameCount(Math.Max(drums.Length, mix.Length));
+        var drumTrack = drums.Length > 0 ? Pad(OnsetTrack.Of(drums, sampleRate), frames) : null;
+        var mixTrack = mix.Length > 0 ? Pad(OnsetTrack.Of(mix, sampleRate), frames) : null;
+        return new TempoAnalyzer(framing, frames).Analyze(drumTrack, _ => mixTrack);
+
+        static OnsetTrack Pad(OnsetTrack track, int frames)
+        {
+            if (track.Frames == frames) return track;
+            var padded = new OnsetTrack(frames);
+            int n = Math.Min(frames, track.Frames);
+            Array.Copy(track.Flux, padded.Flux, n);
+            Array.Copy(track.LowFlux, padded.LowFlux, n);
+            Array.Copy(track.Level, padded.Level, n);
+            Array.Copy(track.Known, padded.Known, n);
+            return padded;
+        }
+    }
+
+    /// <summary>Detects the grid of a whole mono drums signal at once, with no fallback (tests and offline use).</summary>
     public static BeatGrid Detect(ReadOnlySpan<float> mono, int sampleRate)
     {
         var (flux, lowFlux, level, framing) = OnsetEnvelope.Of(mono, sampleRate);
