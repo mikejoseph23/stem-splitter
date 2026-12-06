@@ -29,10 +29,13 @@ Subcommands:
   check-staged    UPLOAD --version V --download ID=FILE ... [--feed NAME ...] [--i18n DIR] [--languages en,fr]
                   the staged folder holds exactly the downloads, the feeds, the page (and one folder per extra
                   language holding only its page), its images and web.config, and every page links each download with
-                  its true size and SHA-256
+                  its true size and SHA-256; and guide/ holds the user guide and exactly the pictures it shows
   images          [--i18n DIR] [--languages en,fr]
                   the images and clips the rendered pages show, one per line: icon.png, screenshot-live.png, each
                   language's screenshot, demo-live.mp4 and demo-file.mp4 (stage-release.sh copies them from deploy/)
+  guide           [--deploy DIR]
+                  the user guide as staged, one path per line: guide/index.html, then each picture it shows
+                  (stage-release.sh copies them from deploy/guide/)
   check-page      PAGE --upload DIR [--path fr] --version V --download ID=FILE ... [--i18n DIR]
                   a page as the site serves it at /<path>/ (verify-published.sh): the right <html lang>, hreflang links
                   and switcher for every language staged in DIR, and each download's link, size and SHA-256 equal to the
@@ -224,6 +227,53 @@ _TAG = re.compile(r"</?([a-zA-Z][a-zA-Z0-9]*)")
 LIVE_SCREENSHOT = "screenshot-live.png"
 # Short silent loops behind the page's Live and File tabs (the stills are their posters), shown by every language's page.
 PAGE_CLIPS = ("demo-live.mp4", "demo-file.mp4")
+
+
+# The user guide: one page (English) and its screenshots in a folder of its own, deploy/guide/, published as it is at
+# <folder>/guide/. The app's Help menu and every language's page link it.
+GUIDE_DIR = "guide"
+_IMG_SRC = re.compile(r'<img\b[^>]*?\bsrc="([^"]+)"')
+
+
+def _guide_pictures(text: str) -> list[str]:
+    """The pictures a guide page shows from its own folder, in page order (../icon.png belongs to the download page)."""
+    seen: list[str] = []
+    for src in _IMG_SRC.findall(text):
+        if "/" not in src and src not in seen:
+            seen.append(src)
+    return seen
+
+
+def guide_files(deploy: Path) -> list[str]:
+    """The guide as staged, paths from the folder root: guide/index.html, then every picture it shows."""
+    text = (deploy / GUIDE_DIR / "index.html").read_text(encoding="utf-8")
+    return [f"{GUIDE_DIR}/index.html"] + [f"{GUIDE_DIR}/{name}" for name in _guide_pictures(text)]
+
+
+def check_guide(upload: Path) -> list[str]:
+    """Problems with the staged guide: its page is there and links back to the download page, every picture it shows
+    is a real PNG beside it, and the folder holds nothing else."""
+    folder = upload / GUIDE_DIR
+    page = folder / "index.html"
+    if not page.is_file():
+        return [f"missing: {GUIDE_DIR}/index.html (the user guide)"]
+    text = page.read_text(encoding="utf-8")
+    problems = []
+    if "{{" in text:
+        problems.append(f"{GUIDE_DIR}/index.html has an unreplaced placeholder")
+    if 'href="../"' not in text:
+        problems.append(f"{GUIDE_DIR}/index.html does not link back to the download page")
+    shown = set(_guide_pictures(text))
+    inside = {n for n in os.listdir(folder) if n not in (".DS_Store", "index.html")}
+    for name in sorted(shown - inside):
+        problems.append(f"{GUIDE_DIR}/index.html shows {name}, which is not staged")
+    for name in sorted(inside - shown):
+        problems.append(f"{GUIDE_DIR}/{name} is not shown by the guide")
+    for name in sorted(shown & inside):
+        data = (folder / name).read_bytes()
+        if len(data) < 1000 or data[:8] != b"\x89PNG\r\n\x1a\n":
+            problems.append(f"{GUIDE_DIR}/{name} is not a real PNG")
+    return problems
 
 
 class Language:
@@ -547,6 +597,8 @@ def _check_page(upload: Path, rel: str, *, lang: Language, languages: list[Langu
     for img in ("icon.png", LIVE_SCREENSHOT, lang.screenshot, *PAGE_CLIPS):
         if f'src="{root}{img}"' not in text:
             problems.append(f"{rel} does not show {img}")
+    if f'href="{root}{GUIDE_DIR}/"' not in text:
+        problems.append(f"{rel} does not link the guide ({root}{GUIDE_DIR}/)")
     if page.lang != lang.code:
         problems.append(f"{rel} says <html lang={page.lang!r}>, expected {lang.code!r}")
     if len(languages) > 1:
@@ -571,14 +623,16 @@ def check_staged(upload: Path, *, version: str, downloads: dict[str, str], feeds
     names = {n for n in os.listdir(upload) if n != ".DS_Store"}
     for n in sorted(names):
         if (upload / n).is_dir():
+            if n == GUIDE_DIR:
+                continue  # checked below (check_guide)
             if n not in folders:
-                problems.append(f"subfolder {n}: only the page's language folders ({', '.join(sorted(folders)) or 'none'}) may be staged")
+                problems.append(f"subfolder {n}: only {GUIDE_DIR}/ and the page's language folders ({', '.join(sorted(folders)) or 'none'}) may be staged")
                 continue
             inside = {m for m in os.listdir(upload / n) if m != ".DS_Store"}
             if inside != {"index.html"}:
                 problems.append(f"{n}/ must hold only index.html, holds {', '.join(sorted(inside)) or 'nothing'}")
     images = page_images(languages)
-    expected = set(downloads.values()) | set(feeds) | {"index.html", "web.config"} | set(page_files(languages)) | folders
+    expected = set(downloads.values()) | set(feeds) | {"index.html", "web.config"} | set(page_files(languages)) | folders | {GUIDE_DIR}
     if names - expected:
         problems.append(f"unexpected file(s): {', '.join(sorted(names - expected))}")
     if expected - names:
@@ -591,6 +645,7 @@ def check_staged(upload: Path, *, version: str, downloads: dict[str, str], feeds
     for lang in languages:
         rel = f"{lang.path}/index.html" if lang.path else "index.html"
         problems += _check_page(upload, rel, lang=lang, languages=languages, version=version, downloads=downloads)
+    problems += check_guide(upload)
     for img in images:
         data = (upload / img).read_bytes()
         if len(data) < 1000 or data[:8] != b"\x89PNG\r\n\x1a\n":
@@ -704,6 +759,8 @@ def main(argv: list[str]) -> int:
     a = sub.add_parser("images")
     a.add_argument("--i18n", type=Path, default=I18N_DIR)
     a.add_argument("--languages")
+    a = sub.add_parser("guide")
+    a.add_argument("--deploy", type=Path, default=REPO_ROOT / "deploy")
     a = sub.add_parser("check-page")
     a.add_argument("page", type=Path)
     a.add_argument("--upload", type=Path, required=True)
@@ -771,6 +828,12 @@ def main(argv: list[str]) -> int:
         except (OSError, ValueError, KeyError) as ex:
             return _report(str(args.i18n), [str(ex)])
         print("\n".join(page_files(languages)))
+        return 0
+    if args.cmd == "guide":
+        try:
+            print("\n".join(guide_files(args.deploy)))
+        except OSError as ex:
+            return _report(str(args.deploy / GUIDE_DIR), [f"the guide cannot be read ({ex})"])
         return 0
     if args.cmd == "check-page":
         return _report(f"/{args.path + '/' if args.path else ''}", check_served_page(

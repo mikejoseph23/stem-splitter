@@ -211,7 +211,8 @@ e = os.environ
 pid, ver, src, out = e['PACKAGE_ID'], e['VERSION'], e['SRC'], e['NUPKG']
 pkgver = e['PKG_VERSION']
 installers, feeds = e['INSTALLERS'].split(), e['FEEDS'].split()
-# check-staged has vouched for the folder: flat, plus one folder per extra page language holding its index.html.
+# check-staged has vouched for the folder: flat, plus one folder per extra page language holding its index.html
+# and guide/ (the user guide and its pictures).
 # Paths in the package use '/', as LymeDeploy matches them (fr/index.html).
 names = sorted(os.path.relpath(os.path.join(d, f), src).replace(os.sep, '/')
                for d, _, files in os.walk(src) for f in files if f != '.DS_Store')

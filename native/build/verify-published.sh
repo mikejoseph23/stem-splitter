@@ -11,6 +11,8 @@
 #     size and SHA-256 (release_staging.py check-page);
 #   - the page's images (icon.png, screenshot.png and each language's screenshot-<lang>.png) answer 200 with the
 #     staged bytes, and its clips (demo-live.mp4, demo-file.mp4) too, served as video/mp4 (IIS's own mapping);
+#   - the user guide (guide/) answers 200 with the staged guide/index.html, and each of its pictures with the staged
+#     bytes;
 #   - each installer (the arm64 and x64 DMGs, the x64 MSI, the x86_64 AppImage) answers 200 with a Content-Length equal
 #     to the staged size,
 #     and the downloaded bytes have the staged SHA-256;
@@ -87,6 +89,7 @@ check_page www "$BASE"
 for lang_page in "$UPLOAD"/*/index.html; do
   [[ -f "$lang_page" ]] || continue
   lang_dir="$(basename "$(dirname "$lang_page")")"
+  [[ "$lang_dir" == guide ]] && continue   # the user guide, checked below: it is not a language's page
   check_page "www $lang_dir/" "$BASE$lang_dir/" "$lang_page" "$lang_dir"
 done
 
@@ -111,6 +114,23 @@ for clip in demo-live.mp4 demo-file.mp4; do
   elif [[ "$(sha256_of "$TMP/clip.bin")" == "$(sha256_of "$UPLOAD/$clip")" ]]; then ok "$clip: 200, video/mp4, identical to the staged file"
   else bad "$clip: 200 but differs from the staged file (stale edge cache?)"; fi
 done
+
+# The user guide: its page and every staged picture beside it, byte for byte.
+if [[ ! -f "$UPLOAD/guide/index.html" ]]; then bad "staged guide/index.html not found in $UPLOAD"
+else
+  code="$("${CURL[@]}" -o "$TMP/guide.html" -w '%{http_code}' "${BASE}guide/?$CB" 2>"$TMP/err" || true)"
+  if [[ "$code" != 200 ]]; then bad "guide page: HTTP $code $(cat "$TMP/err")"
+  elif [[ "$(sha256_of "$TMP/guide.html")" == "$(sha256_of "$UPLOAD/guide/index.html")" ]]; then ok "guide page: 200, identical to the staged guide/index.html"
+  else bad "guide page: 200 but differs from the staged guide/index.html (stale edge cache?)"; fi
+  for img in "$UPLOAD"/guide/*.png; do
+    [[ -f "$img" ]] || continue
+    name="guide/$(basename "$img")"
+    code="$("${CURL[@]}" -o "$TMP/img.bin" -w '%{http_code}' "$BASE$name?$CB" 2>"$TMP/err" || true)"
+    if [[ "$code" != 200 ]]; then bad "$name: HTTP $code $(cat "$TMP/err")"
+    elif [[ "$(sha256_of "$TMP/img.bin")" == "$(sha256_of "$img")" ]]; then ok "$name: 200, identical to the staged file"
+    else bad "$name: 200 but differs from the staged file (stale edge cache?)"; fi
+  done
+fi
 
 INSTALLERS=()
 for rid in "${RIDS[@]}"; do INSTALLERS+=("$(dmg_filename "$VERSION" "$rid")"); done

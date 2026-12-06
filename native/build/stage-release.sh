@@ -16,6 +16,7 @@
 #   screenshot-live.png                deploy/screenshot-live.png: the app listening live, shown by every page
 #   screenshot-<lang>.png              the app in each further rendered language (deploy/), shown by <lang>/index.html
 #   demo-live.mp4, demo-file.mp4       deploy/demo-*.mp4: short silent loops behind the Live and File tabs, every page
+#   guide/index.html, guide/*.png      deploy/guide/: the user guide (English) and the screenshots it shows, unchanged
 #   web.config                         deploy/web.config, unchanged
 #
 # Appcasts (Sparkle): each DMG is signed with `sign_update --account stem-splitter` (the EdDSA key in the login
@@ -126,6 +127,11 @@ while IFS= read -r img; do [[ -n "$img" ]] && IMAGES+=("$img"); done \
   < <(python3 -I "$STAGING_PY" images --i18n "$DEPLOY_DIR/i18n" "${LANG_ARGS[@]+"${LANG_ARGS[@]}"}")
 [[ ${#IMAGES[@]} -gt 1 ]] || die "could not list the page's images (release_staging.py images)."
 for img in "${IMAGES[@]}"; do [[ -f "$DEPLOY_DIR/$img" ]] || die "deploy/$img not found (the page shows it)."; done
+# The user guide: deploy/guide/index.html and every picture it shows, staged as they are in guide/.
+GUIDE=()
+while IFS= read -r f; do [[ -n "$f" ]] && GUIDE+=("$f"); done < <(python3 -I "$STAGING_PY" guide --deploy "$DEPLOY_DIR")
+[[ ${#GUIDE[@]} -ge 1 ]] || die "deploy/guide/index.html not found (the user guide the page and the app link)."
+for f in "${GUIDE[@]}"; do [[ -f "$DEPLOY_DIR/$f" ]] || die "deploy/$f not found (the guide shows it)."; done
 
 step "Staging $PRODUCT $VERSION (build $BUILD) into ${UPLOAD_DIR#"$REPO_ROOT/"}/"
 [[ "$MAC_PUBLISHED" == 1 ]] && say "Mac: the published release, unchanged (DMGs from $DMG_DIR, appcasts from deploy/)"
@@ -190,6 +196,8 @@ cp "$APPIMAGE" "$UPLOAD_DIR/$APPIMAGE_NAME"
 chmod 644 "$UPLOAD_DIR/$APPIMAGE_NAME"   # a download; the user's chmod +x makes it runnable
 cp "$DEPLOY_DIR/web.config" "$UPLOAD_DIR/web.config"
 for img in "${IMAGES[@]}"; do cp "$DEPLOY_DIR/$img" "$UPLOAD_DIR/$img"; done
+mkdir -p "$UPLOAD_DIR/guide"
+for f in "${GUIDE[@]}"; do cp "$DEPLOY_DIR/$f" "$UPLOAD_DIR/$f"; done
 # The copy must be the bytes the record vouches for (the source may be rebuilt while this runs).
 [[ "$(sha256_of "$UPLOAD_DIR/$MSI_NAME")" == "$MSI_SHA" ]] \
   || die "the staged $MSI_NAME differs from the one its record vouches for (rebuilt while staging?). Run again."
@@ -265,7 +273,7 @@ FEEDS=(--feed "$(feed_filename osx-arm64)" --feed "$(feed_filename osx-x64)" --f
 python3 -I "$STAGING_PY" check-staged "$UPLOAD_DIR" --version "$VERSION" "${DOWNLOADS[@]}" "${FEEDS[@]}" --i18n "$DEPLOY_DIR/i18n" \
   "${LANG_ARGS[@]+"${LANG_ARGS[@]}"}" \
   || die "the staged folder is not right (see above)."
-say "page: each download's link, size and SHA-256 match its file; images and clips present; web.config comment-free, no mimeMap"
+say "page: each download's link, size and SHA-256 match its file; images and clips present; the guide and its pictures present; web.config comment-free, no mimeMap"
 
 step "Staged"
 (cd "$UPLOAD_DIR" && find . -type f ! -name .DS_Store | sed 's|^\./||' | sort | while read -r f; do printf "  %-40s %s bytes\n" "$f" "$(size_of "$f")"; done)

@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Stem Splitter Guide</title>
+<link rel="icon" href="../icon.png">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #1e2125; --bg-lo: #191b1f; --card: #272b30; --line: #3b4148; --line-soft: #2d3237;
+    --ink: #ece7dd; --ink2: #b6b4ae; --ink3: #82858a;
+    --drums: #f4a63a; --bass: #4aa8ff; --other: #7fcf6b; --vocals: #ea7bc9;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { margin: 0; font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; color: var(--ink); background: linear-gradient(#23272c, var(--bg) 280px, var(--bg-lo)) fixed; }
+  main { max-width: 760px; margin: 0 auto; padding: 40px 24px 64px; }
+  a { color: var(--ink); overflow-wrap: anywhere; }
+  code { font: 0.85em ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); overflow-wrap: anywhere; }
+  .top { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; color: var(--ink3); }
+  .top img { width: 28px; height: 28px; }
+  .top a { color: var(--ink2); text-decoration: none; font-weight: 600; }
+  .top a:hover { color: var(--ink); }
+  h1 { font-size: 2.3rem; line-height: 1.15; margin: 28px 0 12px; letter-spacing: -0.02em; }
+  .bars { display: flex; gap: 6px; margin: 0 0 18px; }
+  .bars i { display: block; width: 44px; height: 4px; border-radius: 2px; }
+  .lead { color: var(--ink2); font-size: 1.15rem; line-height: 1.5; margin: 0 0 24px; max-width: 600px; }
+  .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .toc a { display: block; padding: 6px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg-lo); color: var(--ink2); font-size: 0.9rem; font-weight: 600; text-decoration: none; }
+  .toc a:hover { color: var(--ink); border-color: var(--ink3); }
+  section { margin-top: 56px; scroll-margin-top: 16px; }
+  h2 { font-size: 1.45rem; line-height: 1.25; margin: 0 0 10px; letter-spacing: -0.01em; }
+  h2::before { content: ""; display: block; width: 28px; height: 4px; border-radius: 2px; background: var(--c, var(--ink3)); margin-bottom: 14px; }
+  h3 { font-size: 1rem; margin: 22px 0 4px; }
+  p { margin: 0 0 12px; color: var(--ink2); }
+  p strong, li strong { color: var(--ink); }
+  ol, ul { margin: 0 0 12px; padding-left: 1.3em; color: var(--ink2); }
+  li { margin: 5px 0; }
+  figure { margin: 20px 0; }
+  figure img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4); background: var(--bg-lo); }
+  figcaption { color: var(--ink3); font-size: 0.88rem; text-align: center; margin-top: 10px; }
+  kbd { display: inline-block; min-width: 1.7em; padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; background: var(--card); color: var(--ink); font: 0.85em ui-monospace, SFMono-Regular, Menlo, monospace; text-align: center; white-space: nowrap; }
+  .tip { margin: 16px 0; padding: 12px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  .tip p:last-child { margin-bottom: 0; }
+  .keys { width: 100%; border-collapse: collapse; margin: 6px 0 18px; }
+  .keys caption { text-align: left; color: var(--ink3); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; padding: 14px 0 6px; }
+  .keys td { padding: 8px 2px; border-top: 1px solid var(--line-soft); color: var(--ink2); vertical-align: top; }
+  .keys td:first-child { width: 42%; white-space: nowrap; }
+  .keys .song { color: var(--ink3); font-size: 0.85rem; }
+  footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line-soft); font-size: 0.85rem; color: var(--ink3); text-align: center; }
+  footer a { color: var(--ink2); }
+  @media (max-width: 640px) {
+    main { padding: 28px 18px 56px; }
+    h1 { font-size: 1.9rem; }
+    .lead { font-size: 1.05rem; }
+    .bars i { width: 32px; }
+    section { margin-top: 44px; }
+    .keys td:first-child { width: 46%; white-space: normal; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <img src="../icon.png" alt="" width="28" height="28">
+    <a href="../">Stem Splitter</a>
+    <span>Guide</span>
+  </div>
+
+  <h1>How to use Stem Splitter</h1>
+  <div class="bars" aria-hidden="true"><i style="background:var(--drums)"></i><i style="background:var(--bass)"></i><i style="background:var(--other)"></i><i style="background:var(--vocals)"></i></div>
+  <p class="lead">Stem Splitter takes a song apart into drums, bass, vocals and everything else, so you can turn each part up or down while it plays.</p>
+
+  <ul class="toc">
+    <li><a href="#open">Open a song</a></li>
+    <li><a href="#live">Live audio</a></li>
+    <li><a href="#mixer">Mute and solo</a></li>
+    <li><a href="#loop">Loop, speed and key</a></li>
+    <li><a href="#count-in">Count-in</a></li>
+    <li><a href="#record">Record</a></li>
+    <li><a href="#export">Export stems</a></li>
+    <li><a href="#settings">Settings</a></li>
+    <li><a href="#keys">Shortcuts</a></li>
+    <li><a href="#help">Something wrong?</a></li>
+  </ul>
+
+  <section id="open" style="--c:var(--bass)">
+    <h2>Opening a song</h2>
+    <p>Drag an audio file onto the window, or press <strong>Open song</strong> and choose one. MP3, WAV and FLAC files open on any computer, and M4A files on a Mac or Windows.</p>
+    <figure>
+      <img src="open.png" alt="The Stem Splitter window with no song open, showing Drop a song anywhere and a list of songs to open again." width="1600" height="1000">
+    </figure>
+    <p>On a fast computer the song starts playing after a few seconds, while the rest is still being separated ahead of you. On a slower one, Stem Splitter splits the whole song first and plays it when it is done. The box at the top of the window tells you which is happening.</p>
+    <p>Every song you open is kept in the <strong>Library</strong> (press <kbd>L</kbd>), so next time it opens at once. The stems stay on your computer. Nothing is uploaded.</p>
+    <div class="tip">
+      <p><strong>The first time.</strong> Stem Splitter asks to download the model that does the separating (Demucs, from Meta) and builds it on your computer. This happens once.</p>
+    </div>
+  </section>
+
+  <section id="live" style="--c:var(--drums)">
+    <h2>Live audio</h2>
+    <p>Live audio splits whatever is already playing on your computer, with no song file at all: a browser tab, a music app, or an instrument plugged into an input.</p>
+    <ol>
+      <li>Press <strong>Live audio</strong>.</li>
+      <li>Choose what to listen to: one app, <strong>System</strong> for everything the computer plays, or an input device.</li>
+      <li>Start the music in that app. Stem Splitter silences the original and plays it back with each stem on its own fader.</li>
+    </ol>
+    <figure>
+      <img src="live-picker.png" alt="The Live audio list: System, then apps such as Google Chrome, Safari and Music, each with its icon, then input devices." width="1600" height="1000">
+      <figcaption>An app that is not playing yet can still be chosen. Stem Splitter starts when it does.</figcaption>
+    </figure>
+    <h3>The permission prompt on a Mac</h3>
+    <p>The first time you choose an app or System, macOS asks whether Stem Splitter may capture audio from other apps. Choose <strong>Allow</strong>. If you said no, or nothing plays, open System Settings, then Privacy &amp; Security, then <strong>Screen &amp; System Audio Recording</strong>, and turn on Stem Splitter. Input devices need the Microphone permission in the same place.</p>
+    <h3>Why you hear it a few seconds late</h3>
+    <p>The model has to hear several seconds of music before it can take it apart, so the stems cannot play at the same moment as the source. A line in the window tells you the delay, for example <em>Stems play 8.5&nbsp;s after Google Chrome</em>. It stays the same for the whole session.</p>
+    <figure>
+      <img src="live-delay.png" alt="A live session listening to Google Chrome, with the line Stems play 8.5 s after Google Chrome." width="1600" height="239">
+    </figure>
+    <p>That is fine for playing along, because you only hear the delayed version. A video in the source app will run ahead of the sound.</p>
+    <ul>
+      <li><strong>Stop listening</strong> ends the session and lets the original play again.</li>
+      <li>Speed and key changes work on song files only, not on live audio.</li>
+      <li>To rewind a session or play it again later, turn on <strong>Keep live stems</strong> in Settings.</li>
+      <li>On Windows, choose one app instead of System. Windows keeps playing the original when the whole system is captured.</li>
+      <li>On Linux, System is the only choice besides input devices.</li>
+      <li>Live audio needs a computer that can split music as fast as it plays. Where it cannot, the list says so.</li>
+    </ul>
+  </section>
+
+  <section id="mixer" style="--c:var(--other)">
+    <h2>Mute, solo and soft solo</h2>
+    <p>Each stem has its own strip with a fader, a <strong>Mute</strong> button and a <strong>Solo</strong> button. <strong>Other</strong> is everything that is not drums, bass or vocals: guitars, keyboards, strings.</p>
+    <ul>
+      <li><strong>Karaoke:</strong> mute Vocals and sing it yourself.</li>
+      <li><strong>Practice a bass line:</strong> mute Bass and play it yourself, or solo Bass to hear exactly what the player does.</li>
+    </ul>
+    <figure>
+      <img src="mixer.png" alt="The mixer with Bass soloed and soft solo set, so the other three stems play quietly underneath." width="1600" height="1000">
+      <figcaption>Bass soloed with soft solo: the rest of the band stays quietly underneath.</figcaption>
+    </figure>
+    <p><strong>Soft solo</strong> keeps the other stems as a quiet reference instead of silencing them. On the Master strip, open the menu that says <strong>Others off</strong> and choose how much quieter the others should play. Then solo a stem as usual.</p>
+    <p>Keys <kbd>1</kbd> to <kbd>4</kbd> mute a strip, <kbd>Shift</kbd> with the same key solos it, and <kbd>0</kbd> clears every mute and solo. Double-click a fader to put it back to 0&nbsp;dB. <strong>Reset all</strong> on the Master strip puts everything back.</p>
+  </section>
+
+  <section id="loop" style="--c:var(--vocals)">
+    <h2>Loop, speed and key</h2>
+    <p>These work on song files.</p>
+    <figure>
+      <img src="loop.png" alt="The top of the window with a loop marked on the waveform, the speed at 80 percent and the key two semitones down." width="1600" height="289">
+    </figure>
+    <h3>Loop a passage</h3>
+    <p>Hold <kbd>Shift</kbd> and drag across the waveform. Or press <kbd>I</kbd> where the loop should start and <kbd>O</kbd> where it should end. Drag an edge to move it. <kbd>R</kbd> turns the loop on or off, and <kbd>Shift</kbd> <kbd>R</kbd> removes it.</p>
+    <h3>Slow it down</h3>
+    <p>Press <kbd>−</kbd> and <kbd>+</kbd>, or the buttons beside <strong>Speed</strong>, to play from 50&nbsp;% to 125&nbsp;% in steps of 5. The pitch does not change. Click the number to go back to normal speed.</p>
+    <h3>Change the key</h3>
+    <p>Press <kbd>[</kbd> and <kbd>]</kbd>, or the buttons beside <strong>Key</strong>, to move the song up or down a semitone at a time, as far as six either way. The tempo does not change. Click the number to go back to the original key.</p>
+  </section>
+
+  <section id="count-in" style="--c:var(--drums)">
+    <h2>Count-in and tap tempo</h2>
+    <p>A count-in plays a few clicks on the song's own beat before the music starts, so you can come in on time. Press <kbd>C</kbd> to turn it on or off. The next time you press play, you get the clicks first.</p>
+    <figure>
+      <img src="count-in.png" alt="The count-in showing a large number over the waveform while the clicks play." width="1600" height="289">
+    </figure>
+    <p>The button with the metronome, beside <strong>Loop</strong>, shows the tempo and opens the count-in's choices: 2, 4 or 8 clicks, the tempo, and whether to start from the loop's start.</p>
+    <p>Stem Splitter finds the tempo from the drums. If it is wrong, tap <kbd>T</kbd> along with the beat a few times, or type the tempo in. <strong>Use detected</strong> goes back to the tempo it found.</p>
+    <p>If a song has no steady beat, play starts two seconds early instead of clicking.</p>
+  </section>
+
+  <section id="record" style="--c:var(--bass)">
+    <h2>Recording what you hear</h2>
+    <p>The round <strong>Record</strong> button saves exactly what you are hearing, mutes and fader moves included, as a WAV file.</p>
+    <p>To record yourself playing along:</p>
+    <ol>
+      <li>On the <strong>Input</strong> strip, choose your instrument or microphone.</li>
+      <li>Turn on <strong>Monitor</strong>. You hear yourself straight away, with no delay, alongside the stems.</li>
+      <li>Press <strong>Record</strong>, then play. Press it again to stop.</li>
+    </ol>
+    <figure>
+      <img src="record.png" alt="The window while recording: the Record button lit with a running time, and Monitor on in the Input strip." width="1600" height="1000">
+    </figure>
+    <p>Recordings go to the <strong>Stem Splitter</strong> folder inside your Music folder, named with the date, the time and the song. A link under the button shows the last one in Finder (or File Explorer, or your file manager).</p>
+    <p>Turn Monitor on before you start. The input cannot be changed while a recording is running.</p>
+  </section>
+
+  <section id="export" style="--c:var(--other)">
+    <h2>Exporting stems</h2>
+    <p>Export saves each stem as its own audio file, to use in GarageBand, Logic, Ableton Live or any other music app.</p>
+    <ol>
+      <li>Choose <strong>File &gt; Export Stems…</strong> (<kbd>⌘</kbd> <kbd>E</kbd> on a Mac, <kbd>Ctrl</kbd> <kbd>E</kbd> elsewhere), or right-click a song in the Library.</li>
+      <li>Pick <strong>WAV</strong> for full quality, or <strong>M4A</strong> for files about a fifth of the size.</li>
+      <li>Pick the stems you want and where to save them, then press <strong>Export</strong>.</li>
+    </ol>
+    <figure>
+      <img src="export.png" alt="The Export stems sheet with WAV chosen, all four stems on, and the folder Music, Stem Splitter, Practice Track." width="1600" height="1000">
+    </figure>
+    <p>You get a folder named after the song with one file per stem, such as <code>drums.wav</code> and <code>vocals.wav</code>. Press <strong>Show in Finder</strong> and drag the files into your music app, each onto its own track. They all start at the same moment, so they line up.</p>
+    <ul>
+      <li>The song has to be fully separated first. The box at the top says <em>Fully separated</em> when it is.</li>
+      <li>The files are the plain stems. Fader, mute, speed and key settings are not applied.</li>
+      <li>M4A is offered on a Mac and on Windows. On Linux, stems export as WAV.</li>
+    </ul>
+  </section>
+
+  <section id="settings" style="--c:var(--vocals)">
+    <h2>Settings</h2>
+    <p>The button at the top right opens Settings. There are four parts.</p>
+    <figure>
+      <img src="settings.png" alt="Settings, with General, Audio, Live audio, and Model and songs listed at the side." width="1600" height="1000">
+    </figure>
+    <ul>
+      <li><strong>General:</strong> the language, updates, and a link to this guide.</li>
+      <li><strong>Audio:</strong> the output device, and the input device for your instrument or microphone.</li>
+      <li><strong>Live audio:</strong> <em>Keep live stems</em> saves each live session to the Library, so you can rewind while it runs and replay it later. It is off to begin with, because kept sessions use disk space.</li>
+      <li><strong>Model and songs:</strong> the separation model, how songs are read, and a check of what Stem Splitter needs on this computer.</li>
+    </ul>
+    <p>The quiet line at the bottom of the window shows your input and output devices. Click it to change them.</p>
+  </section>
+
+  <section id="keys" style="--c:var(--drums)">
+    <h2>Keyboard shortcuts</h2>
+    <p>Press <kbd>?</kbd> in the app to see these at any time.</p>
+    <table class="keys">
+      <caption>Playback</caption>
+      <tr><td><kbd>Space</kbd></td><td>Play or pause</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Back or forward 5 seconds</td></tr>
+      <tr><td><kbd>−</kbd> <kbd>+</kbd></td><td>Slower or faster <span class="song">(songs only)</span></td></tr>
+      <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>Key down or up <span class="song">(songs only)</span></td></tr>
+    </table>
+    <table class="keys">
+      <caption>Loop and tempo <span class="song">(songs only)</span></caption>
+      <tr><td><kbd>I</kbd> <kbd>O</kbd></td><td>Loop start, loop end</td></tr>
+      <tr><td><kbd>R</kbd></td><td>Loop on or off</td></tr>
+      <tr><td><kbd>Shift</kbd> <kbd>R</kbd></td><td>Clear the loop</td></tr>
+      <tr><td><kbd>C</kbd></td><td>Count-in on or off</td></tr>
+      <tr><td><kbd>T</kbd></td><td>Tap to fix the tempo</td></tr>
+    </table>
+    <table class="keys">
+      <caption>Mixer</caption>
+      <tr><td><kbd>1</kbd> to <kbd>9</kbd></td><td>Mute a strip</td></tr>
+      <tr><td><kbd>Shift</kbd> <kbd>1</kbd> to <kbd>9</kbd></td><td>Solo a strip</td></tr>
+      <tr><td><kbd>0</kbd></td><td>Clear mutes and solos</td></tr>
+      <tr><td>Double-click a fader</td><td>Reset it to 0&nbsp;dB</td></tr>
+    </table>
+    <table class="keys">
+      <caption>Window</caption>
+      <tr><td><kbd>L</kbd></td><td>Library</td></tr>
+      <tr><td><kbd>⌘</kbd> <kbd>E</kbd> or <kbd>Ctrl</kbd> <kbd>E</kbd></td><td>Export stems <span class="song">(songs only)</span></td></tr>
+      <tr><td><kbd>?</kbd></td><td>Keyboard shortcuts</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Close what is open</td></tr>
+    </table>
+  </section>
+
+  <section id="help" style="--c:var(--bass)">
+    <h2>Something wrong?</h2>
+    <ul>
+      <li><strong>A song will not open.</strong> Some kinds of file need ffmpeg, a free tool. Stem Splitter shows how to install it when it needs it, and the <a href="../#download">download page</a> has the commands.</li>
+      <li><strong>Live audio is silent on a Mac.</strong> Check the permission described under <a href="#live">Live audio</a>, and that the source is really playing.</li>
+      <li><strong>No sound, or the wrong speakers.</strong> Click the device line at the bottom of the window and choose the output.</li>
+    </ul>
+    <p>For anything else, or to suggest an idea, open an issue on GitHub: <a href="https://github.com/mikejoseph23/stem-splitter/issues">github.com/mikejoseph23/stem-splitter/issues</a>.</p>
+  </section>
+
+  <footer><a href="../">Stem Splitter</a> · Interapp Development, Inc.</footer>
+</main>
+</body>
+</html>

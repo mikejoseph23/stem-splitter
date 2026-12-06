@@ -28,11 +28,12 @@
   "what": {
     "file": {
       "title": "Open a song file",
-      "body": "Drag an audio file onto the window and, on a fast enough computer, it starts playing almost at once. Every song you split stays in a library on your computer. Nothing is uploaded anywhere."
+      "body": "Drag an audio file onto the window and, on a fast enough computer, it starts playing almost at once. Every song you split stays in a library on your computer, and you can export its stems as WAV or M4A files for GarageBand or any other music app. Nothing is uploaded anywhere.",
+      "@body": "Export stems is the app's command (File menu): use the app's words. GarageBand, WAV and M4A are names."
     },
     "live": {
-      "title": "Listen live",
-      "@title": "The name of the app's live mode (its button says Listen live): use the app's translation.",
+      "title": "Live audio",
+      "@title": "The name of the app's live mode (its button says Live audio): use the app's translation.",
       "body": "Split whatever is already playing on your computer: a music app, a browser or an input device. You hear it a few seconds behind, so you can practice along with no song file at all."
     },
     "practice": {
@@ -113,12 +114,16 @@
     "@note": "Demucs and Meta are names. A licensing statement: translate faithfully."
   },
   "live": {
-    "note": "<strong>About listening live.</strong> Listen live is for practicing along with music you already have access to. You are responsible for respecting the terms of whatever you play through it.",
-    "@note": "A usage note with legal weight: translate faithfully, do not soften. Listen live is the app's live mode: use the app's translation."
+    "note": "<strong>About live audio.</strong> Live audio is for practicing along with music you already have access to. You are responsible for respecting the terms of whatever you play through it.",
+    "@note": "A usage note with legal weight: translate faithfully, do not soften. Live audio is the app's live mode: use the app's translation."
   },
   "source": {
     "body": "Stem Splitter is open source under the MIT licence: <a href=\"https://github.com/mikejoseph23/stem-splitter\">github.com/mikejoseph23/stem-splitter</a>. Report problems or ideas there.",
     "@body": "Keep the link as it is."
+  },
+  "guide": {
+    "link": "How to use it: the Stem Splitter guide",
+    "@link": "A link in the small print to the user guide (one page, in English for now)."
   },
   "footer": {
     "version": "Version {version} (build {build})",

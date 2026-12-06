@@ -220,6 +220,9 @@ def staged(tmp_path):
         (up / name).write_text("feed", encoding="utf-8")
     for img in rs.page_files(rs.load_languages(rs.I18N_DIR)[1]):
         shutil.copy(REPO / "deploy" / img, up / img)
+    (up / "guide").mkdir()
+    for rel in rs.guide_files(REPO / "deploy"):
+        shutil.copy(REPO / "deploy" / rel, up / rel)
     shutil.copy(REPO / "deploy" / "web.config", up / "web.config")
     stamp_into(up, rs.I18N_DIR, SHIPPED)
     return up
@@ -303,7 +306,7 @@ def test_the_english_page_is_the_old_page_word_for_word(staged, tmp_path):
     assert '<html lang="en">' in html
     # Six languages ship: the root page links the other five, each in its own folder.
     assert 'class="langs"' in html and html.count('<link rel="alternate" hreflang=') == 7
-    assert sorted(d.name for d in staged.iterdir() if d.is_dir()) == ["de", "es", "fr", "ja", "zh-hans"]
+    assert sorted(d.name for d in staged.iterdir() if d.is_dir()) == ["de", "es", "fr", "guide", "ja", "zh-hans"]
     alone = rs.render_site(TEMPLATE, write_i18n(tmp_path / "i18n", [{"code": "en", "name": "English"}], {"en": english_tree()}),
                            BASE)["index.html"]
     assert '<html lang="en">' in alone and "hreflang" not in alone and 'class="langs"' not in alone  # one language: no switcher
@@ -331,8 +334,9 @@ def english_tree() -> dict:
 
 
 def restamp(staged: Path, i18n: Path) -> None:
-    """Stamps the staged folder again for another language list, without the real list's language folders."""
-    for sub in [d for d in staged.iterdir() if d.is_dir()]:
+    """Stamps the staged folder again for another language list, without the real list's language folders (the guide
+    stays: it is the same for every list)."""
+    for sub in [d for d in staged.iterdir() if d.is_dir() and d.name != rs.GUIDE_DIR]:
         shutil.rmtree(sub)
     keep = set(rs.page_images(rs.load_languages(i18n)[1]))
     for png in staged.glob("screenshot*.png"):
@@ -547,3 +551,46 @@ def test_the_demo_clips_are_small_silent_mp4s_and_a_missing_or_fake_one_is_refus
     (staged / "demo-live.mp4").unlink()
     assert any("demo-live.mp4" in p and "missing" in p
                for p in rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS))
+
+
+# ---- the user guide (deploy/guide) -----------------------------------------------------------------------------------
+def staged_problems(staged):
+    return rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS, only=SHIPPED)
+
+
+def test_the_guide_is_staged_with_exactly_the_pictures_it_shows_and_every_page_links_it(staged):
+    files = rs.guide_files(REPO / "deploy")
+    assert files[0] == "guide/index.html" and len(files) > 5
+    for rel in files[1:]:
+        png = REPO / "deploy" / rel
+        assert png.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n" and png.stat().st_size < 400_000
+    guide = (staged / "guide" / "index.html").read_text(encoding="utf-8")
+    assert '<html lang="en">' in guide and 'href="../"' in guide and "{{" not in guide
+    assert "github.com/mikejoseph23/stem-splitter/issues" in guide  # where a reader reports a problem
+    assert 'href="guide/"' in (staged / "index.html").read_text(encoding="utf-8")
+    assert 'href="../guide/"' in (staged / "fr" / "index.html").read_text(encoding="utf-8")  # one guide, every language
+    assert staged_problems(staged) == []
+
+
+def test_a_guide_with_a_missing_stray_or_fake_picture_or_no_page_is_refused(staged):
+    shown = rs.guide_files(REPO / "deploy")[1]
+    (staged / shown).rename(staged / "guide" / "draft.png")
+    problems = staged_problems(staged)
+    assert any("which is not staged" in p for p in problems) and "guide/draft.png is not shown by the guide" in problems
+    (staged / "guide" / "draft.png").unlink()
+    (staged / shown).write_bytes(b"GIF89a" + bytes(2000))
+    assert f"{shown} is not a real PNG" in staged_problems(staged)
+    shutil.rmtree(staged / "guide")
+    assert any("missing" in p and "guide" in p for p in staged_problems(staged))
+
+
+def test_a_page_that_does_not_link_the_guide_is_refused(staged):
+    page = staged / "index.html"
+    page.write_text(page.read_text(encoding="utf-8").replace('href="guide/"', 'href="#"'), encoding="utf-8")
+    assert any("index.html does not link the guide" in p for p in staged_problems(staged))
+
+
+def test_the_guide_command_lists_what_staging_copies():
+    out = subprocess.run([sys.executable, "-I", str(REPO / "native" / "build" / "release_staging.py"), "guide"],
+                         capture_output=True, text=True, check=True).stdout.split()
+    assert out == rs.guide_files(REPO / "deploy") and out[0] == "guide/index.html"
