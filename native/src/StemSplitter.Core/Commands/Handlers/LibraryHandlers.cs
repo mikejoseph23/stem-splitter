@@ -2,6 +2,7 @@ using StemSplitter.Core.Commands.Shapes;
 using StemSplitter.Core.Jobs;
 using StemSplitter.Core.Library;
 using StemSplitter.Core.Localization;
+using StemSplitter.Core.Settings;
 
 namespace StemSplitter.Core.Commands.Handlers;
 
@@ -46,16 +47,21 @@ public sealed class LibraryInfoHandler : CommandHandler<LibraryInfoArgs, Library
     }
 }
 
-/// <summary><c>library.delete</c>. Goes through the job manager so a track being separated stops first.</summary>
+/// <summary>
+/// <c>library.delete</c>. Goes through the job manager so a track being separated stops first, and forgets what the
+/// settings file keeps for the track's tempo.
+/// </summary>
 public sealed class LibraryDeleteHandler : CommandHandler<IdArgs, DeleteResult>
 {
     private readonly StemLibrary _library;
     private readonly Lazy<IJobManager> _jobs;
+    private readonly SettingsStore? _settings;
 
-    public LibraryDeleteHandler(StemLibrary library, Lazy<IJobManager> jobs) : base(CommandNames.LibraryDelete)
+    public LibraryDeleteHandler(StemLibrary library, Lazy<IJobManager> jobs, SettingsStore? settings = null) : base(CommandNames.LibraryDelete)
     {
         _library = library;
         _jobs = jobs;
+        _settings = settings;
     }
 
     protected override Task<DeleteResult> RunAsync(IdArgs args, CommandContext context)
@@ -63,6 +69,7 @@ public sealed class LibraryDeleteHandler : CommandHandler<IdArgs, DeleteResult>
         string id = Need(args.Id, "A track id");
         if (!_library.Has(id)) throw new CommandException(CoreText.Format("Command.NoSuchTrack", id));
         _jobs.Value.DeleteTrack(id);
+        _settings?.ForgetTrackTempo(id);
         return Task.FromResult(new DeleteResult(id));
     }
 }

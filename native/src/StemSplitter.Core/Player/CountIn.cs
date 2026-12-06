@@ -158,7 +158,8 @@ public static class CountInMath
 
 /// <summary>
 /// Tap tempo: the average of the intervals between the last few taps. Taps closer than a 300 bpm beat are bounces and are
-/// ignored; a gap longer than <see cref="ResetAfter"/> starts a new count. Thread-safe.
+/// ignored; a gap longer than <see cref="ResetAfter"/> starts a new count. A tap may carry where the song was heard when
+/// it came (tapping along while it plays), which gives the beats' phase as well (<see cref="Anchor"/>). Thread-safe.
 /// </summary>
 public sealed class TapTempo
 {
@@ -168,27 +169,43 @@ public sealed class TapTempo
     /// <summary>The taps that are averaged; older ones fall away, so the tempo can follow a player who speeds up.</summary>
     public const int Window = 8;
 
+    /// <summary>
+    /// Seconds by which the song may move between two taps other than by the time between them (at the speed) and still
+    /// count as one run: more means a seek or a loop wrap came between them.
+    /// </summary>
+    public const double MaxDriftSeconds = 0.1;
+
     private readonly object _gate = new();
-    private readonly List<DateTimeOffset> _taps = new();
+    private readonly List<(DateTimeOffset At, double? Heard)> _taps = new();
 
     /// <summary>
-    /// Registers a tap at <paramref name="now"/>. Returns the tempo and the taps counted so far; the tempo is null until
-    /// there are two taps (or when the tap was ignored as a bounce).
+    /// Registers a tap at <paramref name="now"/>, with the song's position heard then (seconds of the track) when it is
+    /// playing. Returns the tempo and the taps counted so far; the tempo is null until there are two taps (or when the tap
+    /// was ignored as a bounce).
     /// </summary>
-    public (double? Bpm, int Taps) Tap(DateTimeOffset now)
+    public (double? Bpm, int Taps) Tap(DateTimeOffset now, double? heardSeconds = null)
     {
         lock (_gate)
         {
             if (_taps.Count > 0)
             {
-                var gap = now - _taps[^1];
+                var gap = now - _taps[^1].At;
                 if (gap > ResetAfter) _taps.Clear();
                 else if (gap < TimeSpan.FromSeconds(60.0 / CountInMath.MaxBpm)) return (Average(), _taps.Count);
             }
-            _taps.Add(now);
+            _taps.Add((now, heardSeconds));
             if (_taps.Count > Window) _taps.RemoveAt(0);
             return (Average(), _taps.Count);
         }
+    }
+
+    /// <summary>
+    /// Where a beat is (seconds of the track) from the taps so far that carried a position, for a song tempo of
+    /// <paramref name="songBpm"/> heard at <paramref name="speed"/>; null without two such taps in a row.
+    /// </summary>
+    public double? Anchor(double songBpm, double speed)
+    {
+        lock (_gate) return AnchorOf(_taps, songBpm, speed);
     }
 
     /// <summary>Forgets the taps.</summary>
@@ -197,10 +214,33 @@ public sealed class TapTempo
         lock (_gate) _taps.Clear();
     }
 
+    /// <summary>
+    /// The phase of the taps: each heard position's distance from the last tap, less the whole beats in it, averaged and
+    /// added to the last tap. Only the last run of taps whose positions moved with the clock counts (a seek or a loop wrap
+    /// ends a run). Null without two taps in that run.
+    /// </summary>
+    public static double? AnchorOf(IReadOnlyList<(DateTimeOffset At, double? Heard)> taps, double songBpm, double speed)
+    {
+        if (!(songBpm > 0) || !(speed > 0) || taps.Count < 2 || taps[^1].Heard is not { } last) return null;
+        int first = taps.Count - 1;
+        while (first > 0 && taps[first - 1].Heard is { } before
+            && Math.Abs(taps[first].Heard!.Value - before - (taps[first].At - taps[first - 1].At).TotalSeconds * speed) <= MaxDriftSeconds)
+            first--;
+        if (taps.Count - first < 2) return null;
+        double period = 60.0 / songBpm;
+        double sum = 0;
+        for (int i = first; i < taps.Count; i++)
+        {
+            double d = taps[i].Heard!.Value - last;
+            sum += d - Math.Round(d / period) * period;
+        }
+        return last + sum / (taps.Count - first);
+    }
+
     private double? Average()
     {
         if (_taps.Count < 2) return null;
-        double seconds = (_taps[^1] - _taps[0]).TotalSeconds / (_taps.Count - 1);
+        double seconds = (_taps[^1].At - _taps[0].At).TotalSeconds / (_taps.Count - 1);
         double bpm = 60.0 / seconds;
         return Math.Round(Math.Clamp(bpm, CountInMath.MinBpm, CountInMath.MaxBpm), 1);
     }

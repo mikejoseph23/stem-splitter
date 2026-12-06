@@ -67,9 +67,24 @@ public interface IPlayer
     /// <exception cref="PlayerRefusedException">A live session, or a value out of range.</exception>
     void SetCountIn(bool? on, int? beats, double? bpm, bool? fromLoopStart);
 
-    /// <summary>Forgets the open track's tapped or typed tempo, so the count-in uses the detected one again.</summary>
+    /// <summary>
+    /// Forgets every correction of the open track's tempo and grid (tapped or typed tempo, half or double, nudge, bar
+    /// start, beats per bar), so the grid and the count-in use the detected ones again.
+    /// </summary>
     /// <exception cref="PlayerRefusedException">A live session, or no track is open.</exception>
     void ClearTempo();
+
+    /// <summary>
+    /// Corrects the open track's tempo and beat grid (any field of <paramref name="change"/> may be left out): a manual
+    /// tempo with a phase, half or double, a nudge, where a bar starts, beats per bar. Kept for the track in the settings
+    /// file; the count-in clicks on the corrected grid from the next play.
+    /// </summary>
+    /// <exception cref="PlayerRefusedException">A live session, no track, nothing given, a value out of range, or a bar start with no beats yet.</exception>
+    void SetTempo(TempoChange change);
+
+    /// <summary>The open track's tempo block and the beat grid in effect (the beats, the bars, where it is trusted).</summary>
+    /// <exception cref="PlayerRefusedException">A live session, or no track is open.</exception>
+    PlayerTempoGrid ReadTempoGrid();
 
     /// <summary>Sets a stem's fader (dB, clamped to the fader range).</summary>
     void SetStemGain(string stem, double db);

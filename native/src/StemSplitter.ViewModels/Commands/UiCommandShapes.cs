@@ -20,6 +20,8 @@ public static class UiCommandNames
     public const string CountInSet = "countin.set";
     public const string TempoTap = "tempo.tap";
     public const string TempoClear = "tempo.clear";
+    public const string TempoSet = "tempo.set";
+    public const string TempoGrid = "tempo.grid";
     public const string StemGain = "stem.gain";
     public const string StemMute = "stem.mute";
     public const string StemSolo = "stem.solo";

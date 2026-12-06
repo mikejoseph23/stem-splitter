@@ -9,9 +9,13 @@ public sealed partial class StemPlayer
 {
     private volatile bool _pumpHint;
 
-    /// <summary>Starts the feeder thread (idempotent). Does nothing when <see cref="PlayerOptions.RunFeeder"/> is off.</summary>
+    /// <summary>
+    /// Starts the feeder thread (idempotent; nothing when <see cref="PlayerOptions.RunFeeder"/> is off), and, once, drops
+    /// the saved tempos of tracks no longer in the library (on a pool thread).
+    /// </summary>
     public void Start()
     {
+        PruneTrackTemposOnce();
         if (!_options.RunFeeder) return;
         lock (_gate)
         {

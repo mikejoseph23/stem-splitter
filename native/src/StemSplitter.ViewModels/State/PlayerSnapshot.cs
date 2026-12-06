@@ -172,6 +172,28 @@ public enum TempoSource
 public sealed record CountInSnapshot(bool On, int Beats, double Bpm, bool FromLoopStart, int Beat,
     TempoSource Source = TempoSource.None, double? DetectedBpm = null, double Confidence = 0);
 
+/// <summary>Which separated audio the detected grid came from. Mirrors the core's <c>TempoOrigin</c>.</summary>
+public enum TempoOrigin
+{
+    /// <summary>The drums stem.</summary>
+    Drums,
+
+    /// <summary>The other instruments, where the drums are missing or too weak.</summary>
+    Others,
+}
+
+/// <summary>The tempo and beat grid of the open track (the beats themselves come from <c>tempo.grid</c>).</summary>
+/// <param name="Bpm">The tempo in effect, or null when there is none.</param>
+/// <param name="Source">Detected, tapped (any correction), or none.</param>
+/// <param name="DetectedFrom">Where the detected grid came from, or null when nothing usable was detected.</param>
+/// <param name="Confidence">How sure the detection is, 0 to 1.</param>
+/// <param name="BeatsPerBar">Beats in a bar.</param>
+/// <param name="BarStart">Where bar 1 starts, in seconds, or null with no beats.</param>
+/// <param name="NudgeMs">How far the grid is moved, in milliseconds (negative: earlier).</param>
+/// <param name="Revision">Changes whenever the beats, bars or trusted stretches change: ask <c>tempo.grid</c> again.</param>
+public sealed record TempoSnapshot(double? Bpm, TempoSource Source, TempoOrigin? DetectedFrom, double Confidence, int BeatsPerBar,
+    double? BarStart, double NudgeMs, long Revision);
+
 /// <summary>The whole player state, mirroring the snapshot JSON in the plan.</summary>
 public sealed record PlayerSnapshot
 {
@@ -203,6 +225,9 @@ public sealed record PlayerSnapshot
 
     /// <summary>The count-in, or null in live mode.</summary>
     public CountInSnapshot? CountIn { get; init; }
+
+    /// <summary>The tempo and beat grid, or null in live mode and with no track.</summary>
+    public TempoSnapshot? Tempo { get; init; }
 
     public string? Error { get; init; }
 

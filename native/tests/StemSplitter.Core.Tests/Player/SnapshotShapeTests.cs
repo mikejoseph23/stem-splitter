@@ -24,6 +24,7 @@ public class SnapshotShapeTests
         Assert.Equal(Names(typeof(Ui.HardwareTier)), Names(typeof(Core.Hardware.HardwareTier)));
         Assert.Equal(Names(typeof(Ui.LiveNoticeKind)), Names(typeof(Platform.CaptureEventKind)));
         Assert.Equal(Names(typeof(Ui.TempoSource)), Names(typeof(TempoSource)));
+        Assert.Equal(Names(typeof(Ui.TempoOrigin)), Names(typeof(TempoOrigin)));
     }
 
     [Fact]
@@ -44,6 +45,7 @@ public class SnapshotShapeTests
         Assert.Equal(Props(typeof(Ui.RecordingSnapshot)), Props(typeof(PlayerRecording)));
         Assert.Equal(Props(typeof(Ui.LoopSnapshot)), Props(typeof(PlayerLoop)));
         Assert.Equal(Props(typeof(Ui.CountInSnapshot)), Props(typeof(PlayerCountIn)));
+        Assert.Equal(Props(typeof(Ui.TempoSnapshot)), Props(typeof(PlayerTempo)));
     }
 
     [Fact]

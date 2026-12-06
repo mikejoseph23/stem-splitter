@@ -1624,6 +1624,30 @@ To agree and set it up, run: stem-splitter models install {0} --accept</value>
     <value>A count-in works on a track, not on a live session.</value>
     <comment>Why the count-in is not available in live mode (also the disabled control's tooltip).</comment>
   </data>
+  <data name="Player.TempoNotLive" xml:space="preserve">
+    <value>The tempo and beat grid work on a track, not on a live session.</value>
+    <comment>Why the tempo and beat grid commands are not available in live mode.</comment>
+  </data>
+  <data name="Player.TempoNeedsChange" xml:space="preserve">
+    <value>Give a tempo, half or double, a nudge, a bar start or the beats in a bar.</value>
+    <comment>Error when a tempo correction is asked for without saying what to change, or with a value that is not a number.</comment>
+  </data>
+  <data name="Player.TempoFactor" xml:space="preserve">
+    <value>The tempo can be halved, doubled or set back to normal.</value>
+    <comment>Error when the half or double setting is not one of half, normal or double.</comment>
+  </data>
+  <data name="Player.BeatsPerBarRange" xml:space="preserve">
+    <value>A bar needs between {0} and {1} beats.</value>
+    <comment>Error when the number of beats in a bar is out of range. {0} and {1} are whole numbers, like 2 and 12.</comment>
+  </data>
+  <data name="Player.TempoNoGrid" xml:space="preserve">
+    <value>There are no beats to start a bar on yet. Tap the tempo first.</value>
+    <comment>Error when the user says where a bar starts but the track has no beat grid (nothing detected or tapped).</comment>
+  </data>
+  <data name="Player.TempoBarStartValue" xml:space="preserve">
+    <value>Give the bar start as "here" or a time in seconds.</value>
+    <comment>Error when the bar start given on the command line is neither the word here nor a number of seconds. Keep "here" untranslated: it is what the user types.</comment>
+  </data>
   <data name="Player.CountInBeatsRange" xml:space="preserve">
     <value>The count-in needs between {0} and {1} clicks.</value>
     <comment>Error when the number of count-in clicks is out of range. {0} and {1} are whole numbers, like 1 and 16.</comment>

@@ -63,6 +63,13 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
     private double? _ciTapped;            // the open track's tapped tempo
     private const double MockDetectedBpm = 120; // the mock "detects" this from any track
     private bool _ciFromLoop = true;
+
+    // The open track's tempo correction (the mock's grid is a steady one at the tempo in effect from 0.5 s in).
+    private double _tempoFactor = 1;
+    private double _tempoNudgeMs;
+    private int _tempoBeatsPerBar = 4;
+    private double? _tempoBarStart;
+    private long _tempoRevision;
     private double _countLeft;
     private readonly StemSplitter.Core.Player.TapTempo _tap = new();
     private UiSettings _settings = new();
@@ -442,7 +449,48 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 if (_live is not null) throw new MockCommandException(StemSplitter.Core.Player.StemPlayer.CountInNotLive);
                 RequireTrack();
                 _ciTapped = null;
+                _tempoFactor = 1;
+                _tempoNudgeMs = 0;
+                _tempoBeatsPerBar = 4;
+                _tempoBarStart = null;
+                _tempoRevision++;
                 return (new { countIn = CountInNow() }, true);
+            }
+
+            case UiCommandNames.TempoSet:
+            {
+                if (_live is not null) throw new MockCommandException(StemSplitter.Core.Player.StemPlayer.TempoNotLive);
+                RequireTrack();
+                if (Num(a, "bpm") is { } bpm)
+                {
+                    if (!StemSplitter.Core.Player.CountInMath.IsValidBpm(bpm)) throw new MockCommandException("The tempo must be between 30 and 300 beats per minute.");
+                    _ciTapped = Math.Round(bpm, 1);
+                    _tempoFactor = 1;
+                }
+                if (Str(a, "factor") is { } factor) _tempoFactor = factor switch { "half" => 0.5, "double" => 2, _ => 1 };
+                if (Num(a, "nudge") is { } nudge) _tempoNudgeMs = Math.Clamp(Math.Round(nudge, 1), -250, 250);
+                if (Num(a, "beatsPerBar") is { } beats) _tempoBeatsPerBar = Math.Clamp((int)beats, 2, 12);
+                if (Str(a, "barStart") is { } barStart) _tempoBarStart = barStart == "here" ? _position : double.TryParse(barStart, System.Globalization.CultureInfo.InvariantCulture, out double at) ? at : _tempoBarStart;
+                _tempoRevision++;
+                return (new { tempo = TempoNow() }, true);
+            }
+
+            case UiCommandNames.TempoGrid:
+            {
+                if (_live is not null) throw new MockCommandException(StemSplitter.Core.Player.StemPlayer.TempoNotLive);
+                RequireTrack();
+                var tempo = TempoNow()!;
+                double beat = 60.0 / tempo.Bpm!.Value, first = 0.5 + _tempoNudgeMs / 1000;
+                var beats = new List<double>();
+                for (double t = first; t < _track!.Duration; t += beat) beats.Add(Math.Round(t, 5));
+                int barStart = _tempoBarStart is { } bs ? (int)Math.Round((bs - first) / beat) : 0;
+                var bars = Enumerable.Range(0, beats.Count).Where(i => ((i - barStart) % _tempoBeatsPerBar + _tempoBeatsPerBar) % _tempoBeatsPerBar == 0).ToArray();
+                return (new
+                {
+                    bpm = tempo.Bpm, source = tempo.Source, confidence = tempo.Confidence, beatsPerBar = tempo.BeatsPerBar, revision = tempo.Revision,
+                    beats, bars, barStartIndex = Math.Clamp(barStart, 0, Math.Max(0, beats.Count - 1)),
+                    usable = new[] { new[] { 0.0, _track.Duration } },
+                }, false);
             }
 
             case UiCommandNames.LoopToggle:
@@ -622,6 +670,12 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
     {
         if (_live is not null) StopCapture();
         _loop = null;
+        _ciTapped = null;
+        _tempoFactor = 1;
+        _tempoNudgeMs = 0;
+        _tempoBeatsPerBar = 4;
+        _tempoBarStart = null;
+        _tempoRevision++;
         TrackInfo track;
         if (id is not null)
         {
@@ -926,6 +980,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 Recording = _recording,
                 Loop = _live is null ? _loop : null,
                 CountIn = _live is null ? CountInNow() : null,
+                Tempo = _live is null ? TempoNow() : null,
                 Error = _status == PlayerStatus.Error ? _error : null,
             };
             Volatile.Write(ref _current, snap);
@@ -933,10 +988,19 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
         if (raise) Changed?.Invoke(snap);
     }
 
+    private TempoSnapshot? TempoNow()
+    {
+        if (_track is null) return null;
+        bool corrected = _ciTapped is not null || _tempoFactor != 1 || _tempoNudgeMs != 0 || _tempoBeatsPerBar != 4 || _tempoBarStart is not null;
+        double bpm = Math.Round((_ciTapped ?? MockDetectedBpm) * _tempoFactor, 1);
+        return new TempoSnapshot(bpm, corrected ? TempoSource.Tapped : TempoSource.Detected, TempoOrigin.Drums, 0.9, _tempoBeatsPerBar,
+            _tempoBarStart ?? 0.5, _tempoNudgeMs, _tempoRevision);
+    }
+
     private CountInSnapshot CountInNow()
     {
-        var source = _track is null ? TempoSource.None : _ciTapped is not null ? TempoSource.Tapped : TempoSource.Detected;
-        double bpm = source switch { TempoSource.Tapped => _ciTapped!.Value, TempoSource.Detected => MockDetectedBpm, _ => _ciBpm };
+        var source = _track is null ? TempoSource.None : TempoNow()!.Source;
+        double bpm = source == TempoSource.None ? _ciBpm : TempoNow()!.Bpm!.Value;
         double beat = 60.0 / bpm;
         int sounding = _countLeft > 0 ? Math.Min(_ciBeats, (int)((_ciBeats * beat - _countLeft) / beat) + 1) : 0;
         double? detected = _track is null ? null : MockDetectedBpm;

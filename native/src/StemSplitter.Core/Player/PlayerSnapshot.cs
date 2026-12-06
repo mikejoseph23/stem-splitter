@@ -183,6 +183,9 @@ public sealed record PlayerSnapshot
     /// <summary>The count-in settings and the beat sounding; null in live mode. Its <see cref="PlayerCountIn.Beat"/> moves without a change event.</summary>
     public PlayerCountIn? CountIn { get; init; }
 
+    /// <summary>The tempo and beat grid of the open track; null in live mode and with no track. <c>tempo.grid</c> has the beats.</summary>
+    public PlayerTempo? Tempo { get; init; }
+
     /// <summary>
     /// A sentence for the user: why the player is in <see cref="PlayerStatus.Error"/>, or, while paused, why it cannot play
     /// (the audio device went away: choose another).

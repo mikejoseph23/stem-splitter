@@ -103,6 +103,9 @@ public sealed record PlayerSnapshotWire
     /// <summary>The count-in, or null in live mode.</summary>
     public Player.PlayerCountIn? CountIn { get; init; }
 
+    /// <summary>The tempo and beat grid, or null in live mode and with no track (<c>tempo.grid</c> has the beats).</summary>
+    public Player.PlayerTempo? Tempo { get; init; }
+
     public string? Error { get; init; }
 
     /// <summary>Audio dropouts since the player started (the device ran out of audio).</summary>
@@ -393,6 +396,45 @@ public sealed record CountInResult(Player.PlayerCountIn? CountIn);
 
 /// <summary><c>tempo.tap</c>: the song's tempo from the taps so far (null until two taps; the taps over the speed), the taps counted, and the count-in.</summary>
 public sealed record TapTempoResult(double? Bpm, int Taps, Player.PlayerCountIn? CountIn);
+
+/// <summary><c>tempo.set</c>: one or more corrections of the open track's tempo and grid (see <see cref="Player.IPlayer.SetTempo"/>).</summary>
+public sealed record TempoSetArgs
+{
+    [CommandArg("The song's tempo in beats per minute, 30 to 300. It builds a steady grid from the detected beat nearest the playhead (or the playhead) and resets half or double.")]
+    public double? Bpm { get; init; }
+
+    [CommandArg("half or double the tempo (the usual detection error), or normal.", Choices = ["half", "normal", "double"])]
+    public string? Factor { get; init; }
+
+    [CommandArg("Move every beat this many milliseconds later (negative: earlier), at most half a beat; 0 for none.")]
+    public double? Nudge { get; init; }
+
+    [CommandArg("Where a bar starts: here (the beat nearest the playhead) or a time in seconds (the beat nearest it).")]
+    public string? BarStart { get; init; }
+
+    [CommandArg("Beats in a bar, 2 to 12 (4 unless set).")]
+    public int? BeatsPerBar { get; init; }
+}
+
+/// <summary>The tempo block after <c>tempo.set</c>, or null in a live session.</summary>
+public sealed record TempoResult(Player.PlayerTempo? Tempo);
+
+/// <summary>
+/// <c>tempo.grid</c>: the open track's grid in effect. Beats are in seconds, ascending; <see cref="Bars"/> are indices
+/// into them where bars start, <see cref="BarStartIndex"/> is bar 1's beat, and <see cref="Usable"/> lists where the grid
+/// is trusted, as <c>[from, to]</c> pairs in seconds (draw and snap only there). Ask again when the snapshot's
+/// <c>tempo.revision</c> moves.
+/// </summary>
+public sealed record TempoGridResult(
+    double? Bpm,
+    Player.TempoSource Source,
+    double Confidence,
+    int BeatsPerBar,
+    long Revision,
+    IReadOnlyList<double> Beats,
+    IReadOnlyList<int> Bars,
+    int? BarStartIndex,
+    IReadOnlyList<IReadOnlyList<double>> Usable);
 
 /// <summary><c>loop.toggle</c>.</summary>
 public sealed record LoopToggleArgs

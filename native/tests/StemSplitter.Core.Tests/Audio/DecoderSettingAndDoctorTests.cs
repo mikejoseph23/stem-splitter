@@ -116,6 +116,8 @@ public class DecoderSettingAndDoctorTests : IDisposable
         public void ClearLoop() { }
         public void SetCountIn(bool? on, int? beats, double? bpm, bool? fromLoopStart) { }
         public void ClearTempo() { }
+        public void SetTempo(TempoChange change) { }
+        public PlayerTempoGrid ReadTempoGrid() => throw new PlayerRefusedException("no track");
         public void SetStemGain(string stem, double db) { }
         public void SetStemMute(string stem, bool on) { }
         public void SetStemSolo(string stem, bool on) { }

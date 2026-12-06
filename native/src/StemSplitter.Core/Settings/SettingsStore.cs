@@ -34,7 +34,10 @@ public sealed record SettingsStoreOptions
 /// <para>Keys: <c>mixer</c> (saved fader state by stem name, global and last used), <c>outputDevice</c>,
 /// <c>inputDevice</c> (an id; missing means the system default), <c>live.keepStems</c> (default false),
 /// <c>firstRunDone</c>, <c>soloOthersDb</c> (soft solo, default -60, off), <c>decoder</c> (<c>auto</c>, <c>builtin</c> or <c>ffmpeg</c>), <c>countIn.on</c>, <c>countIn.beats</c>, <c>countIn.bpm</c>, <c>countIn.fromLoopStart</c> and
-/// <c>countIn.tempos</c> (a tempo per track id), <c>ui.language</c>, <c>models.manifestUrl</c>, <c>engine.python.path</c>, <c>developer</c> (set by hand), and <c>tierCalibration</c> (written by
+/// <c>countIn.tempos</c> (a tempo per track id, written by 2.0; read, and moved to <c>tempo.tracks</c> the first time a
+/// track's entry is written), <c>tempo.tracks</c> (the user's correction of each track's beat grid by track id:
+/// <c>{bpm?, anchorSeconds?, factor?, nudgeMs?, barStartSeconds?, beatsPerBar?}</c>, see <see cref="Tempo.TrackTempo"/>;
+/// defaults are left out, and keys this version does not know are kept), <c>ui.language</c>, <c>models.manifestUrl</c>, <c>engine.python.path</c>, <c>developer</c> (set by hand), and <c>tierCalibration</c> (written by
 /// <see cref="TierCalibrationStore"/>).</para>
 /// </remarks>
 public sealed class SettingsStore : IDisposable
@@ -83,6 +86,9 @@ public sealed class SettingsStore : IDisposable
 
     /// <summary>An object of tapped or typed tempos by track id (beats per minute), each overriding the detected tempo; the library's files are not touched.</summary>
     public const string CountInTemposKey = "countIn.tempos";
+
+    /// <summary>An object of beat-grid corrections by track id (<see cref="Tempo.TrackTempo"/>); the library's files are not touched.</summary>
+    public const string TempoTracksKey = "tempo.tracks";
 
     private readonly string _path;
     private readonly SettingsStoreOptions _options;
@@ -378,25 +384,117 @@ public sealed class SettingsStore : IDisposable
         set => SetNode(CountInFromLoopStartKey, JsonValue.Create(value));
     }
 
-    /// <summary>The tempo saved for a track, or null.</summary>
-    public double? TrackTempo(string trackId) =>
-        GetNode(CountInTemposKey) is JsonObject tempos && tempos[trackId] is JsonValue v && v.TryGetValue<double>(out double b) && Player.CountInMath.IsValidBpm(b) ? b : null;
+    /// <summary>The manual tempo saved for a track (beats per minute, before any factor), or null.</summary>
+    public double? TrackTempo(string trackId) => TrackTempoOf(trackId).Bpm;
 
-    /// <summary>Saves a track's tempo (kept in the settings file, not in the library).</summary>
-    public void SetTrackTempo(string trackId, double bpm)
+    /// <summary>
+    /// The correction saved for a track: its <c>tempo.tracks</c> entry, else a tempo saved by 2.0 in
+    /// <c>countIn.tempos</c> (a tempo with no anchor), else <see cref="Tempo.TrackTempo.None"/>. Values out of range read
+    /// as their defaults.
+    /// </summary>
+    public Tempo.TrackTempo TrackTempoOf(string trackId)
     {
-        var tempos = GetNode(CountInTemposKey) as JsonObject ?? new JsonObject();
-        tempos[trackId] = JsonValue.Create(bpm);
-        SetNode(CountInTemposKey, tempos);
+        if (GetNode(TempoTracksKey) is JsonObject tracks && tracks[trackId] is JsonObject entry) return ParseTrackTempo(entry);
+        if (GetNode(CountInTemposKey) is JsonObject old && old[trackId] is JsonValue v && v.TryGetValue<double>(out double b) && Player.CountInMath.IsValidBpm(b))
+            return new Tempo.TrackTempo(Bpm: b);
+        return Tempo.TrackTempo.None;
     }
 
-    /// <summary>Forgets a track's saved tempo (the count-in goes back to the detected one).</summary>
+    /// <summary>Saves a track's manual tempo, keeping the rest of its correction (kept in the settings file, not in the library).</summary>
+    public void SetTrackTempo(string trackId, double bpm) => SetTrackTempo(trackId, TrackTempoOf(trackId) with { Bpm = bpm });
+
+    /// <summary>
+    /// Saves a track's correction in <c>tempo.tracks</c>, leaving out the defaults and keeping any key of the entry this
+    /// version does not know; moves a 2.0 entry out of <c>countIn.tempos</c>. A correction with nothing set removes the
+    /// fields it owns.
+    /// </summary>
+    public void SetTrackTempo(string trackId, Tempo.TrackTempo tempo)
+    {
+        var tracks = GetNode(TempoTracksKey) as JsonObject ?? new JsonObject();
+        var entry = tracks[trackId] as JsonObject ?? new JsonObject();
+        tracks.Remove(trackId);
+        Put(entry, "bpm", tempo.Bpm);
+        Put(entry, "anchorSeconds", tempo.AnchorSeconds);
+        Put(entry, "factor", tempo.Factor == 1 ? null : tempo.Factor);
+        Put(entry, "nudgeMs", tempo.NudgeMs == 0 ? null : tempo.NudgeMs);
+        Put(entry, "barStartSeconds", tempo.BarStartSeconds);
+        Put(entry, "beatsPerBar", tempo.BeatsPerBar == Tempo.TrackTempo.DefaultBeatsPerBar ? null : tempo.BeatsPerBar);
+        if (entry.Count > 0) tracks[trackId] = entry;
+        SetNode(TempoTracksKey, tracks.Count > 0 ? tracks : null);
+        RemoveFrom(CountInTemposKey, trackId);
+
+        static void Put(JsonObject entry, string key, double? value)
+        {
+            if (value is { } v) entry[key] = JsonValue.Create(v);
+            else entry.Remove(key);
+        }
+    }
+
+    /// <summary>Forgets a track's correction (the grid goes back to the detected one); other keys of its entry stay.</summary>
     public void RemoveTrackTempo(string trackId)
     {
-        if (GetNode(CountInTemposKey) is not JsonObject tempos || !tempos.ContainsKey(trackId)) return;
-        var copy = (JsonObject)tempos.DeepClone();
-        copy.Remove(trackId);
-        SetNode(CountInTemposKey, copy);
+        if (GetNode(TempoTracksKey) is JsonObject tracks && tracks.ContainsKey(trackId)) SetTrackTempo(trackId, Tempo.TrackTempo.None);
+        else RemoveFrom(CountInTemposKey, trackId);
+    }
+
+    /// <summary>Forgets everything kept for a track's tempo (its whole <c>tempo.tracks</c> entry and any 2.0 entry): the track was deleted.</summary>
+    public void ForgetTrackTempo(string trackId)
+    {
+        RemoveFrom(TempoTracksKey, trackId);
+        RemoveFrom(CountInTemposKey, trackId);
+    }
+
+    /// <summary>Every track id with a tempo entry, in <c>tempo.tracks</c> or <c>countIn.tempos</c>.</summary>
+    public IReadOnlyList<string> TrackTempoIds()
+    {
+        var ids = new List<string>();
+        foreach (string key in new[] { TempoTracksKey, CountInTemposKey })
+            if (GetNode(key) is JsonObject entries)
+                foreach (var e in entries)
+                    if (!ids.Contains(e.Key)) ids.Add(e.Key);
+        return ids;
+    }
+
+    /// <summary>
+    /// Drops the tempo entries of tracks that are no longer in the library (deleted or evicted, perhaps by the other
+    /// version): those for which <paramref name="inLibrary"/> is false. The caller skips this when the library is empty,
+    /// which more likely means the cache folder moved or is not mounted than that every track went. Returns how many
+    /// entries went.
+    /// </summary>
+    public int PruneTrackTempos(Func<string, bool> inLibrary)
+    {
+        int removed = 0;
+        foreach (string key in new[] { TempoTracksKey, CountInTemposKey })
+        {
+            if (GetNode(key) is not JsonObject entries) continue;
+            var gone = entries.Select(e => e.Key).Where(id => !inLibrary(id)).ToList();
+            if (gone.Count == 0) continue;
+            foreach (string id in gone) entries.Remove(id);
+            SetNode(key, entries.Count > 0 ? entries : null);
+            removed += gone.Count;
+        }
+        return removed;
+    }
+
+    private void RemoveFrom(string key, string trackId)
+    {
+        if (GetNode(key) is not JsonObject entries || !entries.ContainsKey(trackId)) return;
+        entries.Remove(trackId);
+        SetNode(key, entries.Count > 0 ? entries : null);
+    }
+
+    private static Tempo.TrackTempo ParseTrackTempo(JsonObject entry)
+    {
+        double? bpm = Num(entry, "bpm") is { } b && Player.CountInMath.IsValidBpm(b) ? b : null;
+        double? anchor = Num(entry, "anchorSeconds") is { } a && a >= 0 ? a : null;
+        double factor = Num(entry, "factor") is { } f && Tempo.TrackTempo.IsValidFactor(f) ? f : 1;
+        double nudge = Num(entry, "nudgeMs") is { } n ? Math.Clamp(n, -Tempo.TrackTempo.MaxNudgeMs, Tempo.TrackTempo.MaxNudgeMs) : 0;
+        double? barStart = Num(entry, "barStartSeconds") is { } s && s >= 0 ? s : null;
+        int beatsPerBar = Num(entry, "beatsPerBar") is { } c && c == Math.Floor(c) && Tempo.TrackTempo.IsValidBeatsPerBar((int)c) ? (int)c : Tempo.TrackTempo.DefaultBeatsPerBar;
+        return new Tempo.TrackTempo(bpm, anchor, factor, nudge, barStart, beatsPerBar);
+
+        static double? Num(JsonObject o, string key) =>
+            o[key] is JsonValue v && v.TryGetValue<double>(out double d) && double.IsFinite(d) ? d : null;
     }
 
     /// <summary>The saved mixer (see <see cref="MixerLogic.RestoreMix"/>), or null when nothing was saved.</summary>

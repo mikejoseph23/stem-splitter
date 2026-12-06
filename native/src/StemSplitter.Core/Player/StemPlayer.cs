@@ -265,6 +265,7 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
             Live = feed is not null ? LiveInfo(feed, _liveAtEdge) : _liveInfo,
             Loop = LoopInfoLocked(),
             CountIn = CountInInfoLocked(),
+            Tempo = TempoInfoLocked(),
             Monitor = _monitor,
             Recording = _recording,
             Error = _failure ?? _deviceError,

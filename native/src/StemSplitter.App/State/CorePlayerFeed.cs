@@ -105,6 +105,8 @@ public sealed class CorePlayerFeed : IPlayerStateFeed
             Recording = new RecordingSnapshot(s.Recording.Active, s.Recording.Path, s.Recording.Seconds, s.Recording.Error),
             Loop = s.Loop is { } loop ? new LoopSnapshot(loop.Start, loop.End, loop.On) : null,
             CountIn = s.CountIn is { } ci ? new CountInSnapshot(ci.On, ci.Beats, ci.Bpm, ci.FromLoopStart, ci.Beat, MapSource(ci.Source), ci.DetectedBpm, ci.Confidence) : null,
+            Tempo = s.Tempo is { } t ? new TempoSnapshot(t.Bpm, MapSource(t.Source), t.DetectedFrom is { } from ? MapOrigin(from) : null, t.Confidence, t.BeatsPerBar,
+                t.BarStart, t.NudgeMs, t.Revision) : null,
             Error = s.Error,
         };
     }
@@ -115,6 +117,9 @@ public sealed class CorePlayerFeed : IPlayerStateFeed
         Core.Player.TempoSource.Tapped => StemSplitter.ViewModels.State.TempoSource.Tapped,
         _ => StemSplitter.ViewModels.State.TempoSource.None,
     };
+
+    private static StemSplitter.ViewModels.State.TempoOrigin MapOrigin(Core.Player.TempoOrigin origin) =>
+        origin == Core.Player.TempoOrigin.Others ? StemSplitter.ViewModels.State.TempoOrigin.Others : StemSplitter.ViewModels.State.TempoOrigin.Drums;
 
     private static LiveSnapshot MapLive(PlayerLive live) => new(
         live.Source,

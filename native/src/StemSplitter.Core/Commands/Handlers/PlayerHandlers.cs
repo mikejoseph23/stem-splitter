@@ -221,21 +221,26 @@ public sealed class TempoTapHandler : CommandHandler<NoArgs, TapTempoResult>
     protected override Task<TapTempoResult> RunAsync(NoArgs args, CommandContext context)
     {
         var player = _player.Value;
-        if (player.Current.CountIn is null) throw new PlayerRefusedException(StemPlayer.CountInNotLive);
-        var (heard, taps) = _tap.Tap(_clock.UtcNow);
+        var now = player.Current;
+        if (now.CountIn is null) throw new PlayerRefusedException(StemPlayer.CountInNotLive);
+        // Tapped along while the song plays, each tap also says where the song was heard (the player's playhead), which
+        // gives the beats' phase; paused (or counting in), only the tempo.
+        double? heard = now.Status == PlayerStatus.Playing && now.CountIn.Beat == 0 ? now.Position : null;
+        var (tapped, taps) = _tap.Tap(_clock.UtcNow, heard);
         double? bpm = null;
-        if (heard is { } tempo)
+        if (tapped is { } tempo)
         {
             // The taps follow the music as it is heard; at a speed other than 1 the song's own tempo is that over the speed.
-            double speed = player.Current.Speed > 0 ? player.Current.Speed : 1;
+            double speed = now.Speed > 0 ? now.Speed : 1;
             bpm = Math.Round(Math.Clamp(tempo / speed, CountInMath.MinBpm, CountInMath.MaxBpm), 1);
-            player.SetCountIn(null, null, bpm, null);
+            if (now.Track is null) player.SetCountIn(null, null, bpm, null);
+            else player.SetTempo(new TempoChange { Bpm = bpm, AnchorSeconds = _tap.Anchor(bpm.Value, speed) });
         }
         return Task.FromResult(new TapTempoResult(bpm, taps, player.Current.CountIn));
     }
 }
 
-/// <summary><c>tempo.clear</c>: back to the detected tempo.</summary>
+/// <summary><c>tempo.clear</c>: every correction gone, back to the detected tempo and grid.</summary>
 public sealed class TempoClearHandler : CommandHandler<NoArgs, CountInResult>
 {
     private readonly Lazy<IPlayer> _player;
@@ -246,6 +251,63 @@ public sealed class TempoClearHandler : CommandHandler<NoArgs, CountInResult>
     {
         _player.Value.ClearTempo();
         return Task.FromResult(new CountInResult(_player.Value.Current.CountIn));
+    }
+}
+
+/// <summary><c>tempo.set</c>.</summary>
+public sealed class TempoSetHandler : CommandHandler<TempoSetArgs, TempoResult>
+{
+    private readonly Lazy<IPlayer> _player;
+
+    public TempoSetHandler(Lazy<IPlayer> player) : base(CommandNames.TempoSet) => _player = player;
+
+    protected override Task<TempoResult> RunAsync(TempoSetArgs args, CommandContext context)
+    {
+        double? factor = args.Factor switch
+        {
+            null => null,
+            "half" => 0.5,
+            "normal" => 1,
+            "double" => 2,
+            _ => throw new CommandException(CoreText.Get("Player.TempoFactor")),
+        };
+        double? barStart = null;
+        bool here = false;
+        if (args.BarStart is { } text)
+        {
+            if (string.Equals(text.Trim(), "here", StringComparison.OrdinalIgnoreCase)) here = true;
+            else if (double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double s) && double.IsFinite(s) && s >= 0) barStart = s;
+            else throw new CommandException(CoreText.Get("Player.TempoBarStartValue"));
+        }
+        var player = _player.Value;
+        player.SetTempo(new TempoChange
+        {
+            Bpm = args.Bpm,
+            Factor = factor,
+            NudgeMs = args.Nudge,
+            BarStartSeconds = barStart,
+            BarStartHere = here,
+            BeatsPerBar = args.BeatsPerBar,
+        });
+        return Task.FromResult(new TempoResult(player.Current.Tempo));
+    }
+}
+
+/// <summary><c>tempo.grid</c>: the beats in seconds, the bars, and where the grid is trusted.</summary>
+public sealed class TempoGridHandler : CommandHandler<NoArgs, TempoGridResult>
+{
+    private readonly Lazy<IPlayer> _player;
+
+    public TempoGridHandler(Lazy<IPlayer> player) : base(CommandNames.TempoGrid) => _player = player;
+
+    protected override Task<TempoGridResult> RunAsync(NoArgs args, CommandContext context)
+    {
+        var (tempo, grid) = _player.Value.ReadTempoGrid();
+        double sr = grid.SampleRate;
+        var beats = grid.Beats.Select(b => Math.Round(b / sr, 5)).ToArray();
+        var usable = grid.Usable.Select(u => (IReadOnlyList<double>)[Math.Round(u.From / sr, 5), Math.Round(u.To / sr, 5)]).ToArray();
+        return Task.FromResult(new TempoGridResult(tempo.Bpm, tempo.Source, tempo.Confidence, tempo.BeatsPerBar, tempo.Revision, beats, grid.Bars.ToArray(),
+            grid.BarStartIndex >= 0 ? grid.BarStartIndex : null, usable));
     }
 }
 
