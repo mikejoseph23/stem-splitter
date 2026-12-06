@@ -38,8 +38,8 @@ Three practice features, built as one release on the tempo code that already exi
 | B2 Detection accuracy and weak-drum fallback | Opus (signal processing) | ✅ Done | 30 | Corpus only 3 songs (all `test-tracks/` has); FU9 still open |
 | B3 Grid model: bars, manual correction, per-track settings | Opus | ✅ Done | 57 | After B2; shapes need FU1 and FU2 |
 | B4 Testing: tempo and grid | Sonnet | 🔄 In Progress | — | Unit, plus a slow-lane corpus check |
-| B5 Snap rules and loop commands | Opus | 🔄 In Progress | — | After B3 |
-| B6 Speed trainer in the core | Opus (player threading) | ⬜ Not Started | — | After B5 (same player files) |
+| B5 Snap rules and loop commands | Opus | ✅ Done | 21 | After B3 |
+| B6 Speed trainer in the core | Opus (player threading) | 🔄 In Progress | — | After B5 (same player files) |
 | B7 Testing: loops and trainer through the command bus | Sonnet | ⬜ Not Started | — | Unit and integration, CLI and MCP shape |
 | B8 UI: grid marks, snapping gestures, menus, tempo popover | Opus (UI design) | ⬜ Not Started | — | After B1 sign-off and B5 |
 | B9 UI: speed trainer sheet and readout | Opus (UI design) | ⬜ Not Started | — | After B1 sign-off, B6 and B8 |
@@ -245,21 +245,21 @@ Workers must complete all items; see [Shared Worker Rules](#shared-worker-rules)
 
 **Model:** Opus. **Depends on:** B3. **Files:** `Core/Player/PlayerLoop.cs`, `StemPlayer.Loop.cs`, a new `Core/Tempo/BeatSnap.cs`, commands.
 
-- [ ] `BeatSnap` (pure, in source samples): `Snap(sample, grid, unit)` returns the nearest beat or bar start when the grid near the point is trusted, else the sample unchanged and a flag saying it was not snapped. Add `LeadSamples`: snapped edges sit a few milliseconds before the beat so the wrap's fade does not soften the hit (start with 5 ms; B10 tunes it by ear).
-- [ ] `LoopMath.Resolve` keeps its job. Snapping is applied to the requested points before it, and the minimum loop length still holds: when both ends snap to the same beat, the end moves to the next one.
-- [ ] `StemPlayer.SetLoop` takes a snap mode (`off`, `beat`, `bar`, or "use the setting"). `IPlayer.SetLoop` gains an optional parameter so existing callers compile unchanged.
-- [ ] Fix the close-the-loop grace for snapped ends: when the end snaps behind the playhead, the loop closes there if the playhead is within the snap distance plus `CloseGraceSeconds`; when it snaps ahead, playback runs on to it. Cover both in `PlayerLoopTests`.
-- [ ] Settings: `loop.snap` (`off`, `beat`, `bar`; default `beat`) through `settings.set` and `settings.get`.
-- [ ] Catalog commands with handlers and registration:
-  - [ ] `loop.set` gains `--snap beat|bar|off`.
-  - [ ] `loop.bars <count> [--from seconds]`: from the bar start (or beat, when snap is `beat`) at or before the playhead or `--from`, for `count` bars of real beats. Refuses with a sentence when there is no trusted grid there, and says to tap the tempo.
-  - [ ] `loop.shift <back|forward>`: moves the loop by its own length in beats when it is on the grid, in seconds otherwise.
-  - [ ] `loop.scale <half|double>`: keeps the start, moves the end; stays on the grid when it was on it.
-- [ ] Snapshot `loop` gains `snap` and `bars` as approved in FU1; update `PlayerLoop`, `SnapshotShapeTests`, the wire and the view-model snapshot.
-- [ ] When a correction changes the grid while a loop is set, the loop stays where it is in seconds (it is the user's) and `snap` and `bars` are recomputed. It is not silently moved.
-- [ ] Live mode refuses each new command with the existing loop sentence.
-- [ ] Save the last loop per track in `tempo.tracks` (start, end, snap) and restore it on load (FU7). A load of a track with no saved loop still clears it.
-- [ ] Unit tests for `BeatSnap` and the commands' rules; the end-to-end checks are B7.
+- [x] `BeatSnap` (pure, in source samples): `Snap(sample, grid, unit)` returns the nearest beat or bar start when the grid near the point is trusted, else the sample unchanged and a flag saying it was not snapped. Add `LeadSamples`: snapped edges sit a few milliseconds before the beat so the wrap's fade does not soften the hit (start with 5 ms; B10 tunes it by ear).
+- [x] `LoopMath.Resolve` keeps its job. Snapping is applied to the requested points before it, and the minimum loop length still holds: when both ends snap to the same beat, the end moves to the next one.
+- [x] `StemPlayer.SetLoop` takes a snap mode (`off`, `beat`, `bar`, or "use the setting"). `IPlayer.SetLoop` gains an optional parameter so existing callers compile unchanged.
+- [x] Fix the close-the-loop grace for snapped ends: when the end snaps behind the playhead, the loop closes there if the playhead is within the snap distance plus `CloseGraceSeconds`; when it snaps ahead, playback runs on to it. Cover both in `PlayerLoopTests`.
+- [x] Settings: `loop.snap` (`off`, `beat`, `bar`; default `beat`) through `settings.set` and `settings.get`.
+- [x] Catalog commands with handlers and registration:
+  - [x] `loop.set` gains `--snap beat|bar|off`.
+  - [x] `loop.bars <count> [--from seconds]`: from the bar start (or beat, when snap is `beat`) at or before the playhead or `--from`, for `count` bars of real beats. Refuses with a sentence when there is no trusted grid there, and says to tap the tempo.
+  - [x] `loop.shift <back|forward>`: moves the loop by its own length in beats when it is on the grid, in seconds otherwise.
+  - [x] `loop.scale <half|double>`: keeps the start, moves the end; stays on the grid when it was on it.
+- [x] Snapshot `loop` gains `snap` and `bars` as approved in FU1; update `PlayerLoop`, `SnapshotShapeTests`, the wire and the view-model snapshot.
+- [x] When a correction changes the grid while a loop is set, the loop stays where it is in seconds (it is the user's) and `snap` and `bars` are recomputed. It is not silently moved.
+- [x] Live mode refuses each new command with the existing loop sentence.
+- [x] Save the last loop per track in `tempo.tracks` (start, end, snap) and restore it on load (FU7). A load of a track with no saved loop still clears it.
+- [x] Unit tests for `BeatSnap` and the commands' rules; the end-to-end checks are B7.
 
 Workers must complete all items; see [Shared Worker Rules](#shared-worker-rules).
 
@@ -519,6 +519,8 @@ The menu bar has File and Help today. **Default:** one new menu, proposed in B1 
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry` (24-hour time), with links to the sections affected.
+
+**2026-12-06 18:15** - B5 done (`6b12f89`), fast gate green in 63 s. `BeatSnap`, `loop.set --snap`, `loop.bars` (1 to 64), `loop.shift`, `loop.scale`, the `loop.snap` setting, snapshot `loop.snap`/`loop.bars`, the close-the-loop grace for snapped ends, and FU7 (last loop saved per track as `{start, end}`, restored turned off). Choices for the owner's pre-release review: `bars` is the whole-bar length (a 2-bar loop from beat 3 reads "2 bars", `snap: beat`); presets start on the current beat under the default `beat` snap (one line in `StemPlayer.SetLoopBars` to start on the bar instead); shift and scale carry the playhead with the loop; the saved loop stores no snap (derived); "on the grid" tolerance 4 ms, so a nudge shows the loop as unsnapped. For B8: `MockSession` lacks the three new loop commands.
 
 **2026-12-06 17:45** - B3 done (`d92356f`), fast gate green in 55 s including Python (stale staging test fixed in `452486c`). `TrackTempo` and the grid in effect (factor, manual bpm with anchor, nudge, bars), `tempo.tracks` settings with `countIn.tempos` migration, prune on delete and at player start, `StemPlayer.Tempo.cs`, `tempo.set` and `tempo.grid`, wider `tempo.clear`, snapshot `tempo` block. Shape choices for the owner's pre-release review: `--factor half|normal|double` (absolute) rather than the mockup's `--half`/`--double`; `--nudge` is an absolute offset in ms (UI arrows send the value plus or minus 10); setting a bpm resets the factor; `beatsPerBar` 2 to 12 (UI offers 3, 4, 6); the `tempo` block is null with no track and in live mode. `countin.set --bpm` keeps 2.0's speed-only behaviour, so **B8's popover tempo box sends `tempo.set --bpm`** to give a typed tempo a phase. FU7 room: add `SavedLoop? Loop = null` as `TrackTempo`'s last parameter.
 
