@@ -130,7 +130,7 @@ public class HeadWiringTests
                 Status = PlayerStatus.Paused,
                 Track = CoreTrack(),
                 Loop = new PlayerLoop(1.995, 9.995, false, LoopSnap.Bar, 4),
-                Tempo = new PlayerTempo(124.5, TempoSource.Tapped, TempoOrigin.Others, 0.71, 3, 0.5, -20, 7),
+                Tempo = new PlayerTempo(124.5, TempoSource.Tapped, TempoOrigin.Others, 0.71, 3, 0.5, -20, 7, TempoFactor.Half),
                 Trainer = new PlayerTrainer(true, 70, 5, 2, 100, 1, 11, false),
             },
         };
@@ -139,7 +139,7 @@ public class HeadWiringTests
 
         var s = feed.Current;
         Assert.Equal(new Ui.LoopSnapshot(1.995, 9.995, false, Ui.LoopSnap.Bar, 4), s.Loop);
-        Assert.Equal(new Ui.TempoSnapshot(124.5, Ui.TempoSource.Tapped, Ui.TempoOrigin.Others, 0.71, 3, 0.5, -20, 7), s.Tempo);
+        Assert.Equal(new Ui.TempoSnapshot(124.5, Ui.TempoSource.Tapped, Ui.TempoOrigin.Others, 0.71, 3, 0.5, -20, 7, Ui.TempoFactor.Half), s.Tempo);
         Assert.Equal(new Ui.TrainerSnapshot(true, 70, 5, 2, 100, 1, 11, false), s.Trainer);
 
         player.Current = player.Current with { Loop = new PlayerLoop(2, 3, true, LoopSnap.Beat), Tempo = null, Trainer = null };

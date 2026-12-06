@@ -68,6 +68,7 @@ public class UiShapeTests : IAsyncLifetime
         var settings = await Read<Ui.UiSettings>("settings.get");
         Assert.True(settings.FirstRunDone);
         Assert.True(settings.KeepLiveStems);
+        Assert.Equal(new Ui.UiTrainerPlan(70, 5, 2, 100), settings.Trainer); // the trainer sheet opens on the saved plan
 
         var devices = await Read<Ui.DevicesResult>("devices.list", new { kind = "input" });
         Assert.Equal(new Ui.DeviceInfo("fake-in", "Fake Input", true), Assert.Single(devices.Devices));

@@ -1,0 +1,213 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:StemSplitter.ViewModels"
+             xmlns:c="using:StemSplitter.App.Controls"
+             xmlns:l="using:StemSplitter.App.Localization"
+             x:Class="StemSplitter.App.Views.SpeedTrainerSheet"
+             x:DataType="vm:MainWindowViewModel">
+  <!-- The speed trainer (Practice > Speed Trainer…, the waveform's menu, a right-click on the speed readout). It reads as
+       one sentence, "From 70 % to 100 %, up 5 % every 2 passes", over a staircase of the plan's passes. Built like the
+       Export sheet; closed, it costs the window nothing. -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.word">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="Foreground" Value="{StaticResource Ink2Brush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.lead">
+      <Setter Property="MinWidth" Value="56" />
+    </Style>
+    <!-- A value between its minus and plus, in a recessed box: the number in ink, its unit small. -->
+    <Style Selector="Border.stepbox">
+      <Setter Property="Width" Value="146" />
+      <Setter Property="Height" Value="46" />
+      <Setter Property="CornerRadius" Value="11" />
+      <Setter Property="Padding" Value="4" />
+    </Style>
+    <Style Selector="Border.stepbox Button">
+      <Setter Property="Width" Value="38" />
+      <Setter Property="Height" Value="38" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Foreground" Value="{StaticResource Ink2Brush}" />
+    </Style>
+    <Style Selector="Border.stepbox Button:disabled">
+      <Setter Property="Opacity" Value="0.35" />
+    </Style>
+    <Style Selector="Border.stepbox TextBlock.value">
+      <Setter Property="FontSize" Value="18" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.stepbox TextBlock.unit">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Foreground" Value="{StaticResource Ink3Brush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="3,3,0,0" />
+    </Style>
+    <!-- While the trainer runs the values are locked: the numbers read quieter. -->
+    <Style Selector="Border.stepbox.locked TextBlock.value">
+      <Setter Property="Foreground" Value="{StaticResource Ink2Brush}" />
+    </Style>
+    <!-- The staircase: a bar per pass, grey ahead, the loop's blue once heard, full for the pass playing. -->
+    <Style Selector="Border.stair">
+      <Setter Property="Background" Value="#33393F" />
+      <Setter Property="CornerRadius" Value="2,2,1,1" />
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+      <Setter Property="Margin" Value="1.5,0" />
+    </Style>
+    <Style Selector="Border.stair.heard">
+      <Setter Property="Background" Value="#5D7E9F" />
+    </Style>
+    <Style Selector="Border.stair.playing">
+      <Setter Property="Background" Value="{StaticResource FocusBrush}" />
+    </Style>
+    <Style Selector="TextBlock#TrainerFooterText.warn">
+      <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
+    </Style>
+    <Style Selector="Ellipse#TrainerLamp">
+      <Setter Property="Fill" Value="{StaticResource FocusBrush}" />
+    </Style>
+    <Style Selector="Ellipse#TrainerLamp.done">
+      <Setter Property="Fill" Value="{StaticResource OkBrush}" />
+    </Style>
+  </UserControl.Styles>
+  <Panel>
+    <Border Name="Sheet" MinWidth="540" MaxWidth="720" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center"
+            CornerRadius="18" Background="{StaticResource DrawerBackground}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+            BoxShadow="0 30 80 0 #99000000, inset 0 1 0 0 #0DFFFFFF"
+            AutomationProperties.Name="{l:Tr Trainer.Title}">
+      <StackPanel>
+        <StackPanel Margin="28,22,28,22" Spacing="16">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2">
+              <TextBlock Name="TrainerTitle" Text="{l:Tr Trainer.Title}" Classes="gear" FontSize="26" FontWeight="Bold" />
+              <TextBlock Name="TrainerLoop" Text="{Binding Trainer.Subtitle}" FontSize="14" Foreground="{StaticResource Ink3Brush}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <Button Name="TrainerClose" Grid.Column="1" Theme="{StaticResource IconButton}" Command="{Binding Trainer.CloseCommand}" VerticalAlignment="Top"
+                    AutomationProperties.Name="{l:Tr Trainer.CloseSheet}" ToolTip.Tip="{l:Tr Trainer.CloseSheet}">
+              <c:StrokeIcon Data="{StaticResource IconClose}" />
+            </Button>
+          </Grid>
+
+          <!-- No loop: what the trainer does, and a 4-bar loop from the playhead when there is a grid to count bars on. -->
+          <Border Name="TrainerNoLoop" Classes="well" Padding="18,14" IsVisible="{Binding Trainer.ShowNoLoop}">
+            <StackPanel Spacing="12">
+              <TextBlock Name="TrainerNoLoopText" Text="{Binding Trainer.NoLoopText}" FontSize="14" Foreground="{StaticResource Ink2Brush}" TextWrapping="Wrap" LineHeight="20" />
+              <Button Name="TrainerLoopFromHere" Theme="{StaticResource GearButton}" Classes="quiet" Height="36" Padding="12,0" HorizontalAlignment="Left"
+                      Command="{Binding Trainer.LoopFromHereCommand}" IsVisible="{Binding Trainer.CanLoopFromHere}">
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                  <c:StrokeIcon Data="{StaticResource IconLoop}" Width="15" Height="15" Foreground="{StaticResource Ink2Brush}" VerticalAlignment="Center" />
+                  <TextBlock Text="{l:Tr Trainer.LoopFromHere}" FontSize="14" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Border>
+
+          <!-- From 70 % to 100 % -->
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <TextBlock Classes="word lead" Text="{l:Tr Trainer.From}" />
+            <Border Classes="well stepbox" Classes.locked="{Binding Trainer.IsRunning}">
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <Button Name="TrainerStartDown" Theme="{StaticResource IconButton}" Command="{Binding Trainer.StartDownCommand}" AutomationProperties.Name="{l:Tr Trainer.StartDown}">
+                  <TextBlock Text="&#x2212;" FontSize="19" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Button>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center">
+                  <TextBlock Name="TrainerStartValue" Classes="value" Text="{Binding Trainer.Start}" />
+                  <TextBlock Classes="unit" Text="%" />
+                </StackPanel>
+                <Button Name="TrainerStartUp" Grid.Column="2" Theme="{StaticResource IconButton}" Command="{Binding Trainer.StartUpCommand}" AutomationProperties.Name="{l:Tr Trainer.StartUp}">
+                  <TextBlock Text="+" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Button>
+              </Grid>
+            </Border>
+            <TextBlock Classes="word" Text="{l:Tr Trainer.To}" />
+            <Border Classes="well stepbox" Classes.locked="{Binding Trainer.IsRunning}">
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <Button Name="TrainerTargetDown" Theme="{StaticResource IconButton}" Command="{Binding Trainer.TargetDownCommand}" AutomationProperties.Name="{l:Tr Trainer.TargetDown}">
+                  <TextBlock Text="&#x2212;" FontSize="19" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Button>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center">
+                  <TextBlock Name="TrainerTargetValue" Classes="value" Text="{Binding Trainer.Target}" />
+                  <TextBlock Classes="unit" Text="%" />
+                </StackPanel>
+                <Button Name="TrainerTargetUp" Grid.Column="2" Theme="{StaticResource IconButton}" Command="{Binding Trainer.TargetUpCommand}" AutomationProperties.Name="{l:Tr Trainer.TargetUp}">
+                  <TextBlock Text="+" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Button>
+              </Grid>
+            </Border>
+          </StackPanel>
+
+          <!-- Up 5 % every 2 passes -->
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <TextBlock Name="TrainerDirection" Classes="word lead" Text="{Binding Trainer.DirectionText}" />
+            <Border Classes="well stepbox" Classes.locked="{Binding Trainer.IsRunning}">
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <Button Name="TrainerStepDown" Theme="{StaticResource IconButton}" Command="{Binding Trainer.StepDownCommand}" AutomationProperties.Name="{l:Tr Trainer.StepDown}">
+                  <TextBlock Text="&#x2212;" FontSize="19" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Button>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center">
+                  <TextBlock Name="TrainerStepValue" Classes="value" Text="{Binding Trainer.Step}" />
+                  <TextBlock Classes="unit" Text="%" />
+                </StackPanel>
+                <Button Name="TrainerStepUp" Grid.Column="2" Theme="{StaticResource IconButton}" Command="{Binding Trainer.StepUpCommand}" AutomationProperties.Name="{l:Tr Trainer.StepUp}">
+                  <TextBlock Text="+" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Button>
+              </Grid>
+            </Border>
+            <TextBlock Classes="word" Text="{l:Tr Trainer.Every}" />
+            <Border Classes="well stepbox" Classes.locked="{Binding Trainer.IsRunning}">
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <Button Name="TrainerEveryDown" Theme="{StaticResource IconButton}" Command="{Binding Trainer.EveryDownCommand}" AutomationProperties.Name="{l:Tr Trainer.EveryDown}">
+                  <TextBlock Text="&#x2212;" FontSize="19" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Button>
+                <TextBlock Name="TrainerEveryValue" Grid.Column="1" Classes="value" Text="{Binding Trainer.Every}" HorizontalAlignment="Center" />
+                <Button Name="TrainerEveryUp" Grid.Column="2" Theme="{StaticResource IconButton}" Command="{Binding Trainer.EveryUpCommand}" AutomationProperties.Name="{l:Tr Trainer.EveryUp}">
+                  <TextBlock Text="+" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Button>
+              </Grid>
+            </Border>
+            <TextBlock Name="TrainerPassesWord" Classes="word" Text="{Binding Trainer.PassesWord}" />
+          </StackPanel>
+
+          <!-- The plan: a bar per pass, then the line that says it. Hidden with no loop (the well above explains instead). -->
+          <Border Name="TrainerPreview" Classes="well" Padding="18,16,18,14" IsVisible="{Binding Trainer.HasLoop}">
+            <StackPanel Spacing="12">
+              <ItemsControl Name="TrainerStairs" ItemsSource="{Binding Trainer.Stairs}" Height="52" AutomationProperties.Name="{l:Tr Trainer.Stairs}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:TrainerStair">
+                    <Border Classes="stair" Classes.heard="{Binding IsHeard}" Classes.playing="{Binding IsPlaying}" Height="{Binding Height}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Name="TrainerPreviewRange" Text="{Binding Trainer.PreviewRange}" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" />
+                <TextBlock Name="TrainerPreviewDetail" Text="{Binding Trainer.PreviewDetail}" FontSize="13.5" Foreground="{StaticResource Ink2Brush}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- Footer: what stops it (or why Start waits, or the progress while it runs), then Cancel and Start, or Close and Stop. -->
+        <Border BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="0,1,0,0" Padding="28,14">
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <Ellipse Name="TrainerLamp" Width="7" Height="7" VerticalAlignment="Center" Classes.done="{Binding Trainer.IsDone}" IsVisible="{Binding Trainer.IsRunning}" />
+              <TextBlock Name="TrainerFooterText" Text="{Binding Trainer.FooterText}" Classes.warn="{Binding Trainer.IsFooterWarning}"
+                         FontSize="13" Foreground="{StaticResource Ink3Brush}" TextWrapping="Wrap" MaxWidth="250" VerticalAlignment="Center" />
+            </StackPanel>
+            <Button Name="TrainerDismiss" Grid.Column="1" Theme="{StaticResource GearButton}" Classes="quiet large" Content="{Binding Trainer.DismissText}"
+                    Command="{Binding Trainer.CloseCommand}" />
+            <Button Name="TrainerStart" Grid.Column="2" Theme="{StaticResource GearButton}" Classes="primary large" Content="{l:Tr Trainer.Start}"
+                    Command="{Binding Trainer.StartTrainingCommand}" IsVisible="{Binding !Trainer.IsRunning}" />
+            <Button Name="TrainerStop" Grid.Column="2" Theme="{StaticResource GearButton}" Classes="quiet large chip on" Content="{l:Tr Trainer.Stop}"
+                    Command="{Binding Trainer.StopTrainingCommand}" IsVisible="{Binding Trainer.IsRunning}" />
+          </Grid>
+        </Border>
+      </StackPanel>
+    </Border>
+  </Panel>
+</UserControl>

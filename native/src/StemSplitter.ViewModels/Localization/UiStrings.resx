@@ -1068,4 +1068,120 @@
     <value>Move the loop back, forward</value>
     <comment>Keyboard legend: comma moves the loop back by its length, period forward. Short.</comment>
   </data>
+  <data name="Trainer.Up" xml:space="preserve">
+    <value>Up</value>
+    <comment>Speed trainer sheet: first word of the sentence 'Up 5 % every 2 passes', when the target is faster than the start. Short; sits before a number box.</comment>
+  </data>
+  <data name="Trainer.Down" xml:space="preserve">
+    <value>Down</value>
+    <comment>Speed trainer sheet: first word of the sentence 'Down 5 % every 2 passes', when the target is slower than the start. Short; sits before a number box.</comment>
+  </data>
+  <data name="Trainer.PassesWord.One" xml:space="preserve">
+    <value>pass</value>
+    <comment>Speed trainer sheet: the word after the passes box in 'every 1 pass'. A pass is one time through the loop. Short.</comment>
+  </data>
+  <data name="Trainer.PassesWord.Other" xml:space="preserve">
+    <value>passes</value>
+    <comment>Speed trainer sheet: the word after the passes box in 'every 2 passes'. A pass is one time through the loop. Short.</comment>
+  </data>
+  <data name="Trainer.NoLoop" xml:space="preserve">
+    <value>No loop set</value>
+    <comment>Speed trainer sheet: under the title when no loop is set.</comment>
+  </data>
+  <data name="Trainer.LoopTimes" xml:space="preserve">
+    <value>Loop {0} to {1}</value>
+    <comment>Speed trainer sheet: under the title, the loop it trains. {0} and {1} are times like 1:25.</comment>
+  </data>
+  <data name="Trainer.LoopBars" xml:space="preserve">
+    <value>Loop {0} to {1}, {2}</value>
+    <comment>Speed trainer sheet: under the title, the loop it trains. {0} and {1} are times like 1:25, {2} is its length like '4 bars'.</comment>
+  </data>
+  <data name="Trainer.Explain" xml:space="preserve">
+    <value>The trainer repeats a loop and speeds it up a step at a time. Set a loop with I and O, or start from here.</value>
+    <comment>Speed trainer sheet with no loop set, above a 'Loop 4 bars from here' button. I and O are the keys that set the loop's start and end; keep them as they are.</comment>
+  </data>
+  <data name="Trainer.ExplainNoGrid" xml:space="preserve">
+    <value>The trainer repeats a loop and speeds it up a step at a time. Set a loop with I and O.</value>
+    <comment>Speed trainer sheet with no loop set and no beat grid (no button follows). I and O are the keys that set the loop's start and end; keep them as they are.</comment>
+  </data>
+  <data name="Trainer.PreviewRange" xml:space="preserve">
+    <value>{0} → {1} %</value>
+    <comment>Speed trainer sheet: the bold start of the preview line, from the start speed to the target. {0} and {1} are percentages (70, 100).</comment>
+  </data>
+  <data name="Trainer.Passes.One" xml:space="preserve">
+    <value>in {0} pass</value>
+    <comment>Speed trainer sheet: the rest of the preview line after '70 → 100 %' when there is no loop to time. {0} is the number of passes before the target.</comment>
+  </data>
+  <data name="Trainer.Passes.Other" xml:space="preserve">
+    <value>in {0} passes</value>
+    <comment>Speed trainer sheet: the rest of the preview line after '70 → 100 %' when there is no loop to time. {0} is the number of passes before the target.</comment>
+  </data>
+  <data name="Trainer.PassesAndTime.One" xml:space="preserve">
+    <value>in {0} pass, {1}</value>
+    <comment>Speed trainer sheet: the rest of the preview line after '70 → 100 %'. {0} is the number of passes before the target, {1} is a duration like 'about 2 minutes'.</comment>
+  </data>
+  <data name="Trainer.PassesAndTime.Other" xml:space="preserve">
+    <value>in {0} passes, {1}</value>
+    <comment>Speed trainer sheet: the rest of the preview line after '70 → 100 %'. {0} is the number of passes before the target, {1} is a duration like 'about 2 minutes'.</comment>
+  </data>
+  <data name="Trainer.AboutMinutes.One" xml:space="preserve">
+    <value>about {0} minute</value>
+    <comment>Speed trainer sheet: how long the trainer takes to reach its target, inside the preview line. {0} is a whole number of minutes.</comment>
+  </data>
+  <data name="Trainer.AboutMinutes.Other" xml:space="preserve">
+    <value>about {0} minutes</value>
+    <comment>Speed trainer sheet: how long the trainer takes to reach its target, inside the preview line. {0} is a whole number of minutes.</comment>
+  </data>
+  <data name="Trainer.AboutSeconds.One" xml:space="preserve">
+    <value>about {0} second</value>
+    <comment>Speed trainer sheet: how long the trainer takes to reach its target, inside the preview line. {0} is a number of seconds.</comment>
+  </data>
+  <data name="Trainer.AboutSeconds.Other" xml:space="preserve">
+    <value>about {0} seconds</value>
+    <comment>Speed trainer sheet: how long the trainer takes to reach its target, inside the preview line. {0} is a number of seconds.</comment>
+  </data>
+  <data name="Trainer.Hint" xml:space="preserve">
+    <value>Stops if you change the speed, clear the loop or open another song.</value>
+    <comment>Speed trainer sheet footer, beside Start: what stops the trainer once it runs.</comment>
+  </data>
+  <data name="Trainer.NeedsLoop" xml:space="preserve">
+    <value>Needs a loop.</value>
+    <comment>Speed trainer sheet footer when no loop is set (Start is dimmed). Very short.</comment>
+  </data>
+  <data name="Trainer.TurnsLoopOn" xml:space="preserve">
+    <value>Start turns the loop on.</value>
+    <comment>Speed trainer sheet footer when a loop is set but turned off. 'Start' is the button beside it.</comment>
+  </data>
+  <data name="Trainer.Running" xml:space="preserve">
+    <value>Pass {0} of {1} at {2} %, next {3} %</value>
+    <comment>Speed trainer sheet footer while it runs. {0} is the pass at this speed, {1} the passes at each speed, {2} the speed now and {3} the next one, in percent.</comment>
+  </data>
+  <data name="Trainer.Done" xml:space="preserve">
+    <value>At {0} % since pass {1}</value>
+    <comment>Speed trainer sheet footer once the target speed is reached. {0} is the target in percent, {1} the pass it was reached on.</comment>
+  </data>
+  <data name="Trainer.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Speed trainer sheet: the button that closes it without starting.</comment>
+  </data>
+  <data name="Trainer.Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>Speed trainer sheet: the button that closes it while the trainer keeps running.</comment>
+  </data>
+  <data name="Main.TrainerTip" xml:space="preserve">
+    <value>Speed trainer: pass {0} of {1} at {2} %, next {3} %.</value>
+    <comment>Tooltip of the speed readout while the speed trainer runs. {0} is the pass at this speed, {1} the passes at each speed, {2} the speed now and {3} the next one, in percent.</comment>
+  </data>
+  <data name="Main.TrainerDoneTip" xml:space="preserve">
+    <value>Speed trainer done: at {0} % since pass {1}.</value>
+    <comment>Tooltip of the speed readout once the speed trainer has reached its target. {0} is the target in percent, {1} the pass it was reached on.</comment>
+  </data>
+  <data name="Main.TrainerStopHint" xml:space="preserve">
+    <value>Click the number to stop the trainer.</value>
+    <comment>Second line of the speed readout's tooltip while the speed trainer runs.</comment>
+  </data>
+  <data name="Main.TrainerStopName" xml:space="preserve">
+    <value>Stop the speed trainer</value>
+    <comment>Accessibility name of the speed readout while the speed trainer runs (clicking it stops the trainer).</comment>
+  </data>
 </root>

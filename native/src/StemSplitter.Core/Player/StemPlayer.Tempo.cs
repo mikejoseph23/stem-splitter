@@ -255,7 +255,8 @@ public sealed partial class StemPlayer
         };
         double? barStart = g.BarStartIndex >= 0 ? Math.Round(g.Beats[g.BarStartIndex] / g.SampleRate, 4) : null;
         double confidence = _grid is { } d ? Math.Round(d.Confidence, 2) : 0;
-        return new PlayerTempo(source == TempoSource.None ? null : Math.Round(g.Bpm, 1), source, from, confidence, g.BeatsPerBar, barStart, g.NudgeMs, _tempoRevision);
+        return new PlayerTempo(source == TempoSource.None ? null : Math.Round(g.Bpm, 1), source, from, confidence, g.BeatsPerBar, barStart, g.NudgeMs, _tempoRevision,
+            PlayerTempo.FactorOf(_correction.Factor));
     }
 
     /// <summary>

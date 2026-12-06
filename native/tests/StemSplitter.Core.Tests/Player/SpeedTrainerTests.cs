@@ -54,6 +54,39 @@ public class SpeedTrainerTests
     }
 
     [Theory]
+    [InlineData(1, 75)]
+    [InlineData(2, 75)]
+    [InlineData(4, 80)]    // the mockup: pass 2 of 2 at 75 %, next 80 %
+    [InlineData(11, 100)]
+    [InlineData(12, 100)]
+    public void The_next_speed_is_the_step_after_the_one_playing(int pass, int next)
+    {
+        var plan = SpeedTrainerPlan.Default;
+        Assert.Equal(next, SpeedTrainer.NextSpeed(plan, pass));
+        Assert.Equal(pass, SpeedTrainer.RunPass(plan, SpeedTrainer.PassInStep(plan, pass), SpeedTrainer.PassesLeft(plan, pass), false));
+    }
+
+    [Fact]
+    public void At_the_target_there_is_no_next_speed_and_the_run_pass_counts_on()
+    {
+        var plan = SpeedTrainerPlan.Default;
+        Assert.Null(SpeedTrainer.NextSpeed(plan, 13));
+        Assert.Equal(13, SpeedTrainer.RunPass(plan, 1, 0, true));
+        Assert.Equal(15, SpeedTrainer.RunPass(plan, 3, 0, true));
+        Assert.Equal(80, SpeedTrainer.NextSpeed(new SpeedTrainerPlan(100, 10, 1, 70), 2)); // stepping down
+    }
+
+    [Fact]
+    public void The_time_to_the_target_adds_each_pass_at_its_speed()
+    {
+        // An 8 s loop: two passes each at 70, 75, … 95 %.
+        double expected = new[] { 70, 75, 80, 85, 90, 95 }.Sum(p => 2 * 8 * 100.0 / p);
+        Assert.Equal(expected, SpeedTrainer.SecondsToTarget(SpeedTrainerPlan.Default, 8), 6);
+        Assert.InRange(expected, 100, 140); // "about 2 minutes"
+        Assert.Equal(0, SpeedTrainer.SecondsToTarget(SpeedTrainerPlan.Default, 0));
+    }
+
+    [Theory]
     [InlineData(70, 5, 2, 100, null)]
     [InlineData(125, 15, 8, 50, null)]
     [InlineData(72, 5, 2, 100, "Player.TrainerSpeedRange")]   // off the 5 % grid

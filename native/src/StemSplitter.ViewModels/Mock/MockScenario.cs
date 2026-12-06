@@ -44,6 +44,9 @@ public sealed class MockScenario
     /// <summary>The tempo is detected from the bass and other parts (weak drums) rather than the drums.</summary>
     public bool TempoFromOthers { get; set; }
 
+    /// <summary>The audio engine cannot stretch time: the speed trainer refuses with the engine's sentence.</summary>
+    public bool NoTimeStretch { get; set; }
+
     /// <summary>The fixed delay a live session reports.</summary>
     public double LiveDelaySeconds { get; set; } = 8.6;
 

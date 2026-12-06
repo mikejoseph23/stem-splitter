@@ -197,6 +197,19 @@ public enum TempoOrigin
     Others,
 }
 
+/// <summary>The half or double correction of the tempo. Mirrors the core's <c>TempoFactor</c>.</summary>
+public enum TempoFactor
+{
+    /// <summary>The tempo halved.</summary>
+    Half,
+
+    /// <summary>As detected, tapped or typed.</summary>
+    Normal,
+
+    /// <summary>The tempo doubled.</summary>
+    Double,
+}
+
 /// <summary>The tempo and beat grid of the open track (the beats themselves come from <c>tempo.grid</c>).</summary>
 /// <param name="Bpm">The tempo in effect, or null when there is none.</param>
 /// <param name="Source">Detected, tapped (any correction), or none.</param>
@@ -206,8 +219,9 @@ public enum TempoOrigin
 /// <param name="BarStart">Where bar 1 starts, in seconds, or null with no beats.</param>
 /// <param name="NudgeMs">How far the grid is moved, in milliseconds (negative: earlier).</param>
 /// <param name="Revision">Changes whenever the beats, bars or trusted stretches change: ask <c>tempo.grid</c> again.</param>
+/// <param name="Factor">The track's half or double correction (the popover's ½× and 2× light from it).</param>
 public sealed record TempoSnapshot(double? Bpm, TempoSource Source, TempoOrigin? DetectedFrom, double Confidence, int BeatsPerBar,
-    double? BarStart, double NudgeMs, long Revision);
+    double? BarStart, double NudgeMs, long Revision, TempoFactor Factor = TempoFactor.Normal);
 
 /// <summary>The speed trainer (mirrors the core's <c>PlayerTrainer</c>); null until it is started on the open track.</summary>
 /// <param name="On">True while it runs.</param>

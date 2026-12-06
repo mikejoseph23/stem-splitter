@@ -227,13 +227,14 @@ public class PracticeViewModelTests
     }
 
     [Fact]
-    public async Task Speed_trainer_is_a_placeholder_that_asks_the_head_to_open_the_sheet()
+    public async Task Speed_trainer_opens_the_trainer_sheet()
     {
         var (_, vm) = await Loaded();
-        var asked = 0;
-        vm.SpeedTrainerRequested += (_, _) => asked++;
         await Item(vm, PracticeAction.SpeedTrainer).Command.ExecuteAsync(null);
-        Assert.Equal(1, asked);
+        Assert.True(vm.Trainer.IsOpen);
+        Assert.True(vm.IsOverlayOpen);
+        vm.CloseOverlays();
+        Assert.False(vm.Trainer.IsOpen);
     }
 
     // ---------------------------------------------------------------- the count-in popover
@@ -249,12 +250,19 @@ public class PracticeViewModelTests
         Assert.Equal("0 ms", vm.TempoNudgeText);
         Assert.True(vm.IsBeatsPerBar4);
 
+        Assert.False(vm.IsTempoHalved);
         await vm.HalfTempo();
         Assert.Equal(60, mock.Current.Tempo!.Bpm);
+        Assert.True(vm.IsTempoHalved); // lit from the snapshot's factor
+        Assert.False(vm.IsTempoDoubled);
         await vm.DoubleTempo();
         Assert.Equal(120, mock.Current.Tempo!.Bpm);
+        Assert.False(vm.IsTempoHalved);
+        Assert.False(vm.IsTempoDoubled);
         await vm.DoubleTempo();
         Assert.Equal(240, mock.Current.Tempo!.Bpm);
+        Assert.True(vm.IsTempoDoubled);
+        Assert.Equal(TempoFactor.Double, mock.Current.Tempo!.Factor);
         Assert.Equal("Your grid. Detected: 120 bpm.", vm.TempoSourceText);
         Assert.True(vm.IsTempoTapped);
 

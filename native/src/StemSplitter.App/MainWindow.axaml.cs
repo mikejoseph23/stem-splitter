@@ -433,6 +433,13 @@ public sealed partial class MainWindow : Window
         return folders.FirstOrDefault()?.TryGetLocalPath();
     }
 
+    /// <summary>A right-click (or the context key) on the speed readout opens the speed trainer.</summary>
+    private void OnSpeedContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        if (Vm is { } vm) _ = vm.OpenSpeedTrainer();
+        e.Handled = true;
+    }
+
     private void OnScrimPressed(object? sender, PointerPressedEventArgs e)
     {
         Vm?.CloseOverlays();

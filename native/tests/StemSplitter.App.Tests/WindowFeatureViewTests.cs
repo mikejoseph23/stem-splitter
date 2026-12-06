@@ -361,4 +361,64 @@ public class WindowFeatureViewTests
         Assert.False(ui.Find<WaveformControl>("Waveform").IsLoopOn);
         Assert.EndsWith(", 2 bars.", ui.Vm.LoopTimesText);
     }
+
+    [AvaloniaFact]
+    public async Task A_right_click_on_the_speed_readout_or_the_Practice_menu_opens_the_trainer_and_Esc_closes_it()
+    {
+        var ui = await WithGrid();
+        await ui.Vm.SeekTo(10.2);
+        await ui.Vm.LoopBars(4);
+        ui.Pump();
+
+        // A right-click arrives as a context request (the headless platform does not turn a right button into one).
+        var readout = ui.Find<Button>("SpeedReadout");
+        readout.RaiseEvent(new ContextRequestedEventArgs());
+        ui.Pump();
+        Assert.True(ui.Vm.Trainer.IsOpen);
+        Assert.True(ui.Find<SpeedTrainerSheet>("SpeedTrainerSheet").IsVisible);
+        Assert.Equal(100, StemSplitter.Core.Player.PlaybackSpeed.ToPercent(ui.Mock.Current.Speed)); // the right-click did not reset anything
+        ui.Window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        ui.Pump();
+        Assert.False(ui.Vm.Trainer.IsOpen);
+
+        var bar = NativeMenu.GetMenu(ui.Window)!;
+        var practice = bar.Items.OfType<NativeMenuItem>().Single(m => m.Header == "Practice").Menu!.Items.OfType<NativeMenuItem>();
+        ((INativeMenuItemExporterEventsImplBridge)practice.Single(m => m.Header == "Speed Trainer…")).RaiseClicked();
+        ui.Pump();
+        Assert.True(ui.Vm.Trainer.IsOpen);
+
+        // Start, then a click on the number stops the trainer and the mark goes; the speed stays.
+        Click(ui, ui.Find<SpeedTrainerSheet>("SpeedTrainerSheet").FindControl<Button>("TrainerStart")!);
+        Assert.False(ui.Vm.Trainer.IsOpen);
+        Assert.True(ui.Find<StrokeIcon>("TrainerMark").IsEffectivelyVisible);
+        Assert.Equal("Stop the speed trainer", Avalonia.Automation.AutomationProperties.GetName(readout));
+        Click(ui, readout);
+        Assert.False(ui.Vm.IsTraining);
+        Assert.False(ui.Find<StrokeIcon>("TrainerMark").IsEffectivelyVisible);
+        Assert.Equal(70, StemSplitter.Core.Player.PlaybackSpeed.ToPercent(ui.Mock.Current.Speed));
+        Assert.Equal("Normal speed", Avalonia.Automation.AutomationProperties.GetName(readout));
+    }
+
+    [AvaloniaFact]
+    public async Task The_tempo_popovers_half_and_double_light_from_the_snapshots_factor()
+    {
+        var ui = await WithGrid();
+        await ui.Vm.HalfTempo();
+        ui.Pump();
+        Assert.Contains("on", ui.Find<Button>("CountInButton").Flyout is Flyout f ? LitAfterShow(ui, f, "HalfTempoButton") : []);
+        ui.Mock.ExecuteAsync("tempo.set", System.Text.Json.JsonSerializer.SerializeToElement(new { factor = "double" }), null, default).GetAwaiter().GetResult();
+        ui.Advance(0.1);
+        Assert.True(ui.Vm.IsTempoDoubled); // set elsewhere (the CLI): the popover follows
+        Assert.False(ui.Vm.IsTempoHalved);
+    }
+
+    private static IEnumerable<string> LitAfterShow(UiHarness ui, Flyout flyout, string name)
+    {
+        flyout.ShowAt(ui.Find<Button>("CountInButton"));
+        ui.Pump();
+        var button = Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants((Control)flyout.Content!).OfType<Button>().First(c => c.Name == name);
+        var classes = button.Classes.ToList();
+        flyout.Hide();
+        return classes;
+    }
 }

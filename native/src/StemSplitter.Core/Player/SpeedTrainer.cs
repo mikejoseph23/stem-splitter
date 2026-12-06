@@ -146,6 +146,33 @@ public static class SpeedTrainer
     /// <summary>Passes until the target, counting pass <paramref name="pass"/> itself; 0 once at the target.</summary>
     public static int PassesLeft(SpeedTrainerPlan plan, int pass) => Math.Max(0, TotalPasses(plan) - Math.Max(1, pass) + 1);
 
+    /// <summary>
+    /// The pass of the whole run (from 1) that a snapshot's <see cref="PlayerTrainer"/> block describes: the inverse of
+    /// <see cref="PassInStep"/> and <see cref="PassesLeft"/>.
+    /// </summary>
+    public static int RunPass(SpeedTrainerPlan plan, int passInStep, int passesLeft, bool done) =>
+        done ? TotalPasses(plan) + Math.Max(1, passInStep) : Math.Max(1, TotalPasses(plan) - Math.Max(0, passesLeft) + 1);
+
+    /// <summary>The speed of the step after the one pass <paramref name="pass"/> plays in, in percent, or null at the target.</summary>
+    public static int? NextSpeed(SpeedTrainerPlan plan, int pass)
+    {
+        if (IsDone(plan, pass)) return null;
+        int every = Math.Max(1, plan.Every);
+        return SpeedAtPass(plan, ((Math.Max(1, pass) - 1) / every + 1) * every + 1);
+    }
+
+    /// <summary>
+    /// How long the plan plays before it reaches its target with a loop <paramref name="loopSeconds"/> long, in seconds
+    /// heard: each pass lasts the loop's length divided by its speed (the sheet's "about 2 minutes").
+    /// </summary>
+    public static double SecondsToTarget(SpeedTrainerPlan plan, double loopSeconds)
+    {
+        if (loopSeconds <= 0) return 0;
+        double total = 0;
+        for (int pass = 1, n = TotalPasses(plan); pass <= n; pass++) total += loopSeconds * 100.0 / Math.Max(1, SpeedAtPass(plan, pass));
+        return total;
+    }
+
     /// <summary>Every speed the plan plays, in order, from the start to the target (the app's preview).</summary>
     public static IReadOnlyList<int> Speeds(SpeedTrainerPlan plan)
     {

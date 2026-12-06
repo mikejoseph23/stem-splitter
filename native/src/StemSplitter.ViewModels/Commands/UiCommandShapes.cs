@@ -174,7 +174,17 @@ public sealed record UiSettings
 
     /// <summary>What loop edges snap to: <c>beat</c>, <c>bar</c> or <c>off</c>; null from an older host.</summary>
     [JsonPropertyName("loopSnap")] public string? LoopSnap { get; init; }
+
+    /// <summary>The speed trainer's rules as last used (the sheet opens on them); null from an older host.</summary>
+    [JsonPropertyName("trainer")] public UiTrainerPlan? Trainer { get; init; }
 }
+
+/// <summary>The speed trainer's rules (the core's <c>SpeedTrainerPlan</c>): percentages, and passes at each speed.</summary>
+public sealed record UiTrainerPlan(
+    [property: JsonPropertyName("start")] int Start,
+    [property: JsonPropertyName("step")] int Step,
+    [property: JsonPropertyName("every")] int Every,
+    [property: JsonPropertyName("target")] int Target);
 
 /// <summary>
 /// <c>tempo.grid</c>: the open track's grid in effect. Beats in seconds, ascending; <see cref="Bars"/> are indices into

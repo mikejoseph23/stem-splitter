@@ -12,6 +12,19 @@ public enum TempoOrigin
     Others,
 }
 
+/// <summary>The user's half or double correction of the tempo, as the snapshot names it (<c>"half"</c>, <c>"normal"</c>, <c>"double"</c>).</summary>
+public enum TempoFactor
+{
+    /// <summary>Every other beat: the tempo halved (the detection found twice the song's tempo).</summary>
+    Half,
+
+    /// <summary>As detected, or as tapped or typed.</summary>
+    Normal,
+
+    /// <summary>A beat midway between each pair: the tempo doubled.</summary>
+    Double,
+}
+
 /// <summary>
 /// The tempo and beat grid as the snapshot carries them; null in live mode and with no track. The beat positions are
 /// not here (thousands of numbers): <c>tempo.grid</c> returns them, and <see cref="Revision"/> says when to ask again.
@@ -24,8 +37,13 @@ public enum TempoOrigin
 /// <param name="BarStart">Where bar 1 starts, in seconds: the bar start the user set, else the grid's first bar; null with no beats.</param>
 /// <param name="NudgeMs">How far the grid is moved, in milliseconds (negative: earlier).</param>
 /// <param name="Revision">Changes whenever the beats, bars or trusted stretches change.</param>
+/// <param name="Factor">The track's half or double correction (<see cref="TrackTempo.Factor"/>); a typed or tapped tempo resets it to normal. Added in 2.1.0 (B9).</param>
 public sealed record PlayerTempo(double? Bpm, TempoSource Source, TempoOrigin? DetectedFrom, double Confidence, int BeatsPerBar,
-    double? BarStart, double NudgeMs, long Revision);
+    double? BarStart, double NudgeMs, long Revision, TempoFactor Factor = TempoFactor.Normal)
+{
+    /// <summary>The factor of a <see cref="TrackTempo"/> (0.5, 1 or 2) as the snapshot names it.</summary>
+    public static TempoFactor FactorOf(double factor) => factor switch { 0.5 => TempoFactor.Half, 2 => TempoFactor.Double, _ => TempoFactor.Normal };
+}
 
 /// <summary>
 /// One change to the open track's tempo correction (<see cref="IPlayer.SetTempo"/>); every field may be left out, and

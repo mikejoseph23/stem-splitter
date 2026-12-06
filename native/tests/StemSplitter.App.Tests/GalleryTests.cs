@@ -153,6 +153,98 @@ public class GalleryTests
         flyout.Hide();
     }
 
+    /// <summary>Plays the mock in small steps, a frame at a time, until the speed changes.</summary>
+    private static void PlayUntilAStep(UiHarness ui)
+    {
+        var before = ui.Mock.Current.Speed;
+        for (int i = 0; i < 2000 && ui.Mock.Current.Speed == before; i++)
+        {
+            ui.Mock.Advance(0.05);
+            ui.Vm.OnFrame(0.05);
+        }
+        ui.Pump();
+        Assert.NotEqual(before, ui.Mock.Current.Speed);
+    }
+
+    [AvaloniaFact]
+    public async Task Speed_trainer_sheet_ready_running_and_with_no_loop()
+    {
+        var none = new UiHarness(scenario: new MockScenario { SeparationSpeed = 200 });
+        await none.Vm.OpenPath("/m/Practice Track.mp3");
+        none.Advance(10);
+        await none.Vm.GridFetch;
+        await none.Vm.SeekTo(86);
+        await none.Vm.OpenSpeedTrainer();
+        none.Pump();
+        Assert.True(none.Find<Avalonia.Controls.Border>("TrainerNoLoop").IsVisible);
+        Assert.True(none.Find<Avalonia.Controls.Button>("TrainerLoopFromHere").IsVisible);
+        Assert.False(none.Find<Avalonia.Controls.Button>("TrainerStart").IsEffectivelyEnabled);
+        Shot(none, "trainer-sheet-no-loop");
+
+        var ui = new UiHarness(scenario: new MockScenario { SeparationSpeed = 200 });
+        await ui.Vm.OpenPath("/m/Practice Track.mp3");
+        ui.Advance(10);
+        await ui.Vm.GridFetch;
+        await ui.Vm.SeekTo(86);
+        await ui.Vm.LoopBars(4);
+        await ui.Vm.OpenSpeedTrainer();
+        ui.Pump();
+        Assert.True(ui.Find<StemSplitter.App.Views.SpeedTrainerSheet>("SpeedTrainerSheet").IsVisible);
+        Assert.True(ui.Find<Avalonia.Controls.Border>("TrainerPreview").IsVisible);
+        Assert.Equal("in 12 passes, about 2 minutes", ui.Find<Avalonia.Controls.TextBlock>("TrainerPreviewDetail").Text);
+        Assert.True(ui.Find<Avalonia.Controls.Button>("TrainerStart").IsEffectivelyEnabled);
+        Shot(ui, "trainer-sheet-ready");
+
+        // Started: the sheet closes, the readout carries the mark; at a step it is washed for a moment.
+        await ui.Vm.Trainer.StartTrainingCommand.ExecuteAsync(null);
+        ui.Pump();
+        Assert.False(ui.Vm.Trainer.IsOpen);
+        var mark = ui.Find<StemSplitter.App.Controls.StrokeIcon>("TrainerMark");
+        Assert.True(mark.IsEffectivelyVisible);
+        Shot(ui, "trainer-readout-training");
+        PlayUntilAStep(ui);
+        Assert.Contains("stepping", ui.Find<Avalonia.Controls.Button>("SpeedReadout").Classes);
+        Shot(ui, "trainer-readout-step");
+        ui.Vm.OnFrame(0.7);
+        ui.Pump();
+        Assert.DoesNotContain("stepping", ui.Find<Avalonia.Controls.Button>("SpeedReadout").Classes);
+
+        // Opened while it runs: values locked, passes heard lit, Close and Stop.
+        await ui.Vm.OpenSpeedTrainer();
+        ui.Pump();
+        Assert.True(ui.Find<Avalonia.Controls.Button>("TrainerStop").IsVisible);
+        Assert.False(ui.Find<Avalonia.Controls.Button>("TrainerStart").IsVisible);
+        Assert.False(ui.Find<Avalonia.Controls.Button>("TrainerStartUp").IsEffectivelyEnabled);
+        Assert.Equal("Pass 1 of 2 at 75 %, next 80 %", ui.Find<Avalonia.Controls.TextBlock>("TrainerFooterText").Text);
+        Shot(ui, "trainer-sheet-running");
+        ui.Vm.CloseOverlays();
+    }
+
+    [AvaloniaFact]
+    public async Task Speed_readout_at_the_target_and_in_a_narrow_window()
+    {
+        var ui = new UiHarness(width: 1180, scenario: new MockScenario { SeparationSpeed = 200 });
+        await ui.Vm.OpenPath("/m/Practice Track.mp3");
+        ui.Advance(10);
+        await ui.Vm.GridFetch;
+        await ui.Vm.SeekTo(86);
+        await ui.Vm.LoopBars(4);
+        await ui.Vm.OpenSpeedTrainer();
+        ui.Vm.Trainer.Start = 90;
+        ui.Vm.Trainer.Every = 1;
+        await ui.Vm.Trainer.StartTrainingCommand.ExecuteAsync(null);
+        ui.Pump();
+        Assert.True(ui.Find<StemSplitter.App.Controls.StrokeIcon>("TrainerMark").IsEffectivelyVisible);
+        Shot(ui, "trainer-readout-narrow");
+        PlayUntilAStep(ui);
+        PlayUntilAStep(ui);
+        ui.Vm.OnFrame(0.7);
+        ui.Pump();
+        Assert.True(ui.Vm.IsTrainerDone);
+        Assert.Contains("done", ui.Find<StemSplitter.App.Controls.StrokeIcon>("TrainerMark").Classes);
+        Shot(ui, "trainer-readout-done-narrow");
+    }
+
     [AvaloniaFact]
     public async Task Patchy_grid_and_no_steady_beat()
     {

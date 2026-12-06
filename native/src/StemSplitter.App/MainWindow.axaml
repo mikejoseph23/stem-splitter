@@ -101,6 +101,24 @@
     <Style Selector="TextBlock#SpeedText.slowed, TextBlock#TransposeText.slowed">
       <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
     </Style>
+    <!-- The speed trainer's mark: a small staircase in the loop's blue beside the number, green at the target. -->
+    <Style Selector="c|StrokeIcon#TrainerMark">
+      <Setter Property="Width" Value="11" />
+      <Setter Property="Height" Value="11" />
+      <Setter Property="StrokeThickness" Value="2.6" />
+      <Setter Property="Margin" Value="2,3,0,0" />
+      <Setter Property="Foreground" Value="{StaticResource FocusBrush}" />
+    </Style>
+    <Style Selector="c|StrokeIcon#TrainerMark.done">
+      <Setter Property="Foreground" Value="{StaticResource OkBrush}" />
+    </Style>
+    <!-- A step of the trainer: a faint blue wash behind the number and the number in full ink, for 0.6 s; no motion. -->
+    <Style Selector="Button#SpeedReadout.stepping">
+      <Setter Property="Background" Value="#1FA9D2FF" />
+    </Style>
+    <Style Selector="Button#SpeedReadout.stepping TextBlock#SpeedText">
+      <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+    </Style>
     <Style Selector="Border#LiveTransport">
       <Setter Property="Padding" Value="22,16,20,16" />
     </Style>
@@ -175,6 +193,11 @@
     <Style Selector="Window.narrow TextBlock#SpeedText, Window.narrow TextBlock#TransposeText">
       <Setter Property="FontSize" Value="16" />
       <Setter Property="Margin" Value="0,0,0,13" />
+    </Style>
+    <Style Selector="Window.narrow c|StrokeIcon#TrainerMark">
+      <Setter Property="Width" Value="9" />
+      <Setter Property="Height" Value="9" />
+      <Setter Property="Margin" Value="1,2,0,0" />
     </Style>
     <Style Selector="Window.narrow Button#SlowerButton, Window.narrow Button#FasterButton, Window.narrow Button#TransposeDownButton, Window.narrow Button#TransposeUpButton">
       <Setter Property="Width" Value="34" />
@@ -536,10 +559,17 @@
                               AutomationProperties.Name="{l:Tr Main.Slower}">
                         <TextBlock Text="&#x2212;" FontSize="24" FontWeight="Medium" HorizontalAlignment="Center" VerticalAlignment="Center" />
                       </Button>
+                      <!-- While the speed trainer runs, a small staircase beside the number (green at the target); clicking the number
+                           stops the trainer first. A right-click opens the trainer. A step washes the number for a moment. -->
                       <Button Name="SpeedReadout" Grid.Column="1" Theme="{StaticResource IconButton}" Command="{Binding ResetSpeedCommand}"
-                              AutomationProperties.Name="{l:Tr Main.SpeedNormal}">
-                        <TextBlock Name="SpeedText" Text="{Binding SpeedText}" Classes="gear" FontWeight="Bold"
-                                   Classes.slowed="{Binding IsSlowed}" HorizontalAlignment="Center" />
+                              Classes.stepping="{Binding IsSpeedStepping}" ContextRequested="OnSpeedContextRequested"
+                              AutomationProperties.Name="{Binding SpeedReadoutName, TargetNullValue={l:Tr Main.SpeedNormal}}">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                          <TextBlock Name="SpeedText" Text="{Binding SpeedText}" Classes="gear" FontWeight="Bold"
+                                     Classes.slowed="{Binding IsSlowed}" />
+                          <c:StrokeIcon Name="TrainerMark" Data="{StaticResource IconTrainer}" Classes.done="{Binding IsTrainerDone}"
+                                        IsVisible="{Binding IsTraining}" VerticalAlignment="Top" />
+                        </StackPanel>
                       </Button>
                       <Button Name="FasterButton" Grid.Column="2" Theme="{StaticResource TransportButton}" CornerRadius="12" Command="{Binding FasterCommand}"
                               AutomationProperties.Name="{l:Tr Main.Faster}">
@@ -634,10 +664,10 @@
                               <TextBox Name="BpmBox" Width="58" LostFocus="OnBpmLostFocus" KeyDown="OnBpmKeyDown" Text="{Binding CountInBpmText, Mode=OneWay}" HorizontalContentAlignment="Right"
                                        AutomationProperties.Name="{l:Tr Main.CountInTempo}" />
                               <TextBlock Text="{l:Tr Main.CountInBpm}" Foreground="{StaticResource Ink3Brush}" VerticalAlignment="Center" Margin="0,0,4,0" />
-                              <Button Name="HalfTempoButton" Theme="{StaticResource GearButton}" Classes="quiet chip" Content="½×" Width="36" Height="30" Padding="0"
+                              <Button Name="HalfTempoButton" Theme="{StaticResource GearButton}" Classes="quiet chip" Classes.on="{Binding IsTempoHalved}" Content="½×" Width="36" Height="30" Padding="0"
                                       Command="{Binding HalfTempoCommand}" AutomationProperties.Name="{l:Tr Main.TempoHalf}"
                                       ToolTip.Tip="{Binding CorrectionTip, FallbackValue={l:Tr Main.TempoHalf}, TargetNullValue={l:Tr Main.TempoHalf}}" ToolTip.ShowOnDisabled="True" />
-                              <Button Name="DoubleTempoButton" Theme="{StaticResource GearButton}" Classes="quiet chip" Content="2×" Width="36" Height="30" Padding="0"
+                              <Button Name="DoubleTempoButton" Theme="{StaticResource GearButton}" Classes="quiet chip" Classes.on="{Binding IsTempoDoubled}" Content="2×" Width="36" Height="30" Padding="0"
                                       Command="{Binding DoubleTempoCommand}" AutomationProperties.Name="{l:Tr Main.TempoDouble}"
                                       ToolTip.Tip="{Binding CorrectionTip, FallbackValue={l:Tr Main.TempoDouble}, TargetNullValue={l:Tr Main.TempoDouble}}" ToolTip.ShowOnDisabled="True" />
                             </StackPanel>
@@ -869,6 +899,7 @@
     <v:FfmpegGuideSheet Name="FfmpegGuideSheet" IsVisible="{Binding Guide.IsOpen}" />
     <v:ShortcutsSheet Name="ShortcutsSheet" IsVisible="{Binding Shortcuts.IsOpen}" />
     <v:ExportSheet Name="ExportSheet" IsVisible="{Binding Export.IsOpen}" />
+    <v:SpeedTrainerSheet Name="SpeedTrainerSheet" IsVisible="{Binding Trainer.IsOpen}" />
 
     <Border Name="DropOverlay" Background="#BD101215" IsVisible="{Binding !IsEmptyView}">
       <Grid>

@@ -26,6 +26,7 @@ public class SnapshotShapeTests
         Assert.Equal(Names(typeof(Ui.TempoSource)), Names(typeof(TempoSource)));
         Assert.Equal(Names(typeof(Ui.TempoOrigin)), Names(typeof(TempoOrigin)));
         Assert.Equal(Names(typeof(Ui.LoopSnap)), Names(typeof(LoopSnap)));
+        Assert.Equal(Names(typeof(Ui.TempoFactor)), Names(typeof(TempoFactor)));
     }
 
     [Fact]

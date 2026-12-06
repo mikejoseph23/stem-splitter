@@ -67,6 +67,7 @@ public class TempoCorrectionPlayerTests
         Assert.Equal(TempoOrigin.Drums, corrected.DetectedFrom);
         Assert.Equal(10, corrected.NudgeMs);
         Assert.Equal(3, corrected.BeatsPerBar);
+        Assert.Equal(TempoFactor.Double, corrected.Factor);
         Assert.NotEqual(detected.Revision, corrected.Revision);
         Assert.Equal(240, rig.Now.CountIn!.Bpm); // the count-in clicks at the tempo in effect
         Assert.Equal(1000 + 0.010 * Sr, rig.Player.GridInEffect.Beats[0], 6);
@@ -126,6 +127,30 @@ public class TempoCorrectionPlayerTests
         var live = Assert.Throws<PlayerRefusedException>(() => rig.Player.SetTempo(new TempoChange { Factor = 0.5 }));
         Assert.Equal(StemPlayer.TempoNotLive, live.Message);
         Assert.Equal(StemPlayer.TempoNotLive, Assert.Throws<PlayerRefusedException>(() => rig.Player.ReadTempoGrid()).Message);
+    }
+
+    [Fact]
+    public async Task The_tempo_block_names_the_factor_on_the_wire_and_a_typed_tempo_resets_it()
+    {
+        var tempo = new FakeTempoDetector();
+        using var rig = new PlayerRig(tempo: tempo);
+        await rig.LoadAsync(97, 300_000);
+        tempo.Publish(Grid(1000));
+        Assert.Equal(TempoFactor.Normal, rig.Now.Tempo!.Factor);
+        var set = new TempoSetHandler(new Lazy<IPlayer>(() => rig.Player));
+
+        var halved = (TempoResult)await set.HandleAsync(JsonSerializer.SerializeToElement(new { factor = "half" }), Context);
+        Assert.Equal(TempoFactor.Half, halved.Tempo!.Factor);
+        Assert.Equal("half", CommandJson.ToElement(halved).GetProperty("tempo").GetProperty("factor").GetString());
+
+        var doubled = (TempoResult)await set.HandleAsync(JsonSerializer.SerializeToElement(new { factor = "double" }), Context);
+        Assert.Equal("double", CommandJson.ToElement(doubled).GetProperty("tempo").GetProperty("factor").GetString());
+        Assert.Equal("double", CommandJson.ToElement(CommandWire.Snapshot(rig.Now)).GetProperty("tempo").GetProperty("factor").GetString()); // status and subscribe
+
+        // A typed tempo resets half or double (B3), and the snapshot says so.
+        var typed = (TempoResult)await set.HandleAsync(JsonSerializer.SerializeToElement(new { bpm = 90 }), Context);
+        Assert.Equal("normal", CommandJson.ToElement(typed).GetProperty("tempo").GetProperty("factor").GetString());
+        Assert.Equal(TempoFactor.Normal, rig.Now.Tempo!.Factor);
     }
 
     [Fact]

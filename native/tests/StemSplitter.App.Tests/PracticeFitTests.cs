@@ -69,6 +69,45 @@ public class PracticeFitTests
         finally { CultureInfo.CurrentUICulture = before; }
     }
 
+    [AvaloniaTheory]
+    [MemberData(nameof(Languages))]
+    public async Task The_speed_trainer_sheet_fits_its_words_with_no_loop_and_while_running(string lang)
+    {
+        var before = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(lang);
+            var ui = new UiHarness(scenario: new MockScenario { SeparationSpeed = 200 });
+            await ui.Vm.OpenPath("/m/Practice Track.mp3");
+            ui.Advance(10);
+            await ui.Vm.GridFetch;
+            await ui.Vm.SeekTo(40);
+            await ui.Vm.OpenSpeedTrainer();
+            ui.Pump();
+            AssertSheetFits(ui, lang, "no loop");
+
+            await ui.Vm.Trainer.LoopFromHereCommand.ExecuteAsync(null);
+            await ui.Vm.Trainer.StartTrainingCommand.ExecuteAsync(null);
+            await ui.Vm.OpenSpeedTrainer();
+            ui.Pump();
+            if (Environment.GetEnvironmentVariable("STEM_GALLERY_DIR") is { Length: > 0 } dir) ui.Save(Path.Combine(dir, $"trainer-sheet-{lang}.png"));
+            AssertSheetFits(ui, lang, "running");
+        }
+        finally { CultureInfo.CurrentUICulture = before; }
+    }
+
+    private static void AssertSheetFits(UiHarness ui, string lang, string state)
+    {
+        var sheet = ui.Find<StemSplitter.App.Views.SpeedTrainerSheet>("SpeedTrainerSheet").GetVisualDescendants().OfType<Border>().First(b => b.Name == "Sheet");
+        foreach (var text in sheet.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && !string.IsNullOrEmpty(t.Text)))
+        {
+            if (text.TextWrapping == Avalonia.Media.TextWrapping.Wrap) continue; // sentences wrap on purpose
+            Assert.True(text.Bounds.Width + 0.5 >= Natural(text), $"{lang}, {state}: '{text.Text}' is cut ({text.Bounds.Width:0} of {Natural(text):0})");
+            var right = text.TranslatePoint(new Point(text.Bounds.Width, 0), sheet)!.Value.X;
+            Assert.True(right <= sheet.Bounds.Width - 20, $"{lang}, {state}: '{text.Text}' runs out of the sheet");
+        }
+    }
+
     /// <summary>The width the text needs on one line, in the font it is drawn in.</summary>
     private static double Natural(TextBlock t) => t.TextLayout.WidthIncludingTrailingWhitespace;
 }

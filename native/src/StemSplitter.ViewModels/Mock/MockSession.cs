@@ -70,9 +70,14 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
     private int _tempoBeatsPerBar = 4;
     private double? _tempoBarStart;
     private long _tempoRevision;
+
+    // The speed trainer (as the player: a pass begins each time the loop's start is reached; the plan is kept in the settings).
+    private StemSplitter.Core.Player.SpeedTrainerPlan? _trPlan;
+    private bool _trOn;
+    private int _trBoundaries;
     private double _countLeft;
     private readonly StemSplitter.Core.Player.TapTempo _tap = new();
-    private UiSettings _settings = new();
+    private UiSettings _settings = new() { Trainer = new UiTrainerPlan(70, 5, 2, 100) };
     private PlayerSnapshot _current = PlayerSnapshot.Empty;
 
     public MockSession(MockScenario? scenario = null, Func<DateTimeOffset>? now = null)
@@ -206,7 +211,14 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 _position += dt * _speed;
                 // The loop wraps playback that crosses its end (a run that starts past the end plays on).
                 if (_loop is { On: true } loop && from <= loop.End && _position >= loop.End)
+                {
                     _position = loop.Start + (_position - loop.End) % (loop.End - loop.Start);
+                    changed |= TrainerPassBegins();
+                }
+                else if (_loop is { On: true } entered && from < entered.Start && _position >= entered.Start)
+                {
+                    changed |= TrainerPassBegins(); // played into the loop from before it: the first pass
+                }
                 if (_position >= _track.Duration)
                 {
                     _position = _track.Duration;
@@ -233,6 +245,33 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             _recording = _recording with { Seconds = _recording.Seconds + dt };
         }
         return changed;
+    }
+
+    /// <summary>The trainer counts a pass and, when it completes a step, changes the speed (true). Lock held.</summary>
+    private bool TrainerPassBegins()
+    {
+        if (!_trOn || _trPlan is not { } plan) return false;
+        _trBoundaries++;
+        var next = StemSplitter.Core.Player.SpeedTrainer.SpeedAtPass(plan, Math.Max(1, _trBoundaries)) / 100.0;
+        if (Math.Abs(next - _speed) < 1e-9) return false;
+        _speed = next;
+        return true;
+    }
+
+    /// <summary>Forgets the trainer (a load, a live session). Lock held.</summary>
+    private void ResetTrainer()
+    {
+        _trOn = false;
+        _trPlan = null;
+        _trBoundaries = 0;
+    }
+
+    private TrainerSnapshot? TrainerNow()
+    {
+        if (_trPlan is not { } plan || _live is not null) return null;
+        int pass = Math.Max(1, _trBoundaries);
+        return new TrainerSnapshot(_trOn, plan.Start, plan.Step, plan.Every, plan.Target, StemSplitter.Core.Player.SpeedTrainer.PassInStep(plan, pass),
+            StemSplitter.Core.Player.SpeedTrainer.PassesLeft(plan, pass), StemSplitter.Core.Player.SpeedTrainer.IsDone(plan, pass));
     }
 
     private double LiveEdge => _live is null ? 0 : Math.Max(0, _liveElapsed - _live.DelaySeconds);
@@ -531,12 +570,14 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 if (_live is not null) throw new MockCommandException(StemSplitter.Core.Player.StemPlayer.LoopNotLive);
                 if (_loop is null) throw new MockCommandException("There is no loop to turn on. Set one first.");
                 _loop = _loop with { On = Bool(a, "on") ?? !_loop.On };
+                if (!_loop.On) _trOn = false;
                 return (new { loop = _loop }, true);
 
             case UiCommandNames.LoopClear:
                 RequireTrack();
                 if (_live is not null) throw new MockCommandException(StemSplitter.Core.Player.StemPlayer.LoopNotLive);
                 _loop = null;
+                _trOn = false;
                 return (new { loop = _loop }, true);
 
             case UiCommandNames.StemGain:
@@ -559,8 +600,42 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 _soloOthersDb = StemSplitter.Core.Mixer.MixerLogic.ClampSoloOthersDb(Num(a, "db") ?? StemSplitter.Core.Mixer.MixerLogic.SoloOthersOff);
                 return (null, true);
             case UiCommandNames.PlaybackSpeed:
-                if (Num(a, "percent") is { } percent && _live is null) _speed = Math.Clamp(Math.Round(percent / 5) * 0.05, 0.5, 1.25);
+                if (Num(a, "percent") is { } percent && _live is null)
+                {
+                    _speed = Math.Clamp(Math.Round(percent / 5) * 0.05, 0.5, 1.25);
+                    _trOn = false; // a speed set by hand stops the trainer
+                }
                 return (null, true);
+
+            case UiCommandNames.TrainerSet:
+            {
+                if (_live is not null) throw new MockCommandException(StemSplitter.Core.Player.StemPlayer.TrainerNotLive);
+                RequireTrack();
+                var saved = TrainerPlanSaved();
+                var plan = new StemSplitter.Core.Player.SpeedTrainerPlan((int)(Num(a, "start") ?? saved.Start), (int)(Num(a, "step") ?? saved.Step),
+                    (int)(Num(a, "every") ?? saved.Every), (int)(Num(a, "target") ?? saved.Target));
+                if (StemSplitter.Core.Player.SpeedTrainer.Problem(plan) is { } problem) throw new MockCommandException(problem);
+                if (Bool(a, "on") == false)
+                {
+                    _trOn = false;
+                }
+                else
+                {
+                    if (_loop is not { On: true }) throw new MockCommandException(StemSplitter.Core.Localization.CoreText.Get("Player.TrainerNeedsLoop"));
+                    if (Scenario.NoTimeStretch) throw new MockCommandException(StemSplitter.Core.Localization.CoreText.Get("Player.SpeedUnavailable"));
+                    _trPlan = plan;
+                    _trOn = true;
+                    _trBoundaries = 0;
+                    _speed = plan.Start / 100.0;
+                }
+                _settings = _settings with { Trainer = new UiTrainerPlan(plan.Start, plan.Step, plan.Every, plan.Target) };
+                return (new { trainer = TrainerNow() }, true);
+            }
+
+            case UiCommandNames.TrainerStop:
+                if (_live is not null) throw new MockCommandException(StemSplitter.Core.Player.StemPlayer.TrainerNotLive);
+                _trOn = false;
+                return (new { trainer = TrainerNow() }, true);
             case UiCommandNames.PlaybackTranspose:
                 if (Num(a, "semitones") is { } semitones && _live is null) _transpose = (int)Math.Clamp(Math.Round(semitones), -6, 6);
                 return (null, true);
@@ -695,6 +770,9 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
         return StemSplitter.Core.Hardware.BenchmarkShare.Build(report, null);
     }
 
+    private StemSplitter.Core.Player.SpeedTrainerPlan TrainerPlanSaved() =>
+        _settings.Trainer is { } t ? new(t.Start, t.Step, t.Every, t.Target) : StemSplitter.Core.Player.SpeedTrainerPlan.Default;
+
     private void RequireTrack()
     {
         if (_track is null && _live is null) throw new MockCommandException("Open a song first.");
@@ -704,6 +782,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
     {
         if (_live is not null) StopCapture();
         _loop = null;
+        ResetTrainer();
         _ciTapped = null;
         _tempoFactor = 1;
         _tempoNudgeMs = 0;
@@ -928,6 +1007,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
     private object? BeginLive(string name)
     {
         if (_live is null) _trackBeforeLive = _track;
+        ResetTrainer();
         _live = new LiveSnapshot(name, Scenario.LiveDelaySeconds, _settings.KeepLiveStems);
         _liveElapsed = 0;
         _liveAtEdge = true;
@@ -1015,6 +1095,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 Loop = _live is null ? LoopNow() : null,
                 CountIn = _live is null ? CountInNow() : null,
                 Tempo = _live is null ? TempoNow() : null,
+                Trainer = TrainerNow(),
                 Error = _status == PlayerStatus.Error ? _error : null,
             };
             Volatile.Write(ref _current, snap);
@@ -1028,12 +1109,14 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
         bool corrected = _ciTapped is not null || _tempoFactor != 1 || _tempoNudgeMs != 0 || _tempoBeatsPerBar != 4 || _tempoBarStart is not null;
         bool detected = !Scenario.NoSteadyBeat;
         if (!detected && _ciTapped is null)
-            return new TempoSnapshot(null, TempoSource.None, null, 0, _tempoBeatsPerBar, null, 0, _tempoRevision);
+            return new TempoSnapshot(null, TempoSource.None, null, 0, _tempoBeatsPerBar, null, 0, _tempoRevision, FactorNow());
         double bpm = Math.Round((_ciTapped ?? MockDetectedBpm) * _tempoFactor, 1);
         var origin = detected ? Scenario.TempoFromOthers ? TempoOrigin.Others : TempoOrigin.Drums : (TempoOrigin?)null;
         return new TempoSnapshot(bpm, corrected ? TempoSource.Tapped : TempoSource.Detected, origin, detected ? Scenario.TempoFromOthers ? 0.71 : 0.92 : 0,
-            _tempoBeatsPerBar, _tempoBarStart ?? 0.5, _tempoNudgeMs, _tempoRevision);
+            _tempoBeatsPerBar, _tempoBarStart ?? 0.5, _tempoNudgeMs, _tempoRevision, FactorNow());
     }
+
+    private TempoFactor FactorNow() => _tempoFactor switch { 0.5 => TempoFactor.Half, 2 => TempoFactor.Double, _ => TempoFactor.Normal };
 
     // The mock's grid in effect: a steady one at the tempo in effect from 0.5 s in (as a typed tempo would be), with the
     // corrections applied by the core's own grid code; none with no steady beat; a drumless break with a patchy one.
@@ -1201,6 +1284,8 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             (UiCommandNames.TempoClear, "Go back to the detected tempo.", CommandScope.Remote),
             (UiCommandNames.TempoSet, "Correct the tempo and grid.", CommandScope.Remote),
             (UiCommandNames.TempoGrid, "Show the beat grid.", CommandScope.Remote),
+            (UiCommandNames.TrainerSet, "Start the speed trainer on the loop.", CommandScope.Remote),
+            (UiCommandNames.TrainerStop, "Stop the speed trainer.", CommandScope.Remote),
             (UiCommandNames.StemGain, "Set a stem's gain in dB.", CommandScope.Remote),
             (UiCommandNames.StemMute, "Mute or unmute a stem.", CommandScope.Remote),
             (UiCommandNames.StemSolo, "Solo or unsolo a stem.", CommandScope.Remote),

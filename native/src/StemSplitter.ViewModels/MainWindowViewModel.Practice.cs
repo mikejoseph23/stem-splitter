@@ -25,7 +25,7 @@ public sealed partial class MainWindowViewModel
     /// <summary>The open track's tempo and grid summary, or null (no track, live mode).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasTempo), nameof(CorrectionTip), nameof(TempoNudgeText), nameof(IsNudged), nameof(IsBeatsPerBar3),
-        nameof(IsBeatsPerBar4), nameof(IsBeatsPerBar6), nameof(TempoSourceText), nameof(IsTempoTapped))]
+        nameof(IsBeatsPerBar4), nameof(IsBeatsPerBar6), nameof(TempoSourceText), nameof(IsTempoTapped), nameof(IsTempoHalved), nameof(IsTempoDoubled))]
     [NotifyCanExecuteChangedFor(nameof(HalfTempoCommand), nameof(DoubleTempoCommand), nameof(NudgeEarlierCommand), nameof(NudgeLaterCommand),
         nameof(PickBeatsPerBarCommand), nameof(BarStartsHereCommand), nameof(UseDetectedTempoCommand))]
     private TempoSnapshot? _tempo;
@@ -72,6 +72,7 @@ public sealed partial class MainWindowViewModel
             if (_guideTrack != id || _guideRevision != revision) return; // a newer revision is on its way
             BeatGrid = guide;
             UpdatePractice();
+            ApplyTrainer(_state);
         }
         if (_dispatcher.CheckAccess()) Apply();
         else _dispatcher.Post(Apply);
@@ -133,16 +134,20 @@ public sealed partial class MainWindowViewModel
     /// <summary>A loop of <paramref name="bars"/> bars from the bar (or beat) at the playhead (the presets).</summary>
     public Task LoopBars(int bars) => RunLoop(UiCommandNames.LoopBars, new { count = bars });
 
-    /// <summary>
-    /// "Speed trainer…": a placeholder until the trainer sheet lands (B9), which this opens. Raised for the head.
-    /// </summary>
-    public event EventHandler? SpeedTrainerRequested;
-
-    /// <summary>Opens the speed trainer (the Practice menu).</summary>
+    /// <summary>Opens the speed trainer sheet (the Practice menu, the waveform's menu, a right-click on the speed readout).</summary>
     public Task OpenSpeedTrainer()
     {
-        SpeedTrainerRequested?.Invoke(this, EventArgs.Empty);
-        return Task.CompletedTask;
+        if (IsLiveView) { ShowError(UiText.Core(StemSplitter.Core.Player.StemPlayer.TrainerNotLive)); return Task.CompletedTask; }
+        if (_state.Track is null) return Task.CompletedTask;
+        return Trainer.Open();
+    }
+
+    /// <summary>Gives the trainer's block to the readout and the sheet (from <see cref="Apply"/> and every frame).</summary>
+    private void ApplyTrainer(PlayerSnapshot s)
+    {
+        bool live = IsLiveView;
+        TrainerState = live ? null : s.Trainer;
+        Trainer.Apply(live ? null : s.Loop, TrainerState, s.Track is not null && !live, !live && BeatGrid is { HasGrid: true });
     }
 
     /// <summary>Changes what loop edges snap to; the setting is kept for next time.</summary>
@@ -236,8 +241,11 @@ public sealed partial class MainWindowViewModel
     [ObservableProperty]
     private bool _isBarStartSet;
 
-    // The factor last sent for the open track (the snapshot carries the tempo in effect, not the factor behind it).
-    private double? _factorSent;
+    /// <summary>The tempo is halved (½× is lit), from the snapshot's factor.</summary>
+    public bool IsTempoHalved => Tempo?.Factor == TempoFactor.Half;
+
+    /// <summary>The tempo is doubled (2× is lit), from the snapshot's factor.</summary>
+    public bool IsTempoDoubled => Tempo?.Factor == TempoFactor.Double;
 
     /// <summary>The tempo in effect halved (124 becomes 62).</summary>
     [RelayCommand(CanExecute = nameof(HasTempo))]
@@ -274,36 +282,16 @@ public sealed partial class MainWindowViewModel
     private Task ChangeFactor(bool doubled)
     {
         if (Tempo?.Bpm is not { } bpm) return Task.CompletedTask;
-        double? factor = _factorSent ?? (Tempo.Source == TempoSource.Detected ? 1 : InferFactor(bpm, CountIn?.DetectedBpm));
-        if (factor is { } f)
-        {
-            var next = doubled ? f * 2 : f / 2;
-            if (next is 0.5 or 1 or 2)
-            {
-                _factorSent = next;
-                return RunCountIn(UiCommandNames.TempoSet, new { factor = next == 0.5 ? "half" : next == 2 ? "double" : "normal" });
-            }
-        }
-        // A typed or tapped tempo (or a factor at its end): the new tempo itself, which keeps the grid's anchor.
+        double f = Tempo.Factor switch { TempoFactor.Half => 0.5, TempoFactor.Double => 2, _ => 1 };
+        var next = doubled ? f * 2 : f / 2;
+        if (next is 0.5 or 1 or 2)
+            return RunCountIn(UiCommandNames.TempoSet, new { factor = next == 0.5 ? "half" : next == 2 ? "double" : "normal" });
+        // A factor at its end: the new tempo itself, which keeps the grid's anchor (and resets the factor to normal).
         var target = Math.Round(doubled ? bpm * 2 : bpm / 2, 1);
         if (!CountInMath.IsValidBpm(target)) { ShowError(UiText.Get("Main.TempoOutOfRange")); return Task.CompletedTask; }
-        _factorSent = 1;
         return RunCountIn(UiCommandNames.TempoSet, new { bpm = target });
     }
 
-    /// <summary>The factor a corrected tempo has over the detected one, when it is plainly half, the same or double; else null.</summary>
-    private static double? InferFactor(double bpm, double? detected)
-    {
-        if (detected is not > 0 || bpm <= 0) return null;
-        var ratio = bpm / detected.Value;
-        foreach (var f in new[] { 0.5, 1.0, 2.0 }) if (Math.Abs(ratio / f - 1) < 0.01) return f;
-        return null;
-    }
-
-    /// <summary>Forgets every correction (the factor, nudge, bars and typed tempo) and goes back to the detected grid.</summary>
-    private void ForgetCorrections()
-    {
-        _factorSent = null;
-        IsBarStartSet = false;
-    }
+    /// <summary>Forgets the corrections the snapshot cannot say ("starts here" lit) on another track or "Use detected".</summary>
+    private void ForgetCorrections() => IsBarStartSet = false;
 }

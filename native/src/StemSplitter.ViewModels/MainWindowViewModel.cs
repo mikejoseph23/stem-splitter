@@ -84,6 +84,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Export = new ExportViewModel(_bus, ShowError,
             services.M4a ?? Capability.No(StemSplitter.Core.Localization.CoreText.Get("Encoder.NoM4a")), services.M4aBitsPerSecond,
             services.ExportFolder ?? Environment.GetFolderPath(Environment.SpecialFolder.MyMusic));
+        Trainer = new SpeedTrainerViewModel(_bus, LoopBars, PlayTrainedLoop);
 
         Library.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(LibraryViewModel.IsOpen)) OnPropertyChanged(nameof(IsOverlayOpen)); };
         Live.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(LiveViewModel.IsPickerOpen)) OnPropertyChanged(nameof(IsOverlayOpen)); };
@@ -91,6 +92,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Guide.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(FfmpegGuideViewModel.IsOpen)) OnPropertyChanged(nameof(IsOverlayOpen)); };
         Shortcuts.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ShortcutsViewModel.IsOpen)) OnPropertyChanged(nameof(IsOverlayOpen)); };
         Export.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ExportViewModel.IsOpen)) OnPropertyChanged(nameof(IsOverlayOpen)); };
+        Trainer.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(SpeedTrainerViewModel.IsOpen)) OnPropertyChanged(nameof(IsOverlayOpen)); };
         Input.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(InputStripViewModel.Device)) OnDevicesChanged(); };
         Settings.PropertyChanged += (_, e) =>
         {
@@ -134,6 +136,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>The Export stems sheet (File > Export Stems…, a song's menu in the library).</summary>
     public ExportViewModel Export { get; }
+
+    /// <summary>The speed trainer sheet (Practice > Speed Trainer…, the waveform's menu, a right-click on the speed readout).</summary>
+    public SpeedTrainerViewModel Trainer { get; }
 
     /// <summary>The latest state (tests, and views that draw from it).</summary>
     public PlayerSnapshot State => _state;
@@ -179,10 +184,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public string WindowTitle => _trackId is null && !IsLiveView ? UiText.Get("Main.AppName") : UiText.Format("Main.WindowTitle", Title);
 
     /// <summary>A drawer or sheet is open (the scrim shows, Esc closes it).</summary>
-    public bool IsOverlayOpen => Library.IsOpen || Live.IsPickerOpen || Settings.IsOpen || Guide.IsOpen || Shortcuts.IsOpen || Export.IsOpen;
+    public bool IsOverlayOpen => Library.IsOpen || Live.IsPickerOpen || Settings.IsOpen || Guide.IsOpen || Shortcuts.IsOpen || Export.IsOpen || Trainer.IsOpen;
 
     /// <summary>A sheet is open over the window: transport and mixer keys wait until it closes.</summary>
-    private bool IsSheetOpen => Settings.IsOpen || Guide.IsOpen || Shortcuts.IsOpen || Export.IsOpen;
+    private bool IsSheetOpen => Settings.IsOpen || Guide.IsOpen || Shortcuts.IsOpen || Export.IsOpen || Trainer.IsOpen;
 
     // ---------------------------------------------------------------- devices (the quiet line at the bottom)
 
@@ -327,12 +332,37 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// <summary>Playing at a speed other than normal (the readout lights up).</summary>
     public bool IsSlowed => PlaybackSpeed.ToPercent(Speed) != 100;
 
-    /// <summary>What the speed control does, or why it cannot be used now.</summary>
-    public string SpeedTip => CanChangeSpeed || !IsLiveView ? UiText.Get("Main.SpeedTip") : UiText.Get("Main.SpeedNotLive");
+    /// <summary>What the speed control does, or why it cannot be used now; while the trainer runs, its pass and next speed.</summary>
+    public string SpeedTip => SpeedTrainerViewModel.ReadoutTip(TrainerState)
+        ?? (CanChangeSpeed || !IsLiveView ? UiText.Get("Main.SpeedTip") : UiText.Get("Main.SpeedNotLive"));
 
     private bool CanSlower => CanChangeSpeed && Speed > PlaybackSpeed.Min + 1e-9;
     private bool CanFaster => CanChangeSpeed && Speed < PlaybackSpeed.Max - 1e-9;
-    private bool CanResetSpeed => CanChangeSpeed && IsSlowed;
+    private bool CanResetSpeed => CanChangeSpeed && (IsSlowed || IsTraining);
+
+    /// <summary>The speed trainer's block from the snapshot (null in live mode); its pass moves without a change event.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsTraining), nameof(IsTrainerDone), nameof(SpeedTip), nameof(SpeedReadoutName))]
+    [NotifyCanExecuteChangedFor(nameof(ResetSpeedCommand))]
+    private TrainerSnapshot? _trainerState;
+
+    /// <summary>The trainer runs: the readout carries its mark, and clicking the number stops it.</summary>
+    public bool IsTraining => TrainerState is { On: true };
+
+    /// <summary>The trainer has reached its target (the mark turns green).</summary>
+    public bool IsTrainerDone => TrainerState is { On: true, Done: true };
+
+    /// <summary>The readout's accessible name while training ("Stop the speed trainer"); null otherwise (the view's own name).</summary>
+    public string? SpeedReadoutName => IsTraining ? UiText.Get("Main.TrainerStopName") : null;
+
+    /// <summary>The readout has just stepped up (or down): a brief wash behind the number, for <see cref="StepGlowSeconds"/>.</summary>
+    [ObservableProperty]
+    private bool _isSpeedStepping;
+
+    /// <summary>How long the readout stays washed after a step, in seconds.</summary>
+    public const double StepGlowSeconds = 0.6;
+
+    private double _stepGlowLeft;
 
     /// <summary>5 % slower (the minus key).</summary>
     [RelayCommand(CanExecute = nameof(CanSlower))]
@@ -342,9 +372,31 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(CanFaster))]
     public Task Faster() => SetSpeed(PlaybackSpeed.Faster(Speed));
 
-    /// <summary>Back to normal speed (clicking the readout).</summary>
+    /// <summary>
+    /// Clicking the readout: stops the speed trainer first (the speed stays where it is), and otherwise returns to normal
+    /// speed.
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanResetSpeed))]
-    public Task ResetSpeed() => SetSpeed(PlaybackSpeed.Normal);
+    public async Task ResetSpeed()
+    {
+        if (IsTraining)
+        {
+            if (await _bus.RunAsync(UiCommandNames.TrainerStop) is { } error) ShowError(error);
+            Apply(_feed.Current);
+            return;
+        }
+        await SetSpeed(PlaybackSpeed.Normal);
+    }
+
+    /// <summary>After the trainer sheet's Start: plays the loop from its start unless something is playing already.</summary>
+    private async Task PlayTrainedLoop()
+    {
+        Apply(_feed.Current);
+        if (IsRolling || Loop is not { } loop) return;
+        var at = _feed.Current.Position;
+        if (at < loop.Start || at >= loop.End) await SeekTo(loop.Start);
+        await TogglePlay();
+    }
 
     private async Task SetSpeed(double speed)
     {
@@ -575,11 +627,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(CountInBpmText));
             return;
         }
-        if (_state.Track is not null)
-        {
-            _factorSent = 1; // a typed tempo resets half or double
-            await RunCountIn(UiCommandNames.TempoSet, new { bpm });
-        }
+        if (_state.Track is not null) await RunCountIn(UiCommandNames.TempoSet, new { bpm }); // resets half or double
         else await RunCountIn(UiCommandNames.CountInSet, new { bpm });
         OnPropertyChanged(nameof(CountInBpmText));
     }
@@ -838,6 +886,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public void CloseOverlays()
     {
         if (Export.IsOpen) { Export.Close(); return; }
+        if (Trainer.IsOpen) { Trainer.Close(); return; }
         if (Shortcuts.IsOpen) { Shortcuts.Close(); return; }
         var confirming = Library.Items.FirstOrDefault(i => i.IsConfirmingDelete);
         if (confirming is not null) { confirming.IsConfirmingDelete = false; return; }
@@ -958,6 +1007,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (!ReferenceEquals(s.Track, _state.Track) || s.Status != _state.Status || s.Mode != _state.Mode) Apply(s);
         Position = s.Position;
         CountInBeat = IsLiveView ? 0 : s.CountIn?.Beat ?? 0;
+        ApplyTrainer(s); // the pass moves without a change event
+        if (_stepGlowLeft > 0 && (_stepGlowLeft -= dt) <= 0) IsSpeedStepping = false;
         Recorder.Apply(s.Recording);
         Live.OnFrame(s, dt);
         if (IsLiveView)
@@ -1060,7 +1111,15 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         IsRolling = s.Status is PlayerStatus.Playing or PlayerStatus.Buffering || (s.Status == PlayerStatus.Loading && _playIntent);
         IsWaiting = s.Status == PlayerStatus.Buffering || (s.Status == PlayerStatus.Loading && _playIntent);
         CanPlay = (track is not null || (live && Live.CanRewind)) && s.Status != PlayerStatus.Error;
+        // A step of the trainer washes the readout briefly; a speed set by hand stops the trainer, so it never does.
+        if (!live && s.Trainer is { On: true } && TrainerState is { On: true } && PlaybackSpeed.ToPercent(s.Speed) != PlaybackSpeed.ToPercent(Speed))
+        {
+            _stepGlowLeft = StepGlowSeconds;
+            IsSpeedStepping = true;
+        }
         Speed = s.Speed;
+        ApplyTrainer(s);
+        if (!IsTraining && IsSpeedStepping) { _stepGlowLeft = 0; IsSpeedStepping = false; }
         Transpose = s.Transpose;
         CanChangeSpeed = track is not null && !live;
         OnPropertyChanged(nameof(SpeedTip));

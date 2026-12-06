@@ -106,7 +106,7 @@ public sealed class CorePlayerFeed : IPlayerStateFeed
             Loop = s.Loop is { } loop ? new LoopSnapshot(loop.Start, loop.End, loop.On, MapSnap(loop.Snap), loop.Bars) : null,
             CountIn = s.CountIn is { } ci ? new CountInSnapshot(ci.On, ci.Beats, ci.Bpm, ci.FromLoopStart, ci.Beat, MapSource(ci.Source), ci.DetectedBpm, ci.Confidence) : null,
             Tempo = s.Tempo is { } t ? new TempoSnapshot(t.Bpm, MapSource(t.Source), t.DetectedFrom is { } from ? MapOrigin(from) : null, t.Confidence, t.BeatsPerBar,
-                t.BarStart, t.NudgeMs, t.Revision) : null,
+                t.BarStart, t.NudgeMs, t.Revision, MapFactor(t.Factor)) : null,
             Trainer = s.Trainer is { } tr ? new TrainerSnapshot(tr.On, tr.Start, tr.Step, tr.Every, tr.Target, tr.Pass, tr.PassesLeft, tr.Done) : null,
             Error = s.Error,
         };
@@ -128,6 +128,13 @@ public sealed class CorePlayerFeed : IPlayerStateFeed
 
     private static StemSplitter.ViewModels.State.TempoOrigin MapOrigin(Core.Player.TempoOrigin origin) =>
         origin == Core.Player.TempoOrigin.Others ? StemSplitter.ViewModels.State.TempoOrigin.Others : StemSplitter.ViewModels.State.TempoOrigin.Drums;
+
+    private static StemSplitter.ViewModels.State.TempoFactor MapFactor(Core.Player.TempoFactor factor) => factor switch
+    {
+        Core.Player.TempoFactor.Half => StemSplitter.ViewModels.State.TempoFactor.Half,
+        Core.Player.TempoFactor.Double => StemSplitter.ViewModels.State.TempoFactor.Double,
+        _ => StemSplitter.ViewModels.State.TempoFactor.Normal,
+    };
 
     private static LiveSnapshot MapLive(PlayerLive live) => new(
         live.Source,
