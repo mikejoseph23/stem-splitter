@@ -10,6 +10,10 @@ Two versions share one library on disk (`docs/library-format.md`):
 - **Web version (Python):** `stem-split` (CLI, whole-file, writes one file per stem) and `stem-player` (local FastAPI server plus a browser UI that plays stems while they separate).
 - **Native version (C#, under `native/`):** an Avalonia desktop app, the `stem-splitter` CLI and an MCP server, all driven by one command catalog. It runs the model without Python, plays while it splits, and captures, separates and plays back live audio. The plan is `docs/stem-splitter-native-plan.md`; `native/README.md` is the working guide; `docs/native-foundation-blueprint.md` is how to build another product on the same core. Current version 2.0.0 (`native/Directory.Build.props`, `pyproject.toml`). It ships for Mac, Windows and Linux with automatic updates (Sparkle on Mac, the app's own updater on Windows and Linux, from feeds on the download page); `native/README.md` has the release steps.
 
+## Keep the Interface Simple
+
+Version 1.0's main appeal was how simple the window was; protect that. Before adding anything visible, find a place that adds no permanent clutter to the main window: the menu bar, a context menu, the library drawer, Settings, a tooltip, or a sheet opened on demand. A new always-visible button, panel or label needs a reason it cannot live elsewhere, and when a feature adds something, look for something to take away. Show the owner a mockup or screenshot of any change to the main window before building on it.
+
 ## Tech Stack
 
 - Python 3.11+ (venv uses 3.12, see `.python-version`)
