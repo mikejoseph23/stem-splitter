@@ -4,7 +4,7 @@
     "@title": "The browser tab title. Keep {version} as is: the release script puts the version there."
   },
   "hero": {
-    "pitch": "Practice along with any song by splitting it into drums, bass, vocals and other.",
+    "pitch": "Practice along with any song, split into drums, bass, vocals and other. Open a song file, or split whatever is playing on your computer, from a browser or a music app, as it plays.",
     "@pitch": "The one-line pitch under the name. US English spelling of practice (the verb).",
     "download": "Download",
     "@download": "The big button under the pitch; it jumps to the downloads further down the page. A verb.",
@@ -12,9 +12,18 @@
     "@version": "Keep {version} as it is; the release script fills it in."
   },
   "screenshot": {
-    "alt": "The Stem Splitter window: a song loaded with a fader, mute and solo for drums, bass, other and vocals, plus an input strip and a master fader.",
+    "label": "Screenshot",
+    "@label": "Accessible name of the two-way switch above the screenshot (not shown).",
+    "live": "Live",
+    "@live": "The switch's first choice: the app while it listens live. One short word.",
+    "file": "File",
+    "@file": "The switch's second choice: the app playing a song file. One short word.",
+    "liveAlt": "The Stem Splitter window listening live to another app with the bass muted, so drums, other and vocals play on, each with a fader, mute and solo.",
+    "@liveAlt": "Alternative text for the live screenshot (read by screen readers); it describes the window, not its words.",
+    "liveCaption": "Practice bass along with whatever is playing: listen to any app, such as a browser, and mute its bass.",
+    "alt": "The Stem Splitter window playing a song with the vocals muted, so drums, bass and other play on, each with a fader, mute and solo, plus an input strip and a master fader.",
     "@alt": "Alternative text for the screenshot (read by screen readers). Each language's page shows the app in that language (screenshot-<lang>.png); the text describes the window, not its words.",
-    "caption": "One fader, mute and solo for each stem, and a master. Turn the part you play down, and play it yourself."
+    "caption": "Open a song and mute the vocals for karaoke."
   },
   "what": {
     "file": {

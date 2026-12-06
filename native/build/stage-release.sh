@@ -13,7 +13,9 @@
 #   <lang>/index.html                  the same page in each further language in deploy/i18n/languages.json (or in
 #                                      --languages)
 #   screenshot.png, icon.png           deploy/screenshot.png and deploy/icon.png, unchanged (the page's images)
+#   screenshot-live.png                deploy/screenshot-live.png: the app listening live, shown by every page
 #   screenshot-<lang>.png              the app in each further rendered language (deploy/), shown by <lang>/index.html
+#   demo-live.mp4, demo-file.mp4       deploy/demo-*.mp4: short silent loops behind the Live and File tabs, every page
 #   web.config                         deploy/web.config, unchanged
 #
 # Appcasts (Sparkle): each DMG is signed with `sign_update --account stem-splitter` (the EdDSA key in the login
@@ -117,8 +119,8 @@ fi
 python3 -I "$STAGING_PY" check-i18n --i18n "$DEPLOY_DIR/i18n" --template "$DEPLOY_DIR/index.html" "${LANG_ARGS[@]+"${LANG_ARGS[@]}"}" \
   || die "the page's catalogs in deploy/i18n are not right (see above)."
 [[ -f "$DEPLOY_DIR/web.config" ]] || die "deploy/web.config not found."
-# The page's images: icon.png and one screenshot per rendered language (screenshot.png for English,
-# screenshot-<lang>.png for the others), all at the folder root.
+# The page's images and clips: icon.png, screenshot-live.png, one screenshot per rendered language (screenshot.png
+# for English, screenshot-<lang>.png for the others) and the two demo clips, all at the folder root.
 IMAGES=()
 while IFS= read -r img; do [[ -n "$img" ]] && IMAGES+=("$img"); done \
   < <(python3 -I "$STAGING_PY" images --i18n "$DEPLOY_DIR/i18n" "${LANG_ARGS[@]+"${LANG_ARGS[@]}"}")
@@ -263,7 +265,7 @@ FEEDS=(--feed "$(feed_filename osx-arm64)" --feed "$(feed_filename osx-x64)" --f
 python3 -I "$STAGING_PY" check-staged "$UPLOAD_DIR" --version "$VERSION" "${DOWNLOADS[@]}" "${FEEDS[@]}" --i18n "$DEPLOY_DIR/i18n" \
   "${LANG_ARGS[@]+"${LANG_ARGS[@]}"}" \
   || die "the staged folder is not right (see above)."
-say "page: each download's link, size and SHA-256 match its file; images present; web.config comment-free, no mimeMap"
+say "page: each download's link, size and SHA-256 match its file; images and clips present; web.config comment-free, no mimeMap"
 
 step "Staged"
 (cd "$UPLOAD_DIR" && find . -type f ! -name .DS_Store | sed 's|^\./||' | sort | while read -r f; do printf "  %-40s %s bytes\n" "$f" "$(size_of "$f")"; done)

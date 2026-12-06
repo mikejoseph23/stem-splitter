@@ -10,7 +10,7 @@
 #     the hreflang links and the switcher for every staged language, and links each installer with the staged file's
 #     size and SHA-256 (release_staging.py check-page);
 #   - the page's images (icon.png, screenshot.png and each language's screenshot-<lang>.png) answer 200 with the
-#     staged bytes;
+#     staged bytes, and its clips (demo-live.mp4, demo-file.mp4) too, served as video/mp4 (IIS's own mapping);
 #   - each installer (the arm64 and x64 DMGs, the x64 MSI, the x86_64 AppImage) answers 200 with a Content-Length equal
 #     to the staged size,
 #     and the downloaded bytes have the staged SHA-256;
@@ -99,6 +99,17 @@ for img in "${IMGS[@]}"; do
   if [[ "$code" != 200 ]]; then bad "$img: HTTP $code $(cat "$TMP/err")"
   elif [[ "$(sha256_of "$TMP/img.bin")" == "$(sha256_of "$UPLOAD/$img")" ]]; then ok "$img: 200, identical to the staged file"
   else bad "$img: 200 but differs from the staged file (stale edge cache?)"; fi
+done
+
+# The demo clips behind the Live and File tabs: the staged bytes, as video/mp4 (a browser will not play them otherwise).
+for clip in demo-live.mp4 demo-file.mp4; do
+  if [[ ! -f "$UPLOAD/$clip" ]]; then bad "staged $clip not found in $UPLOAD"; continue; fi
+  out="$("${CURL[@]}" -o "$TMP/clip.bin" -w '%{http_code} %{content_type}' "$BASE$clip?$CB" 2>"$TMP/err" || true)"
+  code="${out%% *}"; type="${out#* }"
+  if [[ "$code" != 200 ]]; then bad "$clip: HTTP $code $(cat "$TMP/err")"
+  elif [[ "$type" != video/mp4* ]]; then bad "$clip: served as '$type', not video/mp4"
+  elif [[ "$(sha256_of "$TMP/clip.bin")" == "$(sha256_of "$UPLOAD/$clip")" ]]; then ok "$clip: 200, video/mp4, identical to the staged file"
+  else bad "$clip: 200 but differs from the staged file (stale edge cache?)"; fi
 done
 
 INSTALLERS=()

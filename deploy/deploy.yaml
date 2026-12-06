@@ -54,6 +54,10 @@
 # their two URLs on both hosts in the purge list. Each language's page shows the app in that language:
 # screenshot-<lang>.png at the folder root beside screenshot.png (English), each with a smoke test and in the purge
 # list (screenshot.png and the language screenshots keep their names, so a new capture must be purged).
+# screenshot-live.png (the app listening live, behind the page's Live tab, selected by default) is one image shown by
+# every language's page, with its own smoke test and purge entries. demo-live.mp4 and demo-file.mp4 (short silent
+# loops behind the Live and File tabs, shown by every page) have the same, and their smoke tests also check they are
+# served as video/mp4 (IIS maps .mp4 itself; no mimeMap in web.config, see above).
 #
 # Package and release versions: <app version> for a new release; <app version>.<N> (1.1.0.1, 1.1.0.2) to republish an
 # app version that is already live with new content (1.1.0.1 added the Windows build, 1.1.0.2 the page's modes section,
@@ -336,6 +340,52 @@ steps:
       retryDelaySeconds: 5
       requestTimeoutSeconds: 30
 
+  - name: Verify the live screenshot is served
+    type: smoke-test
+    sortOrder: 18
+    enabled: true
+    targetRole: webserver
+    config:
+      url: https://www.iadev.net/stem-splitter/screenshot-live.png
+      expectedStatus: 200
+      cacheBust: true
+      followRedirects: true
+      retries: 3
+      retryDelaySeconds: 5
+      requestTimeoutSeconds: 30
+
+  - name: Verify the live demo clip is served
+    type: smoke-test
+    sortOrder: 19
+    enabled: true
+    targetRole: webserver
+    config:
+      url: https://www.iadev.net/stem-splitter/demo-live.mp4
+      expectedStatus: 200
+      expectedHeaders:
+        - 'Content-Type: video/mp4'
+      cacheBust: true
+      followRedirects: true
+      retries: 3
+      retryDelaySeconds: 5
+      requestTimeoutSeconds: 30
+
+  - name: Verify the file demo clip is served
+    type: smoke-test
+    sortOrder: 20
+    enabled: true
+    targetRole: webserver
+    config:
+      url: https://www.iadev.net/stem-splitter/demo-file.mp4
+      expectedStatus: 200
+      expectedHeaders:
+        - 'Content-Type: video/mp4'
+      cacheBust: true
+      followRedirects: true
+      retries: 3
+      retryDelaySeconds: 5
+      requestTimeoutSeconds: 30
+
   # Not needed unless Cloudflare caches /stem-splitter/. To tell, after a publish:
   #   curl -sI "https://www.iadev.net/stem-splitter/" | grep -i -E 'cf-cache-status|cache-control'
   # DYNAMIC (or no cf-cache-status) with no-cache means nothing to purge. HIT, or a page that still shows the old
@@ -352,7 +402,7 @@ steps:
   # snapshotted at release creation: pack-for-lymedeploy.sh --release-version <v>-r2 --from-release).
   - name: Purge Cloudflare cache for the download page
     type: http-request
-    sortOrder: 18
+    sortOrder: 21
     enabled: false
     targetRole: webserver
     config:
@@ -361,7 +411,7 @@ steps:
       headers:
         - 'Authorization: Bearer #{CloudflareToken}'
       contentType: application/json
-      body: '{"files": ["https://www.iadev.net/stem-splitter/", "https://www.iadev.net/stem-splitter/index.html", "https://www.iadev.net/stem-splitter/screenshot.png", "https://www.iadev.net/stem-splitter/icon.png", "https://www.iadev.net/stem-splitter/screenshot-fr.png", "https://www.iadev.net/stem-splitter/screenshot-de.png", "https://www.iadev.net/stem-splitter/screenshot-es.png", "https://www.iadev.net/stem-splitter/screenshot-ja.png", "https://www.iadev.net/stem-splitter/screenshot-zh-hans.png", "https://www.iadev.net/stem-splitter/appcast-osx-arm64.xml", "https://www.iadev.net/stem-splitter/appcast-osx-x64.xml", "https://www.iadev.net/stem-splitter/latest-win-x64.json", "https://www.iadev.net/stem-splitter/StemSplitter-1.1.0-x64.msi", "https://www.iadev.net/stem-splitter/latest-linux-x64.json", "https://www.iadev.net/stem-splitter/StemSplitter-1.1.0-x86_64.AppImage", "https://www.iadev.net/stem-splitter/fr/", "https://www.iadev.net/stem-splitter/fr/index.html", "https://www.iadev.net/stem-splitter/de/", "https://www.iadev.net/stem-splitter/de/index.html", "https://www.iadev.net/stem-splitter/es/", "https://www.iadev.net/stem-splitter/es/index.html", "https://www.iadev.net/stem-splitter/ja/", "https://www.iadev.net/stem-splitter/ja/index.html", "https://www.iadev.net/stem-splitter/zh-hans/", "https://www.iadev.net/stem-splitter/zh-hans/index.html", "https://iadev.net/stem-splitter/", "https://iadev.net/stem-splitter/index.html", "https://iadev.net/stem-splitter/screenshot.png", "https://iadev.net/stem-splitter/icon.png", "https://iadev.net/stem-splitter/screenshot-fr.png", "https://iadev.net/stem-splitter/screenshot-de.png", "https://iadev.net/stem-splitter/screenshot-es.png", "https://iadev.net/stem-splitter/screenshot-ja.png", "https://iadev.net/stem-splitter/screenshot-zh-hans.png", "https://iadev.net/stem-splitter/appcast-osx-arm64.xml", "https://iadev.net/stem-splitter/appcast-osx-x64.xml", "https://iadev.net/stem-splitter/latest-win-x64.json", "https://iadev.net/stem-splitter/StemSplitter-1.1.0-x64.msi", "https://iadev.net/stem-splitter/latest-linux-x64.json", "https://iadev.net/stem-splitter/StemSplitter-1.1.0-x86_64.AppImage", "https://iadev.net/stem-splitter/fr/", "https://iadev.net/stem-splitter/fr/index.html", "https://iadev.net/stem-splitter/de/", "https://iadev.net/stem-splitter/de/index.html", "https://iadev.net/stem-splitter/es/", "https://iadev.net/stem-splitter/es/index.html", "https://iadev.net/stem-splitter/ja/", "https://iadev.net/stem-splitter/ja/index.html", "https://iadev.net/stem-splitter/zh-hans/", "https://iadev.net/stem-splitter/zh-hans/index.html"]}'
+      body: '{"files": ["https://www.iadev.net/stem-splitter/", "https://www.iadev.net/stem-splitter/index.html", "https://www.iadev.net/stem-splitter/screenshot.png", "https://www.iadev.net/stem-splitter/screenshot-live.png", "https://www.iadev.net/stem-splitter/demo-live.mp4", "https://www.iadev.net/stem-splitter/demo-file.mp4", "https://www.iadev.net/stem-splitter/icon.png", "https://www.iadev.net/stem-splitter/screenshot-fr.png", "https://www.iadev.net/stem-splitter/screenshot-de.png", "https://www.iadev.net/stem-splitter/screenshot-es.png", "https://www.iadev.net/stem-splitter/screenshot-ja.png", "https://www.iadev.net/stem-splitter/screenshot-zh-hans.png", "https://www.iadev.net/stem-splitter/appcast-osx-arm64.xml", "https://www.iadev.net/stem-splitter/appcast-osx-x64.xml", "https://www.iadev.net/stem-splitter/latest-win-x64.json", "https://www.iadev.net/stem-splitter/StemSplitter-1.1.0-x64.msi", "https://www.iadev.net/stem-splitter/latest-linux-x64.json", "https://www.iadev.net/stem-splitter/StemSplitter-1.1.0-x86_64.AppImage", "https://www.iadev.net/stem-splitter/fr/", "https://www.iadev.net/stem-splitter/fr/index.html", "https://www.iadev.net/stem-splitter/de/", "https://www.iadev.net/stem-splitter/de/index.html", "https://www.iadev.net/stem-splitter/es/", "https://www.iadev.net/stem-splitter/es/index.html", "https://www.iadev.net/stem-splitter/ja/", "https://www.iadev.net/stem-splitter/ja/index.html", "https://www.iadev.net/stem-splitter/zh-hans/", "https://www.iadev.net/stem-splitter/zh-hans/index.html", "https://iadev.net/stem-splitter/", "https://iadev.net/stem-splitter/index.html", "https://iadev.net/stem-splitter/screenshot.png", "https://iadev.net/stem-splitter/screenshot-live.png", "https://iadev.net/stem-splitter/demo-live.mp4", "https://iadev.net/stem-splitter/demo-file.mp4", "https://iadev.net/stem-splitter/icon.png", "https://iadev.net/stem-splitter/screenshot-fr.png", "https://iadev.net/stem-splitter/screenshot-de.png", "https://iadev.net/stem-splitter/screenshot-es.png", "https://iadev.net/stem-splitter/screenshot-ja.png", "https://iadev.net/stem-splitter/screenshot-zh-hans.png", "https://iadev.net/stem-splitter/appcast-osx-arm64.xml", "https://iadev.net/stem-splitter/appcast-osx-x64.xml", "https://iadev.net/stem-splitter/latest-win-x64.json", "https://iadev.net/stem-splitter/StemSplitter-1.1.0-x64.msi", "https://iadev.net/stem-splitter/latest-linux-x64.json", "https://iadev.net/stem-splitter/StemSplitter-1.1.0-x86_64.AppImage", "https://iadev.net/stem-splitter/fr/", "https://iadev.net/stem-splitter/fr/index.html", "https://iadev.net/stem-splitter/de/", "https://iadev.net/stem-splitter/de/index.html", "https://iadev.net/stem-splitter/es/", "https://iadev.net/stem-splitter/es/index.html", "https://iadev.net/stem-splitter/ja/", "https://iadev.net/stem-splitter/ja/index.html", "https://iadev.net/stem-splitter/zh-hans/", "https://iadev.net/stem-splitter/zh-hans/index.html"]}'
       expectedStatus: 200
       successBodyContains: '"success":true'
       retries: 1

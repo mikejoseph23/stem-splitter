@@ -812,6 +812,14 @@ Para aceptar y configurarlo, ejecute: stem-splitter models install {0} --accept<
     <value>No hay ninguna captura en curso.</value>
     <comment>Live capture error.</comment>
   </data>
+  <data name="Demo.NoSong" xml:space="preserve">
+    <value>La demo no tiene canción: defina STEM_DEMO_AUDIO con un archivo de canción o añada una canción a la biblioteca.</value>
+    <comment>Developers only (demo mode for screenshots). Keep STEM_DEMO_AUDIO as it is.</comment>
+  </data>
+  <data name="Relaunch.NotABundle" xml:space="preserve">
+    <value>Esta copia no se ejecuta desde un paquete de aplicación, así que no puede reiniciarse sola.</value>
+    <comment>Developers only: the Debug menu cannot restart the app when it was not started from its .app bundle.</comment>
+  </data>
   <data name="Capture.SimulatedEnded" xml:space="preserve">
     <value>La fuente simulada llegó al final de su archivo.</value>
     <comment>Live notice in testing mode (a file plays as if captured).</comment>

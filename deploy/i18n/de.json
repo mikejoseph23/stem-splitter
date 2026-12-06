@@ -3,13 +3,18 @@
     "title": "Stem Splitter {version} für Mac, Windows und Linux"
   },
   "hero": {
-    "pitch": "Üben Sie zu jedem Song, getrennt in Schlagzeug, Bass, Gesang und den Rest.",
+    "pitch": "Üben Sie zu jedem Song, getrennt in Schlagzeug, Bass, Gesang und den Rest. Öffnen Sie eine Songdatei oder trennen Sie, was gerade auf Ihrem Computer läuft, aus einem Browser oder einer Musik-App, während es spielt.",
     "download": "Download",
     "version": "Version {version} für Mac, Windows und Linux. Kostenlos und Open Source."
   },
   "screenshot": {
-    "alt": "Das Fenster von Stem Splitter: ein geladener Song mit Fader, Stumm und Solo für Drums, Bass, Andere und Gesang, dazu ein Eingangs-Kanalzug und ein Master-Fader.",
-    "caption": "Je Stem ein Fader, Stumm und Solo, dazu ein Master. Drehen Sie Ihren Part herunter und spielen Sie ihn selbst."
+    "label": "Bildschirmfoto",
+    "live": "Live",
+    "file": "Datei",
+    "liveAlt": "Das Fenster von Stem Splitter hört live einer anderen App zu. Der Bass ist stumm geschaltet, Schlagzeug, Andere und Gesang spielen weiter, jeweils mit Fader, Stumm und Solo.",
+    "liveCaption": "Üben Sie Bass zu allem, was gerade läuft: Hören Sie einer beliebigen App zu, etwa einem Browser, und schalten Sie ihren Bass stumm.",
+    "alt": "Das Fenster von Stem Splitter spielt einen Song mit stumm geschaltetem Gesang. Schlagzeug, Bass und Andere spielen weiter, jeweils mit Fader, Stumm und Solo, dazu ein Eingangs-Kanalzug und ein Master-Fader.",
+    "caption": "Öffnen Sie einen Song und schalten Sie den Gesang für Karaoke stumm."
   },
   "what": {
     "file": {

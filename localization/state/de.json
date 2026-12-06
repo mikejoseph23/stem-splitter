@@ -392,6 +392,10 @@
       "source": "it has {0} audio channels and the built-in decoder reads mono and stereo",
       "state": "needs_review"
     },
+    "Demo.NoSong": {
+      "source": "The demo has no song: set STEM_DEMO_AUDIO to a song file, or add a song to the library.",
+      "state": "needs_review"
+    },
     "Devices.Unavailable": {
       "source": "Audio devices are not available here.",
       "state": "needs_review"
@@ -1368,6 +1372,10 @@
       "source": "The recording could not be written ({0}), so it stopped. What was recorded up to then is saved.",
       "state": "needs_review"
     },
+    "Relaunch.NotABundle": {
+      "source": "This copy is not running from an app bundle, so it cannot restart itself.",
+      "state": "needs_review"
+    },
     "Settings.DecoderUnknown": {
       "source": "Unknown decoder '{0}'. Choose one of: {1}.",
       "state": "needs_review"
@@ -1730,6 +1738,26 @@
       "source": "The app sent a reply this screen cannot read ({0}).",
       "state": "needs_review"
     },
+    "Debug.DemoFile": {
+      "source": "Demo: Play the Demo Song",
+      "state": "needs_review"
+    },
+    "Debug.DemoLive": {
+      "source": "Demo: Listen to {0}",
+      "state": "needs_review"
+    },
+    "Debug.DemoStart": {
+      "source": "Restart in Demo Mode",
+      "state": "needs_review"
+    },
+    "Debug.DemoStop": {
+      "source": "Restart Without Demo Mode",
+      "state": "needs_review"
+    },
+    "Debug.MenuTitle": {
+      "source": "Debug",
+      "state": "needs_review"
+    },
     "Format.Clock": {
       "source": "HH:mm",
       "state": "needs_review"
@@ -1770,12 +1798,8 @@
       "source": "MMM d",
       "state": "needs_review"
     },
-    "Format.Seconds.One": {
-      "source": "{0:0.0} second",
-      "state": "needs_review"
-    },
-    "Format.Seconds.Other": {
-      "source": "{0:0.0} seconds",
+    "Format.SecondsShort": {
+      "source": "{0:0.0} s",
       "state": "needs_review"
     },
     "Format.Yesterday": {
@@ -1815,11 +1839,11 @@
       "state": "needs_review"
     },
     "Live.DelayBehind": {
-      "source": "{0} behind {1}",
+      "source": "Stems play {0} after {1}.",
       "state": "needs_review"
     },
-    "Live.DelayExplain": {
-      "source": "What you hear happened {0} ago. The delay is fixed for the whole session.",
+    "Live.DelayFixed": {
+      "source": "The delay stays the same for the whole session.",
       "state": "needs_review"
     },
     "Live.HintApp": {
@@ -2271,7 +2295,7 @@
       "state": "needs_review"
     },
     "Status.Behind": {
-      "source": "{0} behind",
+      "source": "{0} delay",
       "state": "needs_review"
     },
     "Status.BehindLive": {
@@ -2367,7 +2391,7 @@
       "state": "needs_review"
     },
     "Status.SoundStartsIn": {
-      "source": "Sound starts in {0} s, {1} behind",
+      "source": "Sound starts in {0} s ({1} delay)",
       "state": "needs_review"
     },
     "Status.Splitting": {
@@ -2802,10 +2826,6 @@
     },
     "Main.RewindLive": {
       "source": "Rewind the live session",
-      "state": "needs_review"
-    },
-    "Main.SecondsUnit": {
-      "source": "s",
       "state": "needs_review"
     },
     "Main.Seek": {
@@ -3275,7 +3295,7 @@
       "state": "needs_review"
     },
     "hero.pitch": {
-      "source": "Practice along with any song by splitting it into drums, bass, vocals and other.",
+      "source": "Practice along with any song, split into drums, bass, vocals and other. Open a song file, or split whatever is playing on your computer, from a browser or a music app, as it plays.",
       "state": "needs_review"
     },
     "hero.version": {
@@ -3355,11 +3375,31 @@
       "state": "needs_review"
     },
     "screenshot.alt": {
-      "source": "The Stem Splitter window: a song loaded with a fader, mute and solo for drums, bass, other and vocals, plus an input strip and a master fader.",
+      "source": "The Stem Splitter window playing a song with the vocals muted, so drums, bass and other play on, each with a fader, mute and solo, plus an input strip and a master fader.",
       "state": "needs_review"
     },
     "screenshot.caption": {
-      "source": "One fader, mute and solo for each stem, and a master. Turn the part you play down, and play it yourself.",
+      "source": "Open a song and mute the vocals for karaoke.",
+      "state": "needs_review"
+    },
+    "screenshot.file": {
+      "source": "File",
+      "state": "needs_review"
+    },
+    "screenshot.label": {
+      "source": "Screenshot",
+      "state": "needs_review"
+    },
+    "screenshot.live": {
+      "source": "Live",
+      "state": "needs_review"
+    },
+    "screenshot.liveAlt": {
+      "source": "The Stem Splitter window listening live to another app with the bass muted, so drums, other and vocals play on, each with a fader, mute and solo.",
+      "state": "needs_review"
+    },
+    "screenshot.liveCaption": {
+      "source": "Practice bass along with whatever is playing: listen to any app, such as a browser, and mute its bass.",
       "state": "needs_review"
     },
     "source.body": {

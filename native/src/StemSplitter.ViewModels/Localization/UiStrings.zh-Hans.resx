@@ -12,13 +12,9 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="Format.Seconds.One" xml:space="preserve">
+  <data name="Format.SecondsShort" xml:space="preserve">
     <value>{0:0.0} 秒</value>
-    <comment>A delay length used inside other sentences, singular (about 1.0). {0} is the number of seconds with one decimal.</comment>
-  </data>
-  <data name="Format.Seconds.Other" xml:space="preserve">
-    <value>{0:0.0} 秒</value>
-    <comment>A delay length used inside other sentences, e.g. '8.6 seconds'. {0} is the number of seconds with one decimal.</comment>
+    <comment>A live delay length used inside other short lines, e.g. '8.6 s'. {0} is the number of seconds with one decimal; 's' is the seconds unit.</comment>
   </data>
   <data name="Format.JustNow" xml:space="preserve">
     <value>刚刚</value>
@@ -117,7 +113,7 @@
     <comment>Status window, first line, while a live session fills its delay. {0} is the source: an app name, 'System', or an input device.</comment>
   </data>
   <data name="Status.SoundStartsIn" xml:space="preserve">
-    <value>{0} 秒后出声，落后 {1}</value>
+    <value>{0} 秒后出声（延迟 {1}）</value>
     <comment>Status window, second line while a live session fills. {0} is whole seconds until sound; {1} is the delay, e.g. '8.6 seconds'. 's' is the seconds unit.</comment>
   </data>
   <data name="Status.LiveFrom" xml:space="preserve">
@@ -141,7 +137,7 @@
     <comment>Status window, second line when a live session is paused: capture continues.</comment>
   </data>
   <data name="Status.Behind" xml:space="preserve">
-    <value>落后 {0}</value>
+    <value>延迟 {0}</value>
     <comment>Status window, second line during a live session. {0} is the delay, e.g. '8.6 seconds'.</comment>
   </data>
   <data name="Status.CouldNotOpen" xml:space="preserve">
@@ -340,6 +336,26 @@
     <value>删除“{0}”的分轨？原始文件不受影响，再次打开时会重新分离。</value>
     <comment>Library drawer: confirmation before deleting a song's separated stems. {0} is the song title. Use your language's quotation marks.</comment>
   </data>
+  <data name="Debug.MenuTitle" xml:space="preserve">
+    <value>调试</value>
+    <comment>Developers only (hidden from users, macOS): title of the Debug menu in the menu bar.</comment>
+  </data>
+  <data name="Debug.DemoStart" xml:space="preserve">
+    <value>以演示模式重启</value>
+    <comment>Developers only: Debug menu item that quits and reopens the app in a demo mode for screenshots (no sound, simulated sources).</comment>
+  </data>
+  <data name="Debug.DemoStop" xml:space="preserve">
+    <value>退出演示模式并重启</value>
+    <comment>Developers only: Debug menu item that quits and reopens the app normally, leaving the demo mode.</comment>
+  </data>
+  <data name="Debug.DemoLive" xml:space="preserve">
+    <value>演示：聆听 {0}</value>
+    <comment>Developers only: Debug menu item that starts listening live to an app. {0} is the app's name (Google Chrome).</comment>
+  </data>
+  <data name="Debug.DemoFile" xml:space="preserve">
+    <value>演示：播放演示歌曲</value>
+    <comment>Developers only: Debug menu item that opens the demo's song and plays it.</comment>
+  </data>
   <data name="Updates.MenuTitle" xml:space="preserve">
     <value>检查更新…</value>
     <comment>Application menu item (macOS app menu). Ends with an ellipsis because it opens a window. Use the platform's usual wording in your language.</comment>
@@ -385,12 +401,12 @@
     <comment>Source picker: shown when capturing from a microphone or instrument input is not possible here.</comment>
   </data>
   <data name="Live.DelayBehind" xml:space="preserve">
-    <value>比 {1} 落后 {0}</value>
+    <value>分轨比 {1} 晚 {0} 播放。</value>
     <comment>Live status: how far behind the source playback is. {0} is the delay, e.g. '8.6 seconds'; {1} is the source (an app name, 'System' or an input device).</comment>
   </data>
-  <data name="Live.DelayExplain" xml:space="preserve">
-    <value>你听到的是 {0}前的声音。整个会话的延迟固定不变。</value>
-    <comment>Live status, under the delay readout. {0} is the delay, e.g. '8.6 seconds'.</comment>
+  <data name="Live.DelayFixed" xml:space="preserve">
+    <value>整个会话中延迟保持不变。</value>
+    <comment>Live view: tooltip on the line that says how long after the source the stems play.</comment>
   </data>
   <data name="Live.ReplayExplain" xml:space="preserve">
     <value>正在回放会话。“回到实时”会重新跟随声音。</value>

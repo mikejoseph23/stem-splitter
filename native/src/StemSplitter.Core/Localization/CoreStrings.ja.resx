@@ -812,6 +812,14 @@
     <value>実行中のキャプチャはありません。</value>
     <comment>Live capture error.</comment>
   </data>
+  <data name="Demo.NoSong" xml:space="preserve">
+    <value>デモに曲がありません。STEM_DEMO_AUDIOに曲のファイルを指定するか、ライブラリに曲を追加してください。</value>
+    <comment>Developers only (demo mode for screenshots). Keep STEM_DEMO_AUDIO as it is.</comment>
+  </data>
+  <data name="Relaunch.NotABundle" xml:space="preserve">
+    <value>このコピーはアプリバンドルから起動されていないため、自分で再起動できません。</value>
+    <comment>Developers only: the Debug menu cannot restart the app when it was not started from its .app bundle.</comment>
+  </data>
   <data name="Capture.SimulatedEnded" xml:space="preserve">
     <value>シミュレーションのソースがファイルの最後に達しました。</value>
     <comment>Live notice in testing mode (a file plays as if captured).</comment>

@@ -3,13 +3,18 @@
     "title": "Stem Splitter {version} pour Mac, Windows et Linux"
   },
   "hero": {
-    "pitch": "Entraînez-vous sur n'importe quel morceau en le séparant en batterie, basse, voix et autres.",
+    "pitch": "Entraînez-vous sur n'importe quel morceau, séparé en batterie, basse, voix et autres. Ouvrez un fichier audio, ou séparez ce qui joue sur votre ordinateur, depuis un navigateur ou une app de musique, pendant la lecture.",
     "download": "Télécharger",
     "version": "Version {version} pour Mac, Windows et Linux. Gratuit et open source."
   },
   "screenshot": {
-    "alt": "La fenêtre de Stem Splitter : un morceau chargé, avec un fader, un bouton Muet et un bouton Solo pour la batterie, la basse, les autres et la voix, plus une tranche d'entrée et un fader master.",
-    "caption": "Un fader, un bouton Muet et un bouton Solo par stem, plus un master. Baissez la partie que vous jouez, et jouez-la vous-même."
+    "label": "Capture d'écran",
+    "live": "Direct",
+    "file": "Fichier",
+    "liveAlt": "La fenêtre de Stem Splitter à l'écoute en direct d'une autre app, basse coupée : la batterie, les autres et la voix continuent, chacun avec un fader, un bouton Muet et un bouton Solo.",
+    "liveCaption": "Travaillez la basse sur ce qui joue : écoutez n'importe quelle app, comme un navigateur, et coupez sa basse.",
+    "alt": "La fenêtre de Stem Splitter qui lit un morceau, voix coupée : la batterie, la basse et les autres continuent, chacun avec un fader, un bouton Muet et un bouton Solo, plus une tranche d'entrée et un fader master.",
+    "caption": "Ouvrez un morceau et coupez la voix pour un karaoké."
   },
   "what": {
     "file": {

@@ -31,8 +31,8 @@ Subcommands:
                   language holding only its page), its images and web.config, and every page links each download with
                   its true size and SHA-256
   images          [--i18n DIR] [--languages en,fr]
-                  the images the rendered pages show, one per line: icon.png and each language's screenshot
-                  (stage-release.sh copies them from deploy/)
+                  the images and clips the rendered pages show, one per line: icon.png, screenshot-live.png, each
+                  language's screenshot, demo-live.mp4 and demo-file.mp4 (stage-release.sh copies them from deploy/)
   check-page      PAGE --upload DIR [--path fr] --version V --download ID=FILE ... [--i18n DIR]
                   a page as the site serves it at /<path>/ (verify-published.sh): the right <html lang>, hreflang links
                   and switcher for every language staged in DIR, and each download's link, size and SHA-256 equal to the
@@ -221,6 +221,11 @@ _VALUE_PLACEHOLDER = re.compile(r"\{([a-z_][a-z0-9_]*)\}")
 _TAG = re.compile(r"</?([a-zA-Z][a-zA-Z0-9]*)")
 
 
+LIVE_SCREENSHOT = "screenshot-live.png"
+# Short silent loops behind the page's Live and File tabs (the stills are their posters), shown by every language's page.
+PAGE_CLIPS = ("demo-live.mp4", "demo-file.mp4")
+
+
 class Language:
     def __init__(self, code: str, name: str, path: str):
         self.code, self.name, self.path = code, name, path
@@ -236,8 +241,14 @@ class Language:
 
 
 def page_images(languages: list[Language]) -> list[str]:
-    """The images the pages of these languages show, all at the folder root: the icon and one screenshot each."""
-    return ["icon.png"] + [lang.screenshot for lang in languages]
+    """The images the pages of these languages show, all at the folder root: the icon, the screenshot of listening live
+    (one, shown by every language's page) and one screenshot of a song file each."""
+    return ["icon.png", LIVE_SCREENSHOT] + [lang.screenshot for lang in languages]
+
+
+def page_files(languages: list[Language]) -> list[str]:
+    """Everything besides the pages that they show, all at the folder root: the images, then the clips."""
+    return page_images(languages) + list(PAGE_CLIPS)
 
 
 def parse_languages(text: str | None) -> list[str] | None:
@@ -533,7 +544,7 @@ def _check_page(upload: Path, rel: str, *, lang: Language, languages: list[Langu
         problems.append(f"{rel} does not show the version {version}")
     if "{{" in text:
         problems.append(f"{rel} has an unreplaced placeholder")
-    for img in ("icon.png", lang.screenshot):
+    for img in ("icon.png", LIVE_SCREENSHOT, lang.screenshot, *PAGE_CLIPS):
         if f'src="{root}{img}"' not in text:
             problems.append(f"{rel} does not show {img}")
     if page.lang != lang.code:
@@ -567,7 +578,7 @@ def check_staged(upload: Path, *, version: str, downloads: dict[str, str], feeds
             if inside != {"index.html"}:
                 problems.append(f"{n}/ must hold only index.html, holds {', '.join(sorted(inside)) or 'nothing'}")
     images = page_images(languages)
-    expected = set(downloads.values()) | set(feeds) | {"index.html", "web.config"} | set(images) | folders
+    expected = set(downloads.values()) | set(feeds) | {"index.html", "web.config"} | set(page_files(languages)) | folders
     if names - expected:
         problems.append(f"unexpected file(s): {', '.join(sorted(names - expected))}")
     if expected - names:
@@ -584,6 +595,10 @@ def check_staged(upload: Path, *, version: str, downloads: dict[str, str], feeds
         data = (upload / img).read_bytes()
         if len(data) < 1000 or data[:8] != b"\x89PNG\r\n\x1a\n":
             problems.append(f"{img} is not a real PNG")
+    for clip in PAGE_CLIPS:
+        data = (upload / clip).read_bytes()
+        if len(data) < 1000 or data[4:8] != b"ftyp":
+            problems.append(f"{clip} is not a real MP4")
 
     raw = (upload / "web.config").read_text(encoding="utf-8")
     if "<!--" in raw:
@@ -755,7 +770,7 @@ def main(argv: list[str]) -> int:
             _, languages = load_languages(args.i18n, parse_languages(args.languages))
         except (OSError, ValueError, KeyError) as ex:
             return _report(str(args.i18n), [str(ex)])
-        print("\n".join(page_images(languages)))
+        print("\n".join(page_files(languages)))
         return 0
     if args.cmd == "check-page":
         return _report(f"/{args.path + '/' if args.path else ''}", check_served_page(

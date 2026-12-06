@@ -812,6 +812,14 @@ Um zuzustimmen und die Einrichtung zu starten, führen Sie aus: stem-splitter mo
     <value>Es läuft keine Erfassung.</value>
     <comment>Live capture error.</comment>
   </data>
+  <data name="Demo.NoSong" xml:space="preserve">
+    <value>Die Demo hat keinen Song: Setzen Sie STEM_DEMO_AUDIO auf eine Songdatei oder fügen Sie der Bibliothek einen Song hinzu.</value>
+    <comment>Developers only (demo mode for screenshots). Keep STEM_DEMO_AUDIO as it is.</comment>
+  </data>
+  <data name="Relaunch.NotABundle" xml:space="preserve">
+    <value>Diese Kopie läuft nicht aus einem App-Bundle und kann sich deshalb nicht selbst neu starten.</value>
+    <comment>Developers only: the Debug menu cannot restart the app when it was not started from its .app bundle.</comment>
+  </data>
   <data name="Capture.SimulatedEnded" xml:space="preserve">
     <value>Die simulierte Quelle hat das Ende ihrer Datei erreicht.</value>
     <comment>Live notice in testing mode (a file plays as if captured).</comment>

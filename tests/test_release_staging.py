@@ -218,7 +218,7 @@ def staged(tmp_path):
         (up / name).write_bytes(bytes([i]) * (1000 + i))
     for name in FEEDS:
         (up / name).write_text("feed", encoding="utf-8")
-    for img in rs.page_images(rs.load_languages(rs.I18N_DIR)[1]):
+    for img in rs.page_files(rs.load_languages(rs.I18N_DIR)[1]):
         shutil.copy(REPO / "deploy" / img, up / img)
     shutil.copy(REPO / "deploy" / "web.config", up / "web.config")
     stamp_into(up, rs.I18N_DIR, SHIPPED)
@@ -307,7 +307,13 @@ def test_the_english_page_is_the_old_page_word_for_word(staged, tmp_path):
     alone = rs.render_site(TEMPLATE, write_i18n(tmp_path / "i18n", [{"code": "en", "name": "English"}], {"en": english_tree()}),
                            BASE)["index.html"]
     assert '<html lang="en">' in alone and "hreflang" not in alone and 'class="langs"' not in alone  # one language: no switcher
-    assert "Practice along with any song by splitting it into drums, bass, vocals and other." in html
+    assert "Practice along with any song, split into drums, bass, vocals and other." in html
+    # Two screenshots behind a Live and File switch with no script: Live is the one selected.
+    assert '<input type="radio" name="shot" id="shot-live" checked>' in html and 'src="screenshot-live.png"' in html
+    # Each tab plays a silent loop with its still as the poster, and the still stays for reduced motion.
+    assert 'poster="screenshot-live.png"' in html and '<source src="demo-live.mp4" type="video/mp4">' in html
+    assert 'poster="screenshot.png"' in html and '<source src="demo-file.mp4" type="video/mp4">' in html
+    assert html.count("<video autoplay muted loop playsinline") == 2 and "prefers-reduced-motion: reduce" in html
     assert ">Version 1.1.0 (build 3)<" in html.replace("· ", ">")  # the footer's version line
     assert '>Download (' in html and "{{" not in html and "i18n:" not in html
 
@@ -501,13 +507,15 @@ def test_a_served_page_is_checked_against_the_languages_actually_staged(staged, 
 
 def test_each_language_page_shows_the_app_in_its_own_language(staged):
     languages = rs.load_languages(rs.I18N_DIR)[1]
-    assert rs.page_images(languages) == ["icon.png", "screenshot.png", "screenshot-fr.png", "screenshot-de.png",
-                                         "screenshot-es.png", "screenshot-ja.png", "screenshot-zh-hans.png"]
+    assert rs.page_images(languages) == ["icon.png", "screenshot-live.png", "screenshot.png", "screenshot-fr.png",
+                                         "screenshot-de.png", "screenshot-es.png", "screenshot-ja.png",
+                                         "screenshot-zh-hans.png"]
     for lang in languages:
         rel = f"{lang.path}/index.html" if lang.path else "index.html"
         html = (staged / rel).read_text(encoding="utf-8")
         root = "../" if lang.path else ""
-        assert f'<img src="{root}{lang.screenshot}"' in html
+        assert f'<img class="still" src="{root}{lang.screenshot}"' in html
+        assert f'<img class="still" src="{root}screenshot-live.png"' in html
         png = REPO / "deploy" / lang.screenshot
         assert png.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n" and png.stat().st_size < 1_000_000
         assert png.read_bytes()[16:24] == (2400).to_bytes(4, "big") + (1500).to_bytes(4, "big")  # 2400x1500, like before
@@ -526,4 +534,16 @@ def test_a_language_page_with_the_english_screenshot_or_a_missing_screenshot_is_
 def test_an_english_only_release_stages_only_the_english_screenshot(tmp_path):
     out = subprocess.run([sys.executable, "-I", str(REPO / "native" / "build" / "release_staging.py"), "images",
                           "--languages", "en"], capture_output=True, text=True, check=True).stdout.split()
-    assert out == ["icon.png", "screenshot.png"]
+    assert out == ["icon.png", "screenshot-live.png", "screenshot.png", "demo-live.mp4", "demo-file.mp4"]
+
+
+def test_the_demo_clips_are_small_silent_mp4s_and_a_missing_or_fake_one_is_refused(staged):
+    for clip in rs.PAGE_CLIPS:
+        data = (REPO / "deploy" / clip).read_bytes()
+        assert data[4:8] == b"ftyp" and len(data) < 1_500_000
+        assert b"soun" not in data[:data.find(b"mdat")] if b"mdat" in data else True  # no audio track
+    (staged / "demo-file.mp4").write_bytes(b"\x89PNG\r\n\x1a\n" + bytes(2000))
+    assert "demo-file.mp4 is not a real MP4" in rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS)
+    (staged / "demo-live.mp4").unlink()
+    assert any("demo-live.mp4" in p and "missing" in p
+               for p in rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS))

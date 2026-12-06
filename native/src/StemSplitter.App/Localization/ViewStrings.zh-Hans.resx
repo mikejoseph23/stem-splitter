@@ -136,10 +136,6 @@
     <value>正在聆听</value>
     <comment>Small label above the name of the app or device being captured live (the name is shown on the next line).</comment>
   </data>
-  <data name="Main.SecondsUnit" xml:space="preserve">
-    <value>秒</value>
-    <comment>Unit after the live delay number (seconds), in a big digital readout. Usually unchanged; one or two characters.</comment>
-  </data>
   <data name="Main.Captured" xml:space="preserve">
     <value>已捕获 {0}</value>
     <comment>Live view: how long has been captured so far. {0} is a clock such as 1:07.4.</comment>

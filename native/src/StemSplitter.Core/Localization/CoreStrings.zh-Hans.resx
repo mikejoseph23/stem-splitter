@@ -812,6 +812,14 @@
     <value>没有正在进行的捕获。</value>
     <comment>Live capture error.</comment>
   </data>
+  <data name="Demo.NoSong" xml:space="preserve">
+    <value>演示没有歌曲：请将 STEM_DEMO_AUDIO 设为一个歌曲文件，或向资料库添加一首歌曲。</value>
+    <comment>Developers only (demo mode for screenshots). Keep STEM_DEMO_AUDIO as it is.</comment>
+  </data>
+  <data name="Relaunch.NotABundle" xml:space="preserve">
+    <value>此副本不是从应用包运行的，因此无法自行重启。</value>
+    <comment>Developers only: the Debug menu cannot restart the app when it was not started from its .app bundle.</comment>
+  </data>
   <data name="Capture.SimulatedEnded" xml:space="preserve">
     <value>模拟来源已播放到文件末尾。</value>
     <comment>Live notice in testing mode (a file plays as if captured).</comment>
