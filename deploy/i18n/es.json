@@ -5,7 +5,8 @@
   "hero": {
     "pitch": "Practique con cualquier canción, separada en batería, bajo, voz y otros. Abra un archivo de canción o separe lo que esté sonando en su computadora, desde un navegador o una app de música, mientras suena.",
     "download": "Descargar",
-    "version": "Versión {version} para Mac, Windows y Linux. Gratis y de código abierto."
+    "version": "Versión {version} para Mac, Windows y Linux. Gratis y de código abierto.",
+    "guide": "Leer la guía (en inglés)"
   },
   "screenshot": {
     "label": "Captura de pantalla",

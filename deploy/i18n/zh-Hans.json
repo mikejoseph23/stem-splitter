@@ -5,7 +5,8 @@
   "hero": {
     "pitch": "把任何歌曲分离成鼓、贝斯、人声和其他声部，跟着一起练习。打开歌曲文件，或者一边播放一边分离电脑上正在播放的声音，比如浏览器或音乐应用。",
     "download": "下载",
-    "version": "版本 {version}，适用于 Mac、Windows 和 Linux。免费且开源。"
+    "version": "版本 {version}，适用于 Mac、Windows 和 Linux。免费且开源。",
+    "guide": "阅读使用指南（英文）"
   },
   "screenshot": {
     "label": "截图",

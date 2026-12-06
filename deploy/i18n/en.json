@@ -9,7 +9,9 @@
     "download": "Download",
     "@download": "The big button under the pitch; it jumps to the downloads further down the page. A verb.",
     "version": "Version {version} for Mac, Windows and Linux. Free and open source.",
-    "@version": "Keep {version} as it is; the release script fills it in."
+    "@version": "Keep {version} as it is; the release script fills it in.",
+    "guide": "Read the guide",
+    "@guide": "A quiet link after the version line under the Download button, to the user guide (in English for now)."
   },
   "screenshot": {
     "label": "Screenshot",

@@ -5,7 +5,8 @@
   "hero": {
     "pitch": "Üben Sie zu jedem Song, getrennt in Schlagzeug, Bass, Gesang und den Rest. Öffnen Sie eine Songdatei oder trennen Sie, was gerade auf Ihrem Computer läuft, aus einem Browser oder einer Musik-App, während es spielt.",
     "download": "Download",
-    "version": "Version {version} für Mac, Windows und Linux. Kostenlos und Open Source."
+    "version": "Version {version} für Mac, Windows und Linux. Kostenlos und Open Source.",
+    "guide": "Anleitung lesen (auf Englisch)"
   },
   "screenshot": {
     "label": "Bildschirmfoto",

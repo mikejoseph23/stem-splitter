@@ -901,6 +901,7 @@ page,page.title,,The browser tab title. Keep {version} as is: the release script
 page,hero.pitch,,The one-line pitch under the name. US English spelling of practice (the verb).,"Practice along with any song, split into drums, bass, vocals and other. Open a song file, or split whatever is playing on your computer, from a browser or a music app, as it plays.",把任何歌曲分离成鼓、贝斯、人声和其他声部，跟着一起练习。打开歌曲文件，或者一边播放一边分离电脑上正在播放的声音，比如浏览器或音乐应用。,needs_review,,1f4f4e6d9976-d60893b8
 page,hero.download,,The big button under the pitch; it jumps to the downloads further down the page. A verb.,Download,下载,needs_review,,943771e3b0a6-4673a230
 page,hero.version,,Keep {version} as it is; the release script fills it in.,"Version {version} for Mac, Windows and Linux. Free and open source.",版本 {version}，适用于 Mac、Windows 和 Linux。免费且开源。,needs_review,,ef85f149c002-60a2c91f
+page,hero.guide,,"A quiet link after the version line under the Download button, to the user guide (in English for now).",Read the guide,阅读使用指南（英文）,needs_review,,41fbaa49148d-cf98ccc8
 page,screenshot.label,,Accessible name of the two-way switch above the screenshot (not shown).,Screenshot,截图,needs_review,,1f3b4bcd4634-c95dc99a
 page,screenshot.live,,The switch's first choice: the app while it listens live. One short word.,Live,实时,needs_review,,509120b23100-c69ec2ff
 page,screenshot.file,,The switch's second choice: the app playing a song file. One short word.,File,文件,needs_review,,c836c764f1e7-39932f24

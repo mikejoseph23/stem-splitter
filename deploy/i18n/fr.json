@@ -5,7 +5,8 @@
   "hero": {
     "pitch": "Entraînez-vous sur n'importe quel morceau, séparé en batterie, basse, voix et autres. Ouvrez un fichier audio, ou séparez ce qui joue sur votre ordinateur, depuis un navigateur ou une app de musique, pendant la lecture.",
     "download": "Télécharger",
-    "version": "Version {version} pour Mac, Windows et Linux. Gratuit et open source."
+    "version": "Version {version} pour Mac, Windows et Linux. Gratuit et open source.",
+    "guide": "Lire le guide (en anglais)"
   },
   "screenshot": {
     "label": "Capture d'écran",

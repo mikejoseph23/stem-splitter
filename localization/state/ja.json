@@ -3566,6 +3566,10 @@
       "source": "Download",
       "state": "needs_review"
     },
+    "hero.guide": {
+      "source": "Read the guide",
+      "state": "needs_review"
+    },
     "hero.pitch": {
       "source": "Practice along with any song, split into drums, bass, vocals and other. Open a song file, or split whatever is playing on your computer, from a browser or a music app, as it plays.",
       "state": "needs_review"
