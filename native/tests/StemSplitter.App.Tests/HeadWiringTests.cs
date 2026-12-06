@@ -29,7 +29,10 @@ public class HeadWiringTests
         public void Play() { }
         public void Pause() { }
         public void Seek(double seconds) { }
-        public void SetLoop(double? startSeconds, double? endSeconds) { }
+        public void SetLoop(double? startSeconds, double? endSeconds, LoopSnap? snap = null) { }
+        public void SetLoopBars(int count, double? fromSeconds = null) { }
+        public void ShiftLoop(bool forward) { }
+        public void ScaleLoop(bool doubled) { }
         public void SetLoopOn(bool on) { }
         public void ClearLoop() { }
         public void SetCountIn(bool? on, int? beats, double? bpm, bool? fromLoopStart) { }

@@ -17,6 +17,9 @@ public static class UiCommandNames
     public const string LoopSet = "loop.set";
     public const string LoopToggle = "loop.toggle";
     public const string LoopClear = "loop.clear";
+    public const string LoopBars = "loop.bars";
+    public const string LoopShift = "loop.shift";
+    public const string LoopScale = "loop.scale";
     public const string CountInSet = "countin.set";
     public const string TempoTap = "tempo.tap";
     public const string TempoClear = "tempo.clear";
@@ -166,4 +169,7 @@ public sealed record UiSettings
 
     /// <summary>Which decoder opens songs: <c>auto</c>, <c>builtin</c> or <c>ffmpeg</c>.</summary>
     [JsonPropertyName("decoder")] public string? Decoder { get; init; }
+
+    /// <summary>What loop edges snap to: <c>beat</c>, <c>bar</c> or <c>off</c>; null from an older host.</summary>
+    [JsonPropertyName("loopSnap")] public string? LoopSnap { get; init; }
 }

@@ -373,6 +373,33 @@ public sealed record LoopSetArgs
 
     [CommandArg("Where the loop ends, in seconds.", Position = 1)]
     public double? End { get; init; }
+
+    [CommandArg("What the ends snap to where the beat grid is steady: beat, bar or off. Without it the loop.snap setting decides.", Choices = ["beat", "bar", "off"])]
+    public string? Snap { get; init; }
+}
+
+/// <summary><c>loop.bars</c>.</summary>
+public sealed record LoopBarsArgs
+{
+    [CommandArg("How many bars, 1 to 64 (the app offers 1, 2, 4 and 8).", Position = 0, Required = true)]
+    public int? Count { get; init; }
+
+    [CommandArg("Start from the bar at or before this time in seconds, instead of the playhead.")]
+    public double? From { get; init; }
+}
+
+/// <summary><c>loop.shift</c>.</summary>
+public sealed record LoopShiftArgs
+{
+    [CommandArg("Which way to move the loop.", Position = 0, Required = true, Choices = ["back", "forward"])]
+    public string? Direction { get; init; }
+}
+
+/// <summary><c>loop.scale</c>.</summary>
+public sealed record LoopScaleArgs
+{
+    [CommandArg("half or double the loop's length.", Position = 0, Required = true, Choices = ["half", "double"])]
+    public string? Change { get; init; }
 }
 
 /// <summary><c>countin.set</c>: any field may be left out (see <see cref="Player.IPlayer.SetCountIn"/>).</summary>
@@ -530,6 +557,9 @@ public sealed record SettingsResult(bool KeepLiveStems, string? OutputDevice, st
 
     /// <summary>Which decoder opens songs: <c>auto</c>, <c>builtin</c> or <c>ffmpeg</c>. Added with the built-in decoder.</summary>
     public string? Decoder { get; init; }
+
+    /// <summary>What loop edges snap to when a command does not say: <c>beat</c>, <c>bar</c> or <c>off</c>. Added in 2.1.0.</summary>
+    public string? LoopSnap { get; init; }
 }
 
 /// <summary><c>settings.set</c>: only the fields given are changed.</summary>
@@ -552,6 +582,9 @@ public sealed record SettingsSetArgs
 
     [CommandArg("Which decoder opens songs: auto (the built-in one, ffmpeg only for files it cannot open), builtin or ffmpeg.", Choices = ["auto", "builtin", "ffmpeg"])]
     public string? Decoder { get; init; }
+
+    [CommandArg("What loop edges snap to where the beat grid is steady: beat, bar or off.", Choices = ["beat", "bar", "off"])]
+    public string? LoopSnap { get; init; }
 }
 
 /// <summary><c>shell.reveal</c>.</summary>

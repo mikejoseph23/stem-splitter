@@ -141,11 +141,26 @@ public sealed record RecordingSnapshot(bool Active, string? Path, double Seconds
     public static RecordingSnapshot Idle { get; } = new(false, null, 0);
 }
 
+/// <summary>What a loop's edges sit on in the beat grid. Mirrors the core's <c>LoopSnap</c>.</summary>
+public enum LoopSnap
+{
+    /// <summary>Neither beats nor bars: the loop is shown by its times.</summary>
+    Off,
+
+    /// <summary>Beats.</summary>
+    Beat,
+
+    /// <summary>Bar starts: the loop is shown by its length in bars.</summary>
+    Bar,
+}
+
 /// <summary>The A/B loop of the open track.</summary>
 /// <param name="Start">Where the loop starts, in seconds.</param>
 /// <param name="End">Where it ends, in seconds.</param>
 /// <param name="On">True while looping; a loop that is off stays set.</param>
-public sealed record LoopSnapshot(double Start, double End, bool On);
+/// <param name="Snap">What both edges sit on in the beat grid now.</param>
+/// <param name="Bars">The length in whole bars when both edges are on the grid and it spans a whole number of bars, else null.</param>
+public sealed record LoopSnapshot(double Start, double End, bool On, LoopSnap Snap = LoopSnap.Off, int? Bars = null);
 
 /// <summary>Where the count-in's tempo comes from. Mirrors the core's <c>TempoSource</c>.</summary>
 public enum TempoSource

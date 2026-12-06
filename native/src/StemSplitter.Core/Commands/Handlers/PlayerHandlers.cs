@@ -156,7 +156,68 @@ public sealed class LoopSetHandler : CommandHandler<LoopSetArgs, LoopResult>
 
     protected override Task<LoopResult> RunAsync(LoopSetArgs args, CommandContext context)
     {
-        _player.Value.SetLoop(args.Start, args.End);
+        LoopSnap? snap = null;
+        if (args.Snap is { } text)
+        {
+            if (!LoopSnapNames.TryParse(text, out var parsed)) throw new CommandException(CoreText.Format("Player.LoopSnapUnknown", text));
+            snap = parsed;
+        }
+        _player.Value.SetLoop(args.Start, args.End, snap);
+        return Task.FromResult(new LoopResult(_player.Value.Current.Loop));
+    }
+}
+
+/// <summary><c>loop.bars</c>.</summary>
+public sealed class LoopBarsHandler : CommandHandler<LoopBarsArgs, LoopResult>
+{
+    private readonly Lazy<IPlayer> _player;
+
+    public LoopBarsHandler(Lazy<IPlayer> player) : base(CommandNames.LoopBars) => _player = player;
+
+    protected override Task<LoopResult> RunAsync(LoopBarsArgs args, CommandContext context)
+    {
+        int count = Need(args.Count, "A number of bars");
+        _player.Value.SetLoopBars(count, args.From);
+        return Task.FromResult(new LoopResult(_player.Value.Current.Loop));
+    }
+}
+
+/// <summary><c>loop.shift</c>.</summary>
+public sealed class LoopShiftHandler : CommandHandler<LoopShiftArgs, LoopResult>
+{
+    private readonly Lazy<IPlayer> _player;
+
+    public LoopShiftHandler(Lazy<IPlayer> player) : base(CommandNames.LoopShift) => _player = player;
+
+    protected override Task<LoopResult> RunAsync(LoopShiftArgs args, CommandContext context)
+    {
+        bool forward = Need(args.Direction, "back or forward").Trim().ToLowerInvariant() switch
+        {
+            "back" => false,
+            "forward" => true,
+            _ => throw new CommandException(CoreText.Get("Player.LoopShiftDirection")),
+        };
+        _player.Value.ShiftLoop(forward);
+        return Task.FromResult(new LoopResult(_player.Value.Current.Loop));
+    }
+}
+
+/// <summary><c>loop.scale</c>.</summary>
+public sealed class LoopScaleHandler : CommandHandler<LoopScaleArgs, LoopResult>
+{
+    private readonly Lazy<IPlayer> _player;
+
+    public LoopScaleHandler(Lazy<IPlayer> player) : base(CommandNames.LoopScale) => _player = player;
+
+    protected override Task<LoopResult> RunAsync(LoopScaleArgs args, CommandContext context)
+    {
+        bool doubled = Need(args.Change, "half or double").Trim().ToLowerInvariant() switch
+        {
+            "half" => false,
+            "double" => true,
+            _ => throw new CommandException(CoreText.Get("Player.LoopScaleChange")),
+        };
+        _player.Value.ScaleLoop(doubled);
         return Task.FromResult(new LoopResult(_player.Value.Current.Loop));
     }
 }
@@ -481,7 +542,7 @@ public sealed class SettingsGetHandler : CommandHandler<NoArgs, SettingsResult>
         Task.FromResult(Read(_settings));
 
     internal static SettingsResult Read(SettingsStore s) =>
-        new(s.KeepLiveStems, s.OutputDevice, s.InputDevice, s.FirstRunDone) { Language = s.Language, Decoder = DecoderNames.Of(s.Decoder) };
+        new(s.KeepLiveStems, s.OutputDevice, s.InputDevice, s.FirstRunDone) { Language = s.Language, Decoder = DecoderNames.Of(s.Decoder), LoopSnap = LoopSnapNames.Of(s.LoopSnap) };
 }
 
 /// <summary>
@@ -516,6 +577,11 @@ public sealed class SettingsSetHandler : CommandHandler<SettingsSetArgs, Setting
             if (!DecoderNames.TryParse(decoder, out var mode))
                 throw new CommandException(CoreText.Format("Settings.DecoderUnknown", decoder, string.Join(", ", DecoderNames.Modes)));
             _settings.Decoder = mode;
+        }
+        if (args.LoopSnap is { } snap)
+        {
+            if (!LoopSnapNames.TryParse(snap, out var unit)) throw new CommandException(CoreText.Format("Player.LoopSnapUnknown", snap));
+            _settings.LoopSnap = unit;
         }
         return Task.FromResult(SettingsGetHandler.Read(_settings));
     }

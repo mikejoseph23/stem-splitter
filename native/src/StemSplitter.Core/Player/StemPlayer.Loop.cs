@@ -1,6 +1,7 @@
 using System.Globalization;
 using StemSplitter.Core.Localization;
 using StemSplitter.Core.Mixer;
+using StemSplitter.Core.Tempo;
 
 namespace StemSplitter.Core.Player;
 
@@ -27,23 +28,126 @@ public sealed partial class StemPlayer
     private bool _afterWrap;            // the frames being fed follow a wrap: they fade in
     private long _lastWrapOut = -1;     // the generation frame the last wrap was fed at, or -1
 
+    // Snapping, and the loop saved per track. Edges asked for by loop.set snap to the grid in effect (BeatSnap) before
+    // LoopMath.Resolve has the last word; loop.bars, loop.shift and loop.scale work on the grid's real beats. Every
+    // change of the region is saved with the track's tempo (tempo.tracks) and comes back, turned off, when the track is
+    // opened again. What the edges sit on (the snapshot's snap and bars) is worked out from the grid each time, so a
+    // correction of the grid never moves a loop.
+
+    private long _closeSlack;      // how far snapping moved a newly set end back from where it was asked for (see LoopChangedLocked)
+    private long _relocate = -1;   // where a loop change moves the playhead (the loop moved under it), or -1
+
     /// <summary>
     /// Sets the loop and turns it on. Seconds are clamped to the track. Given only a start (or an end), the other end is
-    /// kept when it still makes a loop, otherwise the track's end (or start); see <see cref="LoopMath.Resolve"/>.
+    /// kept when it still makes a loop, otherwise the track's end (or start); see <see cref="LoopMath.Resolve"/>. The
+    /// ends given snap to the nearest beat or bar start where the grid is trusted (<paramref name="snap"/>, or the
+    /// <c>loop.snap</c> setting when null; see <see cref="BeatSnap.SnapRegion"/>).
     /// </summary>
     /// <exception cref="PlayerRefusedException">No track, live mode, neither end given, or the loop would be too short.</exception>
-    public void SetLoop(double? startSeconds, double? endSeconds) => ChangeLoop(endMoved: endSeconds is not null, () =>
+    public void SetLoop(double? startSeconds, double? endSeconds, LoopSnap? snap = null)
     {
-        if (startSeconds is null && endSeconds is null) throw new PlayerRefusedException(CoreText.Get("Player.LoopNeedsPoint"));
-        long? start = startSeconds is { } a ? MixerLogic.SecondsToSample(a, _sampleRate, _numSamples) : null;
-        long? end = endSeconds is { } b ? MixerLogic.SecondsToSample(b, _sampleRate, _numSamples) : null;
-        long min = Math.Max(1, (long)Math.Round(_options.MinLoopSeconds * _sampleRate));
-        var region = LoopMath.Resolve(start, end, _loopSet ? (_loopStart, _loopEnd) : null, _numSamples, min)
-            ?? throw new PlayerRefusedException(CoreText.Format("Player.LoopTooShort", _options.MinLoopSeconds.ToString(CultureInfo.InvariantCulture)));
+        var unit = snap ?? _settings.LoopSnap;
+        ChangeLoop(endMoved: endSeconds is not null, () =>
+        {
+            if (startSeconds is null && endSeconds is null) throw new PlayerRefusedException(CoreText.Get("Player.LoopNeedsPoint"));
+            long? start = startSeconds is { } a ? MixerLogic.SecondsToSample(a, _sampleRate, _numSamples) : null;
+            long? end = endSeconds is { } b ? MixerLogic.SecondsToSample(b, _sampleRate, _numSamples) : null;
+            long min = MinLoopLocked();
+            var asked = LoopMath.Resolve(start, end, _loopSet ? (_loopStart, _loopEnd) : null, _numSamples, min) ?? throw LoopTooShort();
+            // Both given in the wrong order were swapped: snap what was given, at whichever end it landed.
+            bool both = start is not null && end is not null;
+            var region = BeatSnap.SnapRegion(asked.Start, asked.End, both || start is not null, both || end is not null, _effective, unit, min);
+            if (region.End - region.Start < min) throw LoopTooShort();
+            _closeSlack = asked.End - region.End;
+            SetRegionLocked(region);
+        });
+    }
+
+    /// <summary>
+    /// Sets a loop of <paramref name="count"/> bars of the grid's real beats and turns it on: from the bar start at or
+    /// before <paramref name="fromSeconds"/> (the playhead when null), or from the beat when the <c>loop.snap</c> setting
+    /// is <c>beat</c>. See <see cref="BeatSnap.Bars"/>.
+    /// </summary>
+    /// <exception cref="PlayerRefusedException">No track, live mode, a count out of range, no trusted grid there, or not that many beats after it.</exception>
+    public void SetLoopBars(int count, double? fromSeconds = null)
+    {
+        var unit = _settings.LoopSnap == LoopSnap.Beat ? LoopSnap.Beat : LoopSnap.Bar;
+        ChangeLoop(endMoved: false, () =>
+        {
+            if (count < 1 || count > BeatSnap.MaxBars) throw new PlayerRefusedException(CoreText.Format("Player.LoopBarsRange", 1, BeatSnap.MaxBars));
+            long from = fromSeconds is { } f ? MixerLogic.SecondsToSample(f, _sampleRate, _numSamples) : PositionLocked();
+            var region = BeatSnap.Bars(_effective, from, count, unit, out bool noGrid)
+                ?? throw new PlayerRefusedException(noGrid ? CoreText.Get("Player.LoopBarsNoGrid") : CoreText.Format("Player.LoopBarsNoRoom", count));
+            if (region.End - region.Start < MinLoopLocked()) throw LoopTooShort();
+            SetRegionLocked(region);
+        });
+    }
+
+    /// <summary>
+    /// Moves the loop back or forward (<paramref name="forward"/>) by its own length: by its bars or beats when it sits on
+    /// the grid, else in seconds (see <see cref="BeatSnap.Shift"/>). A playhead inside a loop that is on moves with it.
+    /// </summary>
+    /// <exception cref="PlayerRefusedException">No track, live mode, or no loop is set.</exception>
+    public void ShiftLoop(bool forward) => ChangeLoop(endMoved: false, () =>
+    {
+        if (!_loopSet) throw new PlayerRefusedException(CoreText.Get("Player.NoLoopToChange"));
+        var region = BeatSnap.Shift(_loopStart, _loopEnd, _effective, forward, _numSamples);
+        long pos = PositionLocked();
+        if (_loopOn && pos >= _loopStart && pos < _loopEnd && region.Start != _loopStart)
+            _relocate = Math.Clamp(pos + (region.Start - _loopStart), region.Start, Math.Max(region.Start, region.End - 1));
+        SetRegionLocked(region, keepOn: true);
+    });
+
+    /// <summary>
+    /// Halves or doubles the loop (<paramref name="doubled"/>), keeping its start; on the grid when it was on it (see
+    /// <see cref="BeatSnap.Scale"/>). A playhead in a loop that is on, past the new end, goes to the same place in the loop.
+    /// </summary>
+    /// <exception cref="PlayerRefusedException">No track, live mode, no loop is set, or the loop would be too short.</exception>
+    public void ScaleLoop(bool doubled) => ChangeLoop(endMoved: false, () =>
+    {
+        if (!_loopSet) throw new PlayerRefusedException(CoreText.Get("Player.NoLoopToChange"));
+        var region = BeatSnap.Scale(_loopStart, _loopEnd, _effective, doubled, _numSamples);
+        if (region.End - region.Start < MinLoopLocked()) throw LoopTooShort();
+        long pos = PositionLocked();
+        if (_loopOn && pos >= region.End && pos < _loopEnd)
+            _relocate = region.Start + (pos - region.Start) % (region.End - region.Start);
+        SetRegionLocked(region, keepOn: true);
+    });
+
+    /// <summary>Makes <paramref name="region"/> the loop: turned on, or left as it was with <paramref name="keepOn"/>. Lock held.</summary>
+    private void SetRegionLocked((long Start, long End) region, bool keepOn = false)
+    {
         (_loopStart, _loopEnd) = region;
         _loopSet = true;
-        _loopOn = true;
-    });
+        if (!keepOn) _loopOn = true;
+    }
+
+    /// <summary>The shortest loop, in samples. Lock held.</summary>
+    private long MinLoopLocked() => Math.Max(1, (long)Math.Round(_options.MinLoopSeconds * _sampleRate));
+
+    private PlayerRefusedException LoopTooShort() =>
+        new(CoreText.Format("Player.LoopTooShort", _options.MinLoopSeconds.ToString(CultureInfo.InvariantCulture)));
+
+    /// <summary>Saves the loop with the open track's tempo when it changed (null when there is none). Lock held, a track open.</summary>
+    private void SaveLoopLocked()
+    {
+        SavedLoop? saved = _loopSet ? new SavedLoop(Math.Round((double)_loopStart / _sampleRate, 6), Math.Round((double)_loopEnd / _sampleRate, 6)) : null;
+        if (saved == _correction.Loop) return;
+        _correction = _correction with { Loop = saved };
+        _settings.SetTrackLoop(_info!.Id, saved);
+    }
+
+    /// <summary>Brings back the open track's saved loop, turned off; nothing when it has none or it no longer fits. Lock held.</summary>
+    private void RestoreLoopLocked()
+    {
+        if (_correction.Loop is not { } saved) return;
+        long start = MixerLogic.SecondsToSample(saved.Start, _sampleRate, _numSamples);
+        long end = MixerLogic.SecondsToSample(saved.End, _sampleRate, _numSamples);
+        if (end - start < MinLoopLocked()) return;
+        (_loopStart, _loopEnd) = (start, end);
+        _loopSet = true;
+        _loopOn = false;
+    }
 
     /// <summary>Turns the loop on or off; it stays set either way.</summary>
     /// <exception cref="PlayerRefusedException">No track, live mode, or no loop is set.</exception>
@@ -71,13 +175,25 @@ public sealed partial class StemPlayer
             if (_liveFeed is not null || _liveInfo is not null) throw new PlayerRefusedException(CoreText.Get("Player.LoopNotLive"));
             if (_failure is not null) throw new PlayerRefusedException(_failure);
             if (_info is null) throw new PlayerRefusedException(CoreText.Get(_opening ? "Player.StillOpening" : "Player.OpenTrackFirst"));
+            _closeSlack = 0;
+            _relocate = -1;
             change();
-            try { LoopChangedLocked(endMoved); }
+            SaveLoopLocked();
+            try
+            {
+                if (_relocate >= 0) SeekFileLocked(_relocate, ref refused);
+                else LoopChangedLocked(endMoved);
+            }
             catch (PlayerRefusedException ex)
             {
                 _wantPlay = false;
                 _live = null;
                 refused = ex;
+            }
+            finally
+            {
+                _closeSlack = 0;
+                _relocate = -1;
             }
             published = PublishLocked();
         }
@@ -86,11 +202,13 @@ public sealed partial class StemPlayer
         if (refused is not null) throw new PlayerRefusedException(refused.Message, refused);
     }
 
-    /// <summary>The loop as the snapshot shows it. Lock held.</summary>
-    private PlayerLoop? LoopInfoLocked() =>
-        !_loopSet || _liveFeed is not null || _sampleRate <= 0
-            ? null
-            : new PlayerLoop((double)_loopStart / _sampleRate, (double)_loopEnd / _sampleRate, _loopOn);
+    /// <summary>The loop as the snapshot shows it, with what its edges sit on in the grid in effect now. Lock held.</summary>
+    private PlayerLoop? LoopInfoLocked()
+    {
+        if (!_loopSet || _liveFeed is not null || _sampleRate <= 0) return null;
+        var on = BeatSnap.Classify(_loopStart, _loopEnd, _effective);
+        return new PlayerLoop((double)_loopStart / _sampleRate, (double)_loopEnd / _sampleRate, _loopOn, on.Snap, on.Bars);
+    }
 
     /// <summary>Decides whether the run starting at <c>_pos</c> wraps. Lock held.</summary>
     private void StartRunLoopLocked()
@@ -152,8 +270,7 @@ public sealed partial class StemPlayer
         var clock = _audio.Clock;
         long pos = PositionLocked();
         bool looping = _loopSet && _loopOn;
-        long grace = (long)Math.Round(LoopMath.CloseGraceSeconds * _sampleRate);
-        bool closing = endMoved && looping && pos > _loopEnd && pos - _loopEnd <= grace && pos >= _loopStart;
+        bool closing = endMoved && looping && LoopMath.Closes(pos, _loopStart, _loopEnd, LoopMath.CloseGrace(_sampleRate, _closeSlack));
         bool engaged = looping && (LoopMath.Engages(pos, _loopEnd) || closing);
 
         long consumed = -1;

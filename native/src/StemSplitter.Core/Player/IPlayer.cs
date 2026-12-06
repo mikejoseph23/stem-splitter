@@ -45,10 +45,28 @@ public interface IPlayer
     /// <summary>
     /// Sets the A/B loop (seconds, clamped to the track) and turns it on. Given only a start or only an end, the other
     /// end is kept when it still makes a loop, otherwise it is the track's end or start. Playback that reaches the end goes
-    /// back to the start without a gap; a run that starts after the end plays on past it.
+    /// back to the start without a gap; a run that starts after the end plays on past it. The ends given snap to the
+    /// nearest beat or bar start where the beat grid is trusted: <paramref name="snap"/>, or the <c>loop.snap</c> setting
+    /// when null.
     /// </summary>
     /// <exception cref="PlayerRefusedException">No track, a live session, neither end given, or the loop is too short.</exception>
-    void SetLoop(double? startSeconds, double? endSeconds);
+    void SetLoop(double? startSeconds, double? endSeconds, LoopSnap? snap = null);
+
+    /// <summary>
+    /// Sets a loop of <paramref name="count"/> bars (1 to <see cref="Tempo.BeatSnap.MaxBars"/>) of the grid's real beats
+    /// and turns it on: from the bar start at or before <paramref name="fromSeconds"/> (the playhead when null), or from
+    /// the beat when the <c>loop.snap</c> setting is <c>beat</c>.
+    /// </summary>
+    /// <exception cref="PlayerRefusedException">No track, a live session, a count out of range, no trusted beat grid there, or not that many beats after it.</exception>
+    void SetLoopBars(int count, double? fromSeconds = null);
+
+    /// <summary>Moves the loop back or forward by its own length: in beats when it sits on the grid, in seconds otherwise.</summary>
+    /// <exception cref="PlayerRefusedException">No track, a live session, or no loop is set.</exception>
+    void ShiftLoop(bool forward);
+
+    /// <summary>Halves or doubles the loop, keeping its start; it stays on the grid when it was on it.</summary>
+    /// <exception cref="PlayerRefusedException">No track, a live session, no loop is set, or the loop would be too short.</exception>
+    void ScaleLoop(bool doubled);
 
     /// <summary>Turns the loop on or off; it stays set either way.</summary>
     /// <exception cref="PlayerRefusedException">No track, a live session, or no loop is set.</exception>

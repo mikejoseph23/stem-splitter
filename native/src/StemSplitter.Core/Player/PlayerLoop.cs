@@ -1,10 +1,58 @@
 namespace StemSplitter.Core.Player;
 
+/// <summary>What loop edges snap to: nothing, the nearest beat, or the nearest bar start of the beat grid.</summary>
+public enum LoopSnap
+{
+    /// <summary>Not snapped: the edge stays where it was put.</summary>
+    Off,
+
+    /// <summary>The nearest beat.</summary>
+    Beat,
+
+    /// <summary>The nearest bar start.</summary>
+    Bar,
+}
+
+/// <summary>The wire names of <see cref="LoopSnap"/> (<c>off</c>, <c>beat</c>, <c>bar</c>), for the setting and the commands.</summary>
+public static class LoopSnapNames
+{
+    /// <summary>The names, the default (<c>beat</c>) first.</summary>
+    public static IReadOnlyList<string> All { get; } = ["beat", "bar", "off"];
+
+    /// <summary>The wire name of a mode.</summary>
+    public static string Of(LoopSnap snap) => snap switch
+    {
+        LoopSnap.Off => "off",
+        LoopSnap.Bar => "bar",
+        _ => "beat",
+    };
+
+    /// <summary>Reads a wire name (case-insensitive); false when it is none of the three.</summary>
+    public static bool TryParse(string? text, out LoopSnap snap)
+    {
+        switch (text?.Trim().ToLowerInvariant())
+        {
+            case "off": snap = LoopSnap.Off; return true;
+            case "beat": snap = LoopSnap.Beat; return true;
+            case "bar": snap = LoopSnap.Bar; return true;
+            default: snap = LoopSnap.Beat; return false;
+        }
+    }
+}
+
 /// <summary>The A/B loop of the open track, as the snapshot carries it; null when no loop is set.</summary>
 /// <param name="Start">Where the loop starts, in seconds.</param>
 /// <param name="End">Where it ends, in seconds; playback that reaches it goes back to <paramref name="Start"/>.</param>
 /// <param name="On">True while looping. A loop that is off stays set, so it can be turned on again.</param>
-public sealed record PlayerLoop(double Start, double End, bool On);
+/// <param name="Snap">
+/// What both edges sit on in the grid in effect now: bar starts, beats, or neither (<see cref="LoopSnap.Off"/>). Worked
+/// out from the edges each time, so a correction of the grid changes it without moving the loop.
+/// </param>
+/// <param name="Bars">
+/// The loop's length in whole bars when both edges are on the grid and it spans a whole number of bars (the app then
+/// shows "4 bars"), else null.
+/// </param>
+public sealed record PlayerLoop(double Start, double End, bool On, LoopSnap Snap = LoopSnap.Off, int? Bars = null);
 
 /// <summary>
 /// The loop rules, in source samples so they hold whatever the playback rate. Pure functions; the player applies them.
@@ -25,6 +73,21 @@ public static class LoopMath
     /// at the playhead arrives a moment after the playhead has moved on.
     /// </summary>
     public const double CloseGraceSeconds = 0.3;
+
+    /// <summary>
+    /// How far (samples) behind the playhead a newly set end still closes the loop there: <see cref="CloseGraceSeconds"/>,
+    /// plus <paramref name="snapBack"/>, how far snapping moved the end back from where it was asked for (a snapped end
+    /// can sit up to half a beat behind the key press).
+    /// </summary>
+    public static long CloseGrace(int sampleRate, long snapBack) => (long)Math.Round(CloseGraceSeconds * sampleRate) + Math.Max(0, snapBack);
+
+    /// <summary>
+    /// True when setting the end at <paramref name="end"/> with the playhead at <paramref name="position"/> closes the loop
+    /// there (playback goes back to <paramref name="start"/>): the playhead is past the end by no more than
+    /// <paramref name="grace"/>, and not before the start. An end ahead of the playhead is simply played on to.
+    /// </summary>
+    public static bool Closes(long position, long start, long end, long grace) =>
+        position > end && position - end <= grace && position >= start;
 
     /// <summary>
     /// The source position after <paramref name="consumed"/> frames of a run that began at <paramref name="anchor"/>,

@@ -204,6 +204,62 @@ public class PlayerLoopTests
         PlayerRig.AssertAudio(Concat(PlayerRig.Expected(seed, 0, 1200), PlayerRig.Expected(seed, 500, 690)), rig.ReadTap(), "closing the loop");
     }
 
+    /// <summary>A rig at 60 bpm (a beat is a second, so a snapped end can sit well beyond the 0.3 s grace) with the grid detected.</summary>
+    private static async Task<PlayerRig> SlowGridRigAsync(int seed)
+    {
+        var tempo = new Tempo.FakeTempoDetector();
+        var rig = new PlayerRig(chunkSamples: 50_000, tempo: tempo);
+        await rig.LoadAsync(seed, 400_000);
+        rig.Jobs.WaitIdle();
+        var beats = Enumerable.Range(0, 9).Select(k => 1000.0 + k * Sr).ToArray();
+        tempo.Publish(new Core.Tempo.BeatGrid(60, 1, beats, beats.Select(_ => 1.0).ToArray(), Sr));
+        return rig;
+    }
+
+    private static long Beat60(int k) => 1000 + k * Sr - Core.Tempo.BeatSnap.LeadSamples(Sr);
+
+    private static void PlayTo(PlayerRig rig, long position)
+    {
+        rig.Player.Play();
+        while (rig.Now.PositionSamples < position) rig.Tick(Math.Min(4000, position - rig.Now.PositionSamples));
+        Assert.Equal(position, rig.Now.PositionSamples);
+    }
+
+    [Fact]
+    public async Task An_end_that_snaps_back_behind_the_playhead_further_than_the_grace_still_closes_the_loop_there()
+    {
+        using var rig = await SlowGridRigAsync(50);
+        rig.Player.SetLoop(S(Beat60(1) + 3000), null);
+        Assert.Equal(S(Beat60(1)), rig.Now.Loop!.Start);
+        long pos = 1000 + 3 * Sr + 19_845; // 0.45 s after beat 3
+        PlayTo(rig, pos);
+
+        rig.Player.SetLoop(null, S(pos - 10)); // snaps back to beat 3, 0.455 s behind the playhead
+        Assert.Equal(S(Beat60(3)), rig.Now.Loop!.End);
+        Assert.True(pos - Beat60(3) > LoopMath.CloseGraceSeconds * Sr);
+        Assert.Equal(Beat60(1), rig.Now.PositionSamples); // closed: back to the start
+        rig.Tick(500);
+        Assert.Equal(Beat60(1) + 500, rig.Now.PositionSamples);
+    }
+
+    [Fact]
+    public async Task An_end_that_snaps_ahead_of_the_playhead_is_played_on_to_and_then_wraps()
+    {
+        using var rig = await SlowGridRigAsync(51);
+        rig.Player.SetLoop(S(Beat60(1)), null);
+        long pos = 1000 + 3 * Sr + 24_255; // 0.55 s after beat 3: the nearest beat is the next one
+        PlayTo(rig, pos);
+
+        rig.Player.SetLoop(null, S(pos - 10));
+        Assert.Equal(S(Beat60(4)), rig.Now.Loop!.End);
+        Assert.Equal(pos, rig.Now.PositionSamples); // plays on
+        long left = Beat60(4) - pos;
+        rig.Tick(left - 1);
+        Assert.Equal(Beat60(4) - 1, rig.Now.PositionSamples);
+        rig.Tick(101);
+        Assert.Equal(Beat60(1) + 100, rig.Now.PositionSamples); // and wraps at the snapped end
+    }
+
     [Fact]
     public async Task Turning_the_loop_off_with_a_wrap_queued_plays_on_from_the_playhead_and_on_again_loops()
     {

@@ -133,7 +133,12 @@ public sealed partial class StemPlayer
         if (_failure is not null) throw new PlayerRefusedException(_failure);
         if (_info is null) throw new PlayerRefusedException(CoreText.Get(_opening ? "Player.StillOpening" : "Player.OpenTrackFirst"));
 
-        long target = MixerLogic.SecondsToSample(seconds, _sampleRate, _numSamples);
+        SeekFileLocked(MixerLogic.SecondsToSample(seconds, _sampleRate, _numSamples), ref refused);
+    }
+
+    /// <summary>Moves the playhead of the open track to <paramref name="target"/> (a sample in it), going on playing if it was. Lock held.</summary>
+    private void SeekFileLocked(long target, ref PlayerRefusedException? refused)
+    {
         bool wasPlaying = _wantPlay;
         _pos = target;
         _live = null;

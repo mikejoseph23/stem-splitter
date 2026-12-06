@@ -103,7 +103,7 @@ public sealed class CorePlayerFeed : IPlayerStateFeed
             Live = s.Live is { } live ? MapLive(live) : null,
             Monitor = new MonitorSnapshot(s.Monitor.Device, s.Monitor.On, s.Monitor.GainDb),
             Recording = new RecordingSnapshot(s.Recording.Active, s.Recording.Path, s.Recording.Seconds, s.Recording.Error),
-            Loop = s.Loop is { } loop ? new LoopSnapshot(loop.Start, loop.End, loop.On) : null,
+            Loop = s.Loop is { } loop ? new LoopSnapshot(loop.Start, loop.End, loop.On, MapSnap(loop.Snap), loop.Bars) : null,
             CountIn = s.CountIn is { } ci ? new CountInSnapshot(ci.On, ci.Beats, ci.Bpm, ci.FromLoopStart, ci.Beat, MapSource(ci.Source), ci.DetectedBpm, ci.Confidence) : null,
             Tempo = s.Tempo is { } t ? new TempoSnapshot(t.Bpm, MapSource(t.Source), t.DetectedFrom is { } from ? MapOrigin(from) : null, t.Confidence, t.BeatsPerBar,
                 t.BarStart, t.NudgeMs, t.Revision) : null,
@@ -116,6 +116,13 @@ public sealed class CorePlayerFeed : IPlayerStateFeed
         Core.Player.TempoSource.Detected => StemSplitter.ViewModels.State.TempoSource.Detected,
         Core.Player.TempoSource.Tapped => StemSplitter.ViewModels.State.TempoSource.Tapped,
         _ => StemSplitter.ViewModels.State.TempoSource.None,
+    };
+
+    private static StemSplitter.ViewModels.State.LoopSnap MapSnap(Core.Player.LoopSnap snap) => snap switch
+    {
+        Core.Player.LoopSnap.Beat => StemSplitter.ViewModels.State.LoopSnap.Beat,
+        Core.Player.LoopSnap.Bar => StemSplitter.ViewModels.State.LoopSnap.Bar,
+        _ => StemSplitter.ViewModels.State.LoopSnap.Off,
     };
 
     private static StemSplitter.ViewModels.State.TempoOrigin MapOrigin(Core.Player.TempoOrigin origin) =>

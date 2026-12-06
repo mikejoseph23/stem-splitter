@@ -25,7 +25,7 @@ internal static class Formatter
             case CommandNames.Levels: Levels(Read<LevelsResult>(result), output); break;
             case CommandNames.Load: Load(Read<LoadResult>(result), output); break;
             case CommandNames.Play or CommandNames.Pause or CommandNames.Seek: Transport(Read<TransportResult>(result), output); break;
-            case CommandNames.LoopSet or CommandNames.LoopToggle or CommandNames.LoopClear: output.WriteLine(Loop(Read<LoopResult>(result).Loop)); break;
+            case CommandNames.LoopSet or CommandNames.LoopToggle or CommandNames.LoopClear or CommandNames.LoopBars or CommandNames.LoopShift or CommandNames.LoopScale: output.WriteLine(Loop(Read<LoopResult>(result).Loop)); break;
             case CommandNames.CountInSet or CommandNames.TempoClear: output.WriteLine(CountIn(Read<CountInResult>(result).CountIn)); break;
             case CommandNames.TempoTap:
             {
@@ -177,7 +177,13 @@ internal static class Formatter
         o.WriteLine($"Opened {r.Track.Title} ({Clock(r.Track.Duration)}), {r.Track.ChunksReady.Count(x => x)} of {r.Track.NumChunks} parts separated.");
 
     private static string Loop(StemSplitter.Core.Player.PlayerLoop? l) =>
-        l is null ? "No loop." : $"{Clock(l.Start)} to {Clock(l.End)}, {(l.On ? "on" : "off")}";
+        l is null ? "No loop."
+            : $"{Clock(l.Start)} to {Clock(l.End)}{l.Snap switch
+            {
+                StemSplitter.Core.Player.LoopSnap.Bar when l.Bars is { } bars => bars == 1 ? ", 1 bar" : $", {bars} bars",
+                StemSplitter.Core.Player.LoopSnap.Beat => ", on the beat",
+                _ => "",
+            }}, {(l.On ? "on" : "off")}";
 
     private static string CountIn(StemSplitter.Core.Player.PlayerCountIn? c) =>
         c is null ? "No count-in in a live session."

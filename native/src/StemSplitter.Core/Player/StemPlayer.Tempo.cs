@@ -85,10 +85,10 @@ public sealed partial class StemPlayer
         lock (_gate)
         {
             if (_disposed || epoch != _epoch || _info is null) return;
-            var before = (CountInInfoLocked(), TempoInfoLocked());
+            var before = (CountInInfoLocked(), TempoInfoLocked(), LoopInfoLocked());
             _grid = grid;
             RebuildGridLocked();
-            if ((CountInInfoLocked(), TempoInfoLocked()) != before) published = PublishLocked();
+            if ((CountInInfoLocked(), TempoInfoLocked(), LoopInfoLocked()) != before) published = PublishLocked();
         }
         if (published is { } p) Raise(p);
     }
@@ -101,7 +101,10 @@ public sealed partial class StemPlayer
         _effective = next;
     }
 
-    /// <summary>Makes <paramref name="next"/> the open track's correction and saves it. Lock held, a track open.</summary>
+    /// <summary>
+    /// Makes <paramref name="next"/> the open track's correction and saves it. The track's saved loop, which
+    /// <paramref name="next"/> carries, stays saved as it is (a loop is never moved by a correction). Lock held, a track open.
+    /// </summary>
     private void ApplyCorrectionLocked(TrackTempo next)
     {
         _correction = next;
@@ -206,7 +209,7 @@ public sealed partial class StemPlayer
             ThrowIfDisposed();
             if (_liveFeed is not null || _liveInfo is not null) throw new PlayerRefusedException(CoreText.Get("Player.CountInNotLive"));
             if (_info is null) throw new PlayerRefusedException(CoreText.Get(_opening ? "Player.StillOpening" : "Player.OpenTrackFirst"));
-            ApplyCorrectionLocked(TrackTempo.None);
+            ApplyCorrectionLocked(TrackTempo.None with { Loop = _correction.Loop });
             published = PublishLocked();
         }
         Raise(published);

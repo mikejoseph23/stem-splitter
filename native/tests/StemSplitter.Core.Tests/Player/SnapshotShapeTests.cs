@@ -25,6 +25,7 @@ public class SnapshotShapeTests
         Assert.Equal(Names(typeof(Ui.LiveNoticeKind)), Names(typeof(Platform.CaptureEventKind)));
         Assert.Equal(Names(typeof(Ui.TempoSource)), Names(typeof(TempoSource)));
         Assert.Equal(Names(typeof(Ui.TempoOrigin)), Names(typeof(TempoOrigin)));
+        Assert.Equal(Names(typeof(Ui.LoopSnap)), Names(typeof(LoopSnap)));
     }
 
     [Fact]

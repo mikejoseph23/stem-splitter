@@ -117,6 +117,7 @@ public sealed partial class StemPlayer
         if (_chunk.Length < width * _chunkSamples) _chunk = new float[width * _chunkSamples];
         if (_block.Length < EngineWidth * _options.BlockFrames) _block = new float[EngineWidth * _options.BlockFrames];
         LoadTrackTempoLocked(info.Id);
+        RestoreLoopLocked();
 
         _jobSubscription = _jobs.Subscribe(info.Id, OnJobEvent);
         var status = _jobs.Status(info.Id);

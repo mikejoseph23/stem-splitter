@@ -25,6 +25,9 @@ public static class CommandNames
     public const string LoopSet = "loop.set";
     public const string LoopToggle = "loop.toggle";
     public const string LoopClear = "loop.clear";
+    public const string LoopBars = "loop.bars";
+    public const string LoopShift = "loop.shift";
+    public const string LoopScale = "loop.scale";
     public const string CountInSet = "countin.set";
     public const string TempoTap = "tempo.tap";
     public const string TempoClear = "tempo.clear";
@@ -77,9 +80,12 @@ public static class CommandCatalog
         new(CommandNames.Play, "Start playing.", CommandScope.Remote, typeof(NoArgs), typeof(TransportResult)),
         new(CommandNames.Pause, "Pause.", CommandScope.Remote, typeof(NoArgs), typeof(TransportResult)),
         new(CommandNames.Seek, "Move the playhead.", CommandScope.Remote, typeof(SeekArgs), typeof(TransportResult)),
-        new(CommandNames.LoopSet, "Set the A/B loop (seconds) and turn it on; give a start, an end or both. Playback that reaches the end goes back to the start.", CommandScope.Remote, typeof(LoopSetArgs), typeof(LoopResult)),
+        new(CommandNames.LoopSet, "Set the A/B loop (seconds) and turn it on; give a start, an end or both. Playback that reaches the end goes back to the start. The ends snap to the nearest beat or bar where the beat grid is steady (--snap, else the loop.snap setting).", CommandScope.Remote, typeof(LoopSetArgs), typeof(LoopResult)),
         new(CommandNames.LoopToggle, "Turn the A/B loop on or off (it stays set). Without --on, flips it.", CommandScope.Remote, typeof(LoopToggleArgs), typeof(LoopResult)),
         new(CommandNames.LoopClear, "Remove the A/B loop.", CommandScope.Remote, typeof(NoArgs), typeof(LoopResult)),
+        new(CommandNames.LoopBars, "Loop a number of bars of the beat grid, from the bar at or before the playhead (or --from), and turn it on. Needs a steady beat there. Not in a live session.", CommandScope.Remote, typeof(LoopBarsArgs), typeof(LoopResult)),
+        new(CommandNames.LoopShift, "Move the A/B loop back or forward by its own length (in beats when it sits on the beat grid).", CommandScope.Remote, typeof(LoopShiftArgs), typeof(LoopResult)),
+        new(CommandNames.LoopScale, "Halve or double the A/B loop, keeping its start (it stays on the beat grid when it was on it).", CommandScope.Remote, typeof(LoopScaleArgs), typeof(LoopResult)),
         new(CommandNames.CountInSet, "Set the count-in: on or off, the clicks before the music, a tempo in bpm for the open track (it overrides the tempo detected from the drums), and whether play starts from the loop's start. Not in a live session. The next play counts in.", CommandScope.Remote, typeof(CountInSetArgs), typeof(CountInResult)),
         new(CommandNames.TempoTap, "Tap the tempo when the detected one is wrong: call it on each beat of the music as you hear it; after the second tap the average of the last taps becomes the open track's tempo (it overrides the detected tempo). Tapped along while the song plays, the taps also set where the beats are. A pause of two seconds starts over.", CommandScope.Remote, typeof(NoArgs), typeof(TapTempoResult)),
         new(CommandNames.TempoClear, "Forget every correction of the open track's tempo and beat grid (tapped or typed tempo, half or double, nudge, bar start, beats per bar) and go back to the detected ones.", CommandScope.Remote, typeof(NoArgs), typeof(CountInResult)),

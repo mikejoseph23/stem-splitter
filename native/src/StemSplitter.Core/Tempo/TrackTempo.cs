@@ -1,5 +1,10 @@
 namespace StemSplitter.Core.Tempo;
 
+/// <summary>The last loop set on a track, kept with its tempo (<c>tempo.tracks</c>) and brought back, turned off, when it is opened again.</summary>
+/// <param name="Start">Where the loop starts, in seconds.</param>
+/// <param name="End">Where it ends, in seconds; after <paramref name="Start"/>.</param>
+public sealed record SavedLoop(double Start, double End);
+
 /// <summary>
 /// The user's correction of one track's beat grid, kept per track id in the settings file (<c>tempo.tracks</c>). Every
 /// field is optional and the defaults mean "as detected". <see cref="Apply"/> turns a detected grid plus this correction
@@ -15,13 +20,15 @@ namespace StemSplitter.Core.Tempo;
 /// <param name="NudgeMs">Moves every beat later (positive) or earlier, in milliseconds; at most half a beat either way.</param>
 /// <param name="BarStartSeconds">A beat where a bar starts ("bar starts here"), in seconds, or null: bars then start on the first beat of each analysed stretch.</param>
 /// <param name="BeatsPerBar">Beats in a bar, <see cref="MinBeatsPerBar"/> to <see cref="MaxBeatsPerBar"/> (the app offers 3, 4 and 6).</param>
+/// <param name="Loop">The last loop set on the track, or null. Not a correction: it does not change the grid.</param>
 public sealed record TrackTempo(
     double? Bpm = null,
     double? AnchorSeconds = null,
     double Factor = 1,
     double NudgeMs = 0,
     double? BarStartSeconds = null,
-    int BeatsPerBar = TrackTempo.DefaultBeatsPerBar)
+    int BeatsPerBar = TrackTempo.DefaultBeatsPerBar,
+    SavedLoop? Loop = null)
 {
     /// <summary>Beats in a bar unless the user says otherwise.</summary>
     public const int DefaultBeatsPerBar = 4;
@@ -44,7 +51,7 @@ public sealed record TrackTempo(
     /// <summary>True for a beat count this record accepts.</summary>
     public static bool IsValidBeatsPerBar(int beats) => beats is >= MinBeatsPerBar and <= MaxBeatsPerBar;
 
-    /// <summary>True when any field differs from "as detected".</summary>
+    /// <summary>True when any field of the correction differs from "as detected" (the saved <see cref="Loop"/> is not one).</summary>
     public bool IsCorrected =>
         Bpm is not null || AnchorSeconds is not null || Factor != 1 || NudgeMs != 0 || BarStartSeconds is not null || BeatsPerBar != DefaultBeatsPerBar;
 

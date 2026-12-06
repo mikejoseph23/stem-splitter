@@ -36,8 +36,10 @@ public sealed record SettingsStoreOptions
 /// <c>firstRunDone</c>, <c>soloOthersDb</c> (soft solo, default -60, off), <c>decoder</c> (<c>auto</c>, <c>builtin</c> or <c>ffmpeg</c>), <c>countIn.on</c>, <c>countIn.beats</c>, <c>countIn.bpm</c>, <c>countIn.fromLoopStart</c> and
 /// <c>countIn.tempos</c> (a tempo per track id, written by 2.0; read, and moved to <c>tempo.tracks</c> the first time a
 /// track's entry is written), <c>tempo.tracks</c> (the user's correction of each track's beat grid by track id:
-/// <c>{bpm?, anchorSeconds?, factor?, nudgeMs?, barStartSeconds?, beatsPerBar?}</c>, see <see cref="Tempo.TrackTempo"/>;
-/// defaults are left out, and keys this version does not know are kept), <c>ui.language</c>, <c>models.manifestUrl</c>, <c>engine.python.path</c>, <c>developer</c> (set by hand), and <c>tierCalibration</c> (written by
+/// <c>{bpm?, anchorSeconds?, factor?, nudgeMs?, barStartSeconds?, beatsPerBar?, loop?: {start, end}}</c>, see
+/// <see cref="Tempo.TrackTempo"/>; <c>loop</c> is the last loop set on the track, in seconds; defaults are left out, and
+/// keys this version does not know are kept), <c>loop.snap</c> (what loop edges snap to: <c>off</c>, <c>beat</c> or
+/// <c>bar</c>; default <c>beat</c>), <c>ui.language</c>, <c>models.manifestUrl</c>, <c>engine.python.path</c>, <c>developer</c> (set by hand), and <c>tierCalibration</c> (written by
 /// <see cref="TierCalibrationStore"/>).</para>
 /// </remarks>
 public sealed class SettingsStore : IDisposable
@@ -89,6 +91,9 @@ public sealed class SettingsStore : IDisposable
 
     /// <summary>An object of beat-grid corrections by track id (<see cref="Tempo.TrackTempo"/>); the library's files are not touched.</summary>
     public const string TempoTracksKey = "tempo.tracks";
+
+    /// <summary>What loop edges snap to when a command does not say: <c>off</c>, <c>beat</c> (the default) or <c>bar</c>.</summary>
+    public const string LoopSnapKey = "loop.snap";
 
     private readonly string _path;
     private readonly SettingsStoreOptions _options;
@@ -384,6 +389,13 @@ public sealed class SettingsStore : IDisposable
         set => SetNode(CountInFromLoopStartKey, JsonValue.Create(value));
     }
 
+    /// <summary>What loop edges snap to when a command does not say. Anything missing or unreadable is <see cref="Player.LoopSnap.Beat"/>.</summary>
+    public Player.LoopSnap LoopSnap
+    {
+        get => Player.LoopSnapNames.TryParse(GetString(LoopSnapKey), out var snap) ? snap : Player.LoopSnap.Beat;
+        set => SetNode(LoopSnapKey, value == Player.LoopSnap.Beat ? null : JsonValue.Create(Player.LoopSnapNames.Of(value)));
+    }
+
     /// <summary>The manual tempo saved for a track (beats per minute, before any factor), or null.</summary>
     public double? TrackTempo(string trackId) => TrackTempoOf(trackId).Bpm;
 
@@ -404,7 +416,8 @@ public sealed class SettingsStore : IDisposable
     public void SetTrackTempo(string trackId, double bpm) => SetTrackTempo(trackId, TrackTempoOf(trackId) with { Bpm = bpm });
 
     /// <summary>
-    /// Saves a track's correction in <c>tempo.tracks</c>, leaving out the defaults and keeping any key of the entry this
+    /// Saves a track's correction in <c>tempo.tracks</c>, leaving out the defaults and keeping the saved loop (written by
+    /// <see cref="SetTrackLoop"/>; <see cref="Tempo.TrackTempo.Loop"/> is ignored here) and any key of the entry this
     /// version does not know; moves a 2.0 entry out of <c>countIn.tempos</c>. A correction with nothing set removes the
     /// fields it owns.
     /// </summary>
@@ -430,7 +443,23 @@ public sealed class SettingsStore : IDisposable
         }
     }
 
-    /// <summary>Forgets a track's correction (the grid goes back to the detected one); other keys of its entry stay.</summary>
+    /// <summary>
+    /// Saves the last loop set on a track (<see cref="Tempo.TrackTempo.Loop"/>) in its <c>tempo.tracks</c> entry, or
+    /// removes it (null); the correction and other keys of the entry are not touched.
+    /// </summary>
+    public void SetTrackLoop(string trackId, Tempo.SavedLoop? loop)
+    {
+        var tracks = GetNode(TempoTracksKey) as JsonObject ?? new JsonObject();
+        var entry = tracks[trackId] as JsonObject ?? new JsonObject();
+        if (loop is null && !entry.ContainsKey("loop")) return;
+        tracks.Remove(trackId);
+        if (loop is { } l) entry["loop"] = new JsonObject { ["start"] = l.Start, ["end"] = l.End };
+        else entry.Remove("loop");
+        if (entry.Count > 0) tracks[trackId] = entry;
+        SetNode(TempoTracksKey, tracks.Count > 0 ? tracks : null);
+    }
+
+    /// <summary>Forgets a track's correction (the grid goes back to the detected one); its saved loop and other keys of its entry stay.</summary>
     public void RemoveTrackTempo(string trackId)
     {
         if (GetNode(TempoTracksKey) is JsonObject tracks && tracks.ContainsKey(trackId)) SetTrackTempo(trackId, Tempo.TrackTempo.None);
@@ -491,7 +520,9 @@ public sealed class SettingsStore : IDisposable
         double nudge = Num(entry, "nudgeMs") is { } n ? Math.Clamp(n, -Tempo.TrackTempo.MaxNudgeMs, Tempo.TrackTempo.MaxNudgeMs) : 0;
         double? barStart = Num(entry, "barStartSeconds") is { } s && s >= 0 ? s : null;
         int beatsPerBar = Num(entry, "beatsPerBar") is { } c && c == Math.Floor(c) && Tempo.TrackTempo.IsValidBeatsPerBar((int)c) ? (int)c : Tempo.TrackTempo.DefaultBeatsPerBar;
-        return new Tempo.TrackTempo(bpm, anchor, factor, nudge, barStart, beatsPerBar);
+        Tempo.SavedLoop? loop = entry["loop"] is JsonObject l && Num(l, "start") is { } ls && Num(l, "end") is { } le && ls >= 0 && le > ls
+            ? new Tempo.SavedLoop(ls, le) : null;
+        return new Tempo.TrackTempo(bpm, anchor, factor, nudge, barStart, beatsPerBar, loop);
 
         static double? Num(JsonObject o, string key) =>
             o[key] is JsonValue v && v.TryGetValue<double>(out double d) && double.IsFinite(d) ? d : null;
