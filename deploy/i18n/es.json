@@ -19,10 +19,10 @@
   "what": {
     "file": {
       "title": "Abrir un archivo de canción",
-      "body": "Arrastre un archivo de audio a la ventana y, en una computadora lo bastante rápida, empieza a sonar casi al instante. Cada canción que separa se queda en una biblioteca en su computadora. No se sube nada a ninguna parte."
+      "body": "Arrastre un archivo de audio a la ventana y, en una computadora lo bastante rápida, empieza a sonar casi al instante. Cada canción que separa se queda en una biblioteca en su computadora, y puede exportar sus stems como archivos WAV o M4A para GarageBand o cualquier otra app de música. No se sube nada a ninguna parte."
     },
     "live": {
-      "title": "Escuchar en vivo",
+      "title": "Audio en vivo",
       "body": "Separe lo que ya está sonando en su computadora: una app de música, un navegador o un dispositivo de entrada. Lo oye unos segundos después, para que pueda practicar sin necesidad de ningún archivo de canción."
     },
     "practice": {
@@ -87,10 +87,13 @@
     "note": "<strong>Sobre el modelo.</strong> La primera vez que se ejecuta, la app pide permiso para descargar el modelo de investigación Demucs de Meta y lo genera en su computadora. El modelo no es nuestro y no está cubierto por la licencia de esta app."
   },
   "live": {
-    "note": "<strong>Sobre Escuchar en vivo.</strong> Escuchar en vivo sirve para practicar con música a la que usted ya tiene acceso. Usted es responsable de respetar las condiciones de todo lo que reproduzca con esta función."
+    "note": "<strong>Sobre Audio en vivo.</strong> Audio en vivo sirve para practicar con música a la que usted ya tiene acceso. Usted es responsable de respetar las condiciones de todo lo que reproduzca con esta función."
   },
   "source": {
     "body": "Stem Splitter es de código abierto con licencia MIT: <a href=\"https://github.com/mikejoseph23/stem-splitter\">github.com/mikejoseph23/stem-splitter</a>. Comparta allí cualquier problema o idea."
+  },
+  "guide": {
+    "link": "Cómo usarlo: la guía de Stem Splitter (en inglés)"
   },
   "footer": {
     "version": "Versión {version} (compilación {build})"

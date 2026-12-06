@@ -19,10 +19,10 @@
   "what": {
     "file": {
       "title": "Songdatei öffnen",
-      "body": "Ziehen Sie eine Audiodatei auf das Fenster: Auf einem ausreichend schnellen Computer beginnt die Wiedergabe fast sofort. Jeder getrennte Song bleibt in einer Mediathek auf Ihrem Computer. Nichts wird irgendwohin hochgeladen."
+      "body": "Ziehen Sie eine Audiodatei auf das Fenster: Auf einem ausreichend schnellen Computer beginnt die Wiedergabe fast sofort. Jeder getrennte Song bleibt in einer Mediathek auf Ihrem Computer, und Sie können seine Stems als WAV- oder M4A-Dateien für GarageBand oder jede andere Musik-App exportieren. Nichts wird irgendwohin hochgeladen."
     },
     "live": {
-      "title": "Live hören",
+      "title": "Live-Audio",
       "body": "Trennen Sie, was auf Ihrem Computer ohnehin läuft: eine Musik-App, einen Browser oder ein Eingabegerät. Sie hören es einige Sekunden verzögert und können so ganz ohne Songdatei mitüben."
     },
     "practice": {
@@ -87,10 +87,13 @@
     "note": "<strong>Zum Modell.</strong> Beim ersten Start fragt die App, ob sie das Forschungsmodell Demucs von Meta laden darf, und erstellt es auf Ihrem Computer. Das Modell gehört nicht uns und ist nicht von der Lizenz dieser App abgedeckt."
   },
   "live": {
-    "note": "<strong>Zu „Live hören“.</strong> „Live hören“ dient dazu, zu Musik zu üben, auf die Sie bereits Zugriff haben. Sie sind dafür verantwortlich, die Bedingungen aller Inhalte einzuhalten, die Sie darüber abspielen."
+    "note": "<strong>Zu Live-Audio.</strong> Live-Audio dient dazu, zu Musik zu üben, auf die Sie bereits Zugriff haben. Sie sind dafür verantwortlich, die Bedingungen aller Inhalte einzuhalten, die Sie darüber abspielen."
   },
   "source": {
     "body": "Stem Splitter ist Open Source unter der MIT-Lizenz: <a href=\"https://github.com/mikejoseph23/stem-splitter\">github.com/mikejoseph23/stem-splitter</a>. Melden Sie dort Probleme oder Ideen."
+  },
+  "guide": {
+    "link": "So geht's: die Stem Splitter-Anleitung (auf Englisch)"
   },
   "footer": {
     "version": "Version {version} (Build {build})"

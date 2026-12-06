@@ -3558,6 +3558,10 @@
       "source": "Open more kinds of files",
       "state": "needs_review"
     },
+    "guide.link": {
+      "source": "How to use it: the Stem Splitter guide",
+      "state": "needs_review"
+    },
     "hero.download": {
       "source": "Download",
       "state": "needs_review"
@@ -3631,7 +3635,7 @@
       "state": "needs_review"
     },
     "live.note": {
-      "source": "<strong>About listening live.</strong> Listen live is for practicing along with music you already have access to. You are responsible for respecting the terms of whatever you play through it.",
+      "source": "<strong>About live audio.</strong> Live audio is for practicing along with music you already have access to. You are responsible for respecting the terms of whatever you play through it.",
       "state": "needs_review"
     },
     "model.note": {
@@ -3675,7 +3679,7 @@
       "state": "needs_review"
     },
     "what.file.body": {
-      "source": "Drag an audio file onto the window and, on a fast enough computer, it starts playing almost at once. Every song you split stays in a library on your computer. Nothing is uploaded anywhere.",
+      "source": "Drag an audio file onto the window and, on a fast enough computer, it starts playing almost at once. Every song you split stays in a library on your computer, and you can export its stems as WAV or M4A files for GarageBand or any other music app. Nothing is uploaded anywhere.",
       "state": "needs_review"
     },
     "what.file.title": {
@@ -3687,7 +3691,7 @@
       "state": "needs_review"
     },
     "what.live.title": {
-      "source": "Listen live",
+      "source": "Live audio",
       "state": "needs_review"
     },
     "what.practice.body": {

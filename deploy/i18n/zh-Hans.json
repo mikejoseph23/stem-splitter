@@ -19,10 +19,10 @@
   "what": {
     "file": {
       "title": "打开歌曲文件",
-      "body": "把音频文件拖到窗口上，在速度足够快的电脑上，几乎马上就能开始播放。你分离过的每首歌曲都保留在电脑上的资料库中。不会上传任何内容。"
+      "body": "把音频文件拖到窗口上，在速度足够快的电脑上，几乎马上就能开始播放。你分离过的每首歌曲都保留在电脑上的资料库中，还可以把它的分轨导出为 WAV 或 M4A 文件，用于 GarageBand 或任何其他音乐应用。不会上传任何内容。"
     },
     "live": {
-      "title": "实时聆听",
+      "title": "实时音频",
       "body": "分离电脑上正在播放的任何声音：音乐应用、浏览器或输入设备。你听到的声音会延迟几秒，所以完全不需要歌曲文件也能跟着练习。"
     },
     "practice": {
@@ -87,10 +87,13 @@
     "note": "<strong>关于模型。</strong>首次运行时，应用会请求下载 Meta 的 Demucs 研究模型，并在你的电脑上构建它。该模型不属于我们，也不在本应用的许可证涵盖范围内。"
   },
   "live": {
-    "note": "<strong>关于实时聆听。</strong>实时聆听用于跟着你已有权访问的音乐练习。你有责任遵守你通过它播放的任何内容的使用条款。"
+    "note": "<strong>关于实时音频。</strong>实时音频用于跟着你已有权访问的音乐练习。你有责任遵守你通过它播放的任何内容的使用条款。"
   },
   "source": {
     "body": "Stem Splitter 以 MIT 许可证开源：<a href=\"https://github.com/mikejoseph23/stem-splitter\">github.com/mikejoseph23/stem-splitter</a>。欢迎在那里反馈问题或提出想法。"
+  },
+  "guide": {
+    "link": "使用方法：Stem Splitter 使用指南（英文）"
   },
   "footer": {
     "version": "版本 {version}（构建 {build}）"

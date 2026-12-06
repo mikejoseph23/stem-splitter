@@ -19,10 +19,10 @@
   "what": {
     "file": {
       "title": "Ouvrir un morceau",
-      "body": "Glissez un fichier audio sur la fenêtre : sur un ordinateur assez rapide, la lecture commence presque aussitôt. Chaque morceau séparé reste dans une bibliothèque sur votre ordinateur. Rien n'est envoyé nulle part."
+      "body": "Glissez un fichier audio sur la fenêtre : sur un ordinateur assez rapide, la lecture commence presque aussitôt. Chaque morceau séparé reste dans une bibliothèque sur votre ordinateur, et vous pouvez en exporter les stems en fichiers WAV ou M4A pour GarageBand ou toute autre app de musique. Rien n'est envoyé nulle part."
     },
     "live": {
-      "title": "Écouter en direct",
+      "title": "Audio en direct",
       "body": "Séparez ce que votre ordinateur joue déjà : une app de musique, un navigateur ou un périphérique d'entrée. Vous l'entendez avec quelques secondes de retard et pouvez vous entraîner sans le moindre fichier audio."
     },
     "practice": {
@@ -87,10 +87,13 @@
     "note": "<strong>À propos du modèle.</strong> Au premier lancement, l'application demande à télécharger le modèle de recherche Demucs de Meta, puis le construit sur votre ordinateur. Ce modèle ne nous appartient pas et n'est pas couvert par la licence de cette application."
   },
   "live": {
-    "note": "<strong>À propos de l'écoute en direct.</strong> Le mode « Écouter en direct » sert à vous entraîner sur de la musique à laquelle vous avez déjà accès. Vous êtes responsable du respect des conditions de tout ce que vous y faites passer."
+    "note": "<strong>À propos de l'audio en direct.</strong> L'audio en direct sert à vous entraîner sur de la musique à laquelle vous avez déjà accès. Vous êtes responsable du respect des conditions de tout ce que vous y faites passer."
   },
   "source": {
     "body": "Stem Splitter est open source, sous licence MIT : <a href=\"https://github.com/mikejoseph23/stem-splitter\">github.com/mikejoseph23/stem-splitter</a>. Signalez-y vos problèmes ou vos idées."
+  },
+  "guide": {
+    "link": "Mode d'emploi : le guide de Stem Splitter (en anglais)"
   },
   "footer": {
     "version": "Version {version} (build {build})"
