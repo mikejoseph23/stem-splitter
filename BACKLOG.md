@@ -8,6 +8,7 @@
 - Record yourself over the mix and export it.
 - Drop the `ffmpeg` requirement by using the OS's own decoder.
 - Family Hub integration: stem splitting for family and friends.
+- Download page headline: lead with live audio, not files (e.g. "Practice along with any song, stream or app"), so the no-files ability shows in the first line. Five page translations follow.
 
 ## Later
 
