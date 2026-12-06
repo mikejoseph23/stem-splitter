@@ -75,6 +75,8 @@ public sealed partial class StemSplitterHost
         services.AddSingleton<ICommandHandler, SoloOthersHandler>();
         services.AddSingleton<ICommandHandler, PlaybackSpeedHandler>();
         services.AddSingleton<ICommandHandler, PlaybackTransposeHandler>();
+        services.AddSingleton<ICommandHandler, TrainerSetHandler>();
+        services.AddSingleton<ICommandHandler, TrainerStopHandler>();
         services.AddSingleton<ICommandHandler, DevicesListHandler>();
         services.AddSingleton<ICommandHandler, SettingsGetHandler>();
         services.AddSingleton<ICommandHandler, SettingsSetHandler>();

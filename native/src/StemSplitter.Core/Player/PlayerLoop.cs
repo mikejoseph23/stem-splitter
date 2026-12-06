@@ -102,6 +102,19 @@ public static class LoopMath
         return start + (consumed - lead) % (end - start);
     }
 
+    /// <summary>
+    /// How many times a run that began at <paramref name="anchor"/> has gone back to <paramref name="start"/> once
+    /// <paramref name="consumed"/> of its frames have played (the same frames as <see cref="SourceAt"/>): none before the
+    /// first wrap, then one more for every loop length. 0 when the run does not wrap.
+    /// </summary>
+    public static long WrapsHeard(long anchor, long consumed, long start, long end, bool engaged)
+    {
+        if (!engaged || end <= start || consumed <= 0 || anchor > end) return 0;
+        long lead = end - anchor; // frames before the first wrap
+        if (consumed < lead) return 0;
+        return 1 + (consumed - lead) / (end - start);
+    }
+
     /// <summary>True when a run starting at <paramref name="position"/> reaches the loop's end and wraps.</summary>
     public static bool Engages(long position, long end) => position <= end;
 

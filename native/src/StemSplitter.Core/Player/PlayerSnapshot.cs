@@ -187,6 +187,12 @@ public sealed record PlayerSnapshot
     public PlayerTempo? Tempo { get; init; }
 
     /// <summary>
+    /// The speed trainer; null until it is started on the open track, and in live mode. Its pass and passes left move
+    /// without a change event, like the position; a step changes the speed and is announced.
+    /// </summary>
+    public PlayerTrainer? Trainer { get; init; }
+
+    /// <summary>
     /// A sentence for the user: why the player is in <see cref="PlayerStatus.Error"/>, or, while paused, why it cannot play
     /// (the audio device went away: choose another).
     /// </summary>

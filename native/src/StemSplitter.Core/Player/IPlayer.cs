@@ -125,10 +125,25 @@ public interface IPlayer
     /// <summary>
     /// Plays slower or faster without changing the pitch: a ratio from <see cref="PlaybackSpeed.Min"/> to
     /// <see cref="PlaybackSpeed.Max"/> on a <see cref="PlaybackSpeed.Step"/>. Takes effect at once, playing or not, and
-    /// stays for the next track. The playhead stays in seconds of the track.
+    /// stays for the next track. The playhead stays in seconds of the track. A speed set this way stops the speed trainer.
     /// </summary>
     /// <exception cref="PlayerRefusedException">Live mode, a speed off the steps or out of range, or no time stretcher here.</exception>
     void SetSpeed(double speed);
+
+    /// <summary>
+    /// Starts the speed trainer on the loop (<see cref="TrainerChange.On"/>), or only saves its rules: the values given
+    /// replace the saved ones, and the result is saved. Starting sets the start speed at once and counts passes from the
+    /// next time the loop's start is heard; every <see cref="SpeedTrainerPlan.Every"/> passes the speed steps towards the
+    /// target, where it stays (done). It stops, leaving the speed where it is, when the loop is turned off or cleared, a
+    /// track is opened, a live session starts, or the speed is set by hand; pausing keeps the count, and moving a loop
+    /// edge keeps it running.
+    /// </summary>
+    /// <exception cref="PlayerRefusedException">Live mode, no track, a value out of range, no loop that is on, or no time stretcher here.</exception>
+    void SetTrainer(TrainerChange change);
+
+    /// <summary>Stops the speed trainer and leaves the speed where it is.</summary>
+    /// <exception cref="PlayerRefusedException">Live mode.</exception>
+    void StopTrainer();
 
     /// <summary>
     /// Shifts the pitch by whole semitones without changing the tempo: <see cref="PlaybackTranspose.Min"/> to

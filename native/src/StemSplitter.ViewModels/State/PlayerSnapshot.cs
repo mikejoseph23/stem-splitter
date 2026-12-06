@@ -209,6 +209,17 @@ public enum TempoOrigin
 public sealed record TempoSnapshot(double? Bpm, TempoSource Source, TempoOrigin? DetectedFrom, double Confidence, int BeatsPerBar,
     double? BarStart, double NudgeMs, long Revision);
 
+/// <summary>The speed trainer (mirrors the core's <c>PlayerTrainer</c>); null until it is started on the open track.</summary>
+/// <param name="On">True while it runs.</param>
+/// <param name="Start">The first speed, in percent.</param>
+/// <param name="Step">The step, in percent.</param>
+/// <param name="Every">Passes at each speed.</param>
+/// <param name="Target">The last speed, in percent.</param>
+/// <param name="Pass">Which pass at the current speed is playing, from 1; at the target, the passes played there.</param>
+/// <param name="PassesLeft">Passes until the target, counting the one playing; 0 at the target.</param>
+/// <param name="Done">True once at the target.</param>
+public sealed record TrainerSnapshot(bool On, int Start, int Step, int Every, int Target, int Pass, int PassesLeft, bool Done);
+
 /// <summary>The whole player state, mirroring the snapshot JSON in the plan.</summary>
 public sealed record PlayerSnapshot
 {
@@ -243,6 +254,9 @@ public sealed record PlayerSnapshot
 
     /// <summary>The tempo and beat grid, or null in live mode and with no track.</summary>
     public TempoSnapshot? Tempo { get; init; }
+
+    /// <summary>The speed trainer, or null until it is started on the open track and in live mode.</summary>
+    public TrainerSnapshot? Trainer { get; init; }
 
     public string? Error { get; init; }
 

@@ -107,6 +107,7 @@ public sealed class CorePlayerFeed : IPlayerStateFeed
             CountIn = s.CountIn is { } ci ? new CountInSnapshot(ci.On, ci.Beats, ci.Bpm, ci.FromLoopStart, ci.Beat, MapSource(ci.Source), ci.DetectedBpm, ci.Confidence) : null,
             Tempo = s.Tempo is { } t ? new TempoSnapshot(t.Bpm, MapSource(t.Source), t.DetectedFrom is { } from ? MapOrigin(from) : null, t.Confidence, t.BeatsPerBar,
                 t.BarStart, t.NudgeMs, t.Revision) : null,
+            Trainer = s.Trainer is { } tr ? new TrainerSnapshot(tr.On, tr.Start, tr.Step, tr.Every, tr.Target, tr.Pass, tr.PassesLeft, tr.Done) : null,
             Error = s.Error,
         };
     }

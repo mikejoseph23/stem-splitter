@@ -39,7 +39,8 @@ public sealed record SettingsStoreOptions
 /// <c>{bpm?, anchorSeconds?, factor?, nudgeMs?, barStartSeconds?, beatsPerBar?, loop?: {start, end}}</c>, see
 /// <see cref="Tempo.TrackTempo"/>; <c>loop</c> is the last loop set on the track, in seconds; defaults are left out, and
 /// keys this version does not know are kept), <c>loop.snap</c> (what loop edges snap to: <c>off</c>, <c>beat</c> or
-/// <c>bar</c>; default <c>beat</c>), <c>ui.language</c>, <c>models.manifestUrl</c>, <c>engine.python.path</c>, <c>developer</c> (set by hand), and <c>tierCalibration</c> (written by
+/// <c>bar</c>; default <c>beat</c>), <c>trainer.start</c>, <c>trainer.step</c>, <c>trainer.every</c> and
+/// <c>trainer.target</c> (the speed trainer's rules in percent and passes, as last started; defaults 70, 5, 2, 100), <c>ui.language</c>, <c>models.manifestUrl</c>, <c>engine.python.path</c>, <c>developer</c> (set by hand), and <c>tierCalibration</c> (written by
 /// <see cref="TierCalibrationStore"/>).</para>
 /// </remarks>
 public sealed class SettingsStore : IDisposable
@@ -94,6 +95,18 @@ public sealed class SettingsStore : IDisposable
 
     /// <summary>What loop edges snap to when a command does not say: <c>off</c>, <c>beat</c> (the default) or <c>bar</c>.</summary>
     public const string LoopSnapKey = "loop.snap";
+
+    /// <summary>The speed trainer's first speed in percent (default 70); saved when the trainer starts.</summary>
+    public const string TrainerStartKey = "trainer.start";
+
+    /// <summary>The speed trainer's step in percent (default 5).</summary>
+    public const string TrainerStepKey = "trainer.step";
+
+    /// <summary>How many passes the speed trainer plays at each speed (default 2).</summary>
+    public const string TrainerEveryKey = "trainer.every";
+
+    /// <summary>The speed trainer's target speed in percent (default 100).</summary>
+    public const string TrainerTargetKey = "trainer.target";
 
     private readonly string _path;
     private readonly SettingsStoreOptions _options;
@@ -396,6 +409,28 @@ public sealed class SettingsStore : IDisposable
         set => SetNode(LoopSnapKey, value == Player.LoopSnap.Beat ? null : JsonValue.Create(Player.LoopSnapNames.Of(value)));
     }
 
+    /// <summary>
+    /// The speed trainer's rules as last started (or saved by <c>trainer.set --on false</c>): <c>trainer.start</c>,
+    /// <c>trainer.step</c>, <c>trainer.every</c> and <c>trainer.target</c>. A value that is missing or unreadable is its
+    /// default (<see cref="Player.SpeedTrainerPlan.Default"/>); one the trainer would refuse is left for it to refuse.
+    /// </summary>
+    public Player.SpeedTrainerPlan TrainerPlan
+    {
+        get
+        {
+            var d = Player.SpeedTrainerPlan.Default;
+            return new Player.SpeedTrainerPlan(GetInt(TrainerStartKey) ?? d.Start, GetInt(TrainerStepKey) ?? d.Step,
+                GetInt(TrainerEveryKey) ?? d.Every, GetInt(TrainerTargetKey) ?? d.Target);
+        }
+        set
+        {
+            SetNode(TrainerStartKey, JsonValue.Create(value.Start));
+            SetNode(TrainerStepKey, JsonValue.Create(value.Step));
+            SetNode(TrainerEveryKey, JsonValue.Create(value.Every));
+            SetNode(TrainerTargetKey, JsonValue.Create(value.Target));
+        }
+    }
+
     /// <summary>The manual tempo saved for a track (beats per minute, before any factor), or null.</summary>
     public double? TrackTempo(string trackId) => TrackTempoOf(trackId).Bpm;
 
@@ -536,6 +571,9 @@ public sealed class SettingsStore : IDisposable
 
     private string? GetString(string key) =>
         GetNode(key) is JsonValue v && v.TryGetValue<string>(out string? s) && !string.IsNullOrEmpty(s) ? s : null;
+
+    private int? GetInt(string key) =>
+        GetNode(key) is JsonValue v && v.TryGetValue<int>(out int n) ? n : null;
 
     private bool GetBool(string key) =>
         GetNode(key) is JsonValue v && v.TryGetValue<bool>(out bool b) && b;

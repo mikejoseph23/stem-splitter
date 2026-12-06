@@ -1784,4 +1784,28 @@ To agree and set it up, run: stem-splitter models install {0} --accept</value>
     <value>Linux shows a plain tile for each app, not the app's own icon.</value>
     <comment>Live audio drawer, on Linux: why apps show a plain tile instead of their icon. One sentence.</comment>
   </data>
+  <data name="Player.TrainerNotLive" xml:space="preserve">
+    <value>The speed trainer works on a track, not on a live session.</value>
+    <comment>Why the speed trainer is not available in live mode.</comment>
+  </data>
+  <data name="Player.TrainerNeedsLoop" xml:space="preserve">
+    <value>The speed trainer speeds up a loop. Set a loop and turn it on first.</value>
+    <comment>Error when the speed trainer is started with no loop, or with the loop turned off.</comment>
+  </data>
+  <data name="Player.TrainerSpeedRange" xml:space="preserve">
+    <value>The trainer's start and target speeds must be {0} to {1} %, in steps of {2}.</value>
+    <comment>Error for a speed trainer start or target outside the speed range. {0} and {1} are percentages (50, 125), {2} is the step (5).</comment>
+  </data>
+  <data name="Player.TrainerStepRange" xml:space="preserve">
+    <value>The trainer's step must be {0} to {1} %, in steps of {2}.</value>
+    <comment>Error for a speed trainer step out of range. {0} and {1} are percentages (5, 15), {2} is the grid (5).</comment>
+  </data>
+  <data name="Player.TrainerEveryRange" xml:space="preserve">
+    <value>The trainer plays each speed {0} to {1} times.</value>
+    <comment>Error for a number of passes per speed out of range. {0} and {1} are counts (1, 8). A pass is one time through the loop.</comment>
+  </data>
+  <data name="Player.TrainerSameSpeed" xml:space="preserve">
+    <value>The start and target speeds are the same, so there is nothing to train.</value>
+    <comment>Error when the speed trainer's start speed equals its target speed.</comment>
+  </data>
 </root>

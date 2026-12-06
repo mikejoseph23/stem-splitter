@@ -266,6 +266,7 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
             Loop = LoopInfoLocked(),
             CountIn = CountInInfoLocked(),
             Tempo = TempoInfoLocked(),
+            Trainer = TrainerInfoLocked(),
             Monitor = _monitor,
             Recording = _recording,
             Error = _failure ?? _deviceError,
@@ -305,7 +306,11 @@ public sealed partial class StemPlayer : IPlayer, IDisposable
     /// Sets a live block to show in the snapshot without a feed (a placeholder for heads built before live sessions);
     /// <see cref="EnterLive"/> is the real thing and its block wins. Null returns to file mode.
     /// </summary>
-    public void SetLive(PlayerLive? live) => Update(() => _liveInfo = live);
+    public void SetLive(PlayerLive? live) => Update(() =>
+    {
+        _liveInfo = live;
+        if (live is not null) ResetTrainerLocked();
+    });
 
     /// <summary>Sets the input monitor shown in the snapshot (M18).</summary>
     public void SetMonitor(PlayerMonitor monitor) => Update(() => _monitor = monitor);

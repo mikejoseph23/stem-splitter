@@ -92,11 +92,8 @@ public sealed partial class StemPlayer
             speed = PlaybackSpeed.Snap(speed);
             if (speed != PlaybackSpeed.Normal && _audio.TimeStretch is { Supported: false } stretch)
                 throw new PlayerRefusedException(stretch.Reason ?? CoreText.Get("Player.SpeedUnavailable"));
-            if (speed == _speed) return;
-            double before = _speed;
-            _speed = speed;
-            ApplySpeedLocked();
-            RecountLocked(before);
+            bool stopped = StopTrainerLocked(); // a speed set by hand takes over from the trainer
+            if (!ChangeSpeedLocked(speed) && !stopped) return;
             published = PublishLocked();
         }
         Raise(published);
@@ -173,6 +170,7 @@ public sealed partial class StemPlayer
     /// </summary>
     private void DeviceLostLocked(string? reason)
     {
+        CatchUpTrainerLocked();
         _deviceError = reason ?? _audio.Output.Reason ?? FakeAudioEngine.LostReason;
         if (_wantPlay)
         {

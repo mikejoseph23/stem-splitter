@@ -106,6 +106,9 @@ public sealed record PlayerSnapshotWire
     /// <summary>The tempo and beat grid, or null in live mode and with no track (<c>tempo.grid</c> has the beats).</summary>
     public Player.PlayerTempo? Tempo { get; init; }
 
+    /// <summary>The speed trainer, or null until it is started on the open track and in live mode.</summary>
+    public Player.PlayerTrainer? Trainer { get; init; }
+
     public string? Error { get; init; }
 
     /// <summary>Audio dropouts since the player started (the device ran out of audio).</summary>
@@ -519,6 +522,28 @@ public sealed record PlaybackSpeedArgs
 /// <param name="Speed">The same as a ratio (0.75).</param>
 public sealed record PlaybackSpeedResult(int Percent, double Speed);
 
+/// <summary><c>trainer.set</c>: the values given replace the saved ones (see <see cref="Player.IPlayer.SetTrainer"/>).</summary>
+public sealed record TrainerSetArgs
+{
+    [CommandArg("The first speed in percent, 50 to 125 in steps of 5.")]
+    public int? Start { get; init; }
+
+    [CommandArg("How much each step changes the speed, in percent: 5, 10 or 15.")]
+    public int? Step { get; init; }
+
+    [CommandArg("How many passes of the loop to play at each speed, 1 to 8.")]
+    public int? Every { get; init; }
+
+    [CommandArg("The speed to reach, in percent, 50 to 125 in steps of 5 (below the start, it steps down).")]
+    public int? Target { get; init; }
+
+    [CommandArg("on (the default) starts the trainer; off only saves the values, and stops a trainer that runs.")]
+    public bool? On { get; init; }
+}
+
+/// <summary>The speed trainer after <c>trainer.set</c> or <c>trainer.stop</c>, or null when it has not been started on the open track.</summary>
+public sealed record TrainerResult(Player.PlayerTrainer? Trainer);
+
 /// <summary><c>playback.transpose</c>.</summary>
 public sealed record PlaybackTransposeArgs
 {
@@ -560,6 +585,9 @@ public sealed record SettingsResult(bool KeepLiveStems, string? OutputDevice, st
 
     /// <summary>What loop edges snap to when a command does not say: <c>beat</c>, <c>bar</c> or <c>off</c>. Added in 2.1.0.</summary>
     public string? LoopSnap { get; init; }
+
+    /// <summary>The speed trainer's rules as last used (<c>trainer.set</c> changes them). Added in 2.1.0.</summary>
+    public Player.SpeedTrainerPlan? Trainer { get; init; }
 }
 
 /// <summary><c>settings.set</c>: only the fields given are changed.</summary>

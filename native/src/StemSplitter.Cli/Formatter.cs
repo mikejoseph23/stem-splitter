@@ -36,6 +36,7 @@ internal static class Formatter
             case CommandNames.StemGain or CommandNames.StemMute or CommandNames.StemSolo or CommandNames.MasterGain or CommandNames.MixerReset or CommandNames.SoloOthers:
                 Mixer(Read<MixerResult>(result), output); break;
             case CommandNames.PlaybackSpeed: output.WriteLine($"Speed {Read<PlaybackSpeedResult>(result).Percent} %"); break;
+            case CommandNames.TrainerSet or CommandNames.TrainerStop: output.WriteLine(Trainer(Read<TrainerResult>(result).Trainer)); break;
             case CommandNames.PlaybackTranspose: output.WriteLine($"Transpose {Semitones(Read<PlaybackTransposeResult>(result).Semitones)}"); break;
             case CommandNames.DevicesList: Devices(Read<DevicesResult>(result), output); break;
             case CommandNames.SettingsGet or CommandNames.SettingsSet: Settings(Read<SettingsResult>(result), output); break;
@@ -184,6 +185,11 @@ internal static class Formatter
                 StemSplitter.Core.Player.LoopSnap.Beat => ", on the beat",
                 _ => "",
             }}, {(l.On ? "on" : "off")}";
+
+    private static string Trainer(StemSplitter.Core.Player.PlayerTrainer? t) =>
+        t is null ? "The speed trainer has not been started on this track."
+            : $"Speed trainer {(t.On ? "on" : "off")}: from {t.Start} % to {t.Target} %, {(t.Target >= t.Start ? "up" : "down")} {t.Step} % every {t.Every} {(t.Every == 1 ? "pass" : "passes")}"
+              + (t.Done ? ", done." : $", pass {t.Pass} of {t.Every}, {t.PassesLeft} {(t.PassesLeft == 1 ? "pass" : "passes")} to go.");
 
     private static string CountIn(StemSplitter.Core.Player.PlayerCountIn? c) =>
         c is null ? "No count-in in a live session."

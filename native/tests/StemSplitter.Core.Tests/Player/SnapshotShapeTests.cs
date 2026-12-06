@@ -47,6 +47,7 @@ public class SnapshotShapeTests
         Assert.Equal(Props(typeof(Ui.LoopSnapshot)), Props(typeof(PlayerLoop)));
         Assert.Equal(Props(typeof(Ui.CountInSnapshot)), Props(typeof(PlayerCountIn)));
         Assert.Equal(Props(typeof(Ui.TempoSnapshot)), Props(typeof(PlayerTempo)));
+        Assert.Equal(Props(typeof(Ui.TrainerSnapshot)), Props(typeof(PlayerTrainer)));
     }
 
     [Fact]

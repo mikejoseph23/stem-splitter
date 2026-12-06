@@ -33,6 +33,8 @@ public static class UiCommandNames
     public const string SoloOthers = "solo.others";
     public const string PlaybackSpeed = "playback.speed";
     public const string PlaybackTranspose = "playback.transpose";
+    public const string TrainerSet = "trainer.set";
+    public const string TrainerStop = "trainer.stop";
     public const string LibraryList = "library.list";
     public const string LibraryInfo = "library.info";
     public const string LibraryDelete = "library.delete";

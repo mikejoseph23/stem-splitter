@@ -115,6 +115,8 @@ public class DecoderSettingAndDoctorTests : IDisposable
         public void SetLoopBars(int count, double? fromSeconds = null) { }
         public void ShiftLoop(bool forward) { }
         public void ScaleLoop(bool doubled) { }
+        public void SetTrainer(TrainerChange change) { }
+        public void StopTrainer() { }
         public void SetLoopOn(bool on) { }
         public void ClearLoop() { }
         public void SetCountIn(bool? on, int? beats, double? bpm, bool? fromLoopStart) { }

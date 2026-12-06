@@ -177,7 +177,9 @@ public sealed partial class StemPlayer
             if (_info is null) throw new PlayerRefusedException(CoreText.Get(_opening ? "Player.StillOpening" : "Player.OpenTrackFirst"));
             _closeSlack = 0;
             _relocate = -1;
+            CatchUpTrainerLocked(); // the passes heard on the loop as it was
             change();
+            if (!_loopSet || !_loopOn) StopTrainerLocked(); // the trainer needs the loop; a moved edge keeps it running
             SaveLoopLocked();
             try
             {
@@ -195,6 +197,7 @@ public sealed partial class StemPlayer
                 _closeSlack = 0;
                 _relocate = -1;
             }
+            if (_trOn) FollowRunLocked(fresh: false); // a run that carries on under the new loop is counted from here
             published = PublishLocked();
         }
         Raise(published);

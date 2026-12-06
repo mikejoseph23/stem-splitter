@@ -388,6 +388,34 @@ public sealed class PlaybackSpeedHandler : CommandHandler<PlaybackSpeedArgs, Pla
     }
 }
 
+/// <summary><c>trainer.set</c>.</summary>
+public sealed class TrainerSetHandler : CommandHandler<TrainerSetArgs, TrainerResult>
+{
+    private readonly Lazy<IPlayer> _player;
+
+    public TrainerSetHandler(Lazy<IPlayer> player) : base(CommandNames.TrainerSet) => _player = player;
+
+    protected override Task<TrainerResult> RunAsync(TrainerSetArgs args, CommandContext context)
+    {
+        _player.Value.SetTrainer(new TrainerChange { Start = args.Start, Step = args.Step, Every = args.Every, Target = args.Target, On = args.On ?? true });
+        return Task.FromResult(new TrainerResult(_player.Value.Current.Trainer));
+    }
+}
+
+/// <summary><c>trainer.stop</c>.</summary>
+public sealed class TrainerStopHandler : CommandHandler<NoArgs, TrainerResult>
+{
+    private readonly Lazy<IPlayer> _player;
+
+    public TrainerStopHandler(Lazy<IPlayer> player) : base(CommandNames.TrainerStop) => _player = player;
+
+    protected override Task<TrainerResult> RunAsync(NoArgs args, CommandContext context)
+    {
+        _player.Value.StopTrainer();
+        return Task.FromResult(new TrainerResult(_player.Value.Current.Trainer));
+    }
+}
+
 /// <summary><c>playback.transpose</c>: sets the transpose in semitones, or with none given shows it.</summary>
 public sealed class PlaybackTransposeHandler : CommandHandler<PlaybackTransposeArgs, PlaybackTransposeResult>
 {
@@ -542,7 +570,7 @@ public sealed class SettingsGetHandler : CommandHandler<NoArgs, SettingsResult>
         Task.FromResult(Read(_settings));
 
     internal static SettingsResult Read(SettingsStore s) =>
-        new(s.KeepLiveStems, s.OutputDevice, s.InputDevice, s.FirstRunDone) { Language = s.Language, Decoder = DecoderNames.Of(s.Decoder), LoopSnap = LoopSnapNames.Of(s.LoopSnap) };
+        new(s.KeepLiveStems, s.OutputDevice, s.InputDevice, s.FirstRunDone) { Language = s.Language, Decoder = DecoderNames.Of(s.Decoder), LoopSnap = LoopSnapNames.Of(s.LoopSnap), Trainer = s.TrainerPlan };
 }
 
 /// <summary>

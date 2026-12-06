@@ -76,6 +76,7 @@ public sealed partial class StemPlayer
         _jobSubscription?.Dispose();
         _jobSubscription = null;
         StopTempoLocked();
+        ResetTrainerLocked();
         _info = null;
         _sources = [];
         _ready = [];

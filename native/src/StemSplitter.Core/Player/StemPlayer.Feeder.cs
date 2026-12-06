@@ -78,6 +78,17 @@ public sealed partial class StemPlayer
 
     private (PlayerSnapshot, long)? PumpLocked()
     {
+        // The speed trainer counts the passes heard: a step changes the speed (announced), a pass alone moves without a
+        // change event, like the position.
+        bool stepped = TickTrainerLocked(catchUp: false, out bool passMoved);
+        var published = PumpRunLocked();
+        if (published is null && stepped) return PublishLocked();
+        if (published is null && passMoved) _snapshot = _snapshot with { Trainer = TrainerInfoLocked() };
+        return published;
+    }
+
+    private (PlayerSnapshot, long)? PumpRunLocked()
+    {
         if (_audio.Status == AudioEngineStatus.Lost)
         {
             DeviceLostLocked(null);

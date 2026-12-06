@@ -174,6 +174,7 @@ public sealed partial class StemPlayer
     /// </summary>
     private void BeginRunLocked(bool countIn = false, long leadSkip = 0)
     {
+        CatchUpTrainerLocked(); // the run being replaced, while the clock is still on it
         EnsureEngineLocked();
         _beatFrames = 0;
         _leadFrames = 0;
@@ -230,6 +231,7 @@ public sealed partial class StemPlayer
     /// <summary>Stops the audio and clears the run; the playhead is wherever <c>_pos</c> says. Lock held.</summary>
     private void StopRunLocked()
     {
+        CatchUpTrainerLocked();
         _wantPlay = false;
         _buffering = false;
         _priming = false;
