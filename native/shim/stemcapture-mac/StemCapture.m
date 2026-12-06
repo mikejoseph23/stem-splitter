@@ -20,6 +20,7 @@
 // helper to the app that owns it).
 
 #import <Foundation/Foundation.h>
+#import <AppKit/AppKit.h>
 #import <AVFoundation/AVFoundation.h>
 #import <CoreAudio/CoreAudio.h>
 #import <CoreAudio/CATapDescription.h>
@@ -36,7 +37,7 @@
 #include <errno.h>
 
 #define SC_API __attribute__((visibility("default")))
-#define SC_ABI 2
+#define SC_ABI 3
 
 // Every tap this library makes is named "<prefix><pid>", so a reaper can tell whose it is and whether its creator lives.
 #define SC_TAP_PREFIX "net.iadev.stem-splitter capture "
@@ -303,6 +304,50 @@ SC_API int sc_list_apps(sc_proc* out, int cap)
         }
         free(pids);
         return found;
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// app icons
+
+// Draws an app's icon into `bgra` as premultiplied BGRA pixels, size x size, the top row first: the icon of a running app
+// with this app id (a bundle id, as sc_list_apps and sc_list_processes give it), else the icon of the installed app the
+// bundle id names; for an "app:<path>" id, the bundle at that path. Returns 1 when it drew an icon, 0 when there is none
+// (an "exe:" id, an app that is gone), -1 for bad arguments. Any thread; it needs no run loop and no window.
+SC_API int sc_app_icon(const char* app_id, int size, uint8_t* bgra, int cap)
+{
+    if (app_id == NULL || bgra == NULL || size <= 0 || size > 1024 || cap < size * size * 4) return -1;
+    @autoreleasepool {
+        NSString* ident = [NSString stringWithUTF8String:app_id];
+        if (ident.length == 0 || [ident hasPrefix:@"exe:"]) return 0;
+        NSWorkspace* ws = [NSWorkspace sharedWorkspace];
+        NSImage* icon = nil;
+        if ([ident hasPrefix:@"app:"]) {
+            NSString* path = [ident substringFromIndex:4];
+            if ([[NSFileManager defaultManager] fileExistsAtPath:path]) icon = [ws iconForFile:path];
+        } else {
+            for (NSRunningApplication* a in [NSRunningApplication runningApplicationsWithBundleIdentifier:ident]) {
+                if (a.icon != nil) { icon = a.icon; break; }
+            }
+            if (icon == nil) {
+                NSURL* url = [ws URLForApplicationWithBundleIdentifier:ident];
+                if (url != nil) icon = [ws iconForFile:url.path];
+            }
+        }
+        if (icon == nil) return 0;
+        NSRect rect = NSMakeRect(0, 0, size, size);
+        CGImageRef image = [icon CGImageForProposedRect:&rect context:nil hints:nil];
+        if (image == NULL) return 0;
+        memset(bgra, 0, (size_t)size * (size_t)size * 4);
+        CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+        CGContextRef ctx = CGBitmapContextCreate(bgra, (size_t)size, (size_t)size, 8, (size_t)size * 4, space,
+                                                 (CGBitmapInfo)kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little);
+        CGColorSpaceRelease(space);
+        if (ctx == NULL) return 0;
+        CGContextSetInterpolationQuality(ctx, kCGInterpolationHigh);
+        CGContextDrawImage(ctx, CGRectMake(0, 0, size, size), image);
+        CGContextRelease(ctx);
+        return 1;
     }
 }
 

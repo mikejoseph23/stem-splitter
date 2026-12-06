@@ -2,32 +2,47 @@ using StemSplitter.Core.Commands.Shapes;
 using StemSplitter.Core.Audio;
 using StemSplitter.Core.Library;
 using StemSplitter.Core.Localization;
+using StemSplitter.Core.Platform;
 
 namespace StemSplitter.Core.Commands;
 
 /// <summary>
 /// Writes the stems of a finished library track to files: <c>&lt;output&gt;/&lt;name&gt;/&lt;stem&gt;.wav</c> (or
-/// <c>.mp3</c>), the layout the Python <c>stem-split</c> writes. Used by <c>split</c> and <c>export</c>.
+/// <c>.m4a</c>, <c>.mp3</c>), the layout the Python <c>stem-split</c> writes. Used by <c>split</c> and <c>export</c>. The
+/// stems are the plain separated stems: no fader, mute, speed or transpose is applied.
 /// </summary>
 public sealed class StemExporter
 {
     private readonly StemLibrary _library;
     private readonly FfmpegEncoder _encoder;
+    private readonly IPlatformEncoder _platform;
 
-    /// <summary>Builds the exporter.</summary>
-    public StemExporter(StemLibrary library, FfmpegEncoder encoder)
+    /// <summary>Builds the exporter: MP3 through ffmpeg, M4A through the OS encoder.</summary>
+    public StemExporter(StemLibrary library, FfmpegEncoder encoder, IPlatformEncoder platform)
     {
         _library = library;
         _encoder = encoder;
+        _platform = platform;
     }
+
+    /// <summary>The path a stem is written to: <c>&lt;output&gt;/&lt;name&gt;/&lt;stem&gt;.&lt;ext&gt;</c>, each part made safe for every OS.</summary>
+    public static string StemPath(string outputRoot, string folderName, string stem, ExportFormat format) =>
+        Path.Combine(FolderPath(outputRoot, folderName), $"{SafeName(stem)}.{format.Extension()}");
+
+    /// <summary>The folder an export writes into: <c>&lt;output&gt;/&lt;name&gt;</c>.</summary>
+    public static string FolderPath(string outputRoot, string folderName) =>
+        Path.Combine(Path.GetFullPath(outputRoot), SafeName(folderName));
 
     /// <summary>
     /// Writes the chosen stems (all when <paramref name="stems"/> is null or empty) and returns the files, in stem order.
     /// </summary>
     /// <exception cref="CommandException">A stem name is not one of the track's, or the folder cannot be made.</exception>
-    public IReadOnlyList<string> Export(string trackId, string outputRoot, string folderName, bool mp3,
+    /// <exception cref="CommandException">M4A was asked for where the OS has no AAC encoder.</exception>
+    public IReadOnlyList<string> Export(string trackId, string outputRoot, string folderName, ExportFormat format,
         IReadOnlyCollection<string>? stems, CommandContext context)
     {
+        if (format == ExportFormat.M4a && !_platform.M4a.Supported)
+            throw new CommandException(_platform.M4a.Reason ?? CoreText.Get("Encoder.NoM4a"));
         var info = _library.Info(trackId);
         var wanted = new List<string>();
         if (stems is { Count: > 0 })
@@ -43,7 +58,7 @@ public sealed class StemExporter
         }
         else wanted.AddRange(info.Sources);
 
-        string folder = Path.Combine(Path.GetFullPath(outputRoot), SafeName(folderName));
+        string folder = FolderPath(outputRoot, folderName);
         try { Directory.CreateDirectory(folder); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -51,17 +66,26 @@ public sealed class StemExporter
         }
 
         var files = new List<string>();
-        string extension = mp3 ? "mp3" : "wav";
+        string extension = format.Extension();
         for (int i = 0; i < wanted.Count; i++)
         {
             context.Ct.ThrowIfCancellationRequested();
             string stem = wanted[i];
-            string path = Path.Combine(folder, $"{SafeName(stem)}.{extension}");
+            string path = StemPath(outputRoot, folderName, stem, format);
             context.Report(CoreText.Format("Export.Writing", $"{stem}.{extension}"), (double)i / wanted.Count);
-            if (mp3)
-                _encoder.EncodeMp3(_library.ReadStemBlocks(trackId, stem), info.Channels, info.SampleRate, path, ct: context.Ct);
-            else
-                _library.ExportStemWav(trackId, stem, path, context.Ct);
+            switch (format)
+            {
+                case ExportFormat.Mp3:
+                    _encoder.EncodeMp3(_library.ReadStemBlocks(trackId, stem), info.Channels, info.SampleRate, path, ct: context.Ct);
+                    break;
+                case ExportFormat.M4a:
+                    try { _platform.EncodeM4a(_library.ReadStemBlocks(trackId, stem), info.Channels, info.SampleRate, path, context.Ct); }
+                    catch (IOException ex) { throw new CommandException(ex.Message, ex); }
+                    break;
+                default:
+                    _library.ExportStemWav(trackId, stem, path, context.Ct);
+                    break;
+            }
             files.Add(path);
         }
         context.Report(CoreText.Get("Export.Done"), 1);

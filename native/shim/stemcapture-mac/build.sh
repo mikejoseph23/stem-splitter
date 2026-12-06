@@ -61,7 +61,7 @@ cc="${CC:-clang}"
 tmp="$out.tmp.$$"
 "$cc" -fobjc-arc -O2 -shared -arch "$arch" -mmacosx-version-min=14.2 -fvisibility=hidden -Wall -Wextra -Wno-unused-parameter \
   -install_name @rpath/libstemcapture.dylib -o "$tmp" "$here/StemCapture.m" \
-  -framework Foundation -framework CoreAudio -framework AudioToolbox -framework AVFoundation
+  -framework Foundation -framework AppKit -framework CoreAudio -framework AudioToolbox -framework AVFoundation
 mv -f "$tmp" "$out"
 echo "built $out"
 

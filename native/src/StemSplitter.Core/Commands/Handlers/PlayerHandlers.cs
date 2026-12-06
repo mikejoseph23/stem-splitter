@@ -1,5 +1,6 @@
 using StemSplitter.Core.Audio;
 using StemSplitter.Core.Engine;
+using StemSplitter.Core.Library;
 using StemSplitter.Core.Localization;
 using StemSplitter.Core.Commands.Shapes;
 using StemSplitter.Core.Platform;
@@ -462,16 +463,30 @@ public sealed class SettingsSetHandler : CommandHandler<SettingsSetArgs, Setting
 public sealed class ShellRevealHandler : CommandHandler<ShellRevealArgs, EmptyResult>
 {
     private readonly IShellIntegration _shell;
+    private readonly StemLibrary? _library;
 
-    public ShellRevealHandler(IShellIntegration shell) : base(CommandNames.ShellReveal) => _shell = shell;
+    /// <summary>Reveals paths; with a <paramref name="library"/>, also a track's song file by its id.</summary>
+    public ShellRevealHandler(IShellIntegration shell, StemLibrary? library = null) : base(CommandNames.ShellReveal)
+    {
+        _shell = shell;
+        _library = library;
+    }
 
     protected override async Task<EmptyResult> RunAsync(ShellRevealArgs args, CommandContext context)
     {
-        string path = Need(args.Path, "A file");
+        string path = args.Track is { Length: > 0 } track ? TrackPath(track) : Need(args.Path, "A file");
         if (!_shell.Availability.Supported) throw new CommandException(_shell.Availability.Reason ?? CoreText.Get("Shell.Unavailable"));
         if (!File.Exists(path) && !Directory.Exists(path)) throw new CommandException(CoreText.Format("Shell.NothingAt", path));
         await _shell.RevealFileAsync(path, context.Ct).ConfigureAwait(false);
         return new EmptyResult();
+    }
+
+    /// <summary>A track's song file in the library, or its folder when there is no song file (a kept live session).</summary>
+    private string TrackPath(string id)
+    {
+        if (_library?.TryInfo(id) is null) throw new CommandException(CoreText.Format("Command.NoSuchTrack", id));
+        var source = _library.SourcePath(id);
+        return File.Exists(source) ? source : Path.GetDirectoryName(source)!;
     }
 }
 

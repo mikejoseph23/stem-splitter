@@ -155,11 +155,14 @@ public sealed record ExportArgs
     [CommandArg("Folder for the stems; a folder named after the track is made inside it.", Short = "o", IsPath = true, Default = "output")]
     public string? OutputDir { get; init; }
 
-    [CommandArg("Write MP3 files instead of WAV.")]
+    [CommandArg("Write MP3 files instead of WAV (the same as --format mp3).")]
     public bool Mp3 { get; init; }
 
     [CommandArg("Only these stems (repeat for more); all of them when left out.")]
     public string[]? Stem { get; init; }
+
+    [CommandArg("The file format: wav (full quality), m4a (AAC, with the computer's own encoder, macOS and Windows) or mp3 (needs ffmpeg).", Choices = ["wav", "m4a", "mp3"])]
+    public string? Format { get; init; }
 }
 
 /// <summary><c>library.list</c>.</summary>
@@ -512,8 +515,11 @@ public sealed record SettingsSetArgs
 /// <summary><c>shell.reveal</c>.</summary>
 public sealed record ShellRevealArgs
 {
-    [CommandArg("The file to show in the file manager.", Position = 0, Required = true, IsPath = true)]
+    [CommandArg("The file to show in the file manager.", Position = 0, IsPath = true)]
     public string? Path { get; init; }
+
+    [CommandArg("Instead of a path, a track in the library (see library list): shows its song file.")]
+    public string? Track { get; init; }
 }
 
 /// <summary><c>permissions.request</c>.</summary>

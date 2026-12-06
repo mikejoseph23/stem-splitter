@@ -14,7 +14,7 @@ public class StemExporterAndSplitTests : IDisposable
 
     public void Dispose() => _rig.Dispose();
 
-    private StemExporter Exporter() => new(_rig.Library, encoder: null!); // WAV never touches the encoder
+    private StemExporter Exporter() => new(_rig.Library, encoder: null!, new StemSplitter.Core.Platform.UnsupportedPlatformEncoder("No M4A in tests.")); // WAV never touches the encoder
 
     private SplitHandler Split()
     {
@@ -130,6 +130,44 @@ public class StemExporterAndSplitTests : IDisposable
         var export = new ExportHandler(_rig.Library, Exporter());
         var ex = await Assert.ThrowsAsync<CommandException>(() => Run(export, new { id = info.Id }));
         Assert.Contains("0 of 5 parts", ex.Message);
+    }
+
+    [Fact]
+    public async Task Export_to_M4A_where_the_OS_has_no_encoder_says_why_and_writes_nothing()
+    {
+        string source = _rig.Source(11, 2500);
+        await Run(Split(), new { input = source, outputDir = _rig.Temp.Combine("first") });
+        var export = new ExportHandler(_rig.Library, Exporter());
+        var ex = await Assert.ThrowsAsync<CommandException>(() => Run(export, new { id = _rig.IdOf(source), outputDir = _rig.Temp.Combine("m4a"), format = "m4a" }));
+        Assert.Equal("No M4A in tests.", ex.Message);
+        Assert.False(Directory.Exists(_rig.Temp.Combine("m4a")));
+    }
+
+    [Fact]
+    public async Task Reveal_by_track_shows_the_songs_file_and_names_a_track_that_does_not_exist()
+    {
+        string source = _rig.Source(12, 2500);
+        await Run(Split(), new { input = source, outputDir = _rig.Temp.Combine("first") });
+        var shell = new RecordingShell();
+        var reveal = new ShellRevealHandler(shell, _rig.Library);
+
+        await Run(reveal, new { track = _rig.IdOf(source) });
+        var shown = Assert.Single(shell.Revealed);
+        Assert.True(File.Exists(shown) || Directory.Exists(shown));
+
+        var unknown = await Assert.ThrowsAsync<CommandException>(() => Run(reveal, new { track = "nope" }));
+        Assert.Contains("library list", unknown.Message);
+        var nothing = await Assert.ThrowsAsync<CommandException>(() => Run(reveal, new { }));
+        Assert.Single(shell.Revealed);
+        Assert.NotEmpty(nothing.Message);
+    }
+
+    private sealed class RecordingShell : StemSplitter.Core.Platform.IShellIntegration
+    {
+        public List<string> Revealed { get; } = [];
+        public StemSplitter.Core.Platform.Capability Availability => StemSplitter.Core.Platform.Capability.Yes;
+        public Task RevealFileAsync(string path, CancellationToken ct = default) { Revealed.Add(path); return Task.CompletedTask; }
+        public Task OpenUrlAsync(Uri url, CancellationToken ct = default) => Task.CompletedTask;
     }
 
     private string LibraryTestFile(string name, string content) => LibraryKit.WriteSource(_rig.Temp.Path, name, content);

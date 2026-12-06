@@ -68,6 +68,13 @@
  * playback engine above (no engine handle) and is the built-in decoder behind the "Decoder" setting; the sections at
  * the end of this file describe what each OS handles and how it treats encoder delay.
  *
+ * File encoding
+ * -------------
+ * sa_encode_* writes interleaved float32 PCM to an AAC file in an MPEG-4 container (.m4a) with the operating system's own
+ * encoder: AudioToolbox's ExtAudioFile on macOS, Media Foundation's sink writer on Windows. Linux has no OS encoder and
+ * reports sa_encode_available() == 0. Like decoding it shares nothing with the playback engine; it is how the app exports
+ * stems as M4A.
+ *
  * Conventions: functions return 0 (SA_OK) or a negative SA_E_*; counts are returned as non-negative ints. Bump
  * SA_ABI_VERSION together with StemAudioNative.AbiVersion whenever a signature, a constant or sa_stats changes.
  */
@@ -112,7 +119,7 @@
 #define M_PI 3.14159265358979323846
 #endif
 
-#define SA_ABI_VERSION 4
+#define SA_ABI_VERSION 5
 
 #define SA_OK            0
 #define SA_E_FAIL       -1
@@ -1950,6 +1957,90 @@ SA_API int sa_decode_tags(const char* path, char* title, int title_cap, char* ar
     return SA_OK;
 }
 
+/* ---- macOS encoding: ExtAudioFile writes AAC into an .m4a (MPEG-4) file. The encoder's priming is recorded in the file,
+ * so players trim it. */
+
+typedef struct sa_encoder { ExtAudioFileRef file; int channels; } sa_encoder;
+
+SA_API int sa_encode_available(void) { return 1; }
+
+SA_API int sa_encode_m4a_open(const char* path, int rate, int channels, int bitrate, void** out, char* err, int err_cap)
+{
+    if (path == NULL || out == NULL || rate < 8000 || channels < 1 || channels > 2 || bitrate < 32000) return SA_E_BAD_ARG;
+    *out = NULL;
+    CFURLRef url = dec_url(path);
+    if (url == NULL) { dec_err(err, err_cap, "the file name could not be read"); return SA_E_DECODE; }
+    AudioStreamBasicDescription dst;
+    memset(&dst, 0, sizeof dst);
+    dst.mFormatID = kAudioFormatMPEG4AAC;
+    dst.mSampleRate = rate;
+    dst.mChannelsPerFrame = (UInt32)channels;
+    ExtAudioFileRef file = NULL;
+    OSStatus st = ExtAudioFileCreateWithURL(url, kAudioFileM4AType, &dst, NULL, kAudioFileFlags_EraseFile, &file);
+    CFRelease(url);
+    if (st != noErr || file == NULL) { dec_err_code(err, err_cap, "macOS cannot create the AAC file", (long)st); return SA_E_DECODE; }
+    AudioStreamBasicDescription client;
+    memset(&client, 0, sizeof client);
+    client.mSampleRate = rate;
+    client.mFormatID = kAudioFormatLinearPCM;
+    client.mFormatFlags = kAudioFormatFlagIsFloat | kAudioFormatFlagIsPacked;
+    client.mChannelsPerFrame = (UInt32)channels;
+    client.mBitsPerChannel = 32;
+    client.mBytesPerFrame = 4u * (UInt32)channels;
+    client.mFramesPerPacket = 1;
+    client.mBytesPerPacket = client.mBytesPerFrame;
+    st = ExtAudioFileSetProperty(file, kExtAudioFileProperty_ClientDataFormat, sizeof client, &client);
+    if (st != noErr) { ExtAudioFileDispose(file); dec_err_code(err, err_cap, "macOS cannot encode this audio as AAC", (long)st); return SA_E_DECODE; }
+    AudioConverterRef conv = NULL;
+    UInt32 size = sizeof conv;
+    if (ExtAudioFileGetProperty(file, kExtAudioFileProperty_AudioConverter, &size, &conv) == noErr && conv != NULL) {
+        UInt32 br = (UInt32)bitrate;
+        if (AudioConverterSetProperty(conv, kAudioConverterEncodeBitRate, sizeof br, &br) == noErr) {
+            CFArrayRef config = NULL; /* the converter's settings changed: ExtAudioFile picks them up */
+            ExtAudioFileSetProperty(file, kExtAudioFileProperty_ConverterConfig, sizeof config, &config);
+        }
+    }
+    sa_encoder* e = (sa_encoder*)calloc(1, sizeof *e);
+    if (e == NULL) { ExtAudioFileDispose(file); return SA_E_OOM; }
+    e->file = file;
+    e->channels = channels;
+    *out = e;
+    return SA_OK;
+}
+
+SA_API int sa_encode_write(void* handle, const float* interleaved, int frames, char* err, int err_cap)
+{
+    sa_encoder* e = (sa_encoder*)handle;
+    if (e == NULL || (interleaved == NULL && frames > 0) || frames < 0) return SA_E_BAD_ARG;
+    if (frames == 0) return SA_OK;
+    AudioBufferList list;
+    list.mNumberBuffers = 1;
+    list.mBuffers[0].mNumberChannels = (UInt32)e->channels;
+    list.mBuffers[0].mDataByteSize = (UInt32)frames * 4u * (UInt32)e->channels;
+    list.mBuffers[0].mData = (void*)interleaved;
+    OSStatus st = ExtAudioFileWrite(e->file, (UInt32)frames, &list);
+    if (st != noErr) { dec_err_code(err, err_cap, "macOS stopped writing the AAC file", (long)st); return SA_E_DECODE; }
+    return SA_OK;
+}
+
+SA_API int sa_encode_finish(void* handle, char* err, int err_cap)
+{
+    sa_encoder* e = (sa_encoder*)handle;
+    if (e == NULL) return SA_E_BAD_ARG;
+    OSStatus st = ExtAudioFileDispose(e->file);
+    free(e);
+    if (st != noErr) { dec_err_code(err, err_cap, "macOS could not finish the AAC file", (long)st); return SA_E_DECODE; }
+    return SA_OK;
+}
+
+SA_API void sa_encode_discard(void* handle)
+{
+    sa_encoder* e = (sa_encoder*)handle;
+    if (e == NULL) return;
+    ExtAudioFileDispose(e->file);
+    free(e);
+}
+
 #elif defined(__linux__)
 /* ---- Linux: miniaudio's own decoders (WAV, FLAC, MP3). There is no OS decoder; AAC and M4A fall back to ffmpeg. */
 
@@ -2023,6 +2114,18 @@ SA_API int sa_decode_tags(const char* path, char* title, int title_cap, char* ar
     return SA_OK;
 }
 
+/* Linux has no operating system AAC encoder; exports there are WAV (or MP3 through the user's ffmpeg). */
+SA_API int sa_encode_available(void) { return 0; }
+SA_API int sa_encode_m4a_open(const char* path, int rate, int channels, int bitrate, void** out, char* err, int err_cap)
+{
+    (void)path; (void)rate; (void)channels; (void)bitrate; if (out) *out = NULL;
+    dec_err(err, err_cap, "Linux has no built-in AAC encoder");
+    return SA_E_DECODE;
+}
+SA_API int sa_encode_write(void* h, const float* x, int n, char* err, int cap) { (void)h; (void)x; (void)n; (void)err; (void)cap; return SA_E_DECODE; }
+SA_API int sa_encode_finish(void* h, char* err, int cap) { (void)h; (void)err; (void)cap; return SA_E_DECODE; }
+SA_API void sa_encode_discard(void* h) { (void)h; }
+
 #elif defined(_WIN32)
 /* ---- Windows: Media Foundation's source reader (MP3, AAC and M4A, WAV, FLAC, WMA; whatever the OS has codecs for). Its
  * functions are looked up at run time, so the library still loads on a Windows N edition that has no Media Foundation. */
@@ -2041,6 +2144,10 @@ typedef HRESULT (WINAPI *mf_startup_fn)(ULONG, DWORD);
 typedef HRESULT (WINAPI *mf_shutdown_fn)(void);
 typedef HRESULT (WINAPI *mf_create_type_fn)(IMFMediaType**);
 typedef HRESULT (WINAPI *mf_create_reader_fn)(LPCWSTR, IMFAttributes*, IMFSourceReader**);
+typedef HRESULT (WINAPI *mf_create_writer_fn)(LPCWSTR, IMFByteStream*, IMFAttributes*, IMFSinkWriter**);
+typedef HRESULT (WINAPI *mf_create_attributes_fn)(IMFAttributes**, UINT32);
+typedef HRESULT (WINAPI *mf_create_sample_fn)(IMFSample**);
+typedef HRESULT (WINAPI *mf_create_memory_buffer_fn)(DWORD, IMFMediaBuffer**);
 
 static struct {
     int tried, ok;
@@ -2048,6 +2155,10 @@ static struct {
     mf_shutdown_fn shutdown;
     mf_create_type_fn create_type;
     mf_create_reader_fn create_reader;
+    mf_create_writer_fn create_writer;            /* the encoder's; may be missing without the decoder caring */
+    mf_create_attributes_fn create_attributes;
+    mf_create_sample_fn create_sample;
+    mf_create_memory_buffer_fn create_memory_buffer;
 } g_mf;
 
 static int mf_load(void)
@@ -2061,6 +2172,10 @@ static int mf_load(void)
     g_mf.shutdown = (mf_shutdown_fn)(void*)GetProcAddress(plat, "MFShutdown");
     g_mf.create_type = (mf_create_type_fn)(void*)GetProcAddress(plat, "MFCreateMediaType");
     g_mf.create_reader = (mf_create_reader_fn)(void*)GetProcAddress(rw, "MFCreateSourceReaderFromURL");
+    g_mf.create_writer = (mf_create_writer_fn)(void*)GetProcAddress(rw, "MFCreateSinkWriterFromURL");
+    g_mf.create_attributes = (mf_create_attributes_fn)(void*)GetProcAddress(plat, "MFCreateAttributes");
+    g_mf.create_sample = (mf_create_sample_fn)(void*)GetProcAddress(plat, "MFCreateSample");
+    g_mf.create_memory_buffer = (mf_create_memory_buffer_fn)(void*)GetProcAddress(plat, "MFCreateMemoryBuffer");
     g_mf.ok = g_mf.startup && g_mf.shutdown && g_mf.create_type && g_mf.create_reader;
     return g_mf.ok;
 }
@@ -2260,6 +2375,140 @@ SA_API int sa_decode_tags(const char* path, char* title, int title_cap, char* ar
     return rc;
 }
 
+/* ---- Windows encoding: Media Foundation's sink writer, the Microsoft AAC encoder, an MPEG-4 (.m4a) container. That
+ * encoder takes 16-bit PCM only and offers 96, 128, 160 or 192 kbps; the float samples are converted here, and the
+ * bitrate asked for is rounded down to one of those. */
+
+typedef struct sa_encoder {
+    IMFSinkWriter* writer;
+    DWORD stream;
+    int channels, rate, started, com;
+    LONGLONG written;   /* frames handed to the writer, for the samples' times */
+    int16_t* pcm;
+    size_t pcm_cap;
+} sa_encoder;
+
+SA_API int sa_encode_available(void)
+{
+    return mf_load() && g_mf.create_writer && g_mf.create_attributes && g_mf.create_sample && g_mf.create_memory_buffer;
+}
+
+static void win_enc_free(sa_encoder* e)
+{
+    if (e == NULL) return;
+    if (e->writer != NULL) IMFSinkWriter_Release(e->writer);
+    if (e->started) g_mf.shutdown();
+    if (e->com) CoUninitialize();
+    free(e->pcm);
+    free(e);
+}
+
+SA_API int sa_encode_m4a_open(const char* path, int rate, int channels, int bitrate, void** out, char* err, int err_cap)
+{
+    if (path == NULL || out == NULL || rate < 8000 || channels < 1 || channels > 2 || bitrate < 32000) return SA_E_BAD_ARG;
+    *out = NULL;
+    if (!sa_encode_available()) { dec_err(err, err_cap, "Windows Media Foundation is not installed"); return SA_E_DECODE; }
+    wchar_t* wpath = NULL;
+    if (!wide_path(path, &wpath)) { dec_err(err, err_cap, "the file name could not be read"); return SA_E_DECODE; }
+    sa_encoder* e = (sa_encoder*)calloc(1, sizeof *e);
+    if (e == NULL) { free(wpath); return SA_E_OOM; }
+    e->channels = channels;
+    e->rate = rate;
+    HRESULT hr = CoInitializeEx(NULL, COINIT_MULTITHREADED);
+    e->com = SUCCEEDED(hr);
+    hr = g_mf.startup(MF_VERSION, MFSTARTUP_LITE);
+    if (FAILED(hr)) { free(wpath); win_enc_free(e); dec_err_code(err, err_cap, "Media Foundation did not start", (long)hr); return SA_E_DECODE; }
+    e->started = 1;
+
+    IMFAttributes* attrs = NULL;
+    if (SUCCEEDED(g_mf.create_attributes(&attrs, 1))) IMFAttributes_SetGUID(attrs, &MF_TRANSCODE_CONTAINERTYPE, &MFTranscodeContainerType_MPEG4);
+    hr = g_mf.create_writer(wpath, NULL, attrs, &e->writer);
+    if (attrs != NULL) IMFAttributes_Release(attrs);
+    free(wpath);
+    if (FAILED(hr) || e->writer == NULL) { win_enc_free(e); dec_err_code(err, err_cap, "Windows cannot create the AAC file", (long)hr); return SA_E_DECODE; }
+
+    UINT32 bytes_per_sec = bitrate >= 192000 ? 24000 : bitrate >= 160000 ? 20000 : bitrate >= 128000 ? 16000 : 12000;
+    IMFMediaType* outType = NULL;
+    IMFMediaType* inType = NULL;
+    hr = g_mf.create_type(&outType);
+    if (SUCCEEDED(hr)) {
+        IMFMediaType_SetGUID(outType, &MF_MT_MAJOR_TYPE, &MFMediaType_Audio);
+        IMFMediaType_SetGUID(outType, &MF_MT_SUBTYPE, &MFAudioFormat_AAC);
+        IMFMediaType_SetUINT32(outType, &MF_MT_AUDIO_BITS_PER_SAMPLE, 16);
+        IMFMediaType_SetUINT32(outType, &MF_MT_AUDIO_SAMPLES_PER_SECOND, (UINT32)rate);
+        IMFMediaType_SetUINT32(outType, &MF_MT_AUDIO_NUM_CHANNELS, (UINT32)channels);
+        IMFMediaType_SetUINT32(outType, &MF_MT_AUDIO_AVG_BYTES_PER_SECOND, bytes_per_sec);
+        hr = IMFSinkWriter_AddStream(e->writer, outType, &e->stream);
+    }
+    if (SUCCEEDED(hr)) hr = g_mf.create_type(&inType);
+    if (SUCCEEDED(hr)) {
+        IMFMediaType_SetGUID(inType, &MF_MT_MAJOR_TYPE, &MFMediaType_Audio);
+        IMFMediaType_SetGUID(inType, &MF_MT_SUBTYPE, &MFAudioFormat_PCM);
+        IMFMediaType_SetUINT32(inType, &MF_MT_AUDIO_BITS_PER_SAMPLE, 16);
+        IMFMediaType_SetUINT32(inType, &MF_MT_AUDIO_SAMPLES_PER_SECOND, (UINT32)rate);
+        IMFMediaType_SetUINT32(inType, &MF_MT_AUDIO_NUM_CHANNELS, (UINT32)channels);
+        IMFMediaType_SetUINT32(inType, &MF_MT_AUDIO_BLOCK_ALIGNMENT, (UINT32)(2 * channels));
+        IMFMediaType_SetUINT32(inType, &MF_MT_AUDIO_AVG_BYTES_PER_SECOND, (UINT32)(2 * channels * rate));
+        hr = IMFSinkWriter_SetInputMediaType(e->writer, e->stream, inType, NULL);
+    }
+    if (outType != NULL) IMFMediaType_Release(outType);
+    if (inType != NULL) IMFMediaType_Release(inType);
+    if (SUCCEEDED(hr)) hr = IMFSinkWriter_BeginWriting(e->writer);
+    if (FAILED(hr)) { win_enc_free(e); dec_err_code(err, err_cap, "Windows has no AAC encoder for this audio", (long)hr); return SA_E_DECODE; }
+    *out = e;
+    return SA_OK;
+}
+
+SA_API int sa_encode_write(void* handle, const float* interleaved, int frames, char* err, int err_cap)
+{
+    sa_encoder* e = (sa_encoder*)handle;
+    if (e == NULL || (interleaved == NULL && frames > 0) || frames < 0) return SA_E_BAD_ARG;
+    if (frames == 0) return SA_OK;
+    size_t n = (size_t)frames * (size_t)e->channels;
+    DWORD bytes = (DWORD)(n * sizeof(int16_t));
+    IMFMediaBuffer* buf = NULL;
+    HRESULT hr = g_mf.create_memory_buffer(bytes, &buf);
+    if (FAILED(hr)) { dec_err_code(err, err_cap, "Windows stopped writing the AAC file", (long)hr); return SA_E_DECODE; }
+    BYTE* data = NULL;
+    hr = IMFMediaBuffer_Lock(buf, &data, NULL, NULL);
+    if (SUCCEEDED(hr)) {
+        int16_t* pcm = (int16_t*)data;
+        for (size_t i = 0; i < n; i++) {
+            float v = interleaved[i];
+            if (v > 1.0f) v = 1.0f; else if (v < -1.0f) v = -1.0f;
+            pcm[i] = (int16_t)lrintf(v * 32767.0f);
+        }
+        IMFMediaBuffer_Unlock(buf);
+        IMFMediaBuffer_SetCurrentLength(buf, bytes);
+    }
+    IMFSample* sample = NULL;
+    if (SUCCEEDED(hr)) hr = g_mf.create_sample(&sample);
+    if (SUCCEEDED(hr)) hr = IMFSample_AddBuffer(sample, buf);
+    if (SUCCEEDED(hr)) {
+        /* Times in 100 ns units. */
+        IMFSample_SetSampleTime(sample, e->written * 10000000LL / e->rate);
+        IMFSample_SetSampleDuration(sample, (LONGLONG)frames * 10000000LL / e->rate);
+        hr = IMFSinkWriter_WriteSample(e->writer, e->stream, sample);
+    }
+    if (sample != NULL) IMFSample_Release(sample);
+    IMFMediaBuffer_Release(buf);
+    if (FAILED(hr)) { dec_err_code(err, err_cap, "Windows stopped writing the AAC file", (long)hr); return SA_E_DECODE; }
+    e->written += frames;
+    return SA_OK;
+}
+
+SA_API int sa_encode_finish(void* handle, char* err, int err_cap)
+{
+    sa_encoder* e = (sa_encoder*)handle;
+    if (e == NULL) return SA_E_BAD_ARG;
+    HRESULT hr = IMFSinkWriter_Finalize(e->writer);
+    win_enc_free(e);
+    if (FAILED(hr)) { dec_err_code(err, err_cap, "Windows could not finish the AAC file", (long)hr); return SA_E_DECODE; }
+    return SA_OK;
+}
+
+SA_API void sa_encode_discard(void* handle) { win_enc_free((sa_encoder*)handle); }
+
 #else
 SA_API int sa_decode_available(void) { return 0; }
 SA_API int sa_decode_open(const char* path, int* rate, int* channels, int64_t* frames, void** out, char* err, int err_cap)
@@ -2271,4 +2520,14 @@ SA_API int sa_decode_open(const char* path, int* rate, int* channels, int64_t* f
 SA_API int sa_decode_read(void* h, float* out, int n, char* err, int cap) { (void)h; (void)out; (void)n; (void)err; (void)cap; return SA_E_DECODE; }
 SA_API void sa_decode_close(void* h) { (void)h; }
 SA_API int sa_decode_tags(const char* p, char* t, int tc, char* a, int ac) { (void)p; (void)t; (void)tc; (void)a; (void)ac; return SA_E_DECODE; }
+SA_API int sa_encode_available(void) { return 0; }
+SA_API int sa_encode_m4a_open(const char* path, int rate, int channels, int bitrate, void** out, char* err, int err_cap)
+{
+    (void)path; (void)rate; (void)channels; (void)bitrate; if (out) *out = NULL;
+    dec_err(err, err_cap, "this operating system has no built-in AAC encoder");
+    return SA_E_DECODE;
+}
+SA_API int sa_encode_write(void* h, const float* x, int n, char* err, int cap) { (void)h; (void)x; (void)n; (void)err; (void)cap; return SA_E_DECODE; }
+SA_API int sa_encode_finish(void* h, char* err, int cap) { (void)h; (void)err; (void)cap; return SA_E_DECODE; }
+SA_API void sa_encode_discard(void* h) { (void)h; }
 #endif

@@ -1704,4 +1704,32 @@ To agree and set it up, run: stem-splitter models install {0} --accept</value>
     <value>Unknown decoder '{0}'. Choose one of: {1}.</value>
     <comment>Error for settings set with a decoder name that does not exist. {0} what was typed; {1} the valid names (auto, builtin, ffmpeg), kept as is.</comment>
   </data>
+  <data name="Encoder.NoM4a.Linux" xml:space="preserve">
+    <value>Linux has no built-in AAC encoder, so stems export as WAV here.</value>
+    <comment>Export sheet and CLI, on Linux: why the M4A (AAC) format is not offered. One sentence.</comment>
+  </data>
+  <data name="Encoder.NoM4a" xml:space="preserve">
+    <value>This computer has no AAC encoder, so stems export as WAV.</value>
+    <comment>Export sheet and CLI: why the M4A (AAC) format is not offered on this computer (on Windows, an edition without Media Foundation). One sentence.</comment>
+  </data>
+  <data name="Encoder.Failed" xml:space="preserve">
+    <value>The M4A file could not be written: {0}</value>
+    <comment>Export error. {0} is the operating system's short reason, in English (for example: macOS stopped writing the AAC file (error -50)).</comment>
+  </data>
+  <data name="Encoder.FailedCode" xml:space="preserve">
+    <value>The M4A file could not be written (error {0}).</value>
+    <comment>Export error when the operating system gave no reason. {0} is a number.</comment>
+  </data>
+  <data name="Export.NoSuchFormat" xml:space="preserve">
+    <value>{0} is not an export format. Use one of: {1}.</value>
+    <comment>CLI error for export --format. {0} is what was typed; {1} is the list of formats (wav, m4a, mp3); keep those names as they are.</comment>
+  </data>
+  <data name="Export.FormatAndMp3" xml:space="preserve">
+    <value>--mp3 and --format {0} ask for different formats; give one of them.</value>
+    <comment>CLI error when export is given both --mp3 and another --format. {0} is the format typed. Keep --mp3 and --format as they are (command line options).</comment>
+  </data>
+  <data name="Icons.NoneOnLinux" xml:space="preserve">
+    <value>Linux shows a plain tile for each app, not the app's own icon.</value>
+    <comment>Live audio drawer, on Linux: why apps show a plain tile instead of their icon. One sentence.</comment>
+  </data>
 </root>

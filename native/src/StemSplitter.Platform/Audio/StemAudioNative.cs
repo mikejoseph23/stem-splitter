@@ -19,7 +19,7 @@ namespace StemSplitter.Platform.Audio;
 internal static class StemAudioNative
 {
     internal const string Lib = "stemaudio";
-    internal const int AbiVersion = 4;
+    internal const int AbiVersion = 5;
 
     internal const int Ok = 0;
     internal const int ErrorLost = -8;
@@ -115,6 +115,19 @@ internal static class StemAudioNative
 
     [DllImport(Lib, EntryPoint = "sa_decode_tags")]
     internal static extern int sa_decode_tags([MarshalAs(UnmanagedType.LPUTF8Str)] string path, [Out] byte[] title, int titleCapacity, [Out] byte[] artist, int artistCapacity);
+
+    // File encoding (sa_encode_*): AAC in an .m4a file with the OS encoder (macOS, Windows). Open, Write and Finish run on one thread.
+    [DllImport(Lib, EntryPoint = "sa_encode_available")] internal static extern int sa_encode_available();
+
+    [DllImport(Lib, EntryPoint = "sa_encode_m4a_open")]
+    internal static extern int sa_encode_m4a_open([MarshalAs(UnmanagedType.LPUTF8Str)] string path, int rate, int channels, int bitrate,
+        out IntPtr encoder, [Out] byte[] error, int errorCapacity);
+
+    [DllImport(Lib, EntryPoint = "sa_encode_write")]
+    internal static extern int sa_encode_write(IntPtr encoder, ref float frames, int count, [Out] byte[] error, int errorCapacity);
+
+    [DllImport(Lib, EntryPoint = "sa_encode_finish")] internal static extern int sa_encode_finish(IntPtr encoder, [Out] byte[] error, int errorCapacity);
+    [DllImport(Lib, EntryPoint = "sa_encode_discard")] internal static extern void sa_encode_discard(IntPtr encoder);
 
     internal static string Utf8(IntPtr p) => p == IntPtr.Zero ? string.Empty : Marshal.PtrToStringUTF8(p) ?? string.Empty;
 }

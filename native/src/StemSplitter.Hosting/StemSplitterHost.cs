@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using StemSplitter.Core.Audio;
 using StemSplitter.Core.Engine;
 using StemSplitter.Core.Library;
+using StemSplitter.Core.Localization;
 using StemSplitter.Core.Platform;
 using StemSplitter.Platform;
 using StemSplitter.Platform.Audio;
@@ -110,6 +111,8 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
         services.AddSingleton<IWindowModel>(_ => new FakeWindowModel());
         // Tests that decode do it with ffmpeg (or a fake one) unless they build the built-in decoder themselves.
         services.AddSingleton<IPlatformDecoder>(new UnsupportedPlatformDecoder("The built-in decoder is switched off in tests."));
+        services.AddSingleton<IPlatformEncoder>(new UnsupportedPlatformEncoder("The built-in AAC encoder is switched off in tests."));
+        services.AddSingleton<IAppIcons>(new UnsupportedAppIcons("App icons are switched off in tests."));
     }
 
     /// <summary>Slow tests: the real seams, but the audio device is a <see cref="FakeAudioEngine"/> the test drives by moving a <see cref="ManualClock"/>.</summary>
@@ -145,6 +148,7 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
             () => sp.GetRequiredService<IAudioDecoder>().Decode(sp.GetRequiredService<DemoSong>().Require().Path).ToInterleaved(),
             clock));
         services.AddSingleton<IPermissions>(new GrantedPermissions());
+        services.AddSingleton<IAppIcons>(new DemoAppIcons());
     }
 
     private static void RegisterPlatform(IServiceCollection services, PlatformKind os)
@@ -159,6 +163,8 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
                 services.AddSingleton<IShellIntegration, MacShellIntegration>();
                 services.AddSingleton<IAppRelauncher>(new MacAppRelauncher());
                 services.AddSingleton<IPlatformDecoder>(new ShimPlatformDecoder(PlatformKind.MacOS));
+                services.AddSingleton<IPlatformEncoder>(new ShimPlatformEncoder(PlatformKind.MacOS));
+                services.AddSingleton<IAppIcons, MacAppIcons>();
                 break;
             case PlatformKind.Windows:
                 services.AddSingleton<IAudioEngine, WindowsAudioEngine>();
@@ -167,6 +173,8 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
                 services.AddSingleton<IShellIntegration, WindowsShellIntegration>();
                 services.AddSingleton<IAppRelauncher>(new UnsupportedAppRelauncher("Only the Mac app restarts itself."));
                 services.AddSingleton<IPlatformDecoder>(new ShimPlatformDecoder(PlatformKind.Windows));
+                services.AddSingleton<IPlatformEncoder>(new ShimPlatformEncoder(PlatformKind.Windows));
+                services.AddSingleton<IAppIcons, WindowsAppIcons>();
                 break;
             default:
                 services.AddSingleton<IAudioEngine, LinuxAudioEngine>();
@@ -175,6 +183,8 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
                 services.AddSingleton<IShellIntegration, LinuxShellIntegration>();
                 services.AddSingleton<IAppRelauncher>(new UnsupportedAppRelauncher("Only the Mac app restarts itself."));
                 services.AddSingleton<IPlatformDecoder>(new ShimPlatformDecoder(PlatformKind.Linux));
+                services.AddSingleton<IPlatformEncoder>(new ShimPlatformEncoder(PlatformKind.Linux));
+                services.AddSingleton<IAppIcons>(new UnsupportedAppIcons(CoreText.Get("Icons.NoneOnLinux")));
                 break;
         }
     }

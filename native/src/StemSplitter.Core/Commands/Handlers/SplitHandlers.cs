@@ -44,7 +44,7 @@ public sealed class SplitHandler : CommandHandler<SplitArgs, SplitResult>
 
         await WaitUntilCompleteAsync(jobs, info.Id, context).ConfigureAwait(false);
 
-        var files = _exporter.Export(info.Id, args.OutputDir ?? "output", FileNames.Stem(input), args.Mp3, null, context);
+        var files = _exporter.Export(info.Id, args.OutputDir ?? "output", FileNames.Stem(input), args.Mp3 ? ExportFormat.Mp3 : ExportFormat.Wav, null, context);
         string folder = Path.GetDirectoryName(files[0])!;
         return new SplitResult(info.Id, info.Title, folder, files);
     }
@@ -90,10 +90,11 @@ public sealed class ExportHandler : CommandHandler<ExportArgs, SplitResult>
     protected override Task<SplitResult> RunAsync(ExportArgs args, CommandContext context)
     {
         string id = Need(args.Id, "A track id");
+        var format = ExportFormats.Parse(args.Format, args.Mp3);
         var info = _library.TryInfo(id) ?? throw new CommandException(CoreText.Format("Command.NoSuchTrack", id));
         if (!info.Complete)
             throw new CommandException(CoreText.Format("Export.NotFinished", info.Title, info.ReadyCount, info.NumChunks));
-        var files = _exporter.Export(id, args.OutputDir ?? "output", info.Title, args.Mp3, args.Stem, context);
+        var files = _exporter.Export(id, args.OutputDir ?? "output", info.Title, format, args.Stem, context);
         return Task.FromResult(new SplitResult(id, info.Title, Path.GetDirectoryName(files[0])!, files));
     }
 }
