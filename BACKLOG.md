@@ -8,7 +8,7 @@
 - Record yourself over the mix and export it.
 - Drop the `ffmpeg` requirement by using the OS's own decoder.
 - Family Hub integration: stem splitting for family and friends.
-- Download page headline: lead with live audio, not files (e.g. "Practice along with any song, stream or app"), so the no-files ability shows in the first line. Five page translations follow.
+- Download page headline: name live audio in the first line alongside files (e.g. "Practice along with any song, stream or app"). Keep files equal: they get the practice tools (speed, transpose, tempo) that live audio does not. Five page translations follow.
 
 ## Later
 
