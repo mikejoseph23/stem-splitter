@@ -101,8 +101,16 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
         get { lock (_gate) return _library.ToList(); }
     }
 
-    /// <summary>Every command name run so far, in order (tests).</summary>
-    public List<string> Log { get; } = [];
+    private readonly List<string> _log = [];
+
+    /// <summary>
+    /// Every command name run so far, in order (tests). A snapshot copy taken under the lock: the view model sends some
+    /// commands off the UI thread (the beat grid fetch), so a live list could change while a test enumerates it.
+    /// </summary>
+    public IReadOnlyList<string> Log
+    {
+        get { lock (_gate) return _log.ToArray(); }
+    }
 
     /// <inheritdoc />
     public PlayerSnapshot Current => Volatile.Read(ref _current);
@@ -363,14 +371,14 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
         ct.ThrowIfCancellationRequested();
         if (name == UiCommandNames.ModelsInstall)
         {
-            lock (_gate) Log.Add(name);
+            lock (_gate) _log.Add(name);
             return MockModelInstallAsync(args, progress, ct);
         }
         object? result;
         bool changed;
         lock (_gate)
         {
-            Log.Add(name);
+            _log.Add(name);
             try
             {
                 (result, changed) = Handle(name, args);
