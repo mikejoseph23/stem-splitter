@@ -44,8 +44,8 @@ Three practice features, built as one release on the tempo code that already exi
 | B8 UI: grid marks, snapping gestures, menus, tempo popover | Opus (UI design) | ✅ Done | 34 | After B1 sign-off and B5 |
 | B9 UI: speed trainer sheet and readout | Opus (UI design) | ✅ Done | 22 | After B1 sign-off, B6 and B8 |
 | B10 Testing: UI and hands-on sign-off | Opus (nuanced UI checks) | ✅ Done | 41 | Ends at an owner gate, hands-on on the Mac |
-| B11 Windows and Linux | Opus | 🔄 In Progress | — | Remote lanes, menus and the bypass key on both |
-| B12 Localization drafts | Sonnet | ⬜ Not Started | — | `/iadev:localize`, five languages, drafts marked needs review |
+| B11 Windows and Linux | Opus | ✅ Done | 21 | Remote lanes, menus and the bypass key on both |
+| B12 Localization drafts | Sonnet | 🔄 In Progress | — | `/iadev:localize`, five languages, drafts marked needs review |
 | B13 Online guide, page copy and docs | Sonnet | 🔄 In Progress | 6 | Text done; screenshot retake after B11 |
 | B14 Release 2.1.0 | Opus (release judgement) | ⬜ Not Started | — | Build 7; push and publish need the owner's say-so |
 
@@ -377,13 +377,13 @@ Hands-on (the orchestrator pauses for the owner and gives exactly this):
 
 The core is OS-neutral and the time stretch is in `libstemaudio` on all three, so this is mostly verification. No new seam is expected; if one turns out to be needed it goes in `Platform` with a `Capability`.
 
-- [ ] `native/gate.sh windows` and `native/gate.sh linux` green; then both with `--slow`.
-- [ ] Confirm `IAudioEngine.TimeStretch` is `Yes` on Windows and Linux builds (the trainer and speed depend on it); if a build reports `No`, the trainer's refusal sentence is what the user sees, and that is reported, not worked around.
-- [ ] Menus: find out what a Windows and a Linux user sees of the app's menu bar today (see [Concerns](#concerns-found-while-reading-the-code)). Confirm every new action is reachable from the waveform's context menu and the keyboard on both. Report the state of File and Help there as a finding.
-- [ ] The bypass modifier: implement the FU4 answer (default: Alt on Windows; on Linux, Alt and Ctrl both bypass, because many window managers take Alt-drag). Show the right key name in the tooltip and the shortcuts sheet per OS, from one place in the view models.
-- [ ] Shortcuts: check the new keys against Windows and Linux conventions and non-US layouts (`,` and `.` move on some layouts); adjust in the one shortcut table.
-- [ ] Build the MSI (`native/build/windows/build-msi.sh`) and the AppImage, install each on BEAST (Windows and WSLg), and walk the B10 hands-on list as far as a remote session allows. Record what could not be checked remotely for the owner.
-- [ ] Windows and Linux have no live capture yet; confirm the disabled states read correctly there.
+- [x] `native/gate.sh windows` and `native/gate.sh linux` green; then both with `--slow`.
+- [x] Confirm `IAudioEngine.TimeStretch` is `Yes` on Windows and Linux builds (the trainer and speed depend on it); if a build reports `No`, the trainer's refusal sentence is what the user sees, and that is reported, not worked around.
+- [x] Menus: find out what a Windows and a Linux user sees of the app's menu bar today (see [Concerns](#concerns-found-while-reading-the-code)). Confirm every new action is reachable from the waveform's context menu and the keyboard on both. Report the state of File and Help there as a finding.
+- [x] The bypass modifier: implement the FU4 answer (default: Alt on Windows; on Linux, Alt and Ctrl both bypass, because many window managers take Alt-drag). Show the right key name in the tooltip and the shortcuts sheet per OS, from one place in the view models.
+- [x] Shortcuts: check the new keys against Windows and Linux conventions and non-US layouts (`,` and `.` move on some layouts); adjust in the one shortcut table.
+- [x] Build the MSI (`native/build/windows/build-msi.sh`) and the AppImage, install each on BEAST (Windows and WSLg), and walk the B10 hands-on list as far as a remote session allows. Record what could not be checked remotely for the owner. *(As far as remote allows; the rest is listed for the owner in the B11 log entry.)*
+- [x] Windows and Linux have no live capture yet; confirm the disabled states read correctly there. *(Out of date: both capture today. Live mode not exercised remotely: no model on BEAST, and installing it would accept Meta's terms for the owner.)*
 
 Workers must complete all items; see [Shared Worker Rules](#shared-worker-rules).
 
@@ -519,6 +519,8 @@ The menu bar has File and Help today. **Default:** one new menu, proposed in B1 
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry` (24-hour time), with links to the sections affected.
+
+**2026-12-06 21:00** - B11 done (`47d3c0f`). Windows and Linux lanes green, fast and slow, and the local fast gate green. Loop keys now follow the keyboard layout; the off-the-beat key is named per OS (Linux documents Alt for I/O, Ctrl for drags). Findings: **Windows and GNOME/WSLg Linux show no menu bar at all** (2.0.1 too: `NativeMenu` with no `NativeMenuBar`), so File, Practice and Help are invisible there; every Practice action is reachable from the waveform menu and keys, but **Help > Run Benchmark has no other way in**. On Windows, Alt+Shift (bypass plus Shift-drag) is the default input-language switch. Pre-existing: on Windows AZERTY, `-` arrives as D6 and mutes strip 6. The `[Slow]` trainer render test doesn't run on the remote slow lanes (they cover only ONNX). Left for the owner on Windows and Linux: the look of the marks, menus, sheet and narrow window; drags with the bypass; loop seam and trainer step by ear; live mode (needs the model there). All logged in `BACKLOG.md`.
 
 **2026-12-06 20:45** - B13 text done (worktree `d40247b`, cherry-picked to develop as `ed6e106`); staging tests 72 passed. Guide sections for the grid, snapping loops and the trainer; `deploy/release-notes-2.1.0.html`; page line `what.practice.beat` (English stand-ins in the five catalogs for B12); contract text in `docs/stem-splitter-native-plan.md`; README and `native/README.md`. Open: the screenshot retake (after B11), and `deploy/guide/trainer.png` is a placeholder copy of `loop.png`.
 

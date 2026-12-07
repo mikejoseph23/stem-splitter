@@ -4,6 +4,9 @@
 
 ## Next
 
+- Menu bar on Windows and Linux: neither shows one (`NativeMenu` without a `NativeMenuBar`), so File, Practice and Help are invisible, and Help > Run Benchmark has no other way in. Found in the 2.1.0 work (B11).
+- Windows: Alt+Shift (snap bypass during a Shift-drag) is the default input-language switch; pick another bypass there.
+- Windows AZERTY: `-` arrives as D6 and mutes strip 6 instead of slowing down; `=`/`+` and `[` `]` likely similar. Map 2.0 keys by layout, as 2.1.0 does for the loop keys.
 - Six-stem model with guitar and piano strips (planned in `six-stem-plan.md`, not started).
 - Record yourself over the mix and export it.
 - Drop the `ffmpeg` requirement by using the OS's own decoder.
