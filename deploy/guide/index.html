@@ -79,7 +79,9 @@
     <li><a href="#live">Live audio</a></li>
     <li><a href="#mixer">Mute and solo</a></li>
     <li><a href="#loop">Loop, speed and key</a></li>
-    <li><a href="#count-in">Count-in</a></li>
+    <li><a href="#count-in">Tempo and count-in</a></li>
+    <li><a href="#snap">Loops on the beat</a></li>
+    <li><a href="#trainer">Speed trainer</a></li>
     <li><a href="#record">Record</a></li>
     <li><a href="#export">Export stems</a></li>
     <li><a href="#settings">Settings</a></li>
@@ -152,7 +154,7 @@
       <img src="loop.png" alt="The top of the window with a loop marked on the waveform, the speed at 80 percent and the key two semitones down." width="1600" height="289">
     </figure>
     <h3>Loop a passage</h3>
-    <p>Hold <kbd>Shift</kbd> and drag across the waveform. Or press <kbd>I</kbd> where the loop should start and <kbd>O</kbd> where it should end. Drag an edge to move it. <kbd>R</kbd> turns the loop on or off, and <kbd>Shift</kbd> <kbd>R</kbd> removes it.</p>
+    <p>Hold <kbd>Shift</kbd> and drag across the waveform. Or press <kbd>I</kbd> where the loop should start and <kbd>O</kbd> where it should end. Drag an edge to move it. <kbd>R</kbd> turns the loop on or off, and <kbd>Shift</kbd> <kbd>R</kbd> removes it. The edges land on the beat when the song has a steady one (more under <a href="#snap">Loops that snap to the beat</a>). Stem Splitter remembers each song's last loop and brings it back, turned off, the next time you open the song.</p>
     <h3>Slow it down</h3>
     <p>Press <kbd>−</kbd> and <kbd>+</kbd>, or the buttons beside <strong>Speed</strong>, to play from 50&nbsp;% to 125&nbsp;% in steps of 5. The pitch does not change. Click the number to go back to normal speed.</p>
     <h3>Change the key</h3>
@@ -160,14 +162,62 @@
   </section>
 
   <section id="count-in" style="--c:var(--drums)">
-    <h2>Count-in and tap tempo</h2>
+    <h2>Tempo, beat marks and count-in</h2>
+    <p>Stem Splitter listens to the drums to find the song's beat. A few seconds after a song opens you see small marks above the waveform, one for each bar. They show only where the beat is steady, so a song with no clear beat shows none, and everything else still works as before. If the drums are quiet or missing, it listens to the bass and the other instruments instead.</p>
     <p>A count-in plays a few clicks on the song's own beat before the music starts, so you can come in on time. Press <kbd>C</kbd> to turn it on or off. The next time you press play, you get the clicks first.</p>
     <figure>
-      <img src="count-in.png" alt="The count-in showing a large number over the waveform while the clicks play." width="1600" height="289">
+      <img src="count-in.png" alt="The count-in popover open under the metronome button, with the tempo, Tap, half and double, the nudge buttons and the bar settings, over a waveform with beat marks." width="1600" height="289">
     </figure>
-    <p>The button with the metronome, beside <strong>Loop</strong>, shows the tempo and opens the count-in's choices: 2, 4 or 8 clicks, the tempo, and whether to start from the loop's start.</p>
-    <p>Stem Splitter finds the tempo from the drums. If it is wrong, tap <kbd>T</kbd> along with the beat a few times, or type the tempo in. <strong>Use detected</strong> goes back to the tempo it found.</p>
+    <p>The button with the metronome, beside <strong>Loop</strong>, shows the tempo and opens the tempo choices: 2, 4 or 8 clicks, the tempo itself, and whether to start from the loop's start. The line under the tempo says where it came from.</p>
+    <h3>When the tempo is wrong</h3>
+    <p>The usual mistake is half or double speed. Press <strong>½×</strong> or <strong>2×</strong> and the marks and the clicks follow at once. Other fixes, smallest first:</p>
+    <ul>
+      <li><strong>Tap it.</strong> Press <kbd>T</kbd> along with the beat a few times, or press <strong>Tap</strong>. If the song is playing, your taps set where the beats are as well as how fast they go.</li>
+      <li><strong>Type it.</strong> Put the tempo in the box. Stem Splitter lines the beats up with the nearest beat it heard, or with the playhead.</li>
+      <li><strong>Nudge.</strong> If the marks sit a little early or late, move every beat 10 milliseconds at a time with the nudge buttons.</li>
+      <li><strong>Where bars start.</strong> Bar 1 is the song's first beat until you say otherwise. Move the playhead to the first beat of a bar and press <strong>Starts here</strong>. Pick 3, 4 or 6 beats to a bar if the song is not in 4.</li>
+    </ul>
+    <p>Your corrections are kept for that song. <strong>Use detected</strong> clears all of them and goes back to what Stem Splitter found.</p>
     <p>If a song has no steady beat, play starts two seconds early instead of clicking.</p>
+  </section>
+
+  <section id="snap" style="--c:var(--other)">
+    <h2>Loops that snap to the beat</h2>
+    <p>When the beat is steady, the edges of a loop land on it. Press <kbd>I</kbd> and <kbd>O</kbd> a little loosely, or drag across the waveform with <kbd>Shift</kbd> held, and the loop still starts and ends on a beat, so it repeats without a stumble. The loop button reads <strong>4 bars</strong> when the loop is a whole number of bars, and the time it spans otherwise.</p>
+    <h3>Place an edge off the beat</h3>
+    <p>Hold <kbd>Option</kbd> on a Mac, <kbd>Alt</kbd> on Windows, or <kbd>Alt</kbd> or <kbd>Ctrl</kbd> on Linux while you drag or press <kbd>I</kbd> or <kbd>O</kbd>, and the edge goes exactly where you put it. (On Linux <kbd>Ctrl</kbd> <kbd>O</kbd> opens a song, so use <kbd>Alt</kbd> with <kbd>O</kbd>.) Where the song has no steady beat, edges always go where you put them.</p>
+    <h3>Loop whole bars</h3>
+    <p>Right-click the waveform, or on a Mac open the <strong>Practice</strong> menu, and choose <strong>Loop 1, 2, 4 or 8 Bars</strong>. You get that many bars from the beat at the playhead, turned on. The same menu has:</p>
+    <ul>
+      <li><strong>Halve Loop</strong> and <strong>Double Loop</strong>, which keep the start and move the end.</li>
+      <li><strong>Move Loop Back</strong> and <strong>Move Loop Forward</strong>, which slide the loop by its own length, to the bars before or after.</li>
+      <li><strong>Snap to Beats</strong>, <strong>Snap to Bars</strong> or <strong>Snap Off</strong>, which say what edges land on. Beats is the usual choice. Bars puts both edges on the first beat of a bar. The choice is remembered.</li>
+      <li><strong>Clear Loop</strong>.</li>
+    </ul>
+    <p>An item that cannot work, such as a bar loop on a song with no steady beat, is dimmed and says why.</p>
+    <div class="tip">
+      <p>If a loop does not line up with the music, the beat marks are probably off. Fix the tempo or the bar start under <a href="#count-in">Tempo, beat marks and count-in</a>. The loop stays where it is, and its edges follow the new beats the next time you set them.</p>
+    </div>
+  </section>
+
+  <section id="trainer" style="--c:var(--vocals)">
+    <h2>Speed trainer</h2>
+    <p>Learn a hard passage the way teachers suggest: slowly first, then a little faster each time. The trainer repeats a loop and speeds it up by itself, for example from 70&nbsp;% to 100&nbsp;%, 5&nbsp;% more every 2 times round. The pitch does not change.</p>
+    <figure>
+      <img src="trainer.png" alt="The speed trainer sheet over the window: from 70 percent to 100 percent, a step of 5 percent every 2 passes, with the staircase of speeds drawn below." width="1600" height="1000">
+      <figcaption>The trainer sheet: where to start, how big each step is, how many passes at each speed, and where to stop.</figcaption>
+    </figure>
+    <h3>Start it</h3>
+    <ol>
+      <li>Set a loop (<kbd>I</kbd> and <kbd>O</kbd>, or <strong>Loop 4 Bars</strong> from the right-click menu).</li>
+      <li>Choose <strong>Speed Trainer…</strong> from the Practice menu or the right-click menu, or right-click the speed number. If you have no loop yet, the sheet offers to loop 4 bars from where you are.</li>
+      <li>Pick the starting speed, the size of each step (5, 10 or 15&nbsp;%), how many passes at each speed (1 to 8) and the speed to reach. The sheet shows the plan in one line, such as 70 → 100&nbsp;% in 14 passes. A start higher than the target steps down instead.</li>
+      <li>Press <strong>Start</strong>. The loop plays at the starting speed and goes up a step after each set of passes.</li>
+    </ol>
+    <h3>While it runs</h3>
+    <p>A small staircase appears beside the speed number, and pointing at the number tells you which pass you are on and the next speed. The number glows briefly at each step. When it reaches the speed you chose it turns green and stays there, and the loop carries on. Pausing keeps your place in the plan, and the count-in clicks come only when you press play, not on each pass.</p>
+    <p>The trainer stops, leaving the speed where it is, when you change the speed yourself (<kbd>−</kbd> or <kbd>+</kbd>), turn off or clear the loop, open another song or start Live audio. Click the speed number once to stop it, and again to go back to 100&nbsp;%. Moving a loop edge while it runs does not reset it.</p>
+    <p>Stem Splitter remembers the plan you used last. The trainer works only on song files, not on Live audio.</p>
   </section>
 
   <section id="record" style="--c:var(--bass)">
@@ -232,11 +282,15 @@
     </table>
     <table class="keys">
       <caption>Loop and tempo <span class="song">(songs only)</span></caption>
-      <tr><td><kbd>I</kbd> <kbd>O</kbd></td><td>Loop start, loop end</td></tr>
+      <tr><td><kbd>I</kbd> <kbd>O</kbd></td><td>Loop start, loop end (on the beat)</td></tr>
+      <tr><td><kbd>⌥</kbd> on a Mac, <kbd>Alt</kbd> on Windows, <kbd>Alt</kbd> or <kbd>Ctrl</kbd> on Linux</td><td>Hold while setting an edge to put it off the beat</td></tr>
+      <tr><td><kbd>⌘</kbd> <kbd>1</kbd> <kbd>2</kbd> <kbd>4</kbd> <kbd>8</kbd> or <kbd>Ctrl</kbd> <kbd>1</kbd> <kbd>2</kbd> <kbd>4</kbd> <kbd>8</kbd></td><td>Loop that many bars</td></tr>
+      <tr><td><kbd>⇧</kbd> <kbd>,</kbd> <kbd>⇧</kbd> <kbd>.</kbd></td><td>Halve, double the loop</td></tr>
+      <tr><td><kbd>,</kbd> <kbd>.</kbd></td><td>Move the loop back, forward</td></tr>
       <tr><td><kbd>R</kbd></td><td>Loop on or off</td></tr>
       <tr><td><kbd>Shift</kbd> <kbd>R</kbd></td><td>Clear the loop</td></tr>
       <tr><td><kbd>C</kbd></td><td>Count-in on or off</td></tr>
-      <tr><td><kbd>T</kbd></td><td>Tap to fix the tempo</td></tr>
+      <tr><td><kbd>T</kbd></td><td>Tap to fix the tempo and the beats</td></tr>
     </table>
     <table class="keys">
       <caption>Mixer</caption>

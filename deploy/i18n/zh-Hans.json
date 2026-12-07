@@ -28,7 +28,8 @@
     },
     "practice": {
       "title": "练习工具",
-      "body": "循环播放一个段落，放慢速度而不改变音高，移到另一个调，并按歌曲本身的节拍预备拍进入。柔和独奏让乐队其他声部在你正在学习的声部下方轻声继续播放。"
+      "body": "循环播放一个段落，放慢速度而不改变音高，移到另一个调，并按歌曲本身的节拍预备拍进入。柔和独奏让乐队其他声部在你正在学习的声部下方轻声继续播放。",
+      "beat": "Beat marks show where the beats and bars are. Loops land on the beat by themselves, and the speed trainer raises the speed each time round the loop."
     },
     "record": {
       "title": "跟着演奏并录音",

@@ -28,7 +28,8 @@
     },
     "practice": {
       "title": "Herramientas para practicar",
-      "body": "Repita un pasaje en bucle, tóquelo más lento sin cambiar la afinación, páselo a otra tonalidad y empiece con una cuenta al pulso de la propia canción. El solo suave deja el resto de la banda sonando bajito debajo de la parte que está aprendiendo."
+      "body": "Repita un pasaje en bucle, tóquelo más lento sin cambiar la afinación, páselo a otra tonalidad y empiece con una cuenta al pulso de la propia canción. El solo suave deja el resto de la banda sonando bajito debajo de la parte que está aprendiendo.",
+      "beat": "Beat marks show where the beats and bars are. Loops land on the beat by themselves, and the speed trainer raises the speed each time round the loop."
     },
     "record": {
       "title": "Toque junto con la canción y grabe",

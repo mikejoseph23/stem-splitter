@@ -41,7 +41,9 @@
     "practice": {
       "title": "Practice tools",
       "body": "Loop a passage, slow it down without changing the pitch, move it to another key, and count in on the song's own beat. Soft solo keeps the rest of the band quietly underneath the part you are learning.",
-      "@body": "Loop, slow down, transpose, count-in and soft solo are the app's practice controls: use the app's words. \"Count in\" means a few clicks before the music starts."
+      "@body": "Loop, slow down, transpose, count-in and soft solo are the app's practice controls: use the app's words. \"Count in\" means a few clicks before the music starts.",
+      "beat": "Beat marks show where the beats and bars are. Loops land on the beat by themselves, and the speed trainer raises the speed each time round the loop.",
+      "@beat": "A second line in the practice card, after the body. Beat marks, loops that snap to the beat and the speed trainer are 2.1 features: use the app's words for loop, speed and speed trainer. A bar is a measure of music."
     },
     "record": {
       "title": "Play along and record",

@@ -26,6 +26,7 @@ The Demucs weights are not ours and are not covered by this project's MIT licenc
 
 - **Play while it splits.** Drop a file (MP3, WAV, FLAC, M4A, AAC, AIFF, or with ffmpeg installed OGG, Opus and anything else it reads) and press play. Each stem gets a fader, mute, solo and a level meter, plus a master fader and keyboard shortcuts. Mixer settings are remembered by stem name.
 - **Live capture.** Capture an app, the system sound or an input, hear it split a few seconds later at one fixed delay the app shows, and mute the stems you do not want. You can monitor your own instrument or microphone alongside with no delay, and record what you hear to a WAV file.
+- **Practice tools.** Loop a passage, slow it down without changing the pitch, move it to another key and count in on the song's own beat. The app finds the song's beat and draws it on the waveform, so loops snap to the beat or to whole bars (Option, Alt or Ctrl places an edge freely), a wrong tempo can be fixed in a few seconds, and the speed trainer raises the speed by itself each time round a loop. The guide is at Help > Stem Splitter Guide.
 - **A local library.** Every track you split is kept on your machine (capped at 20 GB, least recently used first) and opens again at once.
 - **A command line and an MCP server.** The app, the `stem-splitter` CLI and a stdio MCP server are generated from one command catalog, so every action is available in all three.
 - **Built-in benchmark.** Help > Run Benchmark measures your machine and writes a short report (hardware and timing only).
