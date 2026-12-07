@@ -6,6 +6,26 @@
     <description>Stem Splitter updates</description>
     <language>en</language>
     <item>
+      <title>Version 2.1.0</title>
+      <pubDate>Mon, 07 Dec 2026 06:08:43 GMT</pubDate>
+      <sparkle:version>7</sparkle:version>
+      <sparkle:shortVersionString>2.1.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+      <description>&lt;h3&gt;Stem Splitter 2.1.0&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;Beat marks: faint marks above the waveform show where the bars fall, wherever the song has a steady beat. If the drums are quiet or missing, Stem Splitter listens to the bass and the other instruments.&lt;/li&gt;
+  &lt;li&gt;Loops that snap to the beat: set a loop with I and O, or Shift and drag, and its edges land on the beat. Hold Option on a Mac, Alt on Windows, or Alt or Ctrl on Linux to place an edge freely. The loop button reads "4 bars" when the loop is whole bars. Each song's last loop comes back, turned off, when you open it again.&lt;/li&gt;
+  &lt;li&gt;Whole-bar loops: right-click the waveform, or use the new Practice menu on a Mac, to loop 1, 2, 4 or 8 bars, halve or double the loop, move it back or forward, and choose what it snaps to. Keys: Cmd or Ctrl with 1, 2, 4 or 8; comma and period move the loop; Shift with them halves and doubles it.&lt;/li&gt;
+  &lt;li&gt;Fix a wrong tempo in seconds: the count-in button's panel has half and double, nudge earlier or later, "Starts here" for the first bar, and 3, 4 or 6 beats to a bar. Tapping along while the song plays now sets where the beats are as well as how fast they go. Your fixes are kept for each song, and Use detected clears them.&lt;/li&gt;
+  &lt;li&gt;Speed trainer: while a loop repeats, the speed rises by itself, for example from 70 % to 100 %, 5 % more every 2 passes. Open it from the Practice menu, the right-click menu, or by right-clicking the speed number.&lt;/li&gt;
+  &lt;li&gt;A calmer count-in button: the "auto" and "tap" caption and the loop's clear button are gone. Shift and R still clears the loop, and so does Clear Loop in the menus.&lt;/li&gt;
+  &lt;li&gt;For scripts and AI tools: new commands for the tempo grid, loop bars, shift and scale, and the speed trainer.&lt;/li&gt;
+  &lt;li&gt;The online guide covers all of it: Help &amp;gt; Stem Splitter Guide.&lt;/li&gt;
+&lt;/ul&gt;
+</description>
+      <enclosure url="https://www.iadev.net/stem-splitter/StemSplitter-2.1.0-arm64.dmg" length="37174106" type="application/octet-stream" sparkle:edSignature="614iXqEVtt8KO8OxxBL3MyZHT026BkudZ8V7pauw+UOSdB0OIbn582n93YpL87b7G1D7wORfodDbpc2jKdhnDw==" />
+    </item>
+    <item>
       <title>Version 2.0.1</title>
       <pubDate>Sun, 06 Dec 2026 19:25:14 GMT</pubDate>
       <sparkle:version>6</sparkle:version>
