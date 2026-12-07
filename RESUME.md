@@ -68,7 +68,7 @@ fde4b92 Remote lanes: send the slow data again when the work folder cleanup remo
 d0f056c Version 2.1.0, build 7
 226ba21 Mock session: hand out the command log as a snapshot taken under the lock
 654d793 Draft French, German, Spanish, Japanese and Chinese for the 2.1.0 beat grid, snapping loops and speed trainer
-7aca823 Page pitch: practice along with any song, stream or app
+7aca823 Reword the download page intro: any song, stream or app, then live splitting or a file for loops, speed and transpose
 ```
 
 ## Any Other Notes
