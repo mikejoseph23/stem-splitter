@@ -119,6 +119,20 @@ Fragments. `Model.ServerName.*` are masculine nouns without an article (`serveur
 | File Explorer | Explorateur de fichiers | « Show in File Explorer »: Afficher dans l'Explorateur de fichiers. |
 | Windows protected your PC | Windows a protégé votre ordinateur | SmartScreen. « More info »: Informations complémentaires; « Run anyway »: Exécuter quand même; Start menu: menu Démarrer. |
 
+Beat grid, snapping loops and the speed trainer (2.1.0). Musicians' usual words, not literal translations.
+
+| English | French | Notes |
+| --- | --- | --- |
+| beat | temps | Musician's word for one beat of the bar; « battue » only for tapping. The grid's notches are « temps ». |
+| bar | mesure | Never « barre ». « 4 bars »: 4 mesures (short on the loop button). |
+| snap, snapping | se caler, calage | A loop edge or the playhead « se cale sur le temps ». Menu: Caler sur le temps. |
+| tempo | tempo | Already used; not « vitesse » (that is the speed trainer's playback speed). |
+| half time, double time | demi-tempo, double tempo | Buttons ½× and 2× read « ½× » and « 2× ». |
+| nudge | décaler | Move a little: « décaler légèrement »; the readout is « {0} ms ». |
+| pass | passage | One repeat of the loop in the trainer: « passage 3 sur 8 ». |
+| speed trainer | entraîneur de vitesse | Window and menu item: Entraîneur de vitesse… |
+| practice | pratique | Menu title: Pratique. |
+
 ## Terms (de)
 
 German (Germany). Every batch uses these words.
@@ -200,6 +214,20 @@ Fragments. `Model.ServerName.*` are masculine nouns without an article (`Meta-Se
 | Windows Settings | Windows-Einstellungen | „Privacy & security“: Datenschutz und Sicherheit; „Microphone access“: Mikrofonzugriff; „Let desktop apps access your microphone“: Zulassen, dass Desktop-Apps auf Ihr Mikrofon zugreifen; „System, Sound“: System, Sound; volume mixer: Lautstärkemixer. |
 | File Explorer | Explorer | „Show in File Explorer“: Im Explorer anzeigen. |
 | Windows protected your PC | Der Computer wurde durch Windows geschützt | SmartScreen. „More info“: Weitere Informationen; „Run anyway“: Trotzdem ausführen; Start menu: Startmenü. |
+
+Beat grid, snapping loops and the speed trainer (2.1.0). Musicians' usual words, not literal translations.
+
+| English | German | Notes |
+| --- | --- | --- |
+| beat | Schlag | Taktschlag; the grid's notches are « Schläge ». « on the beat »: auf den Schlag. Not « Beat » (a genre word). |
+| bar | Takt | « 4 bars »: 4 Takte (short on the loop button). |
+| snap, snapping | einrasten, Einrasten | A loop edge or the playhead « rastet auf den Schlag ein ». Menu: Am Schlag einrasten. |
+| tempo | Tempo | Already used. |
+| half time, double time | halbes Tempo, doppeltes Tempo | Buttons ½× and 2× read « ½× » and « 2× ». |
+| nudge | verschieben | Move a little: « leicht verschieben »; the readout is « {0} ms ». |
+| pass | Durchgang | One repeat of the loop in the trainer: « Durchgang 3 von 8 ». |
+| speed trainer | Tempotrainer | Window and menu item: Tempotrainer… |
+| practice | Üben | Menu title: Üben. |
 
 ## Terms (es)
 
@@ -283,6 +311,20 @@ Fragments. `Model.ServerName.*` are masculine nouns without an article (`servido
 | File Explorer | Explorador de archivos | «Show in File Explorer»: Mostrar en el Explorador de archivos. |
 | Windows protected your PC | Windows protegió su PC | SmartScreen. «More info»: Más información; «Run anyway»: Ejecutar de todas formas; Start menu: menú Inicio. |
 
+Beat grid, snapping loops and the speed trainer (2.1.0). Musicians' usual words, not literal translations.
+
+| English | Spanish | Notes |
+| --- | --- | --- |
+| beat | pulso | Musician's word for one beat of the bar; the grid's notches are « pulsos ». « on the beat »: en el pulso. Not « beat ». |
+| bar | compás | « 4 bars »: 4 compases (short on the loop button). |
+| snap, snapping | ajustar, ajuste | A loop edge or the playhead « se ajusta al pulso ». Menu: Ajustar al pulso. |
+| tempo | tempo | Already used. |
+| half time, double time | mitad de tempo, doble de tempo | Buttons ½× and 2× read « ½× » and « 2× ». |
+| nudge | desplazar | Move a little: « desplazar un poco »; the readout is « {0} ms ». |
+| pass | pasada | One repeat of the loop in the trainer: « pasada 3 de 8 ». |
+| speed trainer | entrenador de velocidad | Window and menu item: Entrenador de velocidad… |
+| practice | práctica | Menu title: Práctica. |
+
 ## Terms (ja)
 
 Japanese. Every batch uses these words.
@@ -363,6 +405,20 @@ Fragments. Pieces inserted into other sentences (`Model.ServerName.*`, `Platform
 | File Explorer | エクスプローラー | "Show in File Explorer": エクスプローラーで表示. |
 | Windows protected your PC | WindowsによってPCが保護されました | SmartScreen. "More info": 詳細情報; "Run anyway": 実行; Start menu: スタートメニュー. |
 
+Beat grid, snapping loops and the speed trainer (2.1.0). Musicians' usual words, not literal translations.
+
+| English | Japanese | Notes |
+| --- | --- | --- |
+| beat | 拍 | The grid's notches are 拍. 「ビート」 only when the sentence is about a rhythm style. |
+| bar | 小節 | 「4 bars」: 4小節 (short on the loop button). |
+| snap, snapping | スナップ | A loop edge or the playhead 「拍にスナップ」する. Menu: 拍にスナップ. |
+| tempo | テンポ | Already used. |
+| half time, double time | ハーフタイム、ダブルタイム | Buttons ½× and 2× read 「½×」 and 「2×」. |
+| nudge | ずらす | Move a little: 「少しずらす」; the readout is 「{0} ms」. |
+| pass | 回 | One repeat of the loop in the trainer: 「{1}回中{0}回目」. |
+| speed trainer | スピードトレーナー | Window and menu item: スピードトレーナー… |
+| practice | 練習 | Menu title: 練習. |
+
 ## Terms (zh-Hans)
 
 Chinese (Simplified, mainland usage). Every batch uses these words.
@@ -442,3 +498,17 @@ Fragments. Pieces inserted into other sentences (`Model.ServerName.*`, `Platform
 | Windows Settings | Windows 设置 | "Privacy & security": 隐私和安全性; "Microphone access": 麦克风访问权限; "Let desktop apps access your microphone": 允许桌面应用访问你的麦克风; "System, Sound": 系统、声音; volume mixer: 音量合成器. |
 | File Explorer | 文件资源管理器 | "Show in File Explorer": 在文件资源管理器中显示. |
 | Windows protected your PC | Windows 已保护你的电脑 | SmartScreen. "More info": 更多信息; "Run anyway": 仍要运行; Start menu: “开始”菜单. |
+
+Beat grid, snapping loops and the speed trainer (2.1.0). Musicians' usual words, not literal translations.
+
+| English | Chinese (Simplified) | Notes |
+| --- | --- | --- |
+| beat | 拍 | The grid's notches are 拍. 「节拍」 only for the rhythm in general. |
+| bar | 小节 | 「4 bars」: 4 小节 (short on the loop button). |
+| snap, snapping | 吸附 | A loop edge or the playhead 「吸附到拍」. Menu: 吸附到拍. |
+| tempo | 速度 | Already used (Main.CountInTempo is 速度). Use 速度 for tempo and for the trainer's playback speed alike. |
+| half time, double time | 半速、倍速 | Buttons ½× and 2× read 「½×」 and 「2×」. |
+| nudge | 微调 | Move a little: 「微调位置」; keep the unit as the source spells it. |
+| pass | 遍 | One repeat of the loop in the trainer: 「第 {0} 遍，共 {1} 遍」. |
+| speed trainer | 速度训练器 | Window and menu item: 速度训练器… |
+| practice | 练习 | Menu title: 练习. |
