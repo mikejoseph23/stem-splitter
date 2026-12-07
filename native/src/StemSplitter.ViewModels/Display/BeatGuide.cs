@@ -190,11 +190,24 @@ public static class SnapBypass
         _ => [UiText.Get("Shortcut.AltKey")],
     };
 
-    /// <summary>The key's name in a sentence: "Option", "Alt", "Alt or Ctrl".</summary>
+    /// <summary>The key's name in a sentence, for a drag: "Option", "Alt", "Alt or Ctrl".</summary>
     public static string KeyName(PlatformKind os) => os switch
     {
         PlatformKind.MacOS => UiText.Get("Shortcut.OptionName"),
         PlatformKind.Linux => UiText.Get("Shortcut.AltOrCtrlName"),
         _ => UiText.Get("Shortcut.AltKey"),
     };
+
+    /// <summary>
+    /// What the shortcuts sheet says beside the key caps. On Linux Ctrl bypasses only a drag (and Ctrl+I), because Ctrl+O
+    /// stays Open Song, so the line says Alt is the key for I and O.
+    /// </summary>
+    public static string SheetText(PlatformKind os) => os == PlatformKind.Linux
+        ? UiText.Format("Shortcut.OffBeatLinux", UiText.Get("Shortcut.AltKey"))
+        : UiText.Get("Shortcut.OffBeat");
+
+    /// <summary>The loop button's tooltip line that names the key, for this OS.</summary>
+    public static string Hint(PlatformKind os) => os == PlatformKind.Linux
+        ? UiText.Format("Main.SnapBypassHintLinux", UiText.Get("Shortcut.AltKey"), KeyName(os))
+        : UiText.Format("Main.SnapBypassHint", KeyName(os));
 }

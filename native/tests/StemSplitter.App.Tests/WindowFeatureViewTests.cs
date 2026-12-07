@@ -309,6 +309,21 @@ public class WindowFeatureViewTests
         Assert.Equal(4, ui.Mock.Current.Loop!.Bars);
         Assert.Equal("4 bars", ui.Find<TextBlock>("LoopText").Text);
 
+        // French AZERTY: the period is Shift with the semicolon key, and < has its own key; what the key types decides.
+        ui.Window.KeyPress(Key.OemPeriod, RawInputModifiers.Shift, PhysicalKey.Comma, ".");
+        ui.Pump();
+        Assert.Equal(start + 8, ui.Mock.Current.Loop!.Start, 3);
+        Assert.Equal(4, ui.Mock.Current.Loop!.Bars);
+        ui.Window.KeyPress(Key.Oem102, RawInputModifiers.None, PhysicalKey.IntlBackslash, "<");
+        ui.Pump();
+        Assert.Equal(2, ui.Mock.Current.Loop!.Bars);
+        ui.Window.KeyPress(Key.Oem102, RawInputModifiers.Shift, PhysicalKey.IntlBackslash, ">");
+        ui.Pump();
+        Assert.Equal(4, ui.Mock.Current.Loop!.Bars);
+        ui.Window.KeyPress(Key.OemComma, RawInputModifiers.None, PhysicalKey.M, ",");
+        ui.Pump();
+        Assert.Equal(start, ui.Mock.Current.Loop!.Start, 3);
+
         await ui.Vm.SeekTo(12.3);
         ui.Window.KeyPress(Key.I, RawInputModifiers.Alt, PhysicalKey.I, "ˆ");
         ui.Pump();

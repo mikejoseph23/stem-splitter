@@ -84,6 +84,36 @@ public enum Shortcut
     LoopForward,
 }
 
+/// <summary>
+/// The keys whose meaning depends on the keyboard layout. The head passes what a key typed and which key it was; the rule
+/// that turns them into an action lives here so it is the same on every system and is tested.
+/// </summary>
+public static class ShortcutKeys
+{
+    /// <summary>
+    /// Comma and period move the loop, Shift with them halves and doubles it. What the key typed decides first, so a layout
+    /// that puts the comma or period elsewhere (or behind Shift, as French and Russian do) still works, and "&lt;" and "&gt;"
+    /// halve and double where they have a key of their own. Failing that, the key in the comma or period position does
+    /// (<paramref name="key"/>: ',' or '.' for that position, else null), as on a US keyboard.
+    /// </summary>
+    /// <param name="symbol">What the key typed, or null.</param>
+    /// <param name="key">',' or '.' when the key is the one in the comma or period position, else null.</param>
+    /// <param name="shift">Shift is held.</param>
+    public static Shortcut? LoopPunctuation(string? symbol, char? key, bool shift) => symbol switch
+    {
+        "," => Shortcut.LoopBack,
+        "." => Shortcut.LoopForward,
+        "<" => Shortcut.LoopHalve,
+        ">" => Shortcut.LoopDouble,
+        _ => key switch
+        {
+            ',' => shift ? Shortcut.LoopHalve : Shortcut.LoopBack,
+            '.' => shift ? Shortcut.LoopDouble : Shortcut.LoopForward,
+            _ => null,
+        },
+    };
+}
+
 /// <summary>One entry in the keyboard shortcuts sheet: the keys as printed, and what they do.</summary>
 /// <param name="Keys">Key caps, each printed in its own box; empty when the action is a gesture (<paramref name="Gesture"/>).</param>
 /// <param name="Joiner">A word between the first and last cap ("to"), or null.</param>
@@ -129,7 +159,7 @@ public sealed record ShortcutGroup(string Title, IReadOnlyList<ShortcutHint> Ite
             new(UiText.Get("Shortcut.GroupLoop"),
             [
                 new(["I", "O"], null, UiText.Get("Shortcut.LoopPoints"), SongOnly: true),
-                new(bypass, bypass.Count > 1 ? or : null, UiText.Get("Shortcut.OffBeat"), SongOnly: true),
+                new(bypass, bypass.Count > 1 ? or : null, Display.SnapBypass.SheetText(os), SongOnly: true),
                 new([command, "1", "8"], to, UiText.Get("Shortcut.LoopBars"), SongOnly: true),
                 new(["⇧", ",", "."], or, UiText.Get("Shortcut.LoopScale"), SongOnly: true),
                 new([",", "."], null, UiText.Get("Shortcut.LoopMove"), SongOnly: true),

@@ -84,6 +84,9 @@ public sealed partial class MainWindowViewModel
     /// <summary>The bypass key's name in a sentence, for this OS ("Option", "Alt", "Alt or Ctrl").</summary>
     public static string BypassKeyName => SnapBypass.KeyName(PlatformWording.Current);
 
+    /// <summary>The loop button's tooltip line naming the off-the-beat key for this OS.</summary>
+    public string SnapBypassHint { get; } = SnapBypass.Hint(PlatformWording.Current);
+
     private string SnapName(LoopSnap snap) => snap switch { LoopSnap.Bar => "bar", LoopSnap.Off => "off", _ => "beat" };
 
     /// <summary>Sets the loop from the waveform: only the moved ends snap, and none with the bypass key.</summary>

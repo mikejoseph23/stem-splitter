@@ -112,7 +112,8 @@ public class DisplayTests
         Assert.Equal(["⌥"], items.Single(h => h.Text == "Off the beat (hold while setting)").Keys);
         HintFor(PlatformKind.Windows, out var win);
         Assert.Equal(["Alt"], win.Keys);
-        HintFor(PlatformKind.Linux, out var linux);
+        // On Linux Ctrl bypasses a drag only (Ctrl+O stays Open Song), and the line says so.
+        HintFor(PlatformKind.Linux, out var linux, "Off the beat (hold while dragging; Alt with I or O)");
         Assert.Equal(["Alt", "Ctrl"], linux.Keys);
         Assert.Equal("or", linux.Joiner);
         Assert.Equal("Option", SnapBypass.KeyName(PlatformKind.MacOS));
@@ -120,10 +121,39 @@ public class DisplayTests
         Assert.True(SnapBypass.IsHeld(PlatformKind.Linux, alt: false, ctrl: true));
         Assert.False(SnapBypass.IsHeld(PlatformKind.MacOS, alt: false, ctrl: true)); // Control-click is a right-click on the Mac
         Assert.True(SnapBypass.IsHeld(PlatformKind.Windows, alt: true, ctrl: false));
+        Assert.False(SnapBypass.IsHeld(PlatformKind.Windows, alt: false, ctrl: true)); // Ctrl-drag is not a bypass on Windows
 
-        static void HintFor(PlatformKind os, out ShortcutHint hint) =>
-            hint = ShortcutGroup.All(os).SelectMany(g => g.Items).Single(h => h.Text == "Off the beat (hold while setting)");
+        // The loop button's tooltip names the same key.
+        Assert.Equal("Hold Option while dragging an edge or pressing I or O to set it off the beat.", SnapBypass.Hint(PlatformKind.MacOS));
+        Assert.Equal("Hold Alt while dragging an edge or pressing I or O to set it off the beat.", SnapBypass.Hint(PlatformKind.Windows));
+        Assert.Equal("Hold Alt while pressing I or O, or Alt or Ctrl while dragging an edge, to set it off the beat.", SnapBypass.Hint(PlatformKind.Linux));
+
+        static void HintFor(PlatformKind os, out ShortcutHint hint, string text = "Off the beat (hold while setting)") =>
+            hint = ShortcutGroup.All(os).SelectMany(g => g.Items).Single(h => h.Text == text);
     }
+
+    [Theory]
+    // US: the keys as printed.
+    [InlineData(",", ',', false, Shortcut.LoopBack)]
+    [InlineData(".", '.', false, Shortcut.LoopForward)]
+    [InlineData("<", ',', true, Shortcut.LoopHalve)]
+    [InlineData(">", '.', true, Shortcut.LoopDouble)]
+    // German: Shift with comma and period types ; and :, so the key's position decides.
+    [InlineData(";", ',', true, Shortcut.LoopHalve)]
+    [InlineData(":", '.', true, Shortcut.LoopDouble)]
+    // French AZERTY: the period is behind Shift on another key, and < and > have their own key.
+    [InlineData(".", null, true, Shortcut.LoopForward)]
+    [InlineData("<", null, false, Shortcut.LoopHalve)]
+    [InlineData(">", null, true, Shortcut.LoopDouble)]
+    // Russian: the comma and period are on the slash key; the comma-position key types a letter and still moves the loop.
+    [InlineData(",", null, true, Shortcut.LoopBack)]
+    [InlineData(".", null, false, Shortcut.LoopForward)]
+    [InlineData("б", ',', false, Shortcut.LoopBack)]
+    // Nothing else is a loop key.
+    [InlineData("m", null, false, null)]
+    [InlineData(null, null, false, null)]
+    public void The_loop_move_and_scale_keys_follow_what_the_key_types_then_its_position(string? symbol, char? key, bool shift, Shortcut? expected) =>
+        Assert.Equal(expected, ShortcutKeys.LoopPunctuation(symbol, key, shift));
 
     [Fact]
     public void The_shortcuts_sheet_splits_its_groups_into_two_columns_and_opens_once()

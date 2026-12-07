@@ -156,6 +156,10 @@ public class InteractionTests
 
         ui.Window.KeyPress(Key.D0, RawInputModifiers.None, PhysicalKey.Digit0, "0");
         Assert.All(ui.Mock.Current.Stems, s => Assert.False(s.Mute || s.Solo));
+
+        // French AZERTY under X11: the top row types é without Shift and reports no digit key; its position decides.
+        ui.Window.KeyPress(Key.None, RawInputModifiers.None, PhysicalKey.Digit2, "é");
+        Assert.True(ui.Mock.Current.Stems[1].Mute);
     }
 
     [AvaloniaFact]

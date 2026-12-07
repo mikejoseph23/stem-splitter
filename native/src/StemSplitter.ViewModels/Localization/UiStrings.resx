@@ -1056,6 +1056,18 @@
     <value>Off the beat (hold while setting)</value>
     <comment>Keyboard legend: holding this key while dragging a loop edge or pressing I or O puts the edge exactly there, not on the nearest beat. Short.</comment>
   </data>
+  <data name="Shortcut.OffBeatLinux" xml:space="preserve">
+    <value>Off the beat (hold while dragging; {0} with I or O)</value>
+    <comment>Keyboard legend on Linux, beside the Alt and Ctrl key caps: either key held while dragging a loop edge puts the edge exactly there, not on the nearest beat; with I or O only Alt does it (Ctrl+O opens a song). {0} is the Alt key's name. Short.</comment>
+  </data>
+  <data name="Main.SnapBypassHint" xml:space="preserve">
+    <value>Hold {0} while dragging an edge or pressing I or O to set it off the beat.</value>
+    <comment>Loop button's tooltip: holding this key puts a loop edge exactly where it is set, not on the nearest beat. {0} is the key's name ('Option' on a Mac, 'Alt' on Windows).</comment>
+  </data>
+  <data name="Main.SnapBypassHintLinux" xml:space="preserve">
+    <value>Hold {0} while pressing I or O, or {1} while dragging an edge, to set it off the beat.</value>
+    <comment>Loop button's tooltip on Linux: holding these keys puts a loop edge exactly where it is set, not on the nearest beat. {0} is the Alt key's name, {1} is 'Alt or Ctrl'.</comment>
+  </data>
   <data name="Shortcut.LoopBars" xml:space="preserve">
     <value>Loop 1, 2, 4, 8 bars</value>
     <comment>Keyboard legend: Command (Ctrl) with 1, 2, 4 or 8 sets a loop of that many bars. Short.</comment>

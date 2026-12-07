@@ -617,6 +617,7 @@
                     <ToolTip.Tip>
                       <StackPanel Spacing="8" MaxWidth="320">
                         <TextBlock Text="{l:Tr Main.LoopHint}" TextWrapping="Wrap" />
+                        <TextBlock Name="SnapBypassHint" Text="{Binding SnapBypassHint}" TextWrapping="Wrap" />
                         <TextBlock Name="LoopTimes" Text="{Binding LoopTimesText}" TextWrapping="Wrap"
                                    IsVisible="{Binding LoopTimesText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                       </StackPanel>

@@ -284,7 +284,7 @@ public sealed partial class MainWindow : Window
         // stays Open Song).
         if (!OperatingSystem.IsMacOS() && e.KeyModifiers == KeyModifiers.Control)
         {
-            var bars = Digit(e.Key);
+            var bars = Digit(e);
             if (e.Key == Key.O) { vm.ChooseFileCommand.Execute(null); e.Handled = true; }
             else if (e.Key == Key.E) { e.Handled = vm.HandleShortcut(Shortcut.ExportStems); }
             else if (bars is 1 or 2 or 4 or 8) { e.Handled = vm.HandleShortcut(Shortcut.LoopBars, bars); }
@@ -304,7 +304,8 @@ public sealed partial class MainWindow : Window
 
         var shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
         if (e.KeySymbol == "?") { if (vm.HandleShortcut(Shortcut.ShowShortcuts)) e.Handled = true; return; }
-        var digit = Digit(e.Key);
+        var digit = Digit(e);
+        var loop = ShortcutKeys.LoopPunctuation(e.KeySymbol, e.Key switch { Key.OemComma => ',', Key.OemPeriod => '.', _ => null }, shift);
         var handled = e.Key switch
         {
             Key.Space => vm.HandleShortcut(Shortcut.PlayPause),
@@ -318,8 +319,7 @@ public sealed partial class MainWindow : Window
             Key.I when !shift => vm.HandleShortcut(Shortcut.LoopStart),
             Key.O when !shift => vm.HandleShortcut(Shortcut.LoopEnd),
             Key.R => Keyed(shift ? PracticeAction.ClearLoop : null, vm.HandleShortcut(shift ? Shortcut.LoopClear : Shortcut.LoopToggle)),
-            Key.OemComma => Keyed(shift ? PracticeAction.HalveLoop : PracticeAction.MoveLoopBack, vm.HandleShortcut(shift ? Shortcut.LoopHalve : Shortcut.LoopBack)),
-            Key.OemPeriod => Keyed(shift ? PracticeAction.DoubleLoop : PracticeAction.MoveLoopForward, vm.HandleShortcut(shift ? Shortcut.LoopDouble : Shortcut.LoopForward)),
+            _ when loop is { } l => Keyed(PracticeFor(l), vm.HandleShortcut(l)),
             Key.C when !shift => vm.HandleShortcut(Shortcut.CountInToggle),
             Key.T when !shift => HandleTap(vm),
             Key.Escape => vm.HandleShortcut(Shortcut.Close),
@@ -345,11 +345,25 @@ public sealed partial class MainWindow : Window
         return false;
     }
 
-    private static int Digit(Key key) => key switch
+    private static PracticeAction PracticeFor(Shortcut loop) => loop switch
     {
-        >= Key.D0 and <= Key.D9 => key - Key.D0,
-        >= Key.NumPad0 and <= Key.NumPad9 => key - Key.NumPad0,
-        _ => -1,
+        Shortcut.LoopHalve => PracticeAction.HalveLoop,
+        Shortcut.LoopDouble => PracticeAction.DoubleLoop,
+        Shortcut.LoopBack => PracticeAction.MoveLoopBack,
+        _ => PracticeAction.MoveLoopForward,
+    };
+
+    // The digit keys by position when the layout gives them another meaning (French AZERTY types symbols on the top row
+    // without Shift; Windows still reports them as digits, X11 does not).
+    private static int Digit(KeyEventArgs e) => e.Key switch
+    {
+        >= Key.D0 and <= Key.D9 => e.Key - Key.D0,
+        >= Key.NumPad0 and <= Key.NumPad9 => e.Key - Key.NumPad0,
+        _ => e.PhysicalKey switch
+        {
+            >= PhysicalKey.Digit0 and <= PhysicalKey.Digit9 => e.PhysicalKey - PhysicalKey.Digit0,
+            _ => -1,
+        },
     };
 
     // ------------------------------------------------------------------ files
