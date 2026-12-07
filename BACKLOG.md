@@ -4,6 +4,11 @@
 
 ## Next
 
+- **Cache management, visibility and settings.** Found 2026-12-07 on the Mac Studio: Core ML's compiled-model cache (`com.apple.e5rt.e5bundlecache`, ~236 MB a bundle) piles up under `~/Library/Caches/<process name>/` for every process that loads the model, and nothing evicts it. In one week (macOS build 26B131): `StemSplitter.Engine.Native.Tests` 30 GB (139 bundles), `python` 21 GB (196), `StemSplitter.Cli.Tests` 11 GB (53), `dotnet` 6.7 GB, `StemSplitter.Core.Tests` 5.4 GB, the app itself (`net.iadev.stem-splitter`) 4.8 GB (23), `Harness` 3 GB (214); about 82 GB in all, plus the app's own library cache `~/Library/Caches/stem-splitter` (1.6 GB of `stems.i16`). Every model load seems to compile a fresh bundle, likely because the model is compiled into a new temp path each time, so Core ML never gets a cache hit. To do:
+  - Find why each load makes a new bundle (stable compiled-model path? load from the app's own compile cache?) and stop the growth at the source.
+  - Tests: point Core ML at a temp cache or clean the e5 bundle cache in teardown, so the test runners stop leaving GBs behind.
+  - Settings: show how much the library cache and the Core ML cache use, a "Clear cache" button, and a size cap (oldest tracks' stems evicted first).
+  - Uninstall notes (README, Linux too) list every cache folder, including the per-process Core ML ones.
 - Menu bar on Windows and Linux: neither shows one (`NativeMenu` without a `NativeMenuBar`), so File, Practice and Help are invisible, and Help > Run Benchmark has no other way in. Found in the 2.1.0 work (B11).
 - Windows: Alt+Shift (snap bypass during a Shift-drag) is the default input-language switch; pick another bypass there.
 - Windows AZERTY: `-` arrives as D6 and mutes strip 6 instead of slowing down; `=`/`+` and `[` `]` likely similar. Map 2.0 keys by layout, as 2.1.0 does for the loop keys.
