@@ -46,7 +46,7 @@ Three practice features, built as one release on the tempo code that already exi
 | B10 Testing: UI and hands-on sign-off | Opus (nuanced UI checks) | ✅ Done | 41 | Ends at an owner gate, hands-on on the Mac |
 | B11 Windows and Linux | Opus | ✅ Done | 21 | Remote lanes, menus and the bypass key on both |
 | B12 Localization drafts | Sonnet | 🔄 In Progress | — | `/iadev:localize`, five languages, drafts marked needs review |
-| B13 Online guide, page copy and docs | Sonnet | 🔄 In Progress | 6 | Text done; screenshot retake after B11 |
+| B13 Online guide, page copy and docs | Sonnet | ✅ Done | 6 | Plus the screenshot retake after B11 |
 | B14 Release 2.1.0 | Opus (release judgement) | ⬜ Not Started | — | Build 7; push and publish need the owner's say-so |
 
 ## Table of Contents
@@ -407,7 +407,7 @@ Workers must complete all items; see [Shared Worker Rules](#shared-worker-rules)
 **Model:** Sonnet. **Depends on:** B10 (behaviour final). May run beside B11 and B12, except the page strings, which B12 translates.
 
 - [x] `deploy/guide/index.html` (English only): rewrite "Count-in and tap tempo" to cover the grid and corrections; add "Loops that snap to the beat" and "Speed trainer" sections; add the new keys to the "Loop and tempo" shortcut table. Plain words for a musician, in the guide's existing voice.
-- [ ] Retake `deploy/guide/loop.png` and `count-in.png` and add `trainer.png`, using the isolated demo copy described in `RESUME.md` (`STEM_DEMO=1`, temp data and cache, never activating the app with osascript; warn the owner that a launch takes focus). Three images, no more. *(Deferred until B11 finishes; `trainer.png` is a placeholder copy of `loop.png` for now.)*
+- [x] Retake `deploy/guide/loop.png` and `count-in.png` and add `trainer.png`, using the isolated demo copy described in `RESUME.md` (`STEM_DEMO=1`, temp data and cache, never activating the app with osascript; warn the owner that a launch takes focus). Three images, no more. *(Done after B11, `5635bf3`.)*
 - [x] `deploy/release-notes-2.1.0.html`, in the form of the 2.0.1 notes.
 - [x] `deploy/i18n/en.json`: one new feature line for the download page (FU8), no new screenshot or section; B12 translates it.
 - [x] `native/README.md`: the app section (grid, snapping, trainer, the settings keys, the new commands) and the count-in paragraph.
@@ -519,6 +519,8 @@ The menu bar has File and Help today. **Default:** one new menu, proposed in B1 
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry` (24-hour time), with links to the sections affected.
+
+**2026-12-06 21:20** - B13 screenshots done (`5635bf3`): `loop.png`, `count-in.png` and a real `trainer.png` from the isolated demo copy; staging tests 72 passed. Orchestrator fixed the guide's count-in image height (289 to 660) and its trainer example (12 passes, matching the sheet, not the mockup's 14).
 
 **2026-12-06 21:00** - B11 done (`47d3c0f`). Windows and Linux lanes green, fast and slow, and the local fast gate green. Loop keys now follow the keyboard layout; the off-the-beat key is named per OS (Linux documents Alt for I/O, Ctrl for drags). Findings: **Windows and GNOME/WSLg Linux show no menu bar at all** (2.0.1 too: `NativeMenu` with no `NativeMenuBar`), so File, Practice and Help are invisible there; every Practice action is reachable from the waveform menu and keys, but **Help > Run Benchmark has no other way in**. On Windows, Alt+Shift (bypass plus Shift-drag) is the default input-language switch. Pre-existing: on Windows AZERTY, `-` arrives as D6 and mutes strip 6. The `[Slow]` trainer render test doesn't run on the remote slow lanes (they cover only ONNX). Left for the owner on Windows and Linux: the look of the marks, menus, sheet and narrow window; drags with the bypass; loop seam and trainer step by ear; live mode (needs the model there). All logged in `BACKLOG.md`.
 
