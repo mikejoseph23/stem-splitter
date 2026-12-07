@@ -661,7 +661,7 @@
                           <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
                             <TextBlock Text="{l:Tr Main.CountInTempo}" VerticalAlignment="Center" />
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
-                              <TextBox Name="BpmBox" Width="58" LostFocus="OnBpmLostFocus" KeyDown="OnBpmKeyDown" Text="{Binding CountInBpmText, Mode=OneWay}" HorizontalContentAlignment="Right"
+                              <TextBox Name="BpmBox" Width="58" LostFocus="OnBpmLostFocus" KeyDown="OnBpmKeyDown" Text="{Binding CountInBpmText, Mode=OneWay}" PlaceholderText="–" HorizontalContentAlignment="Right"
                                        AutomationProperties.Name="{l:Tr Main.CountInTempo}" />
                               <TextBlock Text="{l:Tr Main.CountInBpm}" Foreground="{StaticResource Ink3Brush}" VerticalAlignment="Center" Margin="0,0,4,0" />
                               <Button Name="HalfTempoButton" Theme="{StaticResource GearButton}" Classes="quiet chip" Classes.on="{Binding IsTempoHalved}" Content="½×" Width="36" Height="30" Padding="0"

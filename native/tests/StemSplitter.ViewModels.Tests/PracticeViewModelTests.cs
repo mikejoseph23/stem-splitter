@@ -173,6 +173,67 @@ public class PracticeViewModelTests
     }
 
     [Fact]
+    public async Task With_no_steady_beat_the_preset_keys_say_why_and_make_no_loop()
+    {
+        var (mock, vm) = await Loaded(new MockScenario { SeparationSpeed = 200, NoSteadyBeat = true });
+        await vm.SeekTo(10.2);
+
+        Assert.True(vm.HandleShortcut(Shortcut.LoopBars, 4));
+        await Task.Yield();
+        Assert.Null(mock.Current.Loop);
+        Assert.Contains("no steady beat", vm.AlertText, StringComparison.OrdinalIgnoreCase);
+
+        vm.DismissAlert();
+        Assert.True(vm.HandleShortcut(Shortcut.LoopForward)); // nothing to move yet: it says so
+        await Task.Yield();
+        Assert.Null(mock.Current.Loop);
+        Assert.False(string.IsNullOrEmpty(vm.AlertText));
+    }
+
+    [Fact]
+    public async Task Live_audio_takes_the_marks_and_the_trainer_away_the_keys_say_why_and_a_song_brings_them_back()
+    {
+        var (mock, vm) = await Loaded();
+        await vm.SeekTo(10.2);
+        await vm.LoopBars(4);
+        await vm.OpenSpeedTrainer();
+        await vm.Trainer.StartTrainingCommand.ExecuteAsync(null);
+        Assert.True(vm.IsTraining);
+        Assert.True(vm.BeatGrid!.HasGrid);
+
+        await vm.Live.StartSimulated("/music/fixture.wav");
+        Assert.Null(vm.BeatGrid); // no marks over live audio
+        Assert.Null(vm.Tempo);
+        Assert.False(vm.IsTraining); // the readout's mark goes
+        Assert.False(vm.HasTempo);
+
+        // Every practice key and the trainer say why, and nothing reaches the player.
+        int loopCommands = mock.Log.Count(n => n.StartsWith("loop.", StringComparison.Ordinal));
+        foreach (var (key, digit) in new[] { (Shortcut.LoopBars, 4), (Shortcut.LoopForward, 0), (Shortcut.LoopHalve, 0), (Shortcut.LoopStart, 0) })
+        {
+            vm.DismissAlert();
+            Assert.True(vm.HandleShortcut(key, digit), $"{key} was not handled in live mode");
+            await Task.Yield();
+            Assert.Equal(StemSplitter.Core.Player.StemPlayer.LoopNotLive, vm.AlertText);
+        }
+        Assert.Equal(loopCommands, mock.Log.Count(n => n.StartsWith("loop.", StringComparison.Ordinal)));
+        vm.DismissAlert();
+        await vm.OpenSpeedTrainer();
+        Assert.False(vm.Trainer.IsOpen);
+        Assert.Equal(StemSplitter.Core.Player.StemPlayer.TrainerNotLive, vm.AlertText);
+
+        // Back to a song: the grid is fetched again and the presets work; the trainer stays stopped.
+        await vm.Live.Stop();
+        await vm.OpenPath("/music/Practice Track.mp3");
+        mock.Advance(1.5);
+        await vm.GridFetch;
+        Assert.True(vm.BeatGrid!.HasGrid);
+        Assert.Null(vm.PracticeReason);
+        Assert.True(Item(vm, PracticeAction.Loop4Bars).IsEnabled);
+        Assert.False(vm.IsTraining);
+    }
+
+    [Fact]
     public async Task Presets_halve_double_move_and_clear_through_the_menu_and_the_keys()
     {
         var (mock, vm) = await Loaded();
@@ -311,9 +372,11 @@ public class PracticeViewModelTests
         Assert.False(vm.NudgeLaterCommand.CanExecute(null));
         Assert.False(vm.PickBeatsPerBarCommand.CanExecute("3"));
         Assert.Equal("No steady beat found, so play starts two seconds early instead of clicking.", vm.TempoSourceText);
+        Assert.Equal("", vm.CountInBpmText); // the box shows its dash, not a tempo the song does not have
 
         await vm.SetCountInBpmFromText("100");
         Assert.True(vm.HasTempo);
+        Assert.Equal("100", vm.CountInBpmText);
         Assert.True(vm.HalfTempoCommand.CanExecute(null));
         await vm.GridFetch;
         Assert.True(vm.BeatGrid!.HasGrid); // a typed tempo gets a phase: a grid to snap to

@@ -542,7 +542,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public bool IsCountInBeats8 => CountInBeats == 8;
 
     /// <summary>The tempo as the field shows it (no trailing zero: 120 or 97.5).</summary>
-    public string CountInBpmText => (CountIn?.Bpm ?? 120).ToString("0.#", CultureInfo.CurrentCulture);
+    public string CountInBpmText => Tempo is not null && !HasTempo ? "" // a song with no tempo: the box waits for one (its placeholder is a dash)
+        : (CountIn?.Bpm ?? 120).ToString("0.#", CultureInfo.CurrentCulture);
 
     /// <summary>Play starts from the loop's start when the playhead is inside a loop that is on.</summary>
     public bool CountInFromLoopStart => CountIn?.FromLoopStart ?? true;

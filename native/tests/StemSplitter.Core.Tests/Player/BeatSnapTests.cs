@@ -26,13 +26,20 @@ public class BeatSnapTests
     public void A_point_snaps_to_just_before_the_nearest_beat_or_bar_start_and_an_edge_stays_put()
     {
         var grid = Grid();
-        Assert.Equal(220, Lead); // 5 ms at 44.1 kHz
+        Assert.Equal(750, Lead); // 17 ms at 44.1 kHz
         Assert.Equal(new SnapResult(Edge(3), true, 3), BeatSnap.Snap(Phase + 3 * T + 3000, grid, LoopSnap.Beat));
         Assert.Equal(new SnapResult(Edge(4), true, 4), BeatSnap.Snap(Phase + 3 * T + T / 2 + 10, grid, LoopSnap.Beat));
         Assert.Equal(new SnapResult(Edge(4), true, 4), BeatSnap.Snap(Phase + 5 * T + 100, grid, LoopSnap.Bar)); // bars start on beats 0, 4, 8...
         Assert.Equal(new SnapResult(Edge(8), true, 8), BeatSnap.Snap(Phase + 6 * T + 100, grid, LoopSnap.Bar));
         Assert.Equal(new SnapResult(Edge(3), true, 3), BeatSnap.Snap(Edge(3), grid, LoopSnap.Beat)); // already on it
         Assert.Equal(new SnapResult(12345, false, -1), BeatSnap.Snap(12345, grid, LoopSnap.Off));
+    }
+
+    [Fact]
+    public void The_lead_is_longer_than_the_declick_so_the_fade_in_ends_before_the_beat()
+    {
+        int fade = new PlayerOptions().LoopFadeFrames;
+        Assert.True(BeatSnap.LeadSamples(44100) > fade, $"lead {BeatSnap.LeadSamples(44100)} frames, declick {fade}");
     }
 
     [Fact]

@@ -29,8 +29,14 @@ public readonly record struct LoopOnGrid(LoopSnap Snap, int? Bars, int StartBeat
 /// </remarks>
 public static class BeatSnap
 {
-    /// <summary>How far before its beat a snapped edge sits, in seconds (about the declick fade; tuned by ear).</summary>
-    public const double LeadSeconds = 0.005;
+    /// <summary>
+    /// How far before its beat a snapped edge sits, in seconds: the declick fade (5 ms) plus room for a detected beat
+    /// that lands a little after the hit's attack. Measured, not yet heard: 17 ms is the smallest lead that keeps the
+    /// first hit after the wrap whole (within 0.2 dB of it played straight through) and the seam free of clicks on 95 %
+    /// of one-bar loops in each of three songs (<c>native/tests/tools/LoopSeamBench</c>, B10). 5 ms clipped the hit on
+    /// about a quarter of the bars.
+    /// </summary>
+    public const double LeadSeconds = 0.017;
 
     /// <summary>An edge this close to where a beat's snapped edge would be (seconds) counts as on that beat.</summary>
     public const double OnGridSeconds = 0.004;

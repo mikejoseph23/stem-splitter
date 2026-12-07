@@ -24,7 +24,7 @@ public sealed partial class MainWindowViewModel
 
     /// <summary>The open track's tempo and grid summary, or null (no track, live mode).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasTempo), nameof(CorrectionTip), nameof(TempoNudgeText), nameof(IsNudged), nameof(IsBeatsPerBar3),
+    [NotifyPropertyChangedFor(nameof(HasTempo), nameof(CountInBpmText), nameof(CorrectionTip), nameof(TempoNudgeText), nameof(IsNudged), nameof(IsBeatsPerBar3),
         nameof(IsBeatsPerBar4), nameof(IsBeatsPerBar6), nameof(TempoSourceText), nameof(IsTempoTapped), nameof(IsTempoHalved), nameof(IsTempoDoubled))]
     [NotifyCanExecuteChangedFor(nameof(HalfTempoCommand), nameof(DoubleTempoCommand), nameof(NudgeEarlierCommand), nameof(NudgeLaterCommand),
         nameof(PickBeatsPerBarCommand), nameof(BarStartsHereCommand), nameof(UseDetectedTempoCommand))]

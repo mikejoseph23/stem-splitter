@@ -25,5 +25,6 @@
   <Folder Name="/tests/tools/">
     <Project Path="tests/tools/LibraryProbe/LibraryProbe.csproj" />
     <Project Path="tests/tools/TempoBench/TempoBench.csproj" />
+    <Project Path="tests/tools/LoopSeamBench/LoopSeamBench.csproj" />
   </Folder>
 </Solution>
