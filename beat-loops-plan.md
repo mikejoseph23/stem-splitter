@@ -46,7 +46,7 @@ Three practice features, built as one release on the tempo code that already exi
 | B10 Testing: UI and hands-on sign-off | Opus (nuanced UI checks) | ✅ Done | 41 | Ends at an owner gate, hands-on on the Mac |
 | B11 Windows and Linux | Opus | 🔄 In Progress | — | Remote lanes, menus and the bypass key on both |
 | B12 Localization drafts | Sonnet | ⬜ Not Started | — | `/iadev:localize`, five languages, drafts marked needs review |
-| B13 Online guide, page copy and docs | Sonnet | 🔄 In Progress | — | `deploy/guide/`, release notes, README, contract text |
+| B13 Online guide, page copy and docs | Sonnet | 🔄 In Progress | 6 | Text done; screenshot retake after B11 |
 | B14 Release 2.1.0 | Opus (release judgement) | ⬜ Not Started | — | Build 7; push and publish need the owner's say-so |
 
 ## Table of Contents
@@ -406,14 +406,14 @@ Workers must complete all items; see [Shared Worker Rules](#shared-worker-rules)
 
 **Model:** Sonnet. **Depends on:** B10 (behaviour final). May run beside B11 and B12, except the page strings, which B12 translates.
 
-- [ ] `deploy/guide/index.html` (English only): rewrite "Count-in and tap tempo" to cover the grid and corrections; add "Loops that snap to the beat" and "Speed trainer" sections; add the new keys to the "Loop and tempo" shortcut table. Plain words for a musician, in the guide's existing voice.
-- [ ] Retake `deploy/guide/loop.png` and `count-in.png` and add `trainer.png`, using the isolated demo copy described in `RESUME.md` (`STEM_DEMO=1`, temp data and cache, never activating the app with osascript; warn the owner that a launch takes focus). Three images, no more.
-- [ ] `deploy/release-notes-2.1.0.html`, in the form of the 2.0.1 notes.
-- [ ] `deploy/i18n/en.json`: one new feature line for the download page (FU8), no new screenshot or section; B12 translates it.
-- [ ] `native/README.md`: the app section (grid, snapping, trainer, the settings keys, the new commands) and the count-in paragraph.
-- [ ] `docs/stem-splitter-native-plan.md`, Player State and Mixer Rules: add "Tempo grid additions", "Loop snap additions" and "Speed trainer addition" paragraphs exactly as approved, dated with the owner's confirmation.
-- [ ] `README.md` feature list, `BACKLOG.md` (remove what shipped; named saved loops and the live tempo readout are already under Later), and the version lines in `CLAUDE.md`.
-- [ ] `THIRD-PARTY-NOTICES.md` only if a package was added (none is expected).
+- [x] `deploy/guide/index.html` (English only): rewrite "Count-in and tap tempo" to cover the grid and corrections; add "Loops that snap to the beat" and "Speed trainer" sections; add the new keys to the "Loop and tempo" shortcut table. Plain words for a musician, in the guide's existing voice.
+- [ ] Retake `deploy/guide/loop.png` and `count-in.png` and add `trainer.png`, using the isolated demo copy described in `RESUME.md` (`STEM_DEMO=1`, temp data and cache, never activating the app with osascript; warn the owner that a launch takes focus). Three images, no more. *(Deferred until B11 finishes; `trainer.png` is a placeholder copy of `loop.png` for now.)*
+- [x] `deploy/release-notes-2.1.0.html`, in the form of the 2.0.1 notes.
+- [x] `deploy/i18n/en.json`: one new feature line for the download page (FU8), no new screenshot or section; B12 translates it.
+- [x] `native/README.md`: the app section (grid, snapping, trainer, the settings keys, the new commands) and the count-in paragraph.
+- [x] `docs/stem-splitter-native-plan.md`, Player State and Mixer Rules: add "Tempo grid additions", "Loop snap additions" and "Speed trainer addition" paragraphs exactly as approved, dated with the owner's confirmation.
+- [x] `README.md` feature list, `BACKLOG.md` (remove what shipped; named saved loops and the live tempo readout are already under Later), and the version lines in `CLAUDE.md`. *(BACKLOG unchanged: nothing shipped was listed. CLAUDE.md now reads 2.1.0 unreleased; B14 updates it on release.)*
+- [x] `THIRD-PARTY-NOTICES.md` only if a package was added (none is expected).
 
 [Return to Top](#stem-splitter-210-beat-grid-loops-that-snap-and-a-speed-trainer)
 
@@ -519,6 +519,8 @@ The menu bar has File and Help today. **Default:** one new menu, proposed in B1 
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry` (24-hour time), with links to the sections affected.
+
+**2026-12-06 20:45** - B13 text done (worktree `d40247b`, cherry-picked to develop as `ed6e106`); staging tests 72 passed. Guide sections for the grid, snapping loops and the trainer; `deploy/release-notes-2.1.0.html`; page line `what.practice.beat` (English stand-ins in the five catalogs for B12); contract text in `docs/stem-splitter-native-plan.md`; README and `native/README.md`. Open: the screenshot retake (after B11), and `deploy/guide/trainer.png` is a placeholder copy of `loop.png`.
 
 **2026-12-06 20:35** - B10 automated part done (`a4ff5fc`). Fast green (95 s, 2023 tests), slow green (1275 s, 95 tests), hardware lane not run (owner away). Snap lead measured at 17 ms with a new `tests/tools/LoopSeamBench`, not yet heard. New view-model tests for live mode, no grid and the narrowest window; the no-tempo popover shows a dash, as mocked. The gallery command needs an absolute `STEM_GALLERY_DIR`. Hands-on pass skipped by the owner's override: checklist at `.orchestrator/beat-loops-plan/review-B10/hands-on-checklist.md` (includes the B8 menu/key dedupe, B9 right-click, and the lead value). B11 and B13 started; guide screenshot retakes deferred until B11 finishes so app builds don't collide.
 
