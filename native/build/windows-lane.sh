@@ -141,7 +141,9 @@ tar -C "$stage" -cf "$stage/tests.tar" native
 echo "   tests: $(du -h "$stage/tests.tar" | cut -f1)"
 
 echo "== $target: work folder %USERPROFILE%\\stem-gate"
-remote_ps '$w = Join-Path $env:USERPROFILE "stem-gate"; if (Test-Path "$w\native\bin") { Remove-Item -Recurse -Force "$w\native\bin" }; if (Test-Path "$w\native\golden") { Remove-Item -Recurse -Force "$w\native\golden" }; New-Item -ItemType Directory -Force "$w\tmp" | Out-Null; New-Item -ItemType Directory -Force "$w\model" | Out-Null; "ok"' >/dev/null
+# Removing native\golden also removes the generated clips the slow data put there, so the marker goes with it and the next
+# slow run sends the data again; a kept marker over deleted clips made every slow test after a fast run fail.
+remote_ps '$w = Join-Path $env:USERPROFILE "stem-gate"; if (Test-Path "$w\native\bin") { Remove-Item -Recurse -Force "$w\native\bin" }; if (Test-Path "$w\native\golden") { Remove-Item -Recurse -Force "$w\native\golden"; Remove-Item -Force -ErrorAction SilentlyContinue "$w\data.marker" }; New-Item -ItemType Directory -Force "$w\tmp" | Out-Null; New-Item -ItemType Directory -Force "$w\model" | Out-Null; "ok"' >/dev/null
 
 # Slow data: sent once per machine (about 0.6 GB), kept between runs unless --clean; a marker names what was sent.
 if [[ " $lanes " == *" slow "* ]]; then

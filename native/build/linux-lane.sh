@@ -138,7 +138,9 @@ COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -C "$stage" -cf "$stage/tes
 echo "   tests: $(du -h "$stage/tests.tar" | cut -f1)"
 
 echo "== $target: work folder ~/stem-gate-linux"
-remote_sh 'w="$HOME/stem-gate-linux"; rm -rf "$w/native" "$w/results"; mkdir -p "$w/tmp" "$w/model" "$w/results"; echo ok' >/dev/null
+# Removing native/ also removes the slow data inside it (generated clips, whole track), so the marker goes with it and the
+# next slow run sends the data again; a kept marker over deleted data made every slow test after a fast run fail.
+remote_sh 'w="$HOME/stem-gate-linux"; rm -rf "$w/native" "$w/results" "$w/data.marker"; mkdir -p "$w/tmp" "$w/model" "$w/results"; echo ok' >/dev/null
 
 if [[ " $lanes " == *" slow "* ]]; then
   marker="$(printf '%s %s %s\n' "$(stat -L -f '%z %m' "$model")" "$(du -skL "$generated/" | cut -f1)" "$( [[ -f "$whole" ]] && stat -L -f '%z' "$whole" || echo none)")"
