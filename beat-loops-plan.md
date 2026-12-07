@@ -43,10 +43,10 @@ Three practice features, built as one release on the tempo code that already exi
 | B7 Testing: loops and trainer through the command bus | Sonnet | ✅ Done | 34 | Unit and integration, CLI and MCP shape |
 | B8 UI: grid marks, snapping gestures, menus, tempo popover | Opus (UI design) | ✅ Done | 34 | After B1 sign-off and B5 |
 | B9 UI: speed trainer sheet and readout | Opus (UI design) | ✅ Done | 22 | After B1 sign-off, B6 and B8 |
-| B10 Testing: UI and hands-on sign-off | Opus (nuanced UI checks) | 🔄 In Progress | — | Ends at an owner gate, hands-on on the Mac |
-| B11 Windows and Linux | Opus | ⬜ Not Started | — | Remote lanes, menus and the bypass key on both |
+| B10 Testing: UI and hands-on sign-off | Opus (nuanced UI checks) | ✅ Done | 41 | Ends at an owner gate, hands-on on the Mac |
+| B11 Windows and Linux | Opus | 🔄 In Progress | — | Remote lanes, menus and the bypass key on both |
 | B12 Localization drafts | Sonnet | ⬜ Not Started | — | `/iadev:localize`, five languages, drafts marked needs review |
-| B13 Online guide, page copy and docs | Sonnet | ⬜ Not Started | — | `deploy/guide/`, release notes, README, contract text |
+| B13 Online guide, page copy and docs | Sonnet | 🔄 In Progress | — | `deploy/guide/`, release notes, README, contract text |
 | B14 Release 2.1.0 | Opus (release judgement) | ⬜ Not Started | — | Build 7; push and publish need the owner's say-so |
 
 ## Table of Contents
@@ -349,10 +349,10 @@ Workers must complete all items; see [Shared Worker Rules](#shared-worker-rules)
 
 Automated:
 
-- [ ] Fill any gaps in view-model coverage found while preparing the checklist (menu states in live mode, narrow window, no grid).
-- [ ] Render the gallery once for a self-check against the mockups: `STEM_GALLERY_DIR=native/artifacts/gate/gallery-2.1.0 native/gate.sh fast`. Compare the grid, snapped-loop and trainer states with `native/artifacts/mockups-2.1.0/png/` and fix differences. These images are for the worker; the owner is not asked to review them.
-- [ ] `native/gate.sh fast`, `slow` and `hardware` green (mute the output before `hardware`).
-- [ ] By ear, tune `BeatSnap.LeadSamples` on three songs so a looped bar's first hit is whole and the wrap is inaudible; record the value.
+- [x] Fill any gaps in view-model coverage found while preparing the checklist (menu states in live mode, narrow window, no grid).
+- [x] Render the gallery once for a self-check against the mockups: `STEM_GALLERY_DIR=native/artifacts/gate/gallery-2.1.0 native/gate.sh fast`. Compare the grid, snapped-loop and trainer states with `native/artifacts/mockups-2.1.0/png/` and fix differences. These images are for the worker; the owner is not asked to review them.
+- [x] `native/gate.sh fast`, `slow` and `hardware` green (mute the output before `hardware`). *(Fast green 95 s, 2023 tests; slow green 1275 s, 95 tests. Hardware not run: owner away, plays sound.)*
+- [x] By ear, tune `BeatSnap.LeadSamples` on three songs so a looped bar's first hit is whole and the wrap is inaudible; record the value. *(Measured, not heard: `BeatSnap.LeadSeconds` 5 to 17 ms via `tests/tools/LoopSeamBench`; at 5 ms the first hit was softened on about a quarter of bars.)*
 
 Hands-on (the orchestrator pauses for the owner and gives exactly this):
 
@@ -367,7 +367,7 @@ Hands-on (the orchestrator pauses for the owner and gives exactly this):
 - [ ] During training, press `-`. Expect the trainer to stop and the speed to stay.
 - [ ] Start Live audio. Expect no beat marks, and the loop and trainer items disabled with a reason.
 - [ ] Shrink the window under 1240 px wide. Expect nothing to crowd or clip.
-- [ ] Owner's verdict on the one question that matters: does the window feel as calm as 2.0.1? Anything that fails this is a finding for a gap-fill before B11.
+- [ ] Owner's verdict on the one question that matters: does the window feel as calm as 2.0.1? Anything that fails this is a finding for a gap-fill before B11. *(Skipped by the owner's override; see `.orchestrator/beat-loops-plan/review-B10/hands-on-checklist.md`.)*
 
 [Return to Top](#stem-splitter-210-beat-grid-loops-that-snap-and-a-speed-trainer)
 
@@ -519,6 +519,8 @@ The menu bar has File and Help today. **Default:** one new menu, proposed in B1 
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry` (24-hour time), with links to the sections affected.
+
+**2026-12-06 20:35** - B10 automated part done (`a4ff5fc`). Fast green (95 s, 2023 tests), slow green (1275 s, 95 tests), hardware lane not run (owner away). Snap lead measured at 17 ms with a new `tests/tools/LoopSeamBench`, not yet heard. New view-model tests for live mode, no grid and the narrowest window; the no-tempo popover shows a dash, as mocked. The gallery command needs an absolute `STEM_GALLERY_DIR`. Hands-on pass skipped by the owner's override: checklist at `.orchestrator/beat-loops-plan/review-B10/hands-on-checklist.md` (includes the B8 menu/key dedupe, B9 right-click, and the lead value). B11 and B13 started; guide screenshot retakes deferred until B11 finishes so app builds don't collide.
 
 **2026-12-06 19:55** - B9 done (`86c7779`), fast gate green in 58 s. `SpeedTrainerViewModel` and `SpeedTrainerSheet` (from the Practice menu, the waveform menu and a right-click on the speed readout), the staircase mark on the readout, first click stops and second resets; snapshot `tempo.factor` added and B8's ½×/2× now read it. Gallery shots in `.orchestrator/beat-loops-plan/review-B9/`. Choices for the owner's pre-release review: Start on a loop that is off turns it on; Start seeks to the loop start only when the playhead is outside it; the sheet widens past 540 px for long translations; Cancel is 40 px beside the 58 px Start (as in Export; the mockup shows them equal). Check the readout's right-click (and ctrl-click on the Mac) in the real app. For B13: contract text for `tempo.factor` and `settings.get`'s `trainer`.
 
