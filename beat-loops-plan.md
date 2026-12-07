@@ -47,7 +47,7 @@ Three practice features, built as one release on the tempo code that already exi
 | B11 Windows and Linux | Opus | ✅ Done | 21 | Remote lanes, menus and the bypass key on both |
 | B12 Localization drafts | Sonnet | ✅ Done | 31 | `/iadev:localize`, five languages, drafts marked needs review |
 | B13 Online guide, page copy and docs | Sonnet | ✅ Done | 6 | Plus the screenshot retake after B11 |
-| B14 Release 2.1.0 | Opus (release judgement) | ⬜ Not Started | — | Build 7; push and publish need the owner's say-so |
+| B14 Release 2.1.0 | Opus (release judgement) | 🔄 In Progress | — | Build 7; push and publish need the owner's say-so |
 
 ## Table of Contents
 
