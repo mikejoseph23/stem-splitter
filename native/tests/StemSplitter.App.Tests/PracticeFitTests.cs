@@ -10,13 +10,13 @@ using StemSplitter.ViewModels.Mock;
 namespace StemSplitter.App.Tests;
 
 /// <summary>
-/// 2.1.0's words in their places, in English and the pseudo-locale (longer, accented text): the count-in popover with
+/// 2.1.0's words in their places, in English, the pseudo-locale (longer, accented text) and the five drafted languages: the count-in popover with
 /// its correction rows, the loop button reading "4 bars", and the waveform's right-click menu. Nothing is cut and the
 /// popover keeps its width.
 /// </summary>
 public class PracticeFitTests
 {
-    public static TheoryData<string> Languages() => new() { "en", PseudoLocale.Name };
+    public static TheoryData<string> Languages() => new() { "en", PseudoLocale.Name, "fr", "de", "es", "ja", "zh-Hans" };
 
     [AvaloniaTheory]
     [MemberData(nameof(Languages))]

@@ -745,11 +745,11 @@
     <comment>Count-in settings: the tempo was detected from the drums. {0} is a whole number percentage of how sure the detection is, like 92.</comment>
   </data>
   <data name="Main.CountInTapped" xml:space="preserve">
-    <value>Tu tempo. Detectado: {0} bpm.</value>
+    <value>Su cuadrícula. Detectado: {0} bpm.</value>
     <comment>Count-in settings: the user tapped or typed the tempo, which overrides the detected one. {0} is the detected tempo in beats per minute, like 124.</comment>
   </data>
   <data name="Main.CountInTappedNoDetection" xml:space="preserve">
-    <value>Tu tempo.</value>
+    <value>Su cuadrícula.</value>
     <comment>Count-in settings: the user tapped or typed the tempo, and nothing was detected from the drums.</comment>
   </data>
   <data name="Main.CountInPreRoll" xml:space="preserve">
@@ -947,5 +947,253 @@
   <data name="Export.DoneButton" xml:space="preserve">
     <value>Listo</value>
     <comment>Export sheet's footer button after the stems have been written: closes the sheet.</comment>
+  </data>
+  <data name="Main.LoopBars.One" xml:space="preserve">
+    <value>{0} comp.</value>
+    <comment>The loop button's label when the loop is a whole number of bars on the beat grid (1). {0} is the number. Very short: it replaces the word 'Loop' on a small button.</comment>
+  </data>
+  <data name="Main.LoopBars.Other" xml:space="preserve">
+    <value>{0} comp.</value>
+    <comment>The loop button's label when the loop is a whole number of bars on the beat grid, as in '4 bars'. {0} is the number. Very short: it replaces the word 'Loop' on a small button.</comment>
+  </data>
+  <data name="Main.LoopTipTimes" xml:space="preserve">
+    <value>Bucle de {0} a {1}.</value>
+    <comment>Loop button's tooltip, second paragraph: the loop's exact start and end. {0} and {1} are times with tenths, like 1:25.5.</comment>
+  </data>
+  <data name="Main.LoopTipBars" xml:space="preserve">
+    <value>Bucle de {0} a {1}, {2}.</value>
+    <comment>Loop button's tooltip, second paragraph: the loop's exact start and end and its length. {0} and {1} are times with tenths, like 1:25.5; {2} is a length such as '4 bars'.</comment>
+  </data>
+  <data name="Main.TempoFromOthers" xml:space="preserve">
+    <value>Detectado a partir del bajo y otras partes (seguro al {0}%).</value>
+    <comment>Count-in popover: the drums were too weak, so the beat was detected from the bass and the other instruments. {0} is a whole number percentage of how sure the detection is, like 71.</comment>
+  </data>
+  <data name="Main.TempoFirst" xml:space="preserve">
+    <value>Marque o escriba un tempo primero.</value>
+    <comment>Tooltip of the tempo corrections (half, double, nudge, bars) in the count-in popover while there is no tempo to correct.</comment>
+  </data>
+  <data name="Main.TempoOutOfRange" xml:space="preserve">
+    <value>El tempo debe estar entre 30 y 300 pulsos por minuto.</value>
+    <comment>Alert when halving or doubling the tempo would take it out of the range the app accepts.</comment>
+  </data>
+  <data name="Main.NudgeMs" xml:space="preserve">
+    <value>{0} ms</value>
+    <comment>Count-in popover, between the nudge arrows: how far the beat grid is moved, in milliseconds. {0} is a signed whole number like +20 or −10. Very short.</comment>
+  </data>
+  <data name="Practice.LoopBars.One" xml:space="preserve">
+    <value>Bucle de {0} compás</value>
+    <comment>Practice menu and the waveform's right-click menu: sets a loop of {0} bar (1) from the playhead. Menu item capitalization.</comment>
+  </data>
+  <data name="Practice.LoopBars.Other" xml:space="preserve">
+    <value>Bucle de {0} compases</value>
+    <comment>Practice menu and the waveform's right-click menu: sets a loop of {0} bars (2, 4 or 8) from the playhead. Menu item capitalization.</comment>
+  </data>
+  <data name="Practice.Halve" xml:space="preserve">
+    <value>Reducir bucle a la mitad</value>
+    <comment>Practice menu item: makes the loop half as long, keeping its start. Menu item capitalization.</comment>
+  </data>
+  <data name="Practice.Double" xml:space="preserve">
+    <value>Duplicar bucle</value>
+    <comment>Practice menu item: makes the loop twice as long, keeping its start. Menu item capitalization.</comment>
+  </data>
+  <data name="Practice.MoveBack" xml:space="preserve">
+    <value>Mover bucle atrás</value>
+    <comment>Practice menu item: moves the loop earlier by its own length. Menu item capitalization.</comment>
+  </data>
+  <data name="Practice.MoveForward" xml:space="preserve">
+    <value>Mover bucle adelante</value>
+    <comment>Practice menu item: moves the loop later by its own length. Menu item capitalization.</comment>
+  </data>
+  <data name="Practice.ClearLoop" xml:space="preserve">
+    <value>Limpiar bucle</value>
+    <comment>Practice menu item: removes the loop. Menu item capitalization.</comment>
+  </data>
+  <data name="Practice.SnapBeats" xml:space="preserve">
+    <value>Ajustar a pulsos</value>
+    <comment>Practice menu, a choice of three: loop edges land on the nearest beat. Menu item capitalization.</comment>
+  </data>
+  <data name="Practice.SnapBars" xml:space="preserve">
+    <value>Ajustar a compases</value>
+    <comment>Practice menu, a choice of three: loop edges land on the nearest bar start. Menu item capitalization.</comment>
+  </data>
+  <data name="Practice.SnapOff" xml:space="preserve">
+    <value>Sin ajuste</value>
+    <comment>Practice menu, a choice of three: loop edges stay exactly where they are put. Menu item capitalization.</comment>
+  </data>
+  <data name="Practice.SpeedTrainer" xml:space="preserve">
+    <value>Entrenador de velocidad…</value>
+    <comment>Practice menu item: opens the speed trainer, which raises the playback speed step by step while a loop repeats. Keep the ellipsis.</comment>
+  </data>
+  <data name="Practice.NoSong" xml:space="preserve">
+    <value>Abra una canción primero.</value>
+    <comment>Why the Practice menu's items are dimmed: no song is open.</comment>
+  </data>
+  <data name="Practice.NoGrid" xml:space="preserve">
+    <value>No se encontró un pulso estable. Los bucles siguen sus marcas.</value>
+    <comment>Why the bar presets are dimmed: no steady beat was found in this song, so loops are set exactly where the user marks them. First line of the waveform's right-click menu and the items' tooltip.</comment>
+  </data>
+  <data name="Practice.NoLoop" xml:space="preserve">
+    <value>Defina un bucle primero, con I y O o arrastrando con Mayús.</value>
+    <comment>Tooltip of the loop items (halve, double, move, clear) while no loop is set.</comment>
+  </data>
+  <data name="Shortcut.Or" xml:space="preserve">
+    <value>o</value>
+    <comment>Keyboard legend: the word between two key caps that do related things, as in 'Shift , or .'. One short word.</comment>
+  </data>
+  <data name="Shortcut.AltKey" xml:space="preserve">
+    <value>Alt</value>
+    <comment>Keyboard shortcuts sheet: the Alt key on Windows and Linux, printed on a small key cap. Use the name printed on keyboards in the language.</comment>
+  </data>
+  <data name="Shortcut.OptionName" xml:space="preserve">
+    <value>Opción</value>
+    <comment>The Option key on a Mac, named in a sentence (for example in a tooltip). Use the name Apple uses in the language.</comment>
+  </data>
+  <data name="Shortcut.AltOrCtrlName" xml:space="preserve">
+    <value>Alt o Ctrl</value>
+    <comment>The Alt or Control key on Linux, named in a sentence. Use the names printed on keyboards in the language.</comment>
+  </data>
+  <data name="Shortcut.OffBeat" xml:space="preserve">
+    <value>Fuera del pulso (mantener al fijar)</value>
+    <comment>Keyboard legend: holding this key while dragging a loop edge or pressing I or O puts the edge exactly there, not on the nearest beat. Short.</comment>
+  </data>
+  <data name="Shortcut.OffBeatLinux" xml:space="preserve">
+    <value>Fuera del pulso (mantener al arrastrar; {0} con I u O)</value>
+    <comment>Keyboard legend on Linux, beside the Alt and Ctrl key caps: either key held while dragging a loop edge puts the edge exactly there, not on the nearest beat; with I or O only Alt does it (Ctrl+O opens a song). {0} is the Alt key's name. Short.</comment>
+  </data>
+  <data name="Main.SnapBypassHint" xml:space="preserve">
+    <value>Mantenga {0} al arrastrar un extremo o presionar I u O para fijarlo fuera del pulso.</value>
+    <comment>Loop button's tooltip: holding this key puts a loop edge exactly where it is set, not on the nearest beat. {0} is the key's name ('Option' on a Mac, 'Alt' on Windows).</comment>
+  </data>
+  <data name="Main.SnapBypassHintLinux" xml:space="preserve">
+    <value>Mantenga {0} al presionar I u O, o {1} al arrastrar un extremo, para fijarlo fuera del pulso.</value>
+    <comment>Loop button's tooltip on Linux: holding these keys puts a loop edge exactly where it is set, not on the nearest beat. {0} is the Alt key's name, {1} is 'Alt or Ctrl'.</comment>
+  </data>
+  <data name="Shortcut.LoopBars" xml:space="preserve">
+    <value>Bucle de 1, 2, 4, 8 compases</value>
+    <comment>Keyboard legend: Command (Ctrl) with 1, 2, 4 or 8 sets a loop of that many bars. Short.</comment>
+  </data>
+  <data name="Shortcut.LoopScale" xml:space="preserve">
+    <value>Reducir a la mitad, duplicar el bucle</value>
+    <comment>Keyboard legend: Shift with comma halves the loop, Shift with period doubles it. Short.</comment>
+  </data>
+  <data name="Shortcut.LoopMove" xml:space="preserve">
+    <value>Mover el bucle atrás, adelante</value>
+    <comment>Keyboard legend: comma moves the loop back by its length, period forward. Short.</comment>
+  </data>
+  <data name="Trainer.Up" xml:space="preserve">
+    <value>Subir</value>
+    <comment>Speed trainer sheet: first word of the sentence 'Up 5 % every 2 passes', when the target is faster than the start. Short; sits before a number box.</comment>
+  </data>
+  <data name="Trainer.Down" xml:space="preserve">
+    <value>Bajar</value>
+    <comment>Speed trainer sheet: first word of the sentence 'Down 5 % every 2 passes', when the target is slower than the start. Short; sits before a number box.</comment>
+  </data>
+  <data name="Trainer.PassesWord.One" xml:space="preserve">
+    <value>pasada</value>
+    <comment>Speed trainer sheet: the word after the passes box in 'every 1 pass'. A pass is one time through the loop. Short.</comment>
+  </data>
+  <data name="Trainer.PassesWord.Other" xml:space="preserve">
+    <value>pasadas</value>
+    <comment>Speed trainer sheet: the word after the passes box in 'every 2 passes'. A pass is one time through the loop. Short.</comment>
+  </data>
+  <data name="Trainer.NoLoop" xml:space="preserve">
+    <value>Sin bucle definido</value>
+    <comment>Speed trainer sheet: under the title when no loop is set.</comment>
+  </data>
+  <data name="Trainer.LoopTimes" xml:space="preserve">
+    <value>Bucle de {0} a {1}</value>
+    <comment>Speed trainer sheet: under the title, the loop it trains. {0} and {1} are times like 1:25.</comment>
+  </data>
+  <data name="Trainer.LoopBars" xml:space="preserve">
+    <value>Bucle de {0} a {1}, {2}</value>
+    <comment>Speed trainer sheet: under the title, the loop it trains. {0} and {1} are times like 1:25, {2} is its length like '4 bars'.</comment>
+  </data>
+  <data name="Trainer.Explain" xml:space="preserve">
+    <value>El entrenador repite un bucle y lo acelera paso a paso. Defina un bucle con I y O, o comience desde aquí.</value>
+    <comment>Speed trainer sheet with no loop set, above a 'Loop 4 bars from here' button. I and O are the keys that set the loop's start and end; keep them as they are.</comment>
+  </data>
+  <data name="Trainer.ExplainNoGrid" xml:space="preserve">
+    <value>El entrenador repite un bucle y lo acelera paso a paso. Defina un bucle con I y O.</value>
+    <comment>Speed trainer sheet with no loop set and no beat grid (no button follows). I and O are the keys that set the loop's start and end; keep them as they are.</comment>
+  </data>
+  <data name="Trainer.PreviewRange" xml:space="preserve">
+    <value>{0} → {1}%</value>
+    <comment>Speed trainer sheet: the bold start of the preview line, from the start speed to the target. {0} and {1} are percentages (70, 100).</comment>
+  </data>
+  <data name="Trainer.Passes.One" xml:space="preserve">
+    <value>en {0} pasada</value>
+    <comment>Speed trainer sheet: the rest of the preview line after '70 → 100 %' when there is no loop to time. {0} is the number of passes before the target.</comment>
+  </data>
+  <data name="Trainer.Passes.Other" xml:space="preserve">
+    <value>en {0} pasadas</value>
+    <comment>Speed trainer sheet: the rest of the preview line after '70 → 100 %' when there is no loop to time. {0} is the number of passes before the target.</comment>
+  </data>
+  <data name="Trainer.PassesAndTime.One" xml:space="preserve">
+    <value>en {0} pasada, {1}</value>
+    <comment>Speed trainer sheet: the rest of the preview line after '70 → 100 %'. {0} is the number of passes before the target, {1} is a duration like 'about 2 minutes'.</comment>
+  </data>
+  <data name="Trainer.PassesAndTime.Other" xml:space="preserve">
+    <value>en {0} pasadas, {1}</value>
+    <comment>Speed trainer sheet: the rest of the preview line after '70 → 100 %'. {0} is the number of passes before the target, {1} is a duration like 'about 2 minutes'.</comment>
+  </data>
+  <data name="Trainer.AboutMinutes.One" xml:space="preserve">
+    <value>alrededor de {0} minuto</value>
+    <comment>Speed trainer sheet: how long the trainer takes to reach its target, inside the preview line. {0} is a whole number of minutes.</comment>
+  </data>
+  <data name="Trainer.AboutMinutes.Other" xml:space="preserve">
+    <value>alrededor de {0} minutos</value>
+    <comment>Speed trainer sheet: how long the trainer takes to reach its target, inside the preview line. {0} is a whole number of minutes.</comment>
+  </data>
+  <data name="Trainer.AboutSeconds.One" xml:space="preserve">
+    <value>alrededor de {0} segundo</value>
+    <comment>Speed trainer sheet: how long the trainer takes to reach its target, inside the preview line. {0} is a number of seconds.</comment>
+  </data>
+  <data name="Trainer.AboutSeconds.Other" xml:space="preserve">
+    <value>alrededor de {0} segundos</value>
+    <comment>Speed trainer sheet: how long the trainer takes to reach its target, inside the preview line. {0} is a number of seconds.</comment>
+  </data>
+  <data name="Trainer.Hint" xml:space="preserve">
+    <value>Se detiene si cambia la velocidad, limpia el bucle o abre otra canción.</value>
+    <comment>Speed trainer sheet footer, beside Start: what stops the trainer once it runs.</comment>
+  </data>
+  <data name="Trainer.NeedsLoop" xml:space="preserve">
+    <value>Requiere un bucle.</value>
+    <comment>Speed trainer sheet footer when no loop is set (Start is dimmed). Very short.</comment>
+  </data>
+  <data name="Trainer.TurnsLoopOn" xml:space="preserve">
+    <value>Iniciar activa el bucle.</value>
+    <comment>Speed trainer sheet footer when a loop is set but turned off. 'Start' is the button beside it.</comment>
+  </data>
+  <data name="Trainer.Running" xml:space="preserve">
+    <value>Pasada {0} de {1} al {2}%, siguiente {3}%</value>
+    <comment>Speed trainer sheet footer while it runs. {0} is the pass at this speed, {1} the passes at each speed, {2} the speed now and {3} the next one, in percent.</comment>
+  </data>
+  <data name="Trainer.Done" xml:space="preserve">
+    <value>Al {0}% desde la pasada {1}</value>
+    <comment>Speed trainer sheet footer once the target speed is reached. {0} is the target in percent, {1} the pass it was reached on.</comment>
+  </data>
+  <data name="Trainer.Cancel" xml:space="preserve">
+    <value>Cancelar</value>
+    <comment>Speed trainer sheet: the button that closes it without starting.</comment>
+  </data>
+  <data name="Trainer.Close" xml:space="preserve">
+    <value>Cerrar</value>
+    <comment>Speed trainer sheet: the button that closes it while the trainer keeps running.</comment>
+  </data>
+  <data name="Main.TrainerTip" xml:space="preserve">
+    <value>Entrenador de velocidad: pasada {0} de {1} al {2}%, siguiente {3}%.</value>
+    <comment>Tooltip of the speed readout while the speed trainer runs. {0} is the pass at this speed, {1} the passes at each speed, {2} the speed now and {3} the next one, in percent.</comment>
+  </data>
+  <data name="Main.TrainerDoneTip" xml:space="preserve">
+    <value>Entrenador de velocidad terminado: al {0}% desde la pasada {1}.</value>
+    <comment>Tooltip of the speed readout once the speed trainer has reached its target. {0} is the target in percent, {1} the pass it was reached on.</comment>
+  </data>
+  <data name="Main.TrainerStopHint" xml:space="preserve">
+    <value>Haga clic en el número para detener el entrenador.</value>
+    <comment>Second line of the speed readout's tooltip while the speed trainer runs.</comment>
+  </data>
+  <data name="Main.TrainerStopName" xml:space="preserve">
+    <value>Detener el entrenador de velocidad</value>
+    <comment>Accessibility name of the speed readout while the speed trainer runs (clicking it stops the trainer).</comment>
   </data>
 </root>

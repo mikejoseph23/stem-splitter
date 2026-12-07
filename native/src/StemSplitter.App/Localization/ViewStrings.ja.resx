@@ -852,4 +852,112 @@
     <value>Web上のガイドをブラウザで開きます</value>
     <comment>Tooltip on the 'Stem Splitter Guide' links in Settings &gt; General and on the keyboard shortcuts sheet.</comment>
   </data>
+  <data name="Menu.Practice" xml:space="preserve">
+    <value>練習</value>
+    <comment>Menu bar (macOS): the menu that holds the loop presets, the snap choice and the speed trainer, between File and Help. One short word.</comment>
+  </data>
+  <data name="Main.TempoHalf" xml:space="preserve">
+    <value>テンポを半分にする</value>
+    <comment>Count-in popover: the ½× button's tooltip and accessible name. Halves the tempo in effect (124 becomes 62), the usual detection error.</comment>
+  </data>
+  <data name="Main.TempoDouble" xml:space="preserve">
+    <value>テンポを2倍にする</value>
+    <comment>Count-in popover: the 2× button's tooltip and accessible name. Doubles the tempo in effect (62 becomes 124).</comment>
+  </data>
+  <data name="Main.CountInNudge" xml:space="preserve">
+    <value>ずらす</value>
+    <comment>Count-in popover: label of the row that moves every beat of the grid a little earlier or later. One short word.</comment>
+  </data>
+  <data name="Main.NudgeEarlier" xml:space="preserve">
+    <value>すべての拍を10 ms早める</value>
+    <comment>Count-in popover: the left arrow's tooltip and accessible name in the Nudge row.</comment>
+  </data>
+  <data name="Main.NudgeLater" xml:space="preserve">
+    <value>すべての拍を10 ms遅らせる</value>
+    <comment>Count-in popover: the right arrow's tooltip and accessible name in the Nudge row.</comment>
+  </data>
+  <data name="Main.CountInBar" xml:space="preserve">
+    <value>小節</value>
+    <comment>Count-in popover: label of the row that sets how many beats are in a bar and where bar 1 starts. One short word.</comment>
+  </data>
+  <data name="Main.CountInBeats" xml:space="preserve">
+    <value>拍</value>
+    <comment>Count-in popover: after the 3, 4 and 6 buttons, as in '4 beats' (in a bar). One short word, lower case.</comment>
+  </data>
+  <data name="Main.BarStartsHere" xml:space="preserve">
+    <value>ここから</value>
+    <comment>Count-in popover: button that makes bar 1 start on the beat nearest the playhead. Very short: it sits on a small button.</comment>
+  </data>
+  <data name="Main.BarStartsHereHint" xml:space="preserve">
+    <value>再生ヘッドに最も近い拍から1小節目を始めます。</value>
+    <comment>Tooltip of the 'Starts here' button in the count-in popover.</comment>
+  </data>
+  <data name="Trainer.Title" xml:space="preserve">
+    <value>スピードトレーナー</value>
+    <comment>Title of the speed trainer sheet (Practice &gt; Speed Trainer…).</comment>
+  </data>
+  <data name="Trainer.CloseSheet" xml:space="preserve">
+    <value>スピードトレーナーを閉じる</value>
+    <comment>Accessibility name and tooltip of the speed trainer sheet's close (x) button.</comment>
+  </data>
+  <data name="Trainer.From" xml:space="preserve">
+    <value>開始</value>
+    <comment>Speed trainer sheet: first word of the sentence 'From 70 % to 100 %'. Short; sits before a number box.</comment>
+  </data>
+  <data name="Trainer.To" xml:space="preserve">
+    <value>目標</value>
+    <comment>Speed trainer sheet: the word between the two speeds in 'From 70 % to 100 %'. Short.</comment>
+  </data>
+  <data name="Trainer.Every" xml:space="preserve">
+    <value>毎</value>
+    <comment>Speed trainer sheet: the word in 'Up 5 % every 2 passes'. Short.</comment>
+  </data>
+  <data name="Trainer.Start" xml:space="preserve">
+    <value>開始</value>
+    <comment>Speed trainer sheet: the button that starts the trainer on the loop.</comment>
+  </data>
+  <data name="Trainer.Stop" xml:space="preserve">
+    <value>停止</value>
+    <comment>Speed trainer sheet: the button that stops a running trainer (the speed stays where it is).</comment>
+  </data>
+  <data name="Trainer.LoopFromHere" xml:space="preserve">
+    <value>ここから4小節のループ</value>
+    <comment>Speed trainer sheet with no loop: the button that sets a loop of 4 bars from the playhead.</comment>
+  </data>
+  <data name="Trainer.Stairs" xml:space="preserve">
+    <value>プラン（1回ごとに1本）</value>
+    <comment>Accessibility name of the speed trainer sheet's staircase picture: one bar per pass of the loop, taller for faster.</comment>
+  </data>
+  <data name="Trainer.StartDown" xml:space="preserve">
+    <value>開始速度を下げる</value>
+    <comment>Accessibility name of the minus button beside the trainer's start speed.</comment>
+  </data>
+  <data name="Trainer.StartUp" xml:space="preserve">
+    <value>開始速度を上げる</value>
+    <comment>Accessibility name of the plus button beside the trainer's start speed.</comment>
+  </data>
+  <data name="Trainer.TargetDown" xml:space="preserve">
+    <value>目標を下げる</value>
+    <comment>Accessibility name of the minus button beside the trainer's target speed.</comment>
+  </data>
+  <data name="Trainer.TargetUp" xml:space="preserve">
+    <value>目標を上げる</value>
+    <comment>Accessibility name of the plus button beside the trainer's target speed.</comment>
+  </data>
+  <data name="Trainer.StepDown" xml:space="preserve">
+    <value>上げ幅を小さく</value>
+    <comment>Accessibility name of the minus button beside the trainer's step.</comment>
+  </data>
+  <data name="Trainer.StepUp" xml:space="preserve">
+    <value>上げ幅を大きく</value>
+    <comment>Accessibility name of the plus button beside the trainer's step.</comment>
+  </data>
+  <data name="Trainer.EveryDown" xml:space="preserve">
+    <value>各速度の回数を減らす</value>
+    <comment>Accessibility name of the minus button beside the trainer's passes at each speed.</comment>
+  </data>
+  <data name="Trainer.EveryUp" xml:space="preserve">
+    <value>各速度の回数を増やす</value>
+    <comment>Accessibility name of the plus button beside the trainer's passes at each speed.</comment>
+  </data>
 </root>

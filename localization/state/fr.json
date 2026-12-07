@@ -1228,6 +1228,10 @@
       "source": "This computer",
       "state": "needs_review"
     },
+    "Player.BeatsPerBarRange": {
+      "source": "A bar needs between {0} and {1} beats.",
+      "state": "needs_review"
+    },
     "Player.CountInBeatsRange": {
       "source": "The count-in needs between {0} and {1} clicks.",
       "state": "needs_review"
@@ -1240,6 +1244,18 @@
       "source": "A count-in works on a track, not on a live session.",
       "state": "needs_review"
     },
+    "Player.LoopBarsNoGrid": {
+      "source": "There is no steady beat here to count bars on. Tap the tempo first.",
+      "state": "needs_review"
+    },
+    "Player.LoopBarsNoRoom": {
+      "source": "There are not {0} bars of beats after here yet.",
+      "state": "needs_review"
+    },
+    "Player.LoopBarsRange": {
+      "source": "A loop can be {0} to {1} bars long.",
+      "state": "needs_review"
+    },
     "Player.LoopNeedsPoint": {
       "source": "Give the loop a start, an end or both, in seconds.",
       "state": "needs_review"
@@ -1248,12 +1264,28 @@
       "source": "Looping works on a track, not on a live session.",
       "state": "needs_review"
     },
+    "Player.LoopScaleChange": {
+      "source": "Make the loop half or double its length.",
+      "state": "needs_review"
+    },
+    "Player.LoopShiftDirection": {
+      "source": "Move the loop back or forward.",
+      "state": "needs_review"
+    },
+    "Player.LoopSnapUnknown": {
+      "source": "\"{0}\" is not a snap setting. Use beat, bar or off.",
+      "state": "needs_review"
+    },
     "Player.LoopTooShort": {
       "source": "A loop must be at least {0} seconds long.",
       "state": "needs_review"
     },
     "Player.NoLoop": {
       "source": "There is no loop to turn on. Set one first.",
+      "state": "needs_review"
+    },
+    "Player.NoLoopToChange": {
+      "source": "There is no loop yet. Set one first.",
       "state": "needs_review"
     },
     "Player.NoSuchStem": {
@@ -1300,8 +1332,52 @@
       "source": "Stop the live capture before opening a track.",
       "state": "needs_review"
     },
+    "Player.TempoBarStartValue": {
+      "source": "Give the bar start as \"here\" or a time in seconds.",
+      "state": "needs_review"
+    },
+    "Player.TempoFactor": {
+      "source": "The tempo can be halved, doubled or set back to normal.",
+      "state": "needs_review"
+    },
+    "Player.TempoNeedsChange": {
+      "source": "Give a tempo, half or double, a nudge, a bar start or the beats in a bar.",
+      "state": "needs_review"
+    },
+    "Player.TempoNoGrid": {
+      "source": "There are no beats to start a bar on yet. Tap the tempo first.",
+      "state": "needs_review"
+    },
+    "Player.TempoNotLive": {
+      "source": "The tempo and beat grid work on a track, not on a live session.",
+      "state": "needs_review"
+    },
     "Player.TrackGone": {
       "source": "The track is no longer in the library.",
+      "state": "needs_review"
+    },
+    "Player.TrainerEveryRange": {
+      "source": "The trainer plays each speed {0} to {1} times.",
+      "state": "needs_review"
+    },
+    "Player.TrainerNeedsLoop": {
+      "source": "The speed trainer speeds up a loop. Set a loop and turn it on first.",
+      "state": "needs_review"
+    },
+    "Player.TrainerNotLive": {
+      "source": "The speed trainer works on a track, not on a live session.",
+      "state": "needs_review"
+    },
+    "Player.TrainerSameSpeed": {
+      "source": "The start and target speeds are the same, so there is nothing to train.",
+      "state": "needs_review"
+    },
+    "Player.TrainerSpeedRange": {
+      "source": "The trainer's start and target speeds must be {0} to {1} %, in steps of {2}.",
+      "state": "needs_review"
+    },
+    "Player.TrainerStepRange": {
+      "source": "The trainer's step must be {0} to {1} %, in steps of {2}.",
       "state": "needs_review"
     },
     "Player.TransposeNotLive": {
@@ -2023,11 +2099,11 @@
       "state": "needs_review"
     },
     "Main.CountInTapped": {
-      "source": "Your tempo. Detected: {0} bpm.",
+      "source": "Your grid. Detected: {0} bpm.",
       "state": "needs_review"
     },
     "Main.CountInTappedNoDetection": {
-      "source": "Your tempo.",
+      "source": "Your grid.",
       "state": "needs_review"
     },
     "Main.DeviceLineTip": {
@@ -2062,6 +2138,14 @@
       "source": "Loading the model",
       "state": "needs_review"
     },
+    "Main.LoopBars.One": {
+      "source": "{0} bar",
+      "state": "needs_review"
+    },
+    "Main.LoopBars.Other": {
+      "source": "{0} bars",
+      "state": "needs_review"
+    },
     "Main.LoopNone": {
       "source": "Loop",
       "state": "needs_review"
@@ -2070,8 +2154,20 @@
       "source": "{0} to {1}",
       "state": "needs_review"
     },
+    "Main.LoopTipBars": {
+      "source": "Loop {0} to {1}, {2}.",
+      "state": "needs_review"
+    },
+    "Main.LoopTipTimes": {
+      "source": "Loop {0} to {1}.",
+      "state": "needs_review"
+    },
     "Main.NoSong": {
       "source": "No song open",
+      "state": "needs_review"
+    },
+    "Main.NudgeMs": {
+      "source": "{0} ms",
       "state": "needs_review"
     },
     "Main.OfDuration": {
@@ -2080,6 +2176,14 @@
     },
     "Main.RecordedMeta": {
       "source": "Recorded live session, {0}",
+      "state": "needs_review"
+    },
+    "Main.SnapBypassHint": {
+      "source": "Hold {0} while dragging an edge or pressing I or O to set it off the beat.",
+      "state": "needs_review"
+    },
+    "Main.SnapBypassHintLinux": {
+      "source": "Hold {0} while pressing I or O, or {1} while dragging an edge, to set it off the beat.",
       "state": "needs_review"
     },
     "Main.SpeedNotLive": {
@@ -2106,12 +2210,40 @@
       "source": "Starting up",
       "state": "needs_review"
     },
+    "Main.TempoFirst": {
+      "source": "Tap or type a tempo first.",
+      "state": "needs_review"
+    },
+    "Main.TempoFromOthers": {
+      "source": "Detected from the bass and other parts ({0} % sure).",
+      "state": "needs_review"
+    },
+    "Main.TempoOutOfRange": {
+      "source": "The tempo must be between 30 and 300 beats per minute.",
+      "state": "needs_review"
+    },
     "Main.TrackMeta.One": {
       "source": "{0} stem, separated by {1}",
       "state": "needs_review"
     },
     "Main.TrackMeta.Other": {
       "source": "{0} stems, separated by {1}",
+      "state": "needs_review"
+    },
+    "Main.TrainerDoneTip": {
+      "source": "Speed trainer done: at {0} % since pass {1}.",
+      "state": "needs_review"
+    },
+    "Main.TrainerStopHint": {
+      "source": "Click the number to stop the trainer.",
+      "state": "needs_review"
+    },
+    "Main.TrainerStopName": {
+      "source": "Stop the speed trainer",
+      "state": "needs_review"
+    },
+    "Main.TrainerTip": {
+      "source": "Speed trainer: pass {0} of {1} at {2} %, next {3} %.",
       "state": "needs_review"
     },
     "Main.TransposeNotLive": {
@@ -2286,6 +2418,62 @@
       "source": "For this computer",
       "state": "needs_review"
     },
+    "Practice.ClearLoop": {
+      "source": "Clear Loop",
+      "state": "needs_review"
+    },
+    "Practice.Double": {
+      "source": "Double Loop",
+      "state": "needs_review"
+    },
+    "Practice.Halve": {
+      "source": "Halve Loop",
+      "state": "needs_review"
+    },
+    "Practice.LoopBars.One": {
+      "source": "Loop {0} Bar",
+      "state": "needs_review"
+    },
+    "Practice.LoopBars.Other": {
+      "source": "Loop {0} Bars",
+      "state": "needs_review"
+    },
+    "Practice.MoveBack": {
+      "source": "Move Loop Back",
+      "state": "needs_review"
+    },
+    "Practice.MoveForward": {
+      "source": "Move Loop Forward",
+      "state": "needs_review"
+    },
+    "Practice.NoGrid": {
+      "source": "No steady beat found. Loops follow your marks.",
+      "state": "needs_review"
+    },
+    "Practice.NoLoop": {
+      "source": "Set a loop first, with I and O or a Shift-drag.",
+      "state": "needs_review"
+    },
+    "Practice.NoSong": {
+      "source": "Open a song first.",
+      "state": "needs_review"
+    },
+    "Practice.SnapBars": {
+      "source": "Snap to Bars",
+      "state": "needs_review"
+    },
+    "Practice.SnapBeats": {
+      "source": "Snap to Beats",
+      "state": "needs_review"
+    },
+    "Practice.SnapOff": {
+      "source": "Snap Off",
+      "state": "needs_review"
+    },
+    "Practice.SpeedTrainer": {
+      "source": "Speed Trainer…",
+      "state": "needs_review"
+    },
     "Recorder.RevealMac": {
       "source": "Show in Finder",
       "state": "needs_review"
@@ -2350,6 +2538,14 @@
       "source": "Welcome to Stem Splitter",
       "state": "needs_review"
     },
+    "Shortcut.AltKey": {
+      "source": "Alt",
+      "state": "needs_review"
+    },
+    "Shortcut.AltOrCtrlName": {
+      "source": "Alt or Ctrl",
+      "state": "needs_review"
+    },
     "Shortcut.Clear": {
       "source": "Clear mutes and solos",
       "state": "needs_review"
@@ -2402,12 +2598,24 @@
       "source": "Library",
       "state": "needs_review"
     },
+    "Shortcut.LoopBars": {
+      "source": "Loop 1, 2, 4, 8 bars",
+      "state": "needs_review"
+    },
     "Shortcut.LoopClear": {
       "source": "Clear the loop",
       "state": "needs_review"
     },
+    "Shortcut.LoopMove": {
+      "source": "Move the loop back, forward",
+      "state": "needs_review"
+    },
     "Shortcut.LoopPoints": {
       "source": "Loop start, end",
+      "state": "needs_review"
+    },
+    "Shortcut.LoopScale": {
+      "source": "Halve, double the loop",
       "state": "needs_review"
     },
     "Shortcut.LoopToggle": {
@@ -2416,6 +2624,22 @@
     },
     "Shortcut.Mute": {
       "source": "Mute a strip",
+      "state": "needs_review"
+    },
+    "Shortcut.OffBeat": {
+      "source": "Off the beat (hold while setting)",
+      "state": "needs_review"
+    },
+    "Shortcut.OffBeatLinux": {
+      "source": "Off the beat (hold while dragging; {0} with I or O)",
+      "state": "needs_review"
+    },
+    "Shortcut.OptionName": {
+      "source": "Option",
+      "state": "needs_review"
+    },
+    "Shortcut.Or": {
+      "source": "or",
       "state": "needs_review"
     },
     "Shortcut.PlayPause": {
@@ -2616,6 +2840,106 @@
     },
     "Strip.SoftSolo": {
       "source": "{0} ref",
+      "state": "needs_review"
+    },
+    "Trainer.AboutMinutes.One": {
+      "source": "about {0} minute",
+      "state": "needs_review"
+    },
+    "Trainer.AboutMinutes.Other": {
+      "source": "about {0} minutes",
+      "state": "needs_review"
+    },
+    "Trainer.AboutSeconds.One": {
+      "source": "about {0} second",
+      "state": "needs_review"
+    },
+    "Trainer.AboutSeconds.Other": {
+      "source": "about {0} seconds",
+      "state": "needs_review"
+    },
+    "Trainer.Cancel": {
+      "source": "Cancel",
+      "state": "needs_review"
+    },
+    "Trainer.Close": {
+      "source": "Close",
+      "state": "needs_review"
+    },
+    "Trainer.Done": {
+      "source": "At {0} % since pass {1}",
+      "state": "needs_review"
+    },
+    "Trainer.Down": {
+      "source": "Down",
+      "state": "needs_review"
+    },
+    "Trainer.Explain": {
+      "source": "The trainer repeats a loop and speeds it up a step at a time. Set a loop with I and O, or start from here.",
+      "state": "needs_review"
+    },
+    "Trainer.ExplainNoGrid": {
+      "source": "The trainer repeats a loop and speeds it up a step at a time. Set a loop with I and O.",
+      "state": "needs_review"
+    },
+    "Trainer.Hint": {
+      "source": "Stops if you change the speed, clear the loop or open another song.",
+      "state": "needs_review"
+    },
+    "Trainer.LoopBars": {
+      "source": "Loop {0} to {1}, {2}",
+      "state": "needs_review"
+    },
+    "Trainer.LoopTimes": {
+      "source": "Loop {0} to {1}",
+      "state": "needs_review"
+    },
+    "Trainer.NeedsLoop": {
+      "source": "Needs a loop.",
+      "state": "needs_review"
+    },
+    "Trainer.NoLoop": {
+      "source": "No loop set",
+      "state": "needs_review"
+    },
+    "Trainer.Passes.One": {
+      "source": "in {0} pass",
+      "state": "needs_review"
+    },
+    "Trainer.Passes.Other": {
+      "source": "in {0} passes",
+      "state": "needs_review"
+    },
+    "Trainer.PassesAndTime.One": {
+      "source": "in {0} pass, {1}",
+      "state": "needs_review"
+    },
+    "Trainer.PassesAndTime.Other": {
+      "source": "in {0} passes, {1}",
+      "state": "needs_review"
+    },
+    "Trainer.PassesWord.One": {
+      "source": "pass",
+      "state": "needs_review"
+    },
+    "Trainer.PassesWord.Other": {
+      "source": "passes",
+      "state": "needs_review"
+    },
+    "Trainer.PreviewRange": {
+      "source": "{0} → {1} %",
+      "state": "needs_review"
+    },
+    "Trainer.Running": {
+      "source": "Pass {0} of {1} at {2} %, next {3} %",
+      "state": "needs_review"
+    },
+    "Trainer.TurnsLoopOn": {
+      "source": "Start turns the loop on.",
+      "state": "needs_review"
+    },
+    "Trainer.Up": {
+      "source": "Up",
       "state": "needs_review"
     },
     "Updates.Checking": {
@@ -2844,6 +3168,14 @@
       "source": "back to live",
       "state": "needs_review"
     },
+    "Main.BarStartsHere": {
+      "source": "Starts here",
+      "state": "needs_review"
+    },
+    "Main.BarStartsHereHint": {
+      "source": "Bar 1 starts on the beat nearest the playhead.",
+      "state": "needs_review"
+    },
     "Main.BehindLive": {
       "source": "{0} behind live",
       "state": "needs_review"
@@ -2872,6 +3204,14 @@
       "source": "Count-in",
       "state": "needs_review"
     },
+    "Main.CountInBar": {
+      "source": "Bar",
+      "state": "needs_review"
+    },
+    "Main.CountInBeats": {
+      "source": "beats",
+      "state": "needs_review"
+    },
     "Main.CountInBpm": {
       "source": "bpm",
       "state": "needs_review"
@@ -2886,6 +3226,10 @@
     },
     "Main.CountInFromLoop": {
       "source": "Start from the loop's start",
+      "state": "needs_review"
+    },
+    "Main.CountInNudge": {
+      "source": "Nudge",
       "state": "needs_review"
     },
     "Main.CountInOn": {
@@ -3012,6 +3356,14 @@
       "source": "not separated yet",
       "state": "needs_review"
     },
+    "Main.NudgeEarlier": {
+      "source": "Move every beat 10 ms earlier",
+      "state": "needs_review"
+    },
+    "Main.NudgeLater": {
+      "source": "Move every beat 10 ms later",
+      "state": "needs_review"
+    },
     "Main.OpenAgain": {
       "source": "Open again",
       "state": "needs_review"
@@ -3090,6 +3442,14 @@
     },
     "Main.StopListeningTip": {
       "source": "Stop, and let the original play again",
+      "state": "needs_review"
+    },
+    "Main.TempoDouble": {
+      "source": "Double the tempo",
+      "state": "needs_review"
+    },
+    "Main.TempoHalf": {
+      "source": "Halve the tempo",
       "state": "needs_review"
     },
     "Main.TransposeDown": {
@@ -3186,6 +3546,10 @@
     },
     "Menu.OpenSong": {
       "source": "Open Song…",
+      "state": "needs_review"
+    },
+    "Menu.Practice": {
+      "source": "Practice",
       "state": "needs_review"
     },
     "Menu.RunBenchmark": {
@@ -3499,6 +3863,74 @@
     "Strip.SoloName": {
       "source": "Solo {0}",
       "state": "needs_review"
+    },
+    "Trainer.CloseSheet": {
+      "source": "Close the speed trainer",
+      "state": "needs_review"
+    },
+    "Trainer.Every": {
+      "source": "every",
+      "state": "needs_review"
+    },
+    "Trainer.EveryDown": {
+      "source": "Fewer passes at each speed",
+      "state": "needs_review"
+    },
+    "Trainer.EveryUp": {
+      "source": "More passes at each speed",
+      "state": "needs_review"
+    },
+    "Trainer.From": {
+      "source": "From",
+      "state": "needs_review"
+    },
+    "Trainer.LoopFromHere": {
+      "source": "Loop 4 bars from here",
+      "state": "needs_review"
+    },
+    "Trainer.Stairs": {
+      "source": "The plan, one bar per pass",
+      "state": "needs_review"
+    },
+    "Trainer.Start": {
+      "source": "Start",
+      "state": "needs_review"
+    },
+    "Trainer.StartDown": {
+      "source": "Start slower",
+      "state": "needs_review"
+    },
+    "Trainer.StartUp": {
+      "source": "Start faster",
+      "state": "needs_review"
+    },
+    "Trainer.StepDown": {
+      "source": "Smaller step",
+      "state": "needs_review"
+    },
+    "Trainer.StepUp": {
+      "source": "Bigger step",
+      "state": "needs_review"
+    },
+    "Trainer.Stop": {
+      "source": "Stop",
+      "state": "needs_review"
+    },
+    "Trainer.TargetDown": {
+      "source": "Lower target",
+      "state": "needs_review"
+    },
+    "Trainer.TargetUp": {
+      "source": "Higher target",
+      "state": "needs_review"
+    },
+    "Trainer.Title": {
+      "source": "Speed trainer",
+      "state": "needs_review"
+    },
+    "Trainer.To": {
+      "source": "to",
+      "state": "needs_review"
     }
   },
   "page": {
@@ -3696,6 +4128,10 @@
     },
     "what.live.title": {
       "source": "Live audio",
+      "state": "needs_review"
+    },
+    "what.practice.beat": {
+      "source": "Beat marks show where the beats and bars are. Loops land on the beat by themselves, and the speed trainer raises the speed each time round the loop.",
       "state": "needs_review"
     },
     "what.practice.body": {

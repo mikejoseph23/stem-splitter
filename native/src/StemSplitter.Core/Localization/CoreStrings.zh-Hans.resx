@@ -1620,9 +1620,61 @@
     <value>没有可开启的循环。请先设置一个。</value>
     <comment>Error when the loop is toggled with no loop set.</comment>
   </data>
+  <data name="Player.NoLoopToChange" xml:space="preserve">
+    <value>还没有循环。请先设置一个。</value>
+    <comment>Error when the loop is moved, halved or doubled with no loop set.</comment>
+  </data>
+  <data name="Player.LoopBarsRange" xml:space="preserve">
+    <value>循环可以是 {0} 到 {1} 小节长。</value>
+    <comment>Error when loop.bars is given a count out of range. {0} and {1} are whole numbers, like 1 and 64.</comment>
+  </data>
+  <data name="Player.LoopBarsNoGrid" xml:space="preserve">
+    <value>这里没有稳定的拍子可以数小节。请先点击速度。</value>
+    <comment>Error when a loop of whole bars is asked for where the beat grid is missing or not trusted (no beat detected or tapped there).</comment>
+  </data>
+  <data name="Player.LoopBarsNoRoom" xml:space="preserve">
+    <value>从这里往后还不够 {0} 小节的拍子。</value>
+    <comment>Error when a loop of whole bars would run past the beats found so far (the end of the song, or audio not analysed yet). {0} is the number of bars asked for.</comment>
+  </data>
+  <data name="Player.LoopSnapUnknown" xml:space="preserve">
+    <value>“{0}”不是吸附设置。请使用 beat、bar 或 off。</value>
+    <comment>Error for an unknown loop snap value. {0} is what the user typed. Keep beat, bar and off untranslated: they are the values to type.</comment>
+  </data>
+  <data name="Player.LoopShiftDirection" xml:space="preserve">
+    <value>请向 back 或 forward 方向移动循环。</value>
+    <comment>Error when loop.shift is given a direction other than back or forward. Keep back and forward untranslated: they are the values to type.</comment>
+  </data>
+  <data name="Player.LoopScaleChange" xml:space="preserve">
+    <value>请把循环长度改为 half 或 double。</value>
+    <comment>Error when loop.scale is given something other than half or double. Keep half and double untranslated: they are the values to type.</comment>
+  </data>
   <data name="Player.CountInNotLive" xml:space="preserve">
     <value>预备拍适用于曲目，不适用于现场会话。</value>
     <comment>Why the count-in is not available in live mode (also the disabled control's tooltip).</comment>
+  </data>
+  <data name="Player.TempoNotLive" xml:space="preserve">
+    <value>速度和拍网格只适用于曲目，不适用于实时会话。</value>
+    <comment>Why the tempo and beat grid commands are not available in live mode.</comment>
+  </data>
+  <data name="Player.TempoNeedsChange" xml:space="preserve">
+    <value>请给出速度、半速或倍速、微调、小节起点，或每小节的拍数。</value>
+    <comment>Error when a tempo correction is asked for without saying what to change, or with a value that is not a number.</comment>
+  </data>
+  <data name="Player.TempoFactor" xml:space="preserve">
+    <value>速度可以减半、加倍或恢复正常。</value>
+    <comment>Error when the half or double setting is not one of half, normal or double.</comment>
+  </data>
+  <data name="Player.BeatsPerBarRange" xml:space="preserve">
+    <value>每小节需要 {0} 到 {1} 拍。</value>
+    <comment>Error when the number of beats in a bar is out of range. {0} and {1} are whole numbers, like 2 and 12.</comment>
+  </data>
+  <data name="Player.TempoNoGrid" xml:space="preserve">
+    <value>还没有可作为小节起点的拍。请先点击速度。</value>
+    <comment>Error when the user says where a bar starts but the track has no beat grid (nothing detected or tapped).</comment>
+  </data>
+  <data name="Player.TempoBarStartValue" xml:space="preserve">
+    <value>小节起点请填 here 或以秒为单位的时间。</value>
+    <comment>Error when the bar start given on the command line is neither the word here nor a number of seconds. Keep "here" untranslated: it is what the user types.</comment>
   </data>
   <data name="Player.CountInBeatsRange" xml:space="preserve">
     <value>预备拍需要 {0} 到 {1} 下点击声。</value>
@@ -1731,5 +1783,29 @@
   <data name="Icons.NoneOnLinux" xml:space="preserve">
     <value>Linux 为每个应用显示普通图块，而不是应用自己的图标。</value>
     <comment>Live audio drawer, on Linux: why apps show a plain tile instead of their icon. One sentence.</comment>
+  </data>
+  <data name="Player.TrainerNotLive" xml:space="preserve">
+    <value>速度训练器只适用于曲目，不适用于实时会话。</value>
+    <comment>Why the speed trainer is not available in live mode.</comment>
+  </data>
+  <data name="Player.TrainerNeedsLoop" xml:space="preserve">
+    <value>速度训练器会逐步加快一个循环。请先设置循环并打开它。</value>
+    <comment>Error when the speed trainer is started with no loop, or with the loop turned off.</comment>
+  </data>
+  <data name="Player.TrainerSpeedRange" xml:space="preserve">
+    <value>训练器的起始速度和目标速度必须在 {0} 到 {1}% 之间，以 {2} 为一档。</value>
+    <comment>Error for a speed trainer start or target outside the speed range. {0} and {1} are percentages (50, 125), {2} is the step (5).</comment>
+  </data>
+  <data name="Player.TrainerStepRange" xml:space="preserve">
+    <value>训练器的每档增幅必须在 {0} 到 {1}% 之间，以 {2} 为一档。</value>
+    <comment>Error for a speed trainer step out of range. {0} and {1} are percentages (5, 15), {2} is the grid (5).</comment>
+  </data>
+  <data name="Player.TrainerEveryRange" xml:space="preserve">
+    <value>训练器每个速度播放 {0} 到 {1} 遍。</value>
+    <comment>Error for a number of passes per speed out of range. {0} and {1} are counts (1, 8). A pass is one time through the loop.</comment>
+  </data>
+  <data name="Player.TrainerSameSpeed" xml:space="preserve">
+    <value>起始速度和目标速度相同，没有可训练的内容。</value>
+    <comment>Error when the speed trainer's start speed equals its target speed.</comment>
   </data>
 </root>
