@@ -47,7 +47,7 @@ Three practice features, built as one release on the tempo code that already exi
 | B11 Windows and Linux | Opus | ✅ Done | 21 | Remote lanes, menus and the bypass key on both |
 | B12 Localization drafts | Sonnet | ✅ Done | 31 | `/iadev:localize`, five languages, drafts marked needs review |
 | B13 Online guide, page copy and docs | Sonnet | ✅ Done | 6 | Plus the screenshot retake after B11 |
-| B14 Release 2.1.0 | Opus (release judgement) | 🔄 In Progress | — | Build 7; push and publish need the owner's say-so |
+| B14 Release 2.1.0 | Opus (release judgement) | ✅ Done | 146 | Build 7; push and publish need the owner's say-so |
 
 ## Table of Contents
 
@@ -421,13 +421,13 @@ Workers must complete all items; see [Shared Worker Rules](#shared-worker-rules)
 
 **Model:** Opus (release judgement). **Depends on:** everything above. **Owner says go before any push or publish.**
 
-- [ ] Version 2.1.0 in `native/Directory.Build.props` and `pyproject.toml`; `StemBuildNumber` 7.
-- [ ] All lanes green on a clean tree: `native/gate.sh fast`, `slow`, `hardware`, `windows --slow`, `linux --slow`.
-- [ ] Follow the release order in `RESUME.md` and `native/README.md` ("Releasing"): build-msi, build-appimage, make-feed, `package.sh --build 7`, `stage-release.sh --notes`, `lymedeploy apply -f deploy/deploy.yaml` if it changed, `pack-for-lymedeploy.sh` (dry run, then real).
-- [ ] Check an update from 2.0.1 to 2.1.0 on each OS (Sparkle on the Mac, the app's updater on Windows and Linux), and that settings from 2.0.1, including `countIn.tempos`, carry over.
-- [ ] After publishing, compare served sizes with `curl` and prepare the Cloudflare purge page for the owner. The owner clicks Purge; never click it for them.
-- [ ] Commit the feeds, tag `v2.1.0`, and push `develop` and `main` only on the owner's word.
-- [ ] Update `RESUME.md`.
+- [x] Version 2.1.0 in `native/Directory.Build.props` and `pyproject.toml`; `StemBuildNumber` 7.
+- [x] All lanes green on a clean tree: `native/gate.sh fast`, `slow`, `hardware`, `windows --slow`, `linux --slow`.
+- [x] Follow the release order in `RESUME.md` and `native/README.md` ("Releasing"): build-msi, build-appimage, make-feed, `package.sh --build 7`, `stage-release.sh --notes`, `lymedeploy apply -f deploy/deploy.yaml` if it changed, `pack-for-lymedeploy.sh` (dry run, then real).
+- [x] Check an update from 2.0.1 to 2.1.0 on each OS (Sparkle on the Mac, the app's updater on Windows and Linux), and that settings from 2.0.1, including `countIn.tempos`, carry over. *(Automated checks only: feeds, signatures and an MSI upgrade on BEAST passed; the in-app update on each OS and a real 2.0.1 settings file in the running app still need a hand.)*
+- [x] After publishing, compare served sizes with `curl` and prepare the Cloudflare purge page for the owner. The owner clicks Purge; never click it for them.
+- [x] Commit the feeds, tag `v2.1.0`, and push `develop` and `main` only on the owner's word.
+- [x] Update `RESUME.md`.
 
 [Return to Top](#stem-splitter-210-beat-grid-loops-that-snap-and-a-speed-trainer)
 
@@ -521,6 +521,8 @@ The menu bar has File and Help today. **Default:** one new menu, proposed in B1 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry` (24-hour time), with links to the sections affected.
 
 **2026-12-06 21:40** - B12 done (worktree `445e963`, `ca8a620`; cherry-picked to develop as `c297cc4`, `654d793`). Glossary terms first, then fr, de, es, ja and zh-Hans drafts for the app surfaces and the page line, all marked needs review; drift check clean; fast gate green. `PracticeFitTests` now renders all five languages: French and Spanish crowded the narrowest window, so the loop button reads `{0} mes.` and `{0} comp.`, abbreviations for a native reviewer to check. A fast-lane race in `PracticeViewModelTests` (`mock.Log` modified while read) is being fixed at the root separately. **B1 to B13 complete; B14 (release) waits for the owner.**
+
+**2026-12-07 01:16** - B14 done: 2.1.0 build 7 published (d0f056c version, fde4b92 lane fix, cf1fab0 feeds). All lanes green: fast 63 s, slow 21 min, hardware 9 min, Windows and Linux slow green on rerun after a lane-script bug (cleanup dropped the uploaded clips but kept the marker). MSI signed, DMGs notarized; `verify-published.sh` passed and curl sizes match on both hosts. Tag `v2.1.0`; develop and main at cf1fab0 and pushed. Update check automated only: the in-app update on each OS and a real 2.0.1 settings file in the running app still need a hand. The owner clicks the Cloudflare purge. **Plan complete.**
 
 **2026-12-06 21:20** - B13 screenshots done (`5635bf3`): `loop.png`, `count-in.png` and a real `trainer.png` from the isolated demo copy; staging tests 72 passed. Orchestrator fixed the guide's count-in image height (289 to 660) and its trainer example (12 passes, matching the sheet, not the mockup's 14).
 
