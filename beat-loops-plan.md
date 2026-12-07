@@ -45,7 +45,7 @@ Three practice features, built as one release on the tempo code that already exi
 | B9 UI: speed trainer sheet and readout | Opus (UI design) | ✅ Done | 22 | After B1 sign-off, B6 and B8 |
 | B10 Testing: UI and hands-on sign-off | Opus (nuanced UI checks) | ✅ Done | 41 | Ends at an owner gate, hands-on on the Mac |
 | B11 Windows and Linux | Opus | ✅ Done | 21 | Remote lanes, menus and the bypass key on both |
-| B12 Localization drafts | Sonnet | 🔄 In Progress | — | `/iadev:localize`, five languages, drafts marked needs review |
+| B12 Localization drafts | Sonnet | ✅ Done | 31 | `/iadev:localize`, five languages, drafts marked needs review |
 | B13 Online guide, page copy and docs | Sonnet | ✅ Done | 6 | Plus the screenshot retake after B11 |
 | B14 Release 2.1.0 | Opus (release judgement) | ⬜ Not Started | — | Build 7; push and publish need the owner's say-so |
 
@@ -393,12 +393,12 @@ Workers must complete all items; see [Shared Worker Rules](#shared-worker-rules)
 
 **Model:** Sonnet (the `/iadev:localize` skill does the fan-out). **Depends on:** B9 (strings final), ideally B11 (key names per OS).
 
-- [ ] Add the new terms to `localization-glossary.md` first: beat, bar, snap, tempo, half and double time, nudge, pass, speed trainer. Musicians' usual words in each language, not literal translations.
-- [ ] Run `/iadev:localize` for French, German, Spanish, Japanese and Chinese (Simplified) over the three app surfaces (`app-core`, `app-ui`, `app-views` in `localization.json`).
-- [ ] Add the page strings for 2.1.0 to `deploy/i18n/en.json` (written in B13) and translate them (`page` surface).
-- [ ] Translations stay drafts marked needs review, as all current ones are; update `localization/review/<locale>.csv`. Do not mark anything shipped.
-- [ ] Drift check clean; `LocalizationCatalogTests` and the fast gate green.
-- [ ] Check the tight spots in each language with `STEM_LANGUAGE=<locale>` and a temp data and cache folder: the loop button's "4 bars", the menu, the popover's correction row, the trainer sheet. Japanese already crowds the strip header (known, in `RESUME.md`); do not add to it.
+- [x] Add the new terms to `localization-glossary.md` first: beat, bar, snap, tempo, half and double time, nudge, pass, speed trainer. Musicians' usual words in each language, not literal translations.
+- [x] Run `/iadev:localize` for French, German, Spanish, Japanese and Chinese (Simplified) over the three app surfaces (`app-core`, `app-ui`, `app-views` in `localization.json`).
+- [x] Add the page strings for 2.1.0 to `deploy/i18n/en.json` (written in B13) and translate them (`page` surface).
+- [x] Translations stay drafts marked needs review, as all current ones are; update `localization/review/<locale>.csv`. Do not mark anything shipped.
+- [x] Drift check clean; `LocalizationCatalogTests` and the fast gate green.
+- [x] Check the tight spots in each language with `STEM_LANGUAGE=<locale>` and a temp data and cache folder: the loop button's "4 bars", the menu, the popover's correction row, the trainer sheet. Japanese already crowds the strip header (known, in `RESUME.md`); do not add to it.
 
 [Return to Top](#stem-splitter-210-beat-grid-loops-that-snap-and-a-speed-trainer)
 
@@ -519,6 +519,8 @@ The menu bar has File and Help today. **Default:** one new menu, proposed in B1 
 ## Progress Log / Notes
 
 Newest first. Format: `**YYYY-MM-DD HH:MM** - entry` (24-hour time), with links to the sections affected.
+
+**2026-12-06 21:40** - B12 done (worktree `445e963`, `ca8a620`; cherry-picked to develop as `c297cc4`, `654d793`). Glossary terms first, then fr, de, es, ja and zh-Hans drafts for the app surfaces and the page line, all marked needs review; drift check clean; fast gate green. `PracticeFitTests` now renders all five languages: French and Spanish crowded the narrowest window, so the loop button reads `{0} mes.` and `{0} comp.`, abbreviations for a native reviewer to check. A fast-lane race in `PracticeViewModelTests` (`mock.Log` modified while read) is being fixed at the root separately. **B1 to B13 complete; B14 (release) waits for the owner.**
 
 **2026-12-06 21:20** - B13 screenshots done (`5635bf3`): `loop.png`, `count-in.png` and a real `trainer.png` from the isolated demo copy; staging tests 72 passed. Orchestrator fixed the guide's count-in image height (289 to 660) and its trainer example (12 passes, matching the sheet, not the mockup's 14).
 
