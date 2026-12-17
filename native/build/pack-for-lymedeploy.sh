@@ -130,6 +130,11 @@ Packing alone still works: $0 --version $VERSION --dry-run
 EOF
     exit 1
 fi
+# An x64 CLI under Rosetta reads DOTNET_ROOT_X64 before DOTNET_ROOT; with only DOTNET_ROOT set to the arm64 SDK it
+# fails to load hostfxr ("incompatible architecture"). Point it at the x64 runtime when there is one.
+if [[ -z "${DOTNET_ROOT_X64:-}" && -d /usr/local/share/dotnet/x64/host/fxr ]]; then
+    export DOTNET_ROOT_X64=/usr/local/share/dotnet/x64
+fi
 
 run() { # echo, then run unless --dry-run
     say "\$ $*"
