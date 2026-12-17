@@ -6,6 +6,19 @@
     <description>Stem Splitter updates</description>
     <language>en</language>
     <item>
+      <title>Version 2.1.1</title>
+      <pubDate>Thu, 17 Dec 2026 16:25:06 GMT</pubDate>
+      <sparkle:version>8</sparkle:version>
+      <sparkle:shortVersionString>2.1.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+      <description>&lt;h3&gt;Stem Splitter 2.1.1&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;On a Mac, you can drag the window by its top bar again, to move it or put it on another display.&lt;/li&gt;
+&lt;/ul&gt;
+</description>
+      <enclosure url="https://www.iadev.net/stem-splitter/StemSplitter-2.1.1-x64.dmg" length="41315516" type="application/octet-stream" sparkle:edSignature="WCNAlxqdtMNvvq9/p0yUTxlkMfsGYGngEfVa7zyCE1ubdyxUFCJTGFAm3pXEezCovBZJ4cFV0vpRVdtS8JzgCA==" />
+    </item>
+    <item>
       <title>Version 2.1.0</title>
       <pubDate>Mon, 07 Dec 2026 06:08:44 GMT</pubDate>
       <sparkle:version>7</sparkle:version>
