@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Chrome;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -53,6 +54,12 @@ public sealed partial class MainWindow : Window
             ExtendClientAreaToDecorationsHint = true;
             ExtendClientAreaTitleBarHeightHint = 76;
             TopBar.Padding = new Thickness(86, 12, 24, 12);
+
+            // Avalonia 12 drags an extended window only from elements marked as title bar. The role is inherited by
+            // descendants, so the bar's buttons are marked User to keep taking clicks.
+            WindowDecorationProperties.SetElementRole(TopBar, WindowDecorationsElementRole.TitleBar);
+            foreach (var button in TopBar.GetLogicalDescendants().OfType<Button>())
+                WindowDecorationProperties.SetElementRole(button, WindowDecorationsElementRole.User);
         }
     }
 
