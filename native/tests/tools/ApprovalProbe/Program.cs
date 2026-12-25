@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
@@ -32,9 +33,12 @@ var app = AppHost.Create(HostOptions.App with
 });
 try
 {
+    var language = CultureInfo.GetCultureInfo(Need("STEM_LANGUAGE"));
+    CultureInfo.CurrentUICulture = CultureInfo.DefaultThreadCurrentUICulture = language;
+    CultureInfo.CurrentCulture = CultureInfo.DefaultThreadCurrentCulture = language;
     return AppBuilder.Configure(() => new App(app)).UsePlatformDetect().WithInterFont().AfterSetup(_ => WatchForQuit()).StartWithClassicDesktopLifetime([]);
 }
-finally { await app.DisposeAsync(); }
+finally { app.DisposeAsync().AsTask().GetAwaiter().GetResult(); } // not awaited: the window's event loop is over
 
 void WatchForQuit()
 {

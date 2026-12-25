@@ -21,10 +21,11 @@ public class LibraryKeepViewTests
     private static async Task<(UiHarness Ui, LibraryDrawer Drawer)> Drawer()
     {
         var ui = new UiHarness();
-        ui.Mock.EditSong(Kept, t => t with { Kept = true });
-        ui.Mock.EditSong(Shared, t => t with { Shared = true });
-        ui.Mock.EditSong(Worked, t => t with { Shared = true, OwnWork = true });
-        ui.Mock.EditSong(Live, t => t with { Kept = true, Shared = true, OwnWork = true });
+        ui.Mock.EditSong(Kept, t => t with { Title = "The Lantern Room - Harbor Lights", Kept = true });
+        ui.Mock.EditSong(Shared, t => t with { Title = "Marcus Bell - Copper Sky", Shared = true });
+        ui.Mock.EditSong(Worked, t => t with { Title = "Marcus Bell - Slow Train Home", Shared = true, OwnWork = true });
+        ui.Mock.EditSong(Live, t => t with { Title = "Live: Rehearsal", Kept = true, Shared = true, OwnWork = true });
+        ui.Mock.EditSong("1c0ffee2d3e4f5a6-htdemucs", t => t with { Title = "Hana Ode - Paper Boats" });
         await ui.Vm.InitializeAsync();
         await ui.Vm.Library.Toggle();
         ui.Settle();
@@ -135,6 +136,20 @@ public class LibraryKeepViewTests
             var (ui, drawer) = await Drawer();
             Shot(ui, $"drawer-{lang}");
             Whole(drawer, lang);
+            foreach (string id in new[] { Kept, Live })
+            {
+                var row = Row(drawer, id);
+                row.ContextMenu!.Open(row);
+                ui.Settle(0.3);
+                if (Environment.GetEnvironmentVariable("STEM_GALLERY_DIR") is { Length: > 0 } dir)
+                {
+                    using var frame = TopLevel.GetTopLevel(row.ContextMenu)!.CaptureRenderedFrame()!; // the menu is a window of its own
+                    Directory.CreateDirectory(dir);
+                    frame.Save(Path.Combine(dir, $"menu-{lang}-{id[..4]}.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+                }
+                row.ContextMenu.Close();
+                ui.Settle(0.1);
+            }
             foreach (string id in new[] { Shared, Worked, Live, "e4d3c2b1a0f9e8d7-htdemucs" })
             {
                 ui.Vm.Library.Items.Single(i => i.Track.Id == id).AskDeleteCommand.Execute(null);
