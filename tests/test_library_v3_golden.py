@@ -42,6 +42,12 @@ def text(v):
     return v if isinstance(v, str) and v else None
 
 
+def without_extension(name):
+    """A dot at the very start or end does not begin an extension."""
+    match = re.fullmatch(r"(.+)\.[^.]+", name or "", re.DOTALL)
+    return match[1] if match else name
+
+
 def load(path):
     """The JSON object in ``path``; None when it is missing or damaged."""
     try:
@@ -119,7 +125,7 @@ class Song:
         self.source = self.find_source()
         self.source_name = text(self.song.get("source_name"))
         self.title = (text(self.song.get("title")) or text((meta or {}).get("title"))
-                      or (self.source_name or "").rpartition(".")[0] or folder.name)
+                      or without_extension(self.source_name) or folder.name)
         created = number(self.song.get("created"))
         self.created = created if created is not None else number((meta or {}).get("created")) or 0
         self.kept = (folder / "keep").exists() or bool(meta and meta.get("pinned") is True)
@@ -267,6 +273,14 @@ def test_a_song_reads_as_expected(library, song_id):
     want = dict(EXPECTED["libraries"][library]["songs"][song_id])
     del want["state_with_live_lock"]
     assert describe(Song(GOLDEN / library / "songs" / song_id)) == want
+
+
+def test_what_an_original_is_called_and_its_title():
+    for want in EXPECTED["file_names"]:
+        title = without_extension(want["source_name"])
+        ending = want["source_name"][len(title) + 1 :]
+        assert title == want["title"]
+        assert want["source_file"] == ("source." + ending.lower() if re.fullmatch(r"[A-Za-z0-9]+", ending) else "source.bin")
 
 
 @pytest.mark.parametrize("library, song_id", SONGS)

@@ -48,7 +48,7 @@ The rules are Part 2 of `docs/library-format.md`. Four implementations run the s
 
 | Path | What |
 |---|---|
-| `main/` | A library with every kind of song: from today's version (no `song.json`), a finished split with parts and saved versions, a partial split made by the built-in decoder, added without a split, made only of parts, deleted, a damaged `song.json` with and without a split, unknown files and values, a kept live session, a `meta.json` from a later format. Also a `.new-*`, a `.trash-*` and a `.moving/` folder, unfinished `.tmp` files, and folders that aren't songs |
+| `main/` | A library with every kind of song: from today's version (no `song.json`), a finished split with parts and saved versions, a partial split made by the built-in decoder, added without a split, made only of parts, deleted, a damaged `song.json` with and without a split, unknown files and values, a kept live session, a `meta.json` from a later format with and without a person's own files, no title but an original called `README`, `.demo` or `Take 1.wav~` (stored as `source.bin`), parts and saved versions added within one second. Also a `.new-*`, a `.trash-*` and a `.moving/` folder, unfinished `.tmp` files, and folders that aren't songs |
 | `newer-writer/` | `min_writer` is 4: opens read-only |
 | `newer-reader/` | `min_reader` is 4: must not be opened, and its song must not be listed |
 | `damaged/` | A cut-off `library.json`: must not be opened |
@@ -60,6 +60,7 @@ The rules are Part 2 of `docs/library-format.md`. Four implementations run the s
 
 - `reader_format`: the number the reader under test uses for itself, 3.
 - `mix_tolerance`: the largest allowed difference of any mixed sample.
+- `file_names[]`: for an original called `source_name`, the name it is stored under (`source_file`), and the `title` of a song that has no other.
 - `libraries.<name>.open`: `read_write`, `read_only`, `too_new` or `damaged`.
 - `libraries.<name>.songs.<id>`: exactly the songs a reader lists, in no particular order (the real order depends on file times).
 - `libraries.<name>.hidden`: every other entry of `songs/`, with the reason: `deleted`, `damaged` or `not_a_song`.
@@ -71,7 +72,7 @@ Each song has:
 |---|---|
 | `state` | `added`, `partly_split` or `split`, as the files are. They hold no `writer.lock` |
 | `state_with_live_lock` | The state after the test creates a `writer.lock` with the current time. With one 61 seconds old, it is `state` again |
-| `title`, `artist`, `source_name`, `added_by`, `created` | After the rules for missing and damaged values. `null` for none |
+| `title`, `artist`, `source_name`, `added_by`, `created` | `created` may have a fraction. After the rules for missing and damaged values. `null` for none |
 | `kept` | `keep` exists or `pinned` is true |
 | `source_file`, `source_sha256` | The original, or `null` |
 | `can_split` | Whether Stem Splitter could split it or finish it |
@@ -94,6 +95,7 @@ Each song has:
 - On Windows, open every file with read, write and delete sharing, and don't map any into memory ("Files on Windows" in the document).
 - File names are plain ASCII. Accents, emoji and Japanese are inside the JSON.
 - Skip `.DS_Store` files, which Finder adds.
+- No file here has the same key twice in one object, and a test must not depend on what a reader makes of that.
 
 ## `engine/` (committed)
 

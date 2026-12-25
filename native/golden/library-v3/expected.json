@@ -2,10 +2,97 @@
  "about": "Written by scripts/make_golden_library_v3.py. See native/golden/README.md and docs/library-format.md.",
  "reader_format": 3,
  "mix_tolerance": 1e-06,
+ "file_names": [
+  {
+   "source_name": "Song.m4a",
+   "source_file": "source.m4a",
+   "title": "Song"
+  },
+  {
+   "source_name": "SONG.MP3",
+   "source_file": "source.mp3",
+   "title": "SONG"
+  },
+  {
+   "source_name": "README",
+   "source_file": "source.bin",
+   "title": "README"
+  },
+  {
+   "source_name": ".demo",
+   "source_file": "source.bin",
+   "title": ".demo"
+  },
+  {
+   "source_name": ".demo.wav",
+   "source_file": "source.wav",
+   "title": ".demo"
+  },
+  {
+   "source_name": "Ends with a dot.",
+   "source_file": "source.bin",
+   "title": "Ends with a dot."
+  },
+  {
+   "source_name": "Mix v1.2",
+   "source_file": "source.2",
+   "title": "Mix v1"
+  },
+  {
+   "source_name": "Take 1.wav~",
+   "source_file": "source.bin",
+   "title": "Take 1"
+  },
+  {
+   "source_name": "Take 2.wav backup",
+   "source_file": "source.bin",
+   "title": "Take 2"
+  },
+  {
+   "source_name": "archive.tar.gz",
+   "source_file": "source.gz",
+   "title": "archive.tar"
+  },
+  {
+   "source_name": "Musik.t\u00f6ne",
+   "source_file": "source.bin",
+   "title": "Musik"
+  },
+  {
+   "source_name": "A - B. C.flac",
+   "source_file": "source.flac",
+   "title": "A - B. C"
+  },
+  {
+   "source_name": "...",
+   "source_file": "source.bin",
+   "title": "..."
+  }
+ ],
  "libraries": {
   "main": {
    "open": "read_write",
    "songs": {
+    "00e891b5ea7361fc-htdemucs": {
+     "state": "added",
+     "state_with_live_lock": "splitting",
+     "title": ".demo",
+     "artist": "Me",
+     "source_name": ".demo",
+     "added_by": "pmo",
+     "created": 1798230000,
+     "kept": false,
+     "source_file": "source.bin",
+     "source_sha256": "00e891b5ea7361fc774463cda85eb71a7026d195871acbfa1f7ca1398b97feac",
+     "can_split": true,
+     "length_samples": null,
+     "decoder": "ffmpeg",
+     "split": null,
+     "parts": [],
+     "ignored_parts": [],
+     "mixes": [],
+     "ignored_mixes": []
+    },
     "16aa127a38b6f965-htdemucs": {
      "state": "added",
      "state_with_live_lock": "splitting",
@@ -24,6 +111,69 @@
      "parts": [],
      "ignored_parts": [],
      "mixes": [],
+     "ignored_mixes": []
+    },
+    "3d0222909f1dc51b-htdemucs": {
+     "state": "partly_split",
+     "state_with_live_lock": "splitting",
+     "title": "My own title",
+     "artist": "Me",
+     "source_name": "newer.wav",
+     "added_by": "pmo",
+     "created": 1798230000,
+     "kept": true,
+     "source_file": "source.wav",
+     "source_sha256": "3d0222909f1dc51b06739bb47a670ab5779438f39137f3724a03edf7d74cdeb0",
+     "can_split": false,
+     "length_samples": 1500,
+     "decoder": "ffmpeg",
+     "split": {
+      "format": 3,
+      "kind": "file",
+      "may_modify": false,
+      "sources": [
+       "drums",
+       "bass",
+       "other",
+       "vocals"
+      ],
+      "num_samples": 1400,
+      "chunk_samples": 700,
+      "chunks_ready": [
+       true,
+       false
+      ],
+      "chunk_sha256": [
+       "e7e3a47167a8fbd37852f9f735737458b503ce87cf45d901097f800e3f401e94",
+       null
+      ]
+     },
+     "parts": [
+      {
+       "id": "0000000000e1",
+       "name": "Clap",
+       "start": 1300,
+       "frames": 200,
+       "created": 1798230001,
+       "sha256": "214c114976120d0b4f94b9001829081500280b95118ebffd2c29379b448e69c3"
+      }
+     ],
+     "ignored_parts": [],
+     "mixes": [
+      {
+       "id": "0000000000e3",
+       "name": "Without drums",
+       "created": 1798230002,
+       "gains": {
+        "stem:drums": 0.0,
+        "stem:bass": 1.0,
+        "stem:other": 1.0,
+        "stem:vocals": 1.0,
+        "part:0000000000e1": 1.0
+       },
+       "unused_levels": []
+      }
+     ],
      "ignored_mixes": []
     },
     "400c445f71d5e452-htdemucs": {
@@ -105,6 +255,26 @@
        "598752c15b3ebae36c6881a95655ad053b2305063dbe378a9f6c5ec9407cdd7c"
       ]
      },
+     "parts": [],
+     "ignored_parts": [],
+     "mixes": [],
+     "ignored_mixes": []
+    },
+    "5b48a4f68b9f5364-htdemucs": {
+     "state": "added",
+     "state_with_live_lock": "splitting",
+     "title": "Take 1",
+     "artist": null,
+     "source_name": "Take 1.wav~",
+     "added_by": "pmo",
+     "created": 1798230000,
+     "kept": false,
+     "source_file": "source.bin",
+     "source_sha256": "5b48a4f68b9f536418da4052368c5288a0176916959734234fa54855cf5a686d",
+     "can_split": true,
+     "length_samples": null,
+     "decoder": "ffmpeg",
+     "split": null,
      "parts": [],
      "ignored_parts": [],
      "mixes": [],
@@ -404,6 +574,26 @@
      ],
      "ignored_mixes": []
     },
+    "dad657b55db150b1-htdemucs": {
+     "state": "added",
+     "state_with_live_lock": "splitting",
+     "title": "README",
+     "artist": null,
+     "source_name": "README",
+     "added_by": "pmo",
+     "created": 1798230000,
+     "kept": false,
+     "source_file": "source.bin",
+     "source_sha256": "dad657b55db150b14d739af0f2494e438a7b4cc20169869bfde48abbcf0f7ed4",
+     "can_split": true,
+     "length_samples": null,
+     "decoder": "ffmpeg",
+     "split": null,
+     "parts": [],
+     "ignored_parts": [],
+     "mixes": [],
+     "ignored_mixes": []
+    },
     "fcb4b6d74363de84-htdemucs": {
      "state": "partly_split",
      "state_with_live_lock": "splitting",
@@ -488,6 +678,74 @@
      "parts": [],
      "ignored_parts": [],
      "mixes": [],
+     "ignored_mixes": []
+    },
+    "parts0a1b2c3d4e5f-none": {
+     "state": "added",
+     "state_with_live_lock": "splitting",
+     "title": "Added in one go",
+     "artist": null,
+     "source_name": null,
+     "added_by": "pmo",
+     "created": 1798230000.5,
+     "kept": true,
+     "source_file": null,
+     "source_sha256": null,
+     "can_split": false,
+     "length_samples": 100,
+     "decoder": "ffmpeg",
+     "split": null,
+     "parts": [
+      {
+       "id": "ffffffffff01",
+       "name": "First",
+       "start": 0,
+       "frames": 60,
+       "created": 1798230001.25,
+       "sha256": "4df4cf93517c8f554f686731c32c9f188f98868bb9c5e5f2161a63ef17e55c98"
+      },
+      {
+       "id": "888888888802",
+       "name": "Second",
+       "start": 20,
+       "frames": 60,
+       "created": 1798230001.5,
+       "sha256": "c5dc7cb480e00c4bc23b88cc35ec69a1fb0e66d8bc6b6905d4404bdb6da07929"
+      },
+      {
+       "id": "000000000d03",
+       "name": "Third",
+       "start": 40,
+       "frames": 60,
+       "created": 1798230001.75,
+       "sha256": "9b5e852eb5b869475d692f30d04ccda6ce4465d5702356dd0ee9dead5961becd"
+      }
+     ],
+     "ignored_parts": [],
+     "mixes": [
+      {
+       "id": "ffffffffffb1",
+       "name": "First version",
+       "created": 1798230002.0625,
+       "gains": {
+        "part:ffffffffff01": 1.0,
+        "part:888888888802": 1.0,
+        "part:000000000d03": 1.0
+       },
+       "unused_levels": []
+      },
+      {
+       "id": "0000000000e2",
+       "name": "Second version",
+       "created": 1798230002.125,
+       "gains": {
+        "part:ffffffffff01": 1.0,
+        "part:888888888802": 0.5011872336272722,
+        "part:000000000d03": 1.0
+       },
+       "unused_levels": []
+      }
+     ],
      "ignored_mixes": []
     },
     "parts7f3a9c1e5b20-none": {
@@ -817,10 +1075,21 @@
   "main/songs/.new-5d1e0c9b8a77/song.json": "b787c3c90f54eeed11659347828a070569ee12d8ec85d1e51b9477984f38edf5",
   "main/songs/.trash-6fcb6ac2a89055cb-htdemucs-1b2c3d4e/deleted": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "main/songs/.trash-6fcb6ac2a89055cb-htdemucs-1b2c3d4e/song.json": "ec1cec4eef824fbd66db88004350227b2996bf4673be2bbed44f23ded6db9250",
+  "main/songs/00e891b5ea7361fc-htdemucs/song.json": "af1a243c0fe3768a0dd48fb790ed92161b93e592084ab12537d0803dd7f06f06",
+  "main/songs/00e891b5ea7361fc-htdemucs/source.bin": "00e891b5ea7361fc774463cda85eb71a7026d195871acbfa1f7ca1398b97feac",
   "main/songs/16aa127a38b6f965-htdemucs/song.json": "f8d158fe9612e4044e0e25a4f4a937801adfab1e8e10aecee7f79c1375cf3e89",
   "main/songs/16aa127a38b6f965-htdemucs/source.wav": "16aa127a38b6f965079ca41d0a450c845089590f44d3a96044a610111c06e549",
   "main/songs/21b760bcc01c1450-htdemucs/song.json": "7ccfa1fbf3940e6f0c0375d87c0f9235a50514e14cb427bdfaf5077987b26ccf",
   "main/songs/21b760bcc01c1450-htdemucs/source.wav": "21b760bcc01c145065e0c241386e12d2185774f825fa82efc0d48d57c08a5f4f",
+  "main/songs/3d0222909f1dc51b-htdemucs/keep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "main/songs/3d0222909f1dc51b-htdemucs/meta.json": "92f3a68227a48bccead18cc16975dcf58311d3befb1e2e4feb638b828220b21d",
+  "main/songs/3d0222909f1dc51b-htdemucs/mixes/0000000000e3.json": "fd57b3e6d8082e47d2ff1bebb3be5895f82f0d32e28d39a760455951322b4e67",
+  "main/songs/3d0222909f1dc51b-htdemucs/parts/0000000000e1.json": "69124451d1f4d82a22e559d52b34b7f53efde7a89bcc774812c00cc960f83e99",
+  "main/songs/3d0222909f1dc51b-htdemucs/parts/0000000000e1.wav": "dad694652ba85509a60a5e4c7a2f30098ac0de38a2fe2ccb08e40974632abc00",
+  "main/songs/3d0222909f1dc51b-htdemucs/song.json": "3b2a3a705b6016595d929c9fe1b3fff34d695c0f979a796b46022cac8959c36a",
+  "main/songs/3d0222909f1dc51b-htdemucs/source.wav": "3d0222909f1dc51b06739bb47a670ab5779438f39137f3724a03edf7d74cdeb0",
+  "main/songs/3d0222909f1dc51b-htdemucs/stems.i16": "890861993df0609e37a25564c6599ec0ba1ccca1547e8e7de1b8814dce4bb36e",
+  "main/songs/3d0222909f1dc51b-htdemucs/used": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "main/songs/400c445f71d5e452-htdemucs/meta.json": "d3ca7593d59147239e8180b4c0241cab7a87168ed5382e515acebba98daa0703",
   "main/songs/400c445f71d5e452-htdemucs/source.wav": "400c445f71d5e452a5cb3a1786b99cf13454036dc858d09d888e0074becf062d",
   "main/songs/400c445f71d5e452-htdemucs/stems.i16": "09ac3da2d70e1c5b3bb9a2cfdfb0720ca1f62f00c003c667bfdce4cb19aa7b51",
@@ -828,6 +1097,8 @@
   "main/songs/58e9687399ae630a-htdemucs/meta.json": "f807de84622ae098a917aefa61e5ea176db04691bae30926286348fe7234038a",
   "main/songs/58e9687399ae630a-htdemucs/source.wav": "58e9687399ae630aca5c43e20e6f25fbdc9cbc13ee74d740a4fe286fde30b9fb",
   "main/songs/58e9687399ae630a-htdemucs/stems.i16": "f513d7e1e72b2129a8ae4c3bb89bfb5e326624f3f7a0ce45375763d87e00a99e",
+  "main/songs/5b48a4f68b9f5364-htdemucs/song.json": "54da63725ce2f95ac964bcfef876786c1bc94e9e5edbbd1654c41a8bad7c138c",
+  "main/songs/5b48a4f68b9f5364-htdemucs/source.bin": "5b48a4f68b9f536418da4052368c5288a0176916959734234fa54855cf5a686d",
   "main/songs/6fcb6ac2a89055cb-htdemucs/deleted": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "main/songs/6fcb6ac2a89055cb-htdemucs/keep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "main/songs/6fcb6ac2a89055cb-htdemucs/song.json": "a7ad371580df7b576b66c8f7cd4465aacdd0804fa919ae7c94e8961913c3852e",
@@ -886,6 +1157,8 @@
   "main/songs/b98ed7ef3c957171-htdemucs/source.wav": "b98ed7ef3c95717143648fcd2ccad8543719869f550273df1b4f7d9a635abf3f",
   "main/songs/b98ed7ef3c957171-htdemucs/stems.i16": "ae99298631030ac74f0bf3238d38b150f5d5030088e34cde9e6ba3ae4148d789",
   "main/songs/b98ed7ef3c957171-htdemucs/used": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "main/songs/dad657b55db150b1-htdemucs/song.json": "8dfcb1238e167e34104c91b33fd051ef2cf5c74d28b4bc72bfaa7ccb59c07731",
+  "main/songs/dad657b55db150b1-htdemucs/source.bin": "dad657b55db150b14d739af0f2494e438a7b4cc20169869bfde48abbcf0f7ed4",
   "main/songs/empty-name/note.txt": "ccdc1adf2dc5a17799ec354b59eea6618f70c6b45b05c4ed5d2265e3d4030c74",
   "main/songs/fcb4b6d74363de84-htdemucs/decoder": "0df8e5d664b4fd53b2403fd4f0d4e528fa651b3804fae13c9f09d8828024268d",
   "main/songs/fcb4b6d74363de84-htdemucs/meta.json": "35a8b4b0d93340ff17f7111690405b294815148ff29fd37cd07a8690d6321c6d",
@@ -898,6 +1171,16 @@
   "main/songs/live7f3a9c1e5b20-htdemucs/source.wav": "b4faff72cbfd26bfdc066e2ecc85f8a83b6b993d5d0c73c6653259b0e4a9a5d5",
   "main/songs/live7f3a9c1e5b20-htdemucs/stems.i16": "1648aee63f7baebb784651d36db361f6a9f2c71291b466d38977076b34fbad95",
   "main/songs/live7f3a9c1e5b20-htdemucs/used": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "main/songs/parts0a1b2c3d4e5f-none/keep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "main/songs/parts0a1b2c3d4e5f-none/mixes/0000000000e2.json": "71f91a965145b5ff5b6b6e72af24ba1af477e06a17041ed0f3e92d5edfdd364a",
+  "main/songs/parts0a1b2c3d4e5f-none/mixes/ffffffffffb1.json": "1744737178370e420f972505b08b5e299de12959e0525e19eff09b36da606407",
+  "main/songs/parts0a1b2c3d4e5f-none/parts/000000000d03.json": "5996e8cc2d05683a8eb8140322c10763cd3f25b261d4be6f2afde7355598be50",
+  "main/songs/parts0a1b2c3d4e5f-none/parts/000000000d03.wav": "7313727fa8225865e11b4c96bff7f19808d2fe5680741708be0f9114b33f9f63",
+  "main/songs/parts0a1b2c3d4e5f-none/parts/888888888802.json": "fadf181850a644cbe62493d3c6afe2c21ab0bd1132d6d491bab6779d044be2f0",
+  "main/songs/parts0a1b2c3d4e5f-none/parts/888888888802.wav": "533a9c29399a7f355b0c5e1e33176d30073046016473b289838089834af6b2c6",
+  "main/songs/parts0a1b2c3d4e5f-none/parts/ffffffffff01.json": "704b001523c6e665eb5b3b3c52dc8490f5661f656660a39418ed2d06ba2eb88e",
+  "main/songs/parts0a1b2c3d4e5f-none/parts/ffffffffff01.wav": "ca5dd400704ef7cf1905ea326b573fc138da744f040c61c7e34e4edcf98ea019",
+  "main/songs/parts0a1b2c3d4e5f-none/song.json": "72f22da9d0719d822e6fc3794916e105333edc535bcd931e4e70f67158fa159e",
   "main/songs/parts7f3a9c1e5b20-none/keep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "main/songs/parts7f3a9c1e5b20-none/mixes/0000000000b1.json": "a102edc1705e5c1fe145bbdefd3637fa557b226cffff612a8b09215d1576c682",
   "main/songs/parts7f3a9c1e5b20-none/parts/000000000001.json": "3e2704680dcda33d348c5a64d939c35472fecebfc244f0d951fedfab40bfe2e8",

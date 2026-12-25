@@ -105,7 +105,7 @@ The root is created if missing. Immediate children whose names start with a dot 
 | File | Written by | Notes |
 |---|---|---|
 | `meta.json` | the writer-lock holder only | Replaced atomically. Written last when a track is created. |
-| `source.<ext>` | the creator | `<ext>` is the original file name's extension, lower-cased, including the dot (`.m4a`, `.wav`), or `.bin` when it has none. Also recorded as `source_ext`. Kept so an interrupted track can be resumed. |
+| `source.<ext>` | the creator | `<ext>` is the original file name's extension, lower-cased, including the dot (`.m4a`, `.wav`), or `.bin` when it has none. From 2.2.0 on also `.bin` when it has other characters than letters and digits ([song.json](#songjson)). Also recorded as `source_ext`. Kept so an interrupted track can be resumed. |
 | `stems.i16` | the writer-lock holder only | Pre-allocated at full size when the track is created. On Windows it takes its full size on disk at once (see [stems.i16](#stemsi16)). |
 | `peaks.json` | any process | Atomic replace. Contents are a pure function of the decoded audio, so concurrent writers produce the same data. |
 | `decoder` | the writer-lock holder only | See [decoder](#decoder). |
@@ -479,7 +479,8 @@ These hold for `library.json`, `song.json`, `parts/*.json` and `mixes/*.json`.
 - No lock is needed. If two apps change the same file, the last one wins. That is accepted: each item is its own file, so two apps rarely meet.
 - Text is stored exactly as the person typed it. Don't convert it to another Unicode normal form.
 - **A title, name or other text never becomes a file name in the library.** Files are named by id only. Two ways of writing the same accented letter would make two files, and on Windows and usually on a Mac `ABC` and `abc` are one file.
-- Times are Unix seconds, UTC. Whole numbers are enough.
+- Times are Unix seconds, UTC. They may have fractions, and a reader keeps them.
+- Never write the same key twice in one object. A reader may take the last one or call the file damaged, so nothing may depend on either.
 
 **Reading:**
 
@@ -526,13 +527,15 @@ These rules were tested on Windows 10 with NTFS. Other drive formats were not.
 | `version` | integer | 1. |
 | `title` | string | Title to show. Not empty. |
 | `artist` | string, optional | Shown separately from the title. |
-| `source` | string, optional | File name of the original in this folder: `source` plus the original extension in lower case, or `source.bin` when it has none. Left out when there is no original. |
+| `source` | string, optional | File name of the original in this folder: `source` plus the original extension in lower case, or `source.bin` (below). Left out when there is no original. |
 | `source_name` | string, optional | What the original file was called on the person's disk, without its folder. |
-| `added_by` | string | `pmo` or `stem-splitter`. For information. |
+| `added_by` | string | `pmo` or `stem-splitter`: the app that put the song into the library. For information. |
 | `created` | number | When the song was added. |
 
-- **A song without `song.json`** is valid if it has a usable `meta.json`. Every song from before format 3 is like that. An app creates `song.json` when the person changes the title or artist, and fills in `source` when there is an original.
-- **Title:** `title` if it is a string that is not empty, else `meta.json`'s `title`, else `source_name` without its extension, else the song id. (`meta.json`'s title often holds "Artist - Title". Don't take it apart.)
+- **A song without `song.json`** is valid if it has a usable `meta.json`. Every song from before format 3 is like that. An app creates `song.json` when the person changes the title or artist, and fills in `source` when there is an original. `added_by` is then `stem-splitter`, whichever app creates the file, because that is where the song came from.
+- **A file name's extension** is its last dot and what follows. A dot at the very start or the very end of the name doesn't begin one. So `README`, `.demo` and `Ends with a dot.` have no extension.
+- **`source.bin`** is the name of an original without an extension, and of one whose extension has any character other than `a` to `z` and `0` to `9` after `A` to `Z` were made lower case: `Take 1.wav~` is stored as `source.bin`. `source_name` still has the full name.
+- **Title:** `title` if it is a string that is not empty, else `meta.json`'s `title`, else `source_name` without its extension (all of it when it has none: `README`, `.demo`), else the song id. (`meta.json`'s title often holds "Artist - Title". Don't take it apart.)
 - **`created`:** from `song.json`, else from `meta.json`, else 0.
 - **The original:** the file named by `source`, if that is `source.` followed by letters and digits only and the file exists. Else `source` plus `meta.json`'s `source_ext`, if that file exists. Else there is none.
 - **Damaged:** read the song as if `song.json` were missing. With a usable `meta.json` it is shown under that title. Without one it isn't shown.
@@ -552,11 +555,13 @@ A part is two files with the same id, `parts/<part id>.wav` and `parts/<part id>
 | `name` | string | Name to show. If missing or empty, the id is shown. |
 | `start` | integer, 0 or more | Song position of the part's first sample, counted at 44,100 a second. |
 | `samples` | integer | Length in samples per channel. For information: the WAV file decides. |
-| `created` | number | When it was added. If missing, 0. |
+| `created` | number | When it was added, later than every other part and saved version of the song (below). If missing, 0. |
 
 **A part is usable** if its file name is a part id plus `.json`, the JSON isn't damaged, `id` matches the file name, `start` is a whole number of 0 or more, and the WAV exists and can be read as below. Any other part is passed over: it is not shown and not played, and it stays on disk.
 
-**Order.** Parts are listed and mixed by `created`, then by id (plain character order). Saved versions are listed the same way.
+**Order.** Parts are listed and mixed by `created`, then by id (plain character order). Saved versions are listed the same way. Compare `created` as it is, with its fraction.
+
+**So that this is the order of adding,** a new part or saved version gets a later `created` than every part and saved version the song has: the current time, or the largest `created` there plus 0.001 if the current time isn't larger. Several added in one go are each later than the one before.
 
 There can be any number of parts, of any length. A part may start after the split parts end, and may end after them.
 
@@ -622,7 +627,7 @@ Look at the song in this order. The first line that fits is its state.
 - **`meta.json` is usable** as Part 1 says: it parses, `id` equals the folder name, and `stems.i16` exists. A reader SHOULD also check that `stems.i16` has the full size. If it isn't usable, the song is read as if `meta.json` were missing.
 - **A live lock** is a `writer.lock` whose modification time is 60 seconds old or less.
 - **A song can be split** if it has an original, some chunk is not ready, its id doesn't end in `-none`, and `meta.json` isn't in a format newer than 2.
-- **`meta.json` with a `format` above 2:** play it, but don't change it.
+- **`meta.json` with a `format` above 2:** play it, but don't change `meta.json`, `stems.i16`, `decoder`, `peaks.json` or `source.<ext>`, and don't add one that is missing. `keep`, `song.json`, `parts/` and `mixes/` may be written as for any other song, and it may be deleted.
 - **Kept** means `keep` exists **or** `meta.json` has `"pinned": true`.
 - **Length** in samples is the largest of `num_samples` and `start` + length of each usable part. A song that has an original but isn't split has no known length until the original is decoded.
 
@@ -683,10 +688,13 @@ An app that changes a level while playing fades it over a few milliseconds. The 
 5. Use the song that is there:
    - If it has `deleted`, wait until the folder is gone, then start again at step 2. After 10 seconds [finish the deletion](#deleting-a-song) yourself. If that isn't possible, tell the person to try again later.
    - Otherwise create `keep` if the song is to be kept. Leave the title, parts and saved versions as they are.
-   - If the song is damaged, or has neither a usable `song.json` nor a usable `meta.json`, repair it: put `source.<ext>` in place (temporary name, then rename) if it is missing, then write `song.json`. Never delete the folder.
+   - If the original is missing, put it back (temporary name, then rename), also when `song.json` is fine. Its name is the one the song already gives: `source` in `song.json`, else `source` plus `source_ext` from `meta.json`. If it gives none that is valid, name it as for a new song and write that into `song.json`, leaving every other key. If there is no `song.json` to write it into, or it has a higher `version`, leave the song as it is. Do nothing here when `meta.json` is in a format above 2.
+   - If the song is damaged, or has neither a usable `song.json` nor a usable `meta.json`, repair it: put `source.<ext>` in place (temporary name, then rename) if it is missing, then write `song.json`. Never delete the folder. With a `meta.json` in a format above 2, write only `song.json`, without `source` if there is no original.
    - If the folder disappears meanwhile, start again at step 2.
 
 A half-added song is never visible, because readers pass over names that start with a dot. No lock is needed. `source.<ext>` is a full copy or a copy-on-write clone, never a link to the person's file.
+
+**A file being copied must look new.** Many copy functions give the copy the date of the original. A temporary file with an old date is a [leftover](#cleaning-up) to every other program, which may delete it during the copy. So copy only the contents, or set the date after the last rename.
 
 **A song made only of parts** is added the same way under a new random id, with `keep` and without `source`.
 
@@ -717,7 +725,8 @@ Stem Splitter only. In a format 3 library a new file is first [added](#adding-a-
 
 ## Deleting a song
 
-1. **Ask:** "Delete this song from Play Music Online and Stem Splitter? Its parts and saved versions are deleted too. If it's playing in the other app, it stops there."
+1. **Ask:** "Delete “{song}” from Stem Splitter and Play Music Online? The parts you added and your saved versions are deleted too. If it is playing in either app, it stops." Leave the middle sentence out when the song has no added parts and no saved versions.
+   - Both apps use these words. Stem Splitter uses them when Play Music Online added the song (`added_by` is `pmo`), when the song has added parts or saved versions, or when Play Music Online is an allowed app in [the local API](local-api.md). Otherwise it asks as it always did, without naming the other app.
 2. **Mark:** create `deleted`. From then on the song is gone for both apps.
 3. **Both apps let go.** A splitting app stops before its next commit. A playing app fades out within about a second. Each closes **every** file it has open in the folder.
 4. **After three seconds, remove:** rename the folder to `songs/.trash-<song id>-<random>`, then delete that.
@@ -788,7 +797,7 @@ With too little space the app chooses the same way: usually the old folder, but 
 
 ### Details of the move
 
-- Songs whose `meta.json` has a newer format than 2, and folders whose name isn't a valid song id here, stay where they are.
+- Songs whose `meta.json` has a newer format than 2, and folders whose name isn't a valid song id here, stay where they are. So does the old copy of a song whose split in the shared library is in a newer format and has no original there, when the old copy has the only one.
 - A song in both places waits when the old copy would win and the one in the shared library was used in the last two minutes, because a program may be playing it.
 - If the shared library's folder of the song has neither a usable `meta.json` nor an original that can be split, the old copy gives the split even on a tie.
 - Files only the old copy has (parts, saved versions, anything unknown) are copied into the shared library's folder before the old copy goes.

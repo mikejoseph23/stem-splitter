@@ -113,10 +113,30 @@ def db_to_gain(db: float) -> float:
     return 0.0 if db <= -60.0 else 10.0 ** (db / 20.0)
 
 
+def split_name(name: str) -> tuple[str, str]:
+    """A file name without its extension, and the extension with its dot (or nothing)."""
+    dot = name.rfind(".")
+    return (name[:dot], name[dot:]) if 0 < dot < len(name) - 1 else (name, "")
+
+
+def stored_name(name: str) -> str:
+    """What the original called ``name`` is called in a song's folder."""
+    ending = split_name(name)[1][1:]
+    return f"source.{ending.lower()}" if ending.isascii() and ending.isalnum() else "source.bin"
+
+
+# Names of originals: without an extension, with one that cannot be used, with dots in odd places.
+FILE_NAMES = [
+    "Song.m4a", "SONG.MP3", "README", ".demo", ".demo.wav", "Ends with a dot.", "Mix v1.2", "Take 1.wav~", "Take 2.wav backup",
+    "archive.tar.gz", "Musik.t\u00f6ne", "A - B. C.flac", "...",
+]
+
+
 class Song:
     """Writes one song folder and keeps what a reader should find in it."""
 
-    def __init__(self, songs: Path, *, seed: int = 0, song_id: str | None = None, n: int = 0, source: bool = True):
+    def __init__(self, songs: Path, *, seed: int = 0, song_id: str | None = None, n: int = 0, source: bool = True,
+                 source_file: str = "source.wav"):
         self.stems = make_stems(n, seed) if n else None
         mix = np.clip(self.stems.astype(np.int64).sum(axis=0), -32767, 32767).astype(np.int16) if n else stereo(900, seed, 9000)
         source_bytes = wav_bytes(mix)
@@ -130,19 +150,20 @@ class Song:
             "decoder": "ffmpeg", "split": None, "parts": [], "ignored_parts": [], "mixes": [], "ignored_mixes": [],
         }
         if source:
-            put(self.dir / "source.wav", source_bytes)
-            self.want |= {"source_file": "source.wav", "source_sha256": sha(source_bytes)}
+            put(self.dir / source_file, source_bytes)
+            self.want |= {"source_file": source_file, "source_sha256": sha(source_bytes)}
 
-    def song_json(self, title: str, artist: str | None = None, source_name: str | None = None, *, added_by: str = "pmo",
-                  created: int = T0, extra: dict | None = None, **how) -> None:
-        value: dict = {"version": 1, "title": title}
+    def song_json(self, title: str | None, artist: str | None = None, source_name: str | None = None, *, added_by: str = "pmo",
+                  created: float = T0, extra: dict | None = None, **how) -> None:
+        """Without a title the file has none, and a reader takes ``source_name``."""
+        value: dict = {"version": 1} | ({} if title is None else {"title": title})
         if artist is not None:
             value["artist"] = artist
         if self.want["source_file"]:
-            value |= {"source": "source.wav", "source_name": source_name}
+            value |= {"source": self.want["source_file"], "source_name": source_name}
         value |= {"added_by": added_by, "created": created} | (extra or {})
         put_json(self.dir / "song.json", value, **how)
-        self.want |= {"title": title, "artist": artist, "source_name": source_name, "added_by": added_by, "created": created}
+        self.want |= {"title": title or split_name(source_name)[0], "artist": artist, "source_name": source_name, "added_by": added_by, "created": created}
 
     def split(self, title: str, chunk_samples: int, ready: list[bool], *, fmt: int = 2, kind: str = "file",
               pinned: bool = False, extra: dict | None = None) -> None:
@@ -185,7 +206,7 @@ class Song:
         put(self.dir / "keep")
         self.want["kept"] = True
 
-    def part(self, part_id: str, name: str, start: int, pcm: np.ndarray, *, variant: str = "plain", created: int = T0,
+    def part(self, part_id: str, name: str, start: int, pcm: np.ndarray, *, variant: str = "plain", created: float = T0,
              samples: int | None = None, extra: dict | None = None, **how) -> None:
         """Call in ``created`` order: that is the order of the list and of the mix."""
         n = pcm.shape[1]
@@ -200,7 +221,7 @@ class Song:
             self.want["length_samples"] = max(self.want["length_samples"], start + n)
 
     def mix(self, mix_id: str, name: str, levels: dict, effective: dict[str, tuple[float, bool]] | None = None, *,
-            created: int = T0, extra: dict | None = None, **how) -> None:
+            created: float = T0, extra: dict | None = None, **how) -> None:
         """``effective`` is what a reader makes of the levels: key to (dB, muted). Default: the levels as written."""
         put_json(self.dir / "mixes" / f"{mix_id}.json",
                  {"version": 1, "id": mix_id, "name": name, "created": created, "levels": levels} | (extra or {}), **how)
@@ -355,7 +376,35 @@ def build_main(root: Path, reference: Path) -> tuple[dict, list[dict]]:
     newer = Song(songs, seed=11, n=2100)
     newer.split("From a later version", 700, [True, False, True], fmt=3, extra={"x_future": 1})
 
-    for song in (old, full, partial, added, emoji, parts, broken, odd, live, newer):
+    # No title anywhere: the original's name, which has no extension to take off.
+    plain_name = Song(songs, seed=14, source_file="source.bin")
+    plain_name.song_json(None, None, "README")
+    dotted = Song(songs, seed=15, source_file="source.bin")
+    dotted.song_json(None, "Me", ".demo")
+
+    # An extension with a character that is not a letter or digit: stored as source.bin, whatever source_name says.
+    odd_ending = Song(songs, seed=16, source_file="source.bin")
+    odd_ending.song_json(None, None, "Take 1.wav~")
+
+    # Times with fractions. By whole seconds, or by id, the order would be another one.
+    quick = Song(songs, song_id="parts0a1b2c3d4e5f-none", source=False)
+    quick.song_json("Added in one go", None, created=T0 + 0.5)
+    quick.keep()
+    quick.part("ffffffffff01", "First", 0, stereo(60, 51, 5000), created=T0 + 1.25)
+    quick.part("888888888802", "Second", 20, stereo(60, 52, 5000), created=T0 + 1.5)
+    quick.part("000000000d03", "Third", 40, stereo(60, 53, 5000), created=T0 + 1.75)
+    quick.mix("ffffffffffb1", "First version", {}, created=T0 + 2.0625)
+    quick.mix("0000000000e2", "Second version", {"part:888888888802": {"gain_db": -6, "muted": False}}, created=T0 + 2.125)
+
+    # A later meta.json with a person's own work beside it, which any app may write.
+    personal = Song(songs, seed=17, n=1400)
+    personal.split("Title in meta.json", 700, [True, False], fmt=3)
+    personal.song_json("My own title", "Me", "newer.wav")
+    personal.keep()
+    personal.part("0000000000e1", "Clap", 1300, stereo(200, 54, 5000), created=T0 + 1)
+    personal.mix("0000000000e3", "Without drums", {"stem:drums": {"gain_db": 0, "muted": True}}, created=T0 + 2)
+
+    for song in (old, full, partial, added, emoji, parts, broken, odd, live, newer, plain_name, dotted, odd_ending, quick, personal):
         want[song.id] = song.want
 
     # Not songs.
@@ -420,6 +469,7 @@ def build(out: Path) -> None:
         "about": "Written by scripts/make_golden_library_v3.py. See native/golden/README.md and docs/library-format.md.",
         "reader_format": 3,
         "mix_tolerance": MIX_TOLERANCE,
+        "file_names": [{"source_name": n, "source_file": stored_name(n), "title": split_name(n)[0]} for n in FILE_NAMES],
         "libraries": libraries,
         "mix_sections": sections,
         "files": tree_hashes(out),
