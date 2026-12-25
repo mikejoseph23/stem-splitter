@@ -1,3 +1,5 @@
+using StemSplitter.Core.LocalApi;
+
 namespace StemSplitter.App;
 
 /// <summary>
@@ -20,7 +22,14 @@ public sealed record AppLaunchOptions(bool Mock, bool FirstRun, bool CpuTier, bo
     /// <summary>What <see cref="ShowEnvironmentVariable"/> asks to open, or null.</summary>
     public string? Show { get; init; }
 
-    public static AppLaunchOptions Parse(IReadOnlyList<string> args) => new(
+    /// <summary>The <c>stem-splitter://</c> link Windows started the app with, or null. (macOS delivers links as events.)</summary>
+    public AppLink? Link { get; init; }
+
+    /// <summary>Reads the switches. Behind a link nothing else counts: any web page can write what follows it.</summary>
+    public static AppLaunchOptions Parse(IReadOnlyList<string> args) =>
+        AppLinks.FromArguments(args) is { } link ? ParseSwitches([]) with { Link = link } : ParseSwitches(args);
+
+    private static AppLaunchOptions ParseSwitches(IReadOnlyList<string> args) => new(
         args.Contains("--mock"),
         args.Contains("--first-run"),
         args.Contains("--cpu"),

@@ -14,14 +14,20 @@ internal static class Program
         // the window starts it (the model loads behind the window, not before it).
         // STEM_DEMO=1 (screenshots and demos only) swaps in a silent device and simulated capture sources.
         var app = AppHost.Create(HostOptions.App.WithDemoFrom(Environment.GetEnvironmentVariable));
+        var options = AppLaunchOptions.Parse(args);
+        if (options.Link is { } link && app.Host.Get<IAppLinkRelay>().HandOver(link))
+        {
+            app.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            return 0; // the running copy has the link
+        }
         using var crashLog = new CrashLog(app.Host.Get<IAppPaths>().LogsRoot).StartWatching();
         try
         {
             // The display language is set before anything is built, so every view and view model reads its words in it.
             var culture = DisplayLanguage.Apply(app.Settings.Language);
-            return BuildAvaloniaApp(app, AppLaunchOptions.Parse(args), crashLog)
+            return BuildAvaloniaApp(app, options, crashLog)
                 .With(DisplayLanguage.Fonts(culture))
-                .StartWithClassicDesktopLifetime(args);
+                .StartWithClassicDesktopLifetime(options.Link is null ? args : []);
         }
         catch (Exception ex)
         {

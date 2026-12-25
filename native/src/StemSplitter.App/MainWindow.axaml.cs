@@ -111,6 +111,13 @@ public sealed partial class MainWindow : Window
         _benchmark.Show(this);
     }
 
+    /// <summary>Brings the window to the front, out of the Dock or the taskbar if need be.</summary>
+    public void ComeForward()
+    {
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+    }
+
     /// <summary>
     /// Where a failure the window caught is written down (the app's crash log). The window says so in the alert bar
     /// itself. Null when there is no crash log (tests).

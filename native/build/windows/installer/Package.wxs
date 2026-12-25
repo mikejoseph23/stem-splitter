@@ -41,6 +41,8 @@
     <Feature Id="Main" Title="Stem Splitter" Level="1">
       <ComponentGroupRef Id="ProductFiles" />
       <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="LinkType" />
+      <ComponentRef Id="AppPath" />
     </Feature>
 
     <!-- The Start menu shortcut. Its key path is an HKCU value (a per-user component may not use the shortcut itself);
@@ -54,6 +56,26 @@
                 Icon="StemSplitter.ico" />
       <RemoveFolder Id="RemoveLocalPrograms" Directory="LocalProgramsFolder" On="uninstall" />
       <RegistryValue Root="HKCU" Key="Software\Stem Splitter\Installer" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <!-- How Play Music Online finds and starts the app (docs/local-api.md, "Links"): the link type stem-splitter:// and an
+         App Paths entry, both for this user only, like the rest of the package. Uninstalling removes the values, and Windows
+         Installer removes the keys they leave empty. The link comes first in quotes and nothing follows it; the app ignores
+         every other argument behind a link. -->
+    <Component Id="LinkType" Directory="INSTALLFOLDER" Guid="B3C0D7A4-52E1-4C0B-8F0D-6B1E8E1C7A25">
+      <RegistryKey Root="HKCU" Key="Software\Classes\stem-splitter">
+        <RegistryValue Type="string" Value="URL:Stem Splitter" KeyPath="yes" />
+        <RegistryValue Name="URL Protocol" Type="string" Value="" />
+        <RegistryValue Key="DefaultIcon" Type="string" Value="&quot;[INSTALLFOLDER]StemSplitter.App.exe&quot;,0" />
+        <RegistryValue Key="shell\open\command" Type="string" Value="&quot;[INSTALLFOLDER]StemSplitter.App.exe&quot; &quot;%1&quot;" />
+      </RegistryKey>
+    </Component>
+    <Component Id="AppPath" Directory="INSTALLFOLDER" Guid="5E9A4D31-0C77-4B6E-A2F4-93D1B8C6E047">
+      <RegistryKey Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\StemSplitter.App.exe">
+        <RegistryValue Type="string" Value="[INSTALLFOLDER]StemSplitter.App.exe" KeyPath="yes" />
+        <RegistryValue Name="Path" Type="string" Value="[INSTALLFOLDER]" />
+        <RegistryValue Name="Version" Type="string" Value="$(var.DisplayVersion)" />
+      </RegistryKey>
     </Component>
   </Package>
 </Wix>

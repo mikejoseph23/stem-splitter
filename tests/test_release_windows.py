@@ -135,3 +135,65 @@ def test_the_committed_installer_sources_are_ascii_where_windows_powershell_read
     # A scheduled task runs these under Windows PowerShell 5.1, which reads a BOM-less file as cp1252.
     for name in ["build-msi.ps1", "sign-artifact.ps1", "run-stem-splitter-msi-build.ps1"]:
         (REPO / "native" / "build" / "windows" / name).read_bytes().decode("ascii")
+
+
+def _package():
+    wxs = REPO / "native" / "build" / "windows" / "installer" / "Package.wxs"
+    text = re.sub(r"<\?.*?\?>", "", wxs.read_text(encoding="utf-8"), flags=re.S)  # WiX's own directives
+    return ET.fromstring(text)
+
+
+def _registry(component):
+    """{(key, value name): (type, value)} of a component whose values sit in one RegistryKey."""
+    top = component.find("w:RegistryKey", NS)
+    assert top.get("Root") == "HKCU"
+    out = {}
+    for v in top.findall("w:RegistryValue", NS):
+        key = top.get("Key") + ("\\" + v.get("Key") if v.get("Key") else "")
+        out[key, v.get("Name", "")] = (v.get("Type"), v.get("Value"))
+    return out
+
+
+def test_the_installer_registers_the_link_type_and_the_app_path_for_this_user_and_removes_them():
+    package = _package()
+    components = {c.get("Id"): c for c in package.iter("{%s}Component" % NS["w"])}
+    refs = {r.get("Id") for r in package.findall(".//w:Feature/w:ComponentRef", NS)}
+    app = "[INSTALLFOLDER]StemSplitter.App.exe"
+
+    link = _registry(components["LinkType"])
+    root = "Software\\Classes\\stem-splitter"
+    assert link[root, ""][0] == "string" and link[root, ""][1].startswith("URL:")
+    assert link[root, "URL Protocol"] == ("string", "")
+    # The link in quotes and last: whatever a web page writes stays one argument.
+    assert link[root + "\\shell\\open\\command", ""] == ("string", f'"{app}" "%1"')
+
+    path = _registry(components["AppPath"])
+    root = "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\StemSplitter.App.exe"
+    assert path == {(root, ""): ("string", app), (root, "Path"): ("string", "[INSTALLFOLDER]"),
+                    (root, "Version"): ("string", "$(var.DisplayVersion)")}
+
+    for name in ("LinkType", "AppPath"):
+        c = components[name]
+        assert name in refs and c.get("Permanent") is None and re.fullmatch(r"[0-9A-F-]{36}", c.get("Guid"))
+        assert sum(v.get("KeyPath") == "yes" for v in c.iter("{%s}RegistryValue" % NS["w"])) == 1
+    guids = [c.get("Guid") for c in components.values() if c.get("Guid")]
+    assert len(set(guids)) == len(guids)
+
+
+def test_released_programs_are_release_builds():
+    """Only a development build of Stem Splitter lets an unsigned Play Music Online in (docs/local-api.md), and that is
+    decided by the configuration it was compiled in. A released Debug build would open that door."""
+    native = REPO / "native" / "build"
+    for script in ["make-app.sh", "windows/build-msi.sh"]:
+        text = (native / script).read_text(encoding="utf-8").replace("\\\n", " ")
+        publishes = re.findall(r'^.*dotnet\.sh" publish.*$', text, flags=re.M)
+        assert publishes, script
+        assert all(re.search(r"(-c|--configuration) Release\b", line) for line in publishes), publishes
+    for path in list((REPO / "native").glob("*.props")) + list((REPO / "native" / "src").rglob("*.csproj")):
+        assert "DEBUG" not in path.read_text(encoding="utf-8"), path
+
+
+def test_only_a_mac_release_takes_the_real_link_type():
+    text = (REPO / "native" / "build" / "make-app.sh").read_text(encoding="utf-8")
+    assert "<key>CFBundleURLSchemes</key><array><string>$link_scheme</string></array>" in text
+    assert 'link_scheme="stem-splitter"\nif [[ "$release" != 1 ]]; then\n  link_scheme="${STEM_LINK_SCHEME:-stem-splitter-dev}"' in text

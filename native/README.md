@@ -26,7 +26,7 @@ native/
   src/StemSplitter.Engine.Native/   IWindowModel on the route the engine spike picks (M6)
   src/StemSplitter.Engine.Onnx/     IWindowModel on ONNX Runtime: DirectML with a load self-check, CPU fallback (W1; registered on Windows)
   src/StemSplitter.Platform/        per-OS seam implementations (macOS real; Windows: audio output real, the rest stubs until W4; Linux stubs)
-  src/StemSplitter.Hosting/         the composition root (StemSplitterHost), the AppHost that starts and stops the app, and the control server (Control/)
+  src/StemSplitter.Hosting/         the composition root (StemSplitterHost), the AppHost that starts and stops the app, and the control server (Control/) and the local API (Api/)
   src/StemSplitter.ViewModels/      CommunityToolkit.Mvvm view models, no Avalonia
   src/StemSplitter.App/             the Avalonia head: views, controls, converters, theme
   src/StemSplitter.Cli/             the `stem-splitter` executable: one verb per catalog command, plus `host`
@@ -37,6 +37,8 @@ native/
   build/                            install-cli.sh and make-app.sh (both work, either Mac architecture), package.sh (the signed-installer stub)
   artifacts/                        build output, gitignored (ArtifactsPath in Directory.Build.props)
 ```
+
+**The local API** (`docs/local-api.md`) is how Play Music Online asks for a split: the server in `Hosting/Api/`, the transports and caller checks in `Platform/Mac/Api/` and `Platform/Windows/Api/`, `libstemcaller` in `shim/stemcaller-mac/`, and approvals and the library port in `Core/LocalApi/`. Only the window app starts it, and never with `STEM_CACHE_DIR` set. Released apps register the link type `stem-splitter`; `make-app.sh` gives a dev build `stem-splitter-dev`, or what `STEM_LINK_SCHEME` says (`stem-splitter-<something>`).
 
 ## Dependency rules
 

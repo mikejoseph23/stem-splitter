@@ -51,6 +51,27 @@ public class ModelSetupViewModelTests
     }
 
     [Fact]
+    public async Task The_setup_link_shows_the_question_and_agrees_to_nothing()
+    {
+        var (mock, vm, setup) = Make();
+        await vm.ShowSetup();
+        Assert.True(vm.Settings.IsOpen);
+        Assert.Equal(SettingsPane.ModelAndSongs, vm.Settings.Pane);
+        Assert.Equal(ModelSetupState.AskConsent, setup.State);
+        await vm.ShowSetup(); // twice is the same as once
+        Assert.Equal(ModelSetupState.AskConsent, setup.State);
+        Assert.DoesNotContain(UiCommandNames.ModelsInstall, mock.Log);
+    }
+
+    [Fact]
+    public async Task The_setup_link_shows_nothing_once_the_model_is_there()
+    {
+        var (_, vm, _) = Make(new MockScenario());
+        await vm.ShowSetup();
+        Assert.False(vm.Settings.IsOpen);
+    }
+
+    [Fact]
     public async Task Not_now_records_nothing_and_leaves_a_clear_no_model_state()
     {
         var (mock, vm, setup) = Make();

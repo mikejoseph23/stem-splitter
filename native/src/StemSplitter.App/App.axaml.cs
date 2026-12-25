@@ -5,6 +5,7 @@ using Avalonia.Threading;
 using StemSplitter.App.Localization;
 using StemSplitter.App.State;
 using StemSplitter.Core.Engine;
+using StemSplitter.Core.LocalApi;
 using StemSplitter.Core.Platform;
 using StemSplitter.Hosting;
 using StemSplitter.Hosting.Control;
@@ -75,8 +76,36 @@ public sealed class App : Application
                 _mock?.Dispose();
             };
             _ = ShowAfterStart(vm, vm.InitializeAsync(ready));
+            if (!_options.Mock) ReceiveLinks(desktop, window, vm);
         }
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>
+    /// <c>stem-splitter://</c> links: the one Windows started the app with, those macOS delivers, and those another copy
+    /// hands over. "start" has done its work once the app runs, so a running app does nothing for it.
+    /// </summary>
+    private void ReceiveLinks(IClassicDesktopStyleApplicationLifetime desktop, MainWindow window, MainWindowViewModel vm)
+    {
+        void Open(AppLink? link)
+        {
+            if (link != AppLink.Setup) return;
+            window.ComeForward();
+            _ = vm.ShowSetup();
+        }
+
+        if (this.TryGetFeature<IActivatableLifetime>() is { } system)
+            system.Activated += (_, e) => { if (e is ProtocolActivatedEventArgs opened) Open(AppLinks.Parse(opened.Uri.OriginalString)); };
+        try
+        {
+            var relay = _app.Host.Get<IAppLinkRelay>().Receive(link => Dispatcher.UIThread.Post(() => Open(link)));
+            desktop.Exit += (_, _) => relay.Dispose();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or WaitHandleCannotBeOpenedException)
+        {
+            _crashLog?.Write("Links from other apps can't reach this copy.", ex);
+        }
+        Open(_options.Link);
     }
 
     /// <summary>

@@ -869,6 +869,17 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private Task ShowFirstRun() => Settings.OpenFirstRun();
 
+    /// <summary>
+    /// Shows set-up, where the model is agreed to and downloaded (<c>stem-splitter://setup</c>). Nothing when it is finished.
+    /// It only shows the sheet: any web page can open that link, so it accepts and starts nothing.
+    /// </summary>
+    public async Task ShowSetup()
+    {
+        await Settings.ModelSetup.Refresh(); // waits for the host while it is starting
+        if (Settings.ModelSetup.IsInstalled || (Settings.IsOpen && Settings.Pane == SettingsPane.ModelAndSongs)) return;
+        await Settings.OpenAt(SettingsPane.ModelAndSongs);
+    }
+
     /// <summary>Opens the settings sheet.</summary>
     [RelayCommand]
     private Task OpenSettings() => Settings.Open();

@@ -10,7 +10,7 @@
 #
 # Publishes StemSplitter.App self-contained for osx-arm64 or osx-x64 (no .NET install needed to run it), wraps the output in a
 # bundle (bundle id net.iadev.stem-splitter for a release, net.iadev.stem-splitter.dev otherwise, the version from Directory.Build.props, the microphone and system-audio
-# usage strings macOS shows in its permission prompts), checks the shim libraries (libstemaudio, libstemmodel, libstemcapture) came
+# usage strings macOS shows in its permission prompts), checks the shim libraries (libstemaudio, libstemmodel, libstemcapture, libstemcaller) came
 # along, adds the weightless model templates (Contents/Resources/templates, see below), and signs the bundle.
 #
 # Signing: the first "Apple Development" identity in the keychain, so macOS keeps the permission grants across rebuilds
@@ -86,6 +86,14 @@ release="${STEM_RELEASE:-0}"
 entitlements="$here/StemSplitter.entitlements"
 bundle_id="net.iadev.stem-splitter"
 [[ "$release" == 1 ]] || bundle_id="net.iadev.stem-splitter.dev"
+# The link type Play Music Online opens (docs/local-api.md, "Links"). Only a release takes the real one: macOS picks one app
+# per link type, and a dev build must not take it from the installed app. STEM_LINK_SCHEME gives a test build its own
+# (it must start with "stem-splitter-", or the app ignores its links).
+link_scheme="stem-splitter"
+if [[ "$release" != 1 ]]; then
+  link_scheme="${STEM_LINK_SCHEME:-stem-splitter-dev}"
+  [[ "$link_scheme" =~ ^stem-splitter-[a-z0-9-]+$ ]] || { echo "make-app.sh: STEM_LINK_SCHEME must be stem-splitter-<something>, not '$link_scheme'." >&2; exit 2; }
+fi
 
 # --- the shims: the publish copies them next to the program from where their build scripts leave them ---
 for shim in "$native"/shim/*/; do
@@ -102,7 +110,7 @@ rm -rf "$publish" "$app"
   -o "$publish" --nologo -v q
 
 [[ -x "$publish/$exe" ]] || { echo "The publish did not produce $publish/$exe." >&2; exit 1; }
-for lib in libstemaudio.dylib libstemmodel.dylib libstemcapture.dylib; do
+for lib in libstemaudio.dylib libstemmodel.dylib libstemcapture.dylib libstemcaller.dylib; do
   [[ -f "$publish/$lib" ]] || { echo "$lib is missing from the publish. Build the shims first (native/shim/*/build.sh), then run this again." >&2; exit 1; }
 done
 
@@ -203,6 +211,14 @@ $icon_key
   <string>Stem Splitter listens to a microphone or instrument you choose so you can hear yourself over the stems, and records what you play.</string>
   <key>NSAudioCaptureUsageDescription</key>
   <string>Stem Splitter listens to the audio an app or this Mac is playing so it can separate it into stems live. Nothing is sent anywhere.</string>
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key><string>$bundle_id</string>
+      <key>CFBundleURLSchemes</key><array><string>$link_scheme</string></array>
+      <key>CFBundleTypeRole</key><string>Viewer</string>
+    </dict>
+  </array>
   <key>SUEnableAutomaticChecks</key><true/>
   <key>SUScheduledCheckInterval</key><integer>86400</integer>
 $([[ -n "$su_feed" ]] && echo "  <key>SUFeedURL</key><string>$su_feed</string>")
@@ -284,6 +300,7 @@ codesign --verify --deep --strict "$app"
 echo "Built    $app"
 echo "Version  $version (build $build), bundle id $bundle_id, $rid"
 echo "Signed   $signed_with$([[ "$release" == 1 ]] && echo ", hardened runtime, timestamp, release entitlements")"
+echo "Links    $link_scheme://"
 echo "Models   templates: $templates_note"
 echo "Updates  $updates_note"
 echo "Start it with: open \"$app\""

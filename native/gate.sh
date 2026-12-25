@@ -148,11 +148,12 @@ other_mac_build() {
   "$here/shim/stemaudio/build.sh" "$other" >/dev/null || return 1
   "$here/shim/stemmodel-mac/build.sh" "$other" >/dev/null || return 1
   "$here/shim/stemcapture-mac/build.sh" "$other" >/dev/null || return 1
+  "$here/shim/stemcaller-mac/build.sh" "$other" >/dev/null || return 1
   "$here/shim/stemupdater-mac/build.sh" "$other" >/dev/null || return 1
   for proj in StemSplitter.App StemSplitter.Cli; do
     "$dotnet" build "$here/src/$proj" -r "$other" --no-self-contained -p:UseAppHost=false --nologo -v q || return 1
   done
-  for lib in libstemaudio.dylib libstemmodel.dylib libstemcapture.dylib; do
+  for lib in libstemaudio.dylib libstemmodel.dylib libstemcapture.dylib libstemcaller.dylib; do
     local path="$here/artifacts/bin/StemSplitter.Cli/debug_$other/$lib"
     [[ "$(lipo -archs "$path" 2>/dev/null)" == "$arch" ]] || { echo "gate: $path is not $arch ($(lipo -archs "$path" 2>&1))" >&2; return 1; }
   done
