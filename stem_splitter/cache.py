@@ -162,16 +162,41 @@ def default_library() -> tuple[Path, bool]:
     """The library root, and whether it is a format 3 library.
 
     ``STEM_CACHE_DIR`` (a plain folder of songs) wins over ``STEM_LIBRARY_DIR`` (a format 3
-    library), because tests set it to stay away from the real one. Without either: the
-    per-OS default, a plain folder.
+    library), because tests set it to stay away from the real one. Without either: the shared
+    library's usual folder, or the older folder while it holds more split songs. Only the app
+    moves songs from one to the other, so until it has run they are all still in the older one.
     """
-    if not os.environ.get("STEM_CACHE_DIR") and os.environ.get("STEM_LIBRARY_DIR"):
+    if os.environ.get("STEM_CACHE_DIR"):
+        return default_cache_root(), False
+    if os.environ.get("STEM_LIBRARY_DIR"):
         return Path(os.environ["STEM_LIBRARY_DIR"]).expanduser(), True
-    return default_cache_root(), False
+    shared, older = default_shared_root(), default_cache_root()
+    if _split_songs(older) > _split_songs(shared / lib.SONGS_FOLDER):
+        return older, False
+    return shared, True
+
+
+def _split_songs(folder: Path) -> int:
+    try:
+        return sum(lib.is_song_id(f.name) and not (f / lib.DELETED_FILE).exists() and lib.usable_meta(f)[0] is not None
+                   for f in folder.iterdir())
+    except OSError:
+        return 0
+
+
+def default_shared_root() -> Path:
+    """The shared library's usual folder on this OS (``docs/library-format.md``)."""
+    if sys.platform == "darwin":
+        return Path.home() / "Music" / "Shared Song Library"
+    if sys.platform.startswith("win"):
+        base = os.environ.get("LOCALAPPDATA")
+        return (Path(base) if base else Path.home() / "AppData" / "Local") / "Shared Song Library"
+    xdg = Path(os.environ.get("XDG_DATA_HOME") or "")
+    return (xdg if xdg.is_absolute() else Path.home() / ".local" / "share") / "shared-song-library"
 
 
 def default_cache_root() -> Path:
-    """The folder of songs: ``STEM_CACHE_DIR``, else the per-OS default."""
+    """The plain folder of songs: ``STEM_CACHE_DIR``, else the usual folder of versions up to 2.1.1."""
     env = os.environ.get("STEM_CACHE_DIR")
     if env:
         return Path(env).expanduser()

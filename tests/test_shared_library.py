@@ -223,11 +223,54 @@ def test_which_folder_is_used(monkeypatch, tmp_path):
     monkeypatch.delenv("STEM_CACHE_DIR", raising=False)
     monkeypatch.delenv("STEM_LIBRARY_DIR", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))
-    assert default_library() == (cache_mod.default_cache_root(), False)
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    assert default_library() == (cache_mod.default_shared_root(), True)
     monkeypatch.setenv("STEM_LIBRARY_DIR", "~/shared")
     assert default_library() == (tmp_path / "shared", True)
     monkeypatch.setenv("STEM_CACHE_DIR", str(tmp_path / "plain"))
     assert default_library() == (tmp_path / "plain", False)
+
+
+def test_the_shared_librarys_usual_folder(monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    monkeypatch.setattr(sys, "platform", "darwin")
+    assert cache_mod.default_shared_root() == tmp_path / "Music" / "Shared Song Library"
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "Local"))
+    assert cache_mod.default_shared_root() == tmp_path / "Local" / "Shared Song Library"
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg"))
+    assert cache_mod.default_shared_root() == tmp_path / "xdg" / "shared-song-library"
+    for ignored in ("", "relative"):
+        monkeypatch.setenv("XDG_DATA_HOME", ignored)
+        assert cache_mod.default_shared_root() == tmp_path / ".local" / "share" / "shared-song-library"
+
+
+def test_songs_the_app_has_not_moved_yet_are_not_hidden(monkeypatch, tmp_path):
+    """The folder with more split songs is used, and looking makes or moves nothing."""
+    monkeypatch.delenv("STEM_CACHE_DIR")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    for name in ("LOCALAPPDATA", "XDG_CACHE_HOME", "XDG_DATA_HOME"):
+        monkeypatch.delenv(name, raising=False)
+    shared, older = cache_mod.default_shared_root(), cache_mod.default_cache_root()
+
+    def split(cache, letter):
+        track_id = letter * 16 + "-test"
+        cache.create_track(track_id, title=letter, model="test", sources=["a", "b"], num_samples=10,
+                           source_path=tmp_path / "x.mp3", chunk_samples=10)
+        cache.close()
+
+    (tmp_path / "x.mp3").write_bytes(b"x")
+    split(StemCache(older), "a")
+    (older / ("b" * 16 + "-test")).mkdir()  # not a song
+    assert default_library() == (older, False)
+    assert not shared.exists()
+    assert [t["id"] for t in StemCache().list_tracks()] == ["a" * 16 + "-test"]
+
+    split(StemCache(shared, shared=True), "c")
+    assert default_library() == (shared, True)  # as many in each: the shared one
 
 
 # ---------------------------------------------------------------------- adding and splitting

@@ -7,6 +7,14 @@ from scipy.io import wavfile
 # runs fully on MPS (docs/benchmark-results.md).
 
 
+@pytest.fixture(autouse=True)
+def never_the_real_library(monkeypatch, tmp_path_factory):
+    """No test may open the library of whoever runs it, not even one that forgets to name its own."""
+    home = tmp_path_factory.mktemp("home")
+    monkeypatch.setenv("STEM_CACHE_DIR", str(home / "library"))
+    monkeypatch.delenv("STEM_LIBRARY_DIR", raising=False)
+
+
 @pytest.fixture
 def synthetic_wav(tmp_path: Path) -> Path:
     """Generate a short synthetic stereo WAV file (2 seconds of sine wave)."""
