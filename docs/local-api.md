@@ -2,7 +2,7 @@
 
 How Play Music Online (PMO) asks Stem Splitter, on the same computer, to split a song. This document is meant to be enough to write either side without looking at any code.
 
-**Status: proposed, waiting for approval. Not implemented yet.** Planned for Stem Splitter 2.2.0. The Windows rules follow the experiments in `shared-library-windows-experiments.md` (2026-12-25, Windows 10). What those didn't settle is marked "provisional" and listed under [Still open on Windows](#still-open-on-windows). This is not the channel the `stem-splitter` command line uses, which stays as it is.
+**Status: approved (Mike, 2026-12-25).** The server side is being built; the released app doesn't have it yet. Planned for Stem Splitter 2.2.0. The Windows rules follow the experiments in `shared-library-windows-experiments.md` (2026-12-25, Windows 10). What those didn't settle is marked "provisional" or listed under [Still open on Windows](#still-open-on-windows). This is not the channel the `stem-splitter` command line uses, which stays as it is.
 
 The key words MUST, SHOULD and MAY are used in their usual sense. "The server" is the Stem Splitter window app. "The client" is PMO.
 
@@ -58,12 +58,13 @@ The server writes `.api/endpoint.json` in the shared library folder ([Where the 
 
 - It is written once the server listens: temporary name, then rename, readable by the user only (mode 0600). It is removed on a normal exit, if `pid` is still the server's own.
 - After a crash an old file can stay behind. A refused connection, or no answer to `hello` within 5 seconds, means "not running".
+- If the file names another process that is still running and still accepts connections on that port, a second Stem Splitter leaves the file alone and keeps its API off.
 - Unknown keys are ignored. A client that doesn't know the `transport` number says that PMO needs an update.
 - The file is written even when the library's format is too new for this Stem Splitter, so that it can say so.
 
 ### Windows: the pipe
 
-- **Name:** `\\.\pipe\stem-splitter-api-<SID>`, with the account's security identifier in its usual text form (`S-1-5-21-...`). When `STEM_LIBRARY_DIR` is set, `-` and the first 12 lower-case hex characters of the SHA-256 of that full path in lower case (UTF-8) follow, so a test never meets the real app.
+- **Name:** `\\.\pipe\stem-splitter-api-<SID>`, with the account's security identifier in its usual text form (`S-1-5-21-...`). When `STEM_LIBRARY_DIR` is set, `-` and the first 12 lower-case hex characters of a SHA-256 follow, so a test never meets the real app. It is taken over the UTF-8 bytes of the full path, written with backslashes, without one at the end, and in lower case (by the rules of no particular language). Example: `C:\Songs\Shared` gives `13e1bf688fee`.
 - **Byte mode, both directions.**
 - **Access list:** one entry, the account's own SID, with read, write and "create instance" (`FILE_CREATE_PIPE_INSTANCE`). The server needs the last one itself, to accept a second client. The SID must be named: .NET's `CurrentUserOnly` and the default access list both fail between a normal and an administrator program.
 - **Integrity label:** medium, set explicitly, so that a normal program reaches a server run as administrator and a low-rights program is refused.
@@ -83,7 +84,7 @@ The server writes `.api/endpoint.json` in the shared library folder ([Where the 
 The client may send the preface and `hello` together. It may send more calls before earlier ones are answered. Answers can come in any order and carry the call's `id`.
 
 - `params` is always an object, never an array. It may be left out when a call takes nothing. Unknown keys in `params`, in results and in notifications MUST be ignored.
-- `id` is a whole number or a string. A client doesn't reuse one on the same connection.
+- `id` is a whole number that fits in 64 bits, written without a point or exponent, or a string of up to 128 characters. Anything else is not a valid request. A client doesn't reuse one on the same connection.
 - JSON-RPC batches (arrays) are not supported: the server closes the connection.
 - A notification from the client is ignored. A client ignores a notification it doesn't know.
 - The connection stays open as long as the client likes. There is no ping. When one side goes, the other sees the connection close.
@@ -107,8 +108,10 @@ Only PMO, signed by our company. The server finds out by itself; nothing the cal
 **Mac:**
 
 1. From the connection's port the server finds the process that owns the other end.
+   Exactly one process must own it. With two, one may have opened the connection for the other.
 2. It checks the running process's code signature (the process, not only the file on disk) against this requirement: signed with a Developer ID certificate issued by Apple, team `UU626VCLYW`, identifier `com.playmusiconline.PlayMusicOnline`.
-3. It checks again that the same process still owns the connection.
+3. It refuses running code that lets foreign code in, as in [Closed to foreign code](#closed-to-foreign-code-mac).
+4. It checks again that the same process, still running the same program, still owns the connection.
 
 **Windows.** In this order:
 
@@ -130,8 +133,26 @@ The answer for steps 5 and 6 may be kept for a file until its path, size, time o
 
 - **If any step fails or can't be carried out, access is refused.** The connection closes with no reply and no question to the user.
 - The check is made for every connection.
-- **Development builds of PMO** on a Mac (`com.playmusiconline.PlayMusicOnline.dev`, signed by the same team) are accepted only while Stem Splitter's developer mode is on. They are approved separately. On Windows they are unsigned and not installed, so the released Stem Splitter refuses them. How they are let in for testing is [still open](#still-open-on-windows).
+- **Development builds of PMO** are approved separately from the released app, and let in for testing only:
+  - **Mac:** the identifier `com.playmusiconline.PlayMusicOnline.dev`, signed by the same team with any of Apple's certificates, and only while Stem Splitter's developer mode is on. The rules in [Closed to foreign code](#closed-to-foreign-code-mac) don't apply to them, because Xcode's debug builds always let a debugger in. A build signed ad hoc ("Sign to Run Locally") is refused: it has no team.
+  - **Windows:** they are unsigned and not installed. Only a **development build of Stem Splitter** accepts them, by the file name `PlayMusicOnline.exe` alone; steps 1 to 3 and 7 still apply. This is decided when Stem Splitter is compiled. The released app has no switch for it, not even developer mode.
 - **PMO believes the folder, not the message.** A false server would learn song ids and could show false progress, nothing more. On a Mac PMO can't check who answers at all.
+
+### Closed to foreign code (Mac)
+
+A signature says who made a program, not that only their code runs in it. So the server refuses a caller, even PMO itself, when one of these is true of its running code:
+
+| What | Why |
+|---|---|
+| It has no hardened runtime | Any library can be loaded into it from outside |
+| `com.apple.security.cs.disable-library-validation` | It loads libraries that others signed |
+| `com.apple.security.cs.allow-dyld-environment-variables` | Whoever starts it can add libraries |
+| `com.apple.security.get-task-allow` | Any program can take it over like a debugger |
+| `com.apple.security.cs.disable-executable-page-protection` | Its code can be changed while it runs |
+| It is being debugged | The same, right now |
+| Its entitlements can't be read | In doubt, refuse |
+
+PMO MUST be released without them. The Mac releases 0.8.0, 0.8.1 and 0.9.0 have the hardened runtime and none of these entitlements. 0.7.2 and older ones carry `disable-library-validation`; they can't split songs anyway. `allow-jit` and `allow-unsigned-executable-memory` are not refused: they let PMO make code of its own and let nobody in.
 
 ### The installed copy (Windows)
 
@@ -156,7 +177,7 @@ All of these must hold for the program file:
 2. A valid timestamp. The signing certificates live for a few days only, so without a timestamp nothing would stay valid.
 3. The signer's subject, compared exactly: O = `Interapp Development, Inc.`, CN = `Interapp Development, Inc.`, C = `US`.
 4. The signer's certificate has the extended key usage `1.3.6.1.4.1.311.97.1.0` (Microsoft's Public Trust signing).
-5. It also has our signing profile's own identity, another extended key usage that begins with `1.3.6.1.4.1.311.97.`. The app holds a short list of accepted values, set when it is built. **Provisional:** `1.3.6.1.4.1.311.97.689812002.394610215.769129872.102179344`, read from another program of ours. It has to be confirmed on a signed `PlayMusicOnline.exe`.
+5. It also has our signing profile's own identity, another extended key usage that begins with `1.3.6.1.4.1.311.97.`. The app holds a short list of accepted values, set when it is built. Today that is one value: `1.3.6.1.4.1.311.97.689812002.394610215.769129872.102179344`, read from the released installers of PMO 0.8.1 and 0.9.0 and of Stem Splitter 2.1.1. The programs inside are signed the same way, which is still to be looked at on an installed copy.
 
 **Never compare** the thumbprint, serial number, public key, expiry date or issuing authority. They change every few days. The profile's identity stays the same as long as the profile exists. If the profile is ever made again, the new value is added to the list in the next release of both apps.
 
@@ -249,7 +270,7 @@ If it was already allowed, it answers at once. If nobody answers in 60 seconds, 
 (The second answer is shown on several lines here. On the connection it is one line.)
 
 - `ready` is `true` when a `split` sent now would be accepted. When it is `false`, `reason` and `message` say why, with one of `starting`, `model_missing`, `live_busy`, `library_unavailable`, `library_too_new`.
-- `queue` holds the songs this client asked for that are `queued` or `splitting`, in the order they will be done. Songs the user opened in Stem Splitter are not listed.
+- `queue` holds the songs this client asked for that are `queued` or `splitting`, in the order they will be done, at most the first 300. Songs the user opened in Stem Splitter are not listed.
 - To wait until `ready`, ask every 2 seconds.
 
 ### split
@@ -364,7 +385,18 @@ Stem Splitter registers the link type `stem-splitter`. PMO needs it on a Mac bec
 - PMO opens `start` in the background, then looks for the endpoint for up to 30 seconds.
 - Capital letters in the link type and the word don't matter. One `/` at the end is allowed. Everything after `?` or `#` is ignored. Any other link does what `start` does.
 - **Any web page can open these links.** So they never start a split, never approve anything, never accept a download, never open a file and never take a value.
-- **Windows (provisional, not tested):** the installer registers the link type (`HKCU\Software\Classes\stem-splitter`) and an App Paths entry for `StemSplitter.App.exe` for the current user. PMO reads the program's path and version from there. Today's installer registers neither.
+- Only released apps register `stem-splitter`. Development and test builds register `stem-splitter-` and something more, so they never take the link from the installed app.
+- **Windows (provisional, not tested on an installed app):** from 2.2.0 the installer writes these for the current user, and uninstalling removes them.
+
+  | Key under `HKCU\Software\` | Value | Content |
+  |---|---|---|
+  | `Classes\stem-splitter` | `URL Protocol` | empty |
+  | `Classes\stem-splitter\shell\open\command` | (default) | the program and `"%1"`, both in quotes |
+  | `Microsoft\Windows\CurrentVersion\App Paths\StemSplitter.App.exe` | (default) | the program's full path |
+  | the same | `Path` | its folder |
+  | the same | `Version` | Stem Splitter's version, such as `2.2.0` |
+
+  PMO reads the program's path and version from App Paths. Windows starts the program again for each link. That copy hands the link to the running one and ends, and ignores everything else on its command line.
 
 ## Security rules
 
@@ -386,10 +418,9 @@ Stem Splitter registers the link type `stem-splitter`. PMO needs it on a Mac bec
 |---|---|---|
 | A normal and an administrator window, both real | Only tested with a stand-in for "normal" | The access list and label change |
 | The check with the network off, or on a computer that has never seen our certificates | Only the check without online lookups was run, on a computer that may have had answers stored | Step 5 changes |
-| The real `PlayMusicOnline.exe`: its signing identity, its place and its access rights | Tested with another program of ours. PMO's installer files say Program Files, but no installed copy was looked at | The accepted identity changes, or the rules for the installed copy |
-| The signing identity of the real `StemSplitter.App.exe` | Not read yet | The accepted identity in PMO changes |
-| The installer entries for `stem-splitter://` and App Paths | Not tested | [Links](#links) changes |
-| Development builds of PMO | They are unsigned. No rule yet | A rule is added. The released app must not get a switch that lets unsigned callers in |
+| The real, installed `PlayMusicOnline.exe`: its signature, its place and its access rights | Tested with another program of ours. PMO's installer files say Program Files, but no installed copy was looked at | The accepted identity changes, or the rules for the installed copy |
+| The signature of the real, installed `StemSplitter.App.exe` | Only its installer's was read | The accepted identity in PMO changes |
+| The installer entries for `stem-splitter://` and App Paths | Written, not installed anywhere yet | [Links](#links) changes |
 | Windows 11 and ARM | Tested on Windows 10 only | |
 
 ## What a client does, start to finish
