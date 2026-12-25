@@ -9,10 +9,13 @@ neither.
             [--kind file|capture] [--pinned] [--ready all|none|0,2,4|0-3] [--peaks] [--delay-ms D]
             [--await-go] [--keep-lock]
     write   --root R --id ID [--seed S] [--ready ...] [--delay-ms D] [--await-go] [--keep-lock]
+    add     --root R --id ID --source FILE [--title T] [--keep] [--await-go]
     list    --root R
     dump    --root R --id ID
     follow  --root R --id ID [--poll-ms 50] [--timeout-s 60]
     split   --root R --source FILE [--ready all|0-2] [--chunk C] [--keep-lock]   (peer only: the real model, on MPS)
+
+``--shared`` (all commands) opens R as a format 3 library instead of a plain folder.
 
 Run it with the repo's interpreter: ``.venv/bin/python native/tests/tools/library_peer.py <command> ...``. It also
 imports cleanly (``tests/test_library_contract.py`` uses ``formula_stems`` and ``dump_track``).
@@ -66,7 +69,7 @@ def dump_track(cache: StemCache, track_id: str) -> dict:
     """The canonical description both languages produce (see ``TrackDump.cs``)."""
     info = cache.info(track_id)
     meta = cache.track_meta(track_id)
-    folder = cache.root / track_id
+    folder = cache.songs_root / track_id
     n, s_count, ch = info["num_samples"], len(info["sources"]), info["channels"]
     chunk_hashes, read_hashes = [], []
     mm = np.memmap(folder / "stems.i16", dtype="<i2", mode="r", shape=(s_count, ch, n))
@@ -136,8 +139,21 @@ def finish(cache: StemCache, args, track_id: str) -> int:
     return 0
 
 
+def open_cache(args) -> StemCache:
+    return StemCache(args.root, recent_use_seconds=0, shared=args.shared)
+
+
+def cmd_add(args) -> int:
+    cache = open_cache(args)
+    if args.await_go:
+        emit("waiting")
+        sys.stdin.readline()
+    emit("added", new=cache.add_song(args.id, title=args.title, source_path=args.source, keep=args.keep))
+    return 0
+
+
 def cmd_create(args) -> int:
-    cache = StemCache(args.root, recent_use_seconds=0)
+    cache = open_cache(args)
     sources = SOURCES[: args.stems]
     info = cache.create_track(
         args.id, title=args.title, model="htdemucs", sources=sources, num_samples=args.samples,
@@ -151,7 +167,7 @@ def cmd_create(args) -> int:
 
 
 def cmd_write(args) -> int:
-    cache = StemCache(args.root, recent_use_seconds=0)
+    cache = open_cache(args)
     if not cache.acquire_writer(args.id):
         print(f"library_peer: another process holds the writer lock of {args.id}", file=sys.stderr)
         return 2
@@ -160,13 +176,13 @@ def cmd_write(args) -> int:
 
 
 def cmd_list(args) -> int:
-    cache = StemCache(args.root, recent_use_seconds=0)
+    cache = open_cache(args)
     emit("list", tracks=sorted(cache.list_tracks(), key=lambda t: t["id"]))
     return 0
 
 
 def cmd_dump(args) -> int:
-    cache = StemCache(args.root, recent_use_seconds=0)
+    cache = open_cache(args)
     emit("dump", dump=dump_track(cache, args.id))
     return 0
 
@@ -192,7 +208,7 @@ class CountingSeparator:
 
 
 def cmd_follow(args) -> int:
-    cache = StemCache(args.root, recent_use_seconds=0)
+    cache = open_cache(args)
     info = cache.info(args.id)
     separator = CountingSeparator(info["sources"])
     manager = JobManager(
@@ -234,7 +250,7 @@ def cmd_split(args) -> int:
     loading = time.perf_counter()
     separator = DemucsSeparator()
     emit("loaded", seconds=time.perf_counter() - loading, device=separator.device)
-    cache = StemCache(args.root, recent_use_seconds=0)
+    cache = open_cache(args)
     track_id = args.id or track_id_for_file(args.source, separator.name)
     started = time.perf_counter()
     wav = decode(args.source)
@@ -262,6 +278,7 @@ def build_parser() -> argparse.ArgumentParser:
     def add(name, fn, *, writer=False, create=False):
         p = sub.add_parser(name)
         p.add_argument("--root", required=True)
+        p.add_argument("--shared", action="store_true")
         if name != "list":
             p.add_argument("--id", required=True)
         if create:
@@ -283,8 +300,14 @@ def build_parser() -> argparse.ArgumentParser:
             p.add_argument("--poll-ms", dest="poll_ms", type=int, default=50)
             p.add_argument("--timeout-s", dest="timeout_s", type=float, default=60)
         p.set_defaults(fn=fn)
+        return p
 
     add("create", cmd_create, writer=True, create=True)
+    adding = add("add", cmd_add)
+    adding.add_argument("--source", required=True)
+    adding.add_argument("--title", default="From Python")
+    adding.add_argument("--keep", action="store_true")
+    adding.add_argument("--await-go", dest="await_go", action="store_true")
     add("write", cmd_write, writer=True)
     add("list", cmd_list)
     add("dump", cmd_dump)
@@ -296,7 +319,7 @@ def build_parser() -> argparse.ArgumentParser:
     split.add_argument("--ready", default="all")
     split.add_argument("--chunk", type=int, default=0)
     split.add_argument("--keep-lock", dest="keep_lock", action="store_true")
-    split.set_defaults(fn=cmd_split, await_go=False)
+    split.set_defaults(fn=cmd_split, await_go=False, shared=False)
     return parser
 
 

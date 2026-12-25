@@ -428,6 +428,42 @@ Para aceptar y configurarlo, ejecute: stem-splitter models install {0} --accept<
     <value>{0} no coincide con su SHA-256.</value>
     <comment>Model check. {0} a file name. Keep SHA-256 as is.</comment>
   </data>
+  <data name="Library.ReadOnly" xml:space="preserve">
+    <value>Una aplicación más reciente ha actualizado la biblioteca, así que esta versión puede abrir canciones pero no cambiar nada. Actualice Stem Splitter.</value>
+    <comment>Error about the song library folder that Stem Splitter shares with Play Music Online. A newer app changed it, so this version may only read it.</comment>
+  </data>
+  <data name="Library.TooNew" xml:space="preserve">
+    <value>Una aplicación más reciente ha actualizado la biblioteca y esta versión no puede abrirla. Actualice Stem Splitter.</value>
+    <comment>Error about the song library folder that Stem Splitter shares with Play Music Online. A newer app changed it, so this version cannot open it.</comment>
+  </data>
+  <data name="Library.Unreadable" xml:space="preserve">
+    <value>No se puede leer la biblioteca porque este archivo está dañado o no se puede abrir: {0}</value>
+    <comment>Error about the song library folder that Stem Splitter shares with Play Music Online. {0} is the path of the file library.json.</comment>
+  </data>
+  <data name="Library.NewerSong" xml:space="preserve">
+    <value>Esta canción se creó con una versión más reciente de Stem Splitter. Se puede reproducir, pero no cambiar. Actualice Stem Splitter.</value>
+    <comment>Error when a song in the library was written by a newer version.</comment>
+  </data>
+  <data name="Library.UnknownDecoder" xml:space="preserve">
+    <value>Parte de esta canción se separó con un decodificador de audio que esta versión no conoce ({0}), así que el resto no encajaría. Actualice Stem Splitter para terminarla.</value>
+    <comment>Error when a partly split song cannot be finished. {0} is a short technical word naming an audio decoder; do not translate it.</comment>
+  </data>
+  <data name="Library.DiskFull" xml:space="preserve">
+    <value>No hay suficiente espacio libre para separar esta canción. Se necesitan {0} GB.</value>
+    <comment>Error before splitting a song. {0} is a number of gigabytes, such as 0.4.</comment>
+  </data>
+  <data name="Library.BeingDeleted" xml:space="preserve">
+    <value>Esta canción todavía se está eliminando. Inténtelo de nuevo en un momento.</value>
+    <comment>Error when a song is added again right after it was deleted.</comment>
+  </data>
+  <data name="Library.NoOriginal" xml:space="preserve">
+    <value>El archivo original de esta canción no está en la biblioteca, así que no se puede separar.</value>
+    <comment>Error when a song in the library holds no original audio file.</comment>
+  </data>
+  <data name="Library.OtherModel" xml:space="preserve">
+    <value>Esta canción se añadió para un modelo distinto del que está en uso ({0}), así que no se puede separar.</value>
+    <comment>Error when a song in the library belongs to another separation model than the one in use. {0} is the short technical name of the model in use, such as htdemucs.</comment>
+  </data>
   <data name="Command.NoSuchTrack" xml:space="preserve">
     <value>No hay ninguna canción “{0}” en la biblioteca. Ejecute `stem-splitter library list` para verlas.</value>
     <comment>Error. {0} a track id. Keep the command in backticks as is.</comment>

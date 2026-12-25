@@ -5,7 +5,7 @@ Language-neutral test vectors. Python (`stem_splitter/engine.py`) is the referen
 | Folder | In git | What |
 |---|---|---|
 | `library/` | yes | A tiny library both versions must read (written by `scripts/make_golden_library.py`, described in `docs/library-format.md`) |
-| `library-v3/` | yes, about 0.7 MB | Four small format 3 libraries, reference mixes and what a reader must find in them, from `scripts/make_golden_library_v3.py` (below). Also for Play Music Online. Format 3 is proposed and not implemented yet |
+| `library-v3/` | yes, about 0.7 MB | Four small format 3 libraries, reference mixes and what a reader must find in them, from `scripts/make_golden_library_v3.py` (below). Also for Play Music Online. Format 3 is approved and not released yet |
 | `engine/` | yes, about 1.5 MB | Engine vectors from `scripts/make_golden.py --small` (below) |
 | `mixer/` | yes, about 190 KB | Mixer vectors from `scripts/make_golden_mixer.mjs`, produced by running the web player's `mixer-logic.js` (below) |
 | `model-template/` | yes, about 5 KB | A tiny synthetic model template, mapping and checkpoint and the filled result, from `scripts/make_golden_template.py` (below); no Meta data |

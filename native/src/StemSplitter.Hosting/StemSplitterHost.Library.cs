@@ -7,6 +7,7 @@ using StemSplitter.Core.Library;
 using StemSplitter.Core.Models;
 using StemSplitter.Core.Platform;
 using StemSplitter.Core.Settings;
+using StemSplitter.Platform.Windows;
 
 namespace StemSplitter.Hosting;
 
@@ -16,13 +17,19 @@ public sealed partial class StemSplitterHost
     // Register here and nowhere else. Constructor injection only.
     private static void RegisterLibrary(IServiceCollection services, HostOptions options, PlatformKind os)
     {
-        // The library lives where IAppPaths says (STEM_CACHE_DIR, or the per-OS default shared with the web version).
-        services.AddSingleton(new StemLibraryOptions());
+        // The library lives where IAppPaths says: STEM_CACHE_DIR (a plain folder), STEM_LIBRARY_DIR (a format 3 library), or
+        // the per-OS default shared with the web version.
+        services.AddSingleton(sp => new StemLibraryOptions
+        {
+            Layout = sp.GetRequiredService<IAppPaths>().LibraryIsShared ? LibraryLayout.Shared : LibraryLayout.Plain,
+        });
+        services.AddSingleton<ILibraryFiles>(_ => OperatingSystem.IsWindows() ? new WindowsLibraryFiles() : new PortableLibraryFiles());
         services.AddSingleton(sp => new StemLibrary(
             sp.GetRequiredService<IAppPaths>().LibraryRoot,
             sp.GetRequiredService<StemLibraryOptions>(),
             sp.GetRequiredService<IClock>(),
-            sp.GetRequiredService<ILogger<StemLibrary>>()));
+            sp.GetRequiredService<ILogger<StemLibrary>>(),
+            sp.GetRequiredService<ILibraryFiles>()));
 
         // Decode and tags: the built-in decoder (the OS's own) or the user's ffmpeg, by the "decoder" setting, read at every
         // decode. MP3 export is only ever ffmpeg, run as a separate program.
@@ -50,6 +57,7 @@ public sealed partial class StemSplitterHost
             FallbackModelId = DefaultManifest.DefaultModelId,
             // A file opened with no title is named from its tags, as the web version does.
             TitleOf = path => sp.GetRequiredService<TrackTagReader>().TrackLabel(path, Path.GetFileName(path)),
+            TagsOf = path => sp.GetRequiredService<TrackTagReader>().ReadTags(path),
         });
         services.AddSingleton(sp => new JobManager(
             sp.GetRequiredService<StemLibrary>(),
@@ -58,5 +66,6 @@ public sealed partial class StemSplitterHost
             sp.GetRequiredService<JobManagerOptions>(),
             sp.GetRequiredService<ILogger<JobManager>>()));
         services.AddSingleton<IJobManager>(sp => sp.GetRequiredService<JobManager>());
+        services.AddSingleton<ISplitRequests>(sp => sp.GetRequiredService<JobManager>());
     }
 }

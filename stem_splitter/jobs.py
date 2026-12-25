@@ -158,6 +158,7 @@ class JobManager:
         source_path: str | os.PathLike,
         title: Optional[str] = None,
         track_id: Optional[str] = None,
+        song: Optional[dict] = None,
     ) -> dict:
         """Register a file, queue it, make it the active track; return its TrackInfo.
 
@@ -166,6 +167,8 @@ class JobManager:
         ``num_samples`` and friends right away; a decode failure emits an
         ``error`` event for the track and re-raises. ``track_id`` may be passed
         when the caller already hashed the bytes (e.g. while streaming an upload).
+        ``song`` may give ``title``, ``artist`` and ``source_name`` on their own, for the
+        ``song.json`` of a format 3 library.
         """
         source_path = Path(source_path)
         if track_id is None:
@@ -173,6 +176,7 @@ class JobManager:
         with self._cond:
             if self._known_locked(track_id):
                 return self._activate_locked(track_id)
+        self.cache.require_writable()
         wav = self._decode_or_report(track_id, source_path)
         info = self.cache.create_track(
             track_id,
@@ -182,6 +186,7 @@ class JobManager:
             num_samples=wav.shape[1],
             source_path=source_path,
             chunk_samples=self.chunk_samples,
+            song=song,
         )
         wav = fit_length(wav, info["num_samples"])  # an existing track keeps its stored length
         self._ensure_peaks(track_id, wav)
@@ -252,6 +257,7 @@ class JobManager:
 
     def delete_track(self, track_id: str) -> None:
         """Drop any job for the track and remove it from the cache."""
+        self.cache.require_writable()
         with self._cond:
             self._drop_locked(track_id)
             self._errors.pop(track_id, None)
@@ -403,6 +409,7 @@ class JobManager:
             if not self.cache.acquire_writer(track_id):
                 self._start_following(job)  # another process is separating it
                 return
+            self.cache.claim_decoder(track_id)
             if job.prepared is None:
                 job.prepared = self.separator.prepare(job.wav)
             stems = self.separator.separate_chunk(job.prepared, job.plan, index)

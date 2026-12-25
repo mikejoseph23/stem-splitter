@@ -61,8 +61,8 @@ public sealed class LiveSessionRecovery
         string[] folders;
         try
         {
-            if (!Directory.Exists(_library.Root)) return LiveRecoveryResult.None;
-            folders = Directory.GetDirectories(_library.Root, LiveSessionFolder.Prefix + "*");
+            if (_library.Access != LibraryAccess.ReadWrite || !Directory.Exists(_library.SongsRoot)) return LiveRecoveryResult.None;
+            folders = Directory.GetDirectories(_library.SongsRoot, LiveSessionFolder.Prefix + "*");
         }
         catch (IOException ex)
         {
@@ -113,7 +113,7 @@ public sealed class LiveSessionRecovery
         if (reopened is null)
         {
             _log.LogInformation("removing {Folder}: it has no recovery notes", Path.GetFileName(folder));
-            DeleteFolder(folder);
+            LibraryIo.Discard(_library.SongsRoot, folder, Path.GetFileName(folder)[LiveSessionFolder.Prefix.Length..]);
             return Outcome.Deleted;
         }
 
@@ -127,7 +127,8 @@ public sealed class LiveSessionRecovery
                 return Outcome.Deleted;
             }
 
-            // A crash in the middle of finalizing left a half-written track under the same id: start it again.
+            // A crash in the middle of finalizing left a half-written track under the same id. A plain folder starts it
+            // again; in a format 3 library it is a song like any other, perhaps with parts by now, so it is finished.
             var existing = _library.TryInfo(reopened.TrackId);
             if (existing is { Complete: true })
             {
@@ -135,7 +136,7 @@ public sealed class LiveSessionRecovery
                 reopened.Delete();
                 return Outcome.Deleted;
             }
-            if (existing is not null) _library.Delete(reopened.TrackId);
+            if (existing is not null && (_library.Options.Layout == LibraryLayout.Plain || existing.NumSamples != reopened.StemFrames)) _library.Delete(reopened.TrackId);
 
             var info = reopened.Finalize(_library, meta!.Title + " (recovered)", meta.Model, meta.Sources);
             if (info is null)
@@ -147,12 +148,5 @@ public sealed class LiveSessionRecovery
             trackId = info.Id;
             return Outcome.Recovered;
         }
-    }
-
-    private static void DeleteFolder(string folder)
-    {
-        try { Directory.Delete(folder, recursive: true); }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
     }
 }

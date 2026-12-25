@@ -56,7 +56,7 @@ internal sealed class LiveFolderLock : IDisposable
                 if (IsLive(folder)) return null;
                 // Stale: rename it away first, so of several processes taking it over only one succeeds.
                 try { File.Move(path, $"{path}.stale.{Environment.ProcessId}.{Guid.NewGuid().ToString("N")[..8]}"); }
-                catch (IOException) { continue; }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { continue; }
                 RemoveGraves(folder);
             }
         }
@@ -83,7 +83,7 @@ internal sealed class LiveFolderLock : IDisposable
     {
         try
         {
-            using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
+            using var doc = JsonDocument.Parse(LibraryIo.ReadAllBytes(path));
             if (doc.RootElement.ValueKind != JsonValueKind.Object
                 || !doc.RootElement.TryGetProperty("pid", out var p) || !p.TryGetInt32(out int pid)) return true;
             if (pid == Environment.ProcessId) return true;

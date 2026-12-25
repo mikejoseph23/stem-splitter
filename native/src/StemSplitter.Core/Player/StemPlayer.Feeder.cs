@@ -59,6 +59,11 @@ public sealed partial class StemPlayer
         (PlayerSnapshot, long)? published;
         lock (_gate)
         {
+            published = WatchSongLocked();
+        }
+        if (published is { } gone) Raise(gone);
+        lock (_gate)
+        {
             if (_disposed || !_wantPlay || (_info is null && _liveFeed is null)) return;
             try { published = _liveFeed is { } feed ? PumpLiveLocked(feed) : PumpLocked(); }
             catch (PlayerRefusedException ex)
@@ -74,6 +79,31 @@ public sealed partial class StemPlayer
         }
         if (published is { } p) Raise(p);
         _pumpHint = _wantPlay;
+    }
+
+    private long _watchedAt, _touchedAt; // Environment.TickCount64
+
+    /// <summary>
+    /// Also while paused: looks twice a second whether the open song was deleted, here or in another app, and lets it go;
+    /// once a minute marks it as in use, so that nobody cleans it up.
+    /// </summary>
+    private (PlayerSnapshot, long)? WatchSongLocked()
+    {
+        long now = Environment.TickCount64;
+        if (_disposed || _info is null || _failure is not null || now - _watchedAt < 450) return null;
+        _watchedAt = now;
+        if (!_library.IsPresent(_info.Id))
+        {
+            FailLocked(CoreText.Get("Player.TrackGone"));
+            return PublishLocked();
+        }
+        if (now - _touchedAt >= 60_000)
+        {
+            _touchedAt = now;
+            try { _library.Touch(_info.Id); }
+            catch (TrackNotFoundException) { } // the next look notices
+        }
+        return null;
     }
 
     private (PlayerSnapshot, long)? PumpLocked()

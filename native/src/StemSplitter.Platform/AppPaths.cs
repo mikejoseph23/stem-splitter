@@ -5,9 +5,10 @@ using StemSplitter.Core.Platform;
 namespace StemSplitter.Platform;
 
 /// <summary>
-/// The per-OS folders from the native plan's Toolchain contract. <c>STEM_CACHE_DIR</c> overrides the library root
-/// (the Python version reads the same variable) and <c>STEM_DATA_DIR</c> overrides the data root; both are used as
-/// given. <c>STEM_RECORDINGS_DIR</c> overrides where recordings go; without it, a set <c>STEM_DATA_DIR</c> puts them in
+/// The per-OS folders from the native plan's Toolchain contract. <c>STEM_CACHE_DIR</c> overrides the library root with a
+/// plain folder of songs, <c>STEM_LIBRARY_DIR</c> with a format 3 library (the Python version reads the same two), and
+/// <c>STEM_DATA_DIR</c> overrides the data root; all are used as given (a leading <c>~</c> in the first two is the home
+/// folder). <c>STEM_RECORDINGS_DIR</c> overrides where recordings go; without it, a set <c>STEM_DATA_DIR</c> puts them in
 /// <c>&lt;data&gt;/recordings</c>, so an experiment that moves the data never writes into the real Music folder.
 /// Nothing here touches the disk.
 /// </summary>
@@ -58,7 +59,12 @@ public sealed class AppPaths : IAppPaths
                 break;
         }
 
-        LibraryRoot = Env("STEM_CACHE_DIR") ?? defaultLibrary;
+        // STEM_CACHE_DIR is what tests set to stay away from a real library, so it wins.
+        string? InHome(string? path) => path is not null && (path == "~" || path.StartsWith("~/", StringComparison.Ordinal) || os == PlatformKind.Windows && path.StartsWith("~\\", StringComparison.Ordinal))
+            ? Join(env.Home, path[1..].TrimStart('/', '\\')) : path;
+        string? plain = InHome(Env("STEM_CACHE_DIR")), shared = InHome(Env("STEM_LIBRARY_DIR"));
+        LibraryIsShared = plain is null && shared is not null;
+        LibraryRoot = plain ?? shared ?? defaultLibrary;
         DataRoot = Env("STEM_DATA_DIR") ?? defaultData;
         RecordingsRoot = Env("STEM_RECORDINGS_DIR") ?? (Env("STEM_DATA_DIR") is not null ? Join(DataRoot, "recordings") : defaultRecordings);
         ModelsRoot = Join(DataRoot, "models");
@@ -69,6 +75,9 @@ public sealed class AppPaths : IAppPaths
 
     /// <inheritdoc />
     public string LibraryRoot { get; }
+
+    /// <inheritdoc />
+    public bool LibraryIsShared { get; }
 
     /// <inheritdoc />
     public string DataRoot { get; }

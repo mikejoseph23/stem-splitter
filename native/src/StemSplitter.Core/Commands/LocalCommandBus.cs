@@ -69,7 +69,8 @@ public sealed class LocalCommandBus : ICommandBus
         switch (ex)
         {
             case CommandException or PlayerRefusedException or EngineException or ModelStoreException or AudioException
-                or SettingsFileException or TrackNotFoundException or TrackIncompleteException or ChunkNotReadyException:
+                or SettingsFileException or TrackNotFoundException or TrackIncompleteException or ChunkNotReadyException
+                or SongLibraryException:
                 return ex.Message;
             case IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException or KeyNotFoundException:
                 _log.LogInformation(ex, "{Command} failed", command);

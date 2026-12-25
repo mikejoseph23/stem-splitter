@@ -23,22 +23,36 @@ public sealed partial class StemLibrary : IDisposable
     private readonly IClock _clock;
     private readonly ILogger _log;
     private readonly Dictionary<string, TrackState> _tracks = new(StringComparer.Ordinal);
+    private readonly ILibraryFiles _files;
     private bool _disposed;
 
-    /// <summary>Opens (and creates, if missing) the library at <paramref name="root"/>.</summary>
-    public StemLibrary(string root, StemLibraryOptions? options = null, IClock? clock = null, ILogger<StemLibrary>? logger = null)
+    /// <summary>
+    /// Opens (and creates, if missing) the library at <paramref name="root"/>, and finishes deletions that were interrupted.
+    /// A format 3 library this version may not use opens too: it lists nothing or refuses writes (<see cref="Access"/>).
+    /// </summary>
+    public StemLibrary(string root, StemLibraryOptions? options = null, IClock? clock = null, ILogger<StemLibrary>? logger = null, ILibraryFiles? files = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(root);
         Root = Path.GetFullPath(root);
         Options = options ?? new StemLibraryOptions();
         _clock = clock ?? new SystemClock();
         _log = logger ?? NullLogger<StemLibrary>.Instance;
-        Directory.CreateDirectory(Root);
-        Rescan();
+        _files = files ?? new PortableLibraryFiles();
+        SongsRoot = Options.Layout == LibraryLayout.Shared ? Path.Combine(Root, LibraryFormat.SongsFolder) : Root;
+        if (Options.Layout == LibraryLayout.Plain) Directory.CreateDirectory(Root);
+        lock (_gate)
+        {
+            RefreshAccess();
+            if (Access == LibraryAccess.ReadWrite) RemoveLeftovers();
+            Rescan();
+        }
     }
 
     /// <summary>The library root folder.</summary>
     public string Root { get; }
+
+    /// <summary>The folder that holds the song folders: the root itself, or <c>songs/</c> in a format 3 library.</summary>
+    public string SongsRoot { get; }
 
     /// <summary>The settings this library runs with.</summary>
     public StemLibraryOptions Options { get; }
@@ -53,6 +67,9 @@ public sealed partial class StemLibrary : IDisposable
 
         public TrackMeta Meta { get; set; }
         public FileSig Sig { get; set; }
+
+        /// <summary>The line to show, and the <c>song.json</c> it was read from.</summary>
+        public (FileSig? Song, string Label)? Shown { get; set; }
     }
 
     private readonly record struct FileSig(long ModifiedTicks, long Length, long CreatedTicks);
@@ -74,12 +91,13 @@ public sealed partial class StemLibrary : IDisposable
     public static string NewCaptureTrackId(string model) =>
         $"live{RandomNumberGenerator.GetHexString(LibraryFormat.CaptureIdChars, lowercase: true)}-{model}";
 
-    private static bool IsValidId(string id) =>
+    /// <summary>In a format 3 library only a song id; in a plain folder any harmless folder name.</summary>
+    private bool IsValidId(string id) => Options.Layout == LibraryLayout.Shared ? SongIds.IsSong(id) :
         id.Length is > 0 and <= 200 && id[0] != '.'
         && id.IndexOfAny(new[] { '/', '\\', ':', '\0' }) < 0 && !id.Contains("..", StringComparison.Ordinal)
         && !id.Any(char.IsWhiteSpace);
 
-    private string Dir(string id) => Path.Combine(Root, id);
+    private string Dir(string id) => Path.Combine(SongsRoot, id);
 
     private double UnixNow() => (_clock.UtcNow - DateTimeOffset.UnixEpoch).TotalSeconds;
 
@@ -106,7 +124,7 @@ public sealed partial class StemLibrary : IDisposable
     /// <exception cref="TrackNotFoundException">No such track.</exception>
     public TrackInfo Info(string id)
     {
-        lock (_gate) return Meta(id).ToInfo();
+        lock (_gate) return InfoOf(Meta(id));
     }
 
     /// <summary>The track's description, or null when it is not in the library.</summary>
@@ -114,12 +132,15 @@ public sealed partial class StemLibrary : IDisposable
     {
         lock (_gate)
         {
-            try { return Meta(id).ToInfo(); }
+            try { return InfoOf(Meta(id)); }
             catch (TrackNotFoundException) { return null; }
         }
     }
 
-    /// <summary>Every track, most recently used first. Rescans the root, so tracks other processes made or deleted show up.</summary>
+    /// <summary>
+    /// Every song that is split at least in part, most recently used first. Added songs that are not split and songs made
+    /// only of parts are left out (<see cref="Songs"/> has them): there is nothing here to play them with yet. Rescans the root, so tracks other processes made or deleted show up.
+    /// </summary>
     public IReadOnlyList<TrackInfo> List()
     {
         lock (_gate)
@@ -127,7 +148,7 @@ public sealed partial class StemLibrary : IDisposable
             Rescan();
             return _tracks.Values
                 .OrderByDescending(t => UsedTime(t.Meta))
-                .Select(t => t.Meta.ToInfo())
+                .Select(t => InfoOf(t.Meta))
                 .ToList();
         }
     }
@@ -137,59 +158,93 @@ public sealed partial class StemLibrary : IDisposable
     {
         lock (_gate)
         {
+            RefreshAccess();
             var found = new HashSet<string>(StringComparer.Ordinal);
-            IEnumerable<string> folders;
-            try { folders = Directory.EnumerateDirectories(Root).ToList(); }
-            catch (IOException) { folders = Array.Empty<string>(); }
-            foreach (var folder in folders)
-            {
-                var name = Path.GetFileName(folder);
-                if (name.StartsWith('.')) continue;
-                try
-                {
-                    Meta(name);
-                    found.Add(name);
-                }
-                catch (TrackNotFoundException) { /* debris or a create in flight */ }
-            }
+            foreach (string name in SongFolders())
+                if (TryMeta(name) is not null) found.Add(name); // else added, damaged, or a create in flight
             foreach (var gone in _tracks.Keys.Where(k => !found.Contains(k)).ToList()) Forget(gone);
         }
     }
 
+    /// <summary>Names of the folders that can be songs. Nothing when this version may not read the library.</summary>
+    private List<string> SongFolders()
+    {
+        if (Access is LibraryAccess.TooNew or LibraryAccess.Unreadable) return [];
+        try
+        {
+            return Directory.EnumerateDirectories(SongsRoot).Select(f => Path.GetFileName(f)).Where(IsValidId).ToList();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
+    }
+
+    /// <summary>Drops what is remembered about a song; a lock of ours that is still on disk stays ours.</summary>
     private void Forget(string id)
     {
         _tracks.Remove(id);
-        _held.Remove(id);
+        if (_held.ContainsKey(id) && !File.Exists(LockPath(id))) _held.Remove(id);
     }
 
-    private (TrackMeta Meta, FileSig Sig)? LoadMeta(string id)
+    /// <summary>Gives a song up altogether: its lock and what is remembered.</summary>
+    private void LetGo(string id)
     {
+        ReleaseLocked(id);
+        _tracks.Remove(id);
+    }
+
+    private bool IsDeleted(string id) => File.Exists(Path.Combine(Dir(id), LibraryFormat.DeletedFile));
+
+    private static FileSig? SigOf(string path)
+    {
+        var info = new FileInfo(path);
+        return info.Exists ? new FileSig(info.LastWriteTimeUtc.Ticks, info.Length, info.CreationTimeUtc.Ticks) : null;
+    }
+
+    private (TrackMeta Meta, FileSig Sig)? LoadMeta(string id) => LoadMeta(id, out _);
+
+    /// <summary>
+    /// Reads <c>meta.json</c>. Null when there is no usable one; <paramref name="busy"/> is true when it is there but cannot
+    /// be opened just now, which is neither missing nor damaged.
+    /// </summary>
+    private (TrackMeta Meta, FileSig Sig)? LoadMeta(string id, out bool busy)
+    {
+        busy = false;
         var folder = Dir(id);
         var path = Path.Combine(folder, LibraryFormat.MetaFile);
-        for (int attempt = 0; ; attempt++)
+        try
         {
-            try
-            {
-                var info = new FileInfo(path);
-                if (!info.Exists) return null;
-                var sig = new FileSig(info.LastWriteTimeUtc.Ticks, info.Length, info.CreationTimeUtc.Ticks);
-                var meta = TrackMeta.Parse(File.ReadAllBytes(path), id);
-                if (meta is null || !File.Exists(Path.Combine(folder, LibraryFormat.StemsFile))) return null;
-                return (meta, sig);
-            }
-            catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException)
-            {
-                return null;
-            }
-            catch (IOException) when (attempt < 2)
-            {
-                Thread.Sleep(5); // a replace in flight on a platform that does not allow reading through it
-            }
-            catch (IOException)
-            {
-                return null;
-            }
+            if (SigOf(path) is not { } sig) return null;
+            byte[] bytes = [];
+            LibraryIo.Retry(() => bytes = LibraryIo.ReadAllBytes(path));
+            var meta = TrackMeta.Parse(bytes, id);
+            var stems = new FileInfo(Path.Combine(folder, LibraryFormat.StemsFile));
+            return meta is not null && stems.Exists && stems.Length >= meta.StemsBytes ? (meta, sig) : null;
         }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { return null; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            busy = true;
+            return null;
+        }
+    }
+
+    private TrackMeta? TryMeta(string id)
+    {
+        try { return Meta(id); }
+        catch (TrackNotFoundException) { return null; }
+    }
+
+    /// <summary>The track with the title to show: from <c>song.json</c> when there is one.</summary>
+    private TrackInfo InfoOf(TrackMeta meta)
+    {
+        string path = Path.Combine(Dir(meta.Id), LibraryFormat.SongFile);
+        var sig = SigOf(path);
+        var state = _tracks.GetValueOrDefault(meta.Id);
+        if (state?.Shown is { } shown && shown.Song == sig) return meta.ToInfo(shown.Label);
+        System.Text.Json.Nodes.JsonObject? song = null;
+        if (sig is not null && JsonFile.Read(path, out song) == JsonRead.Busy) return meta.ToInfo();
+        string label = SongReader.LabelOf(meta.Id, song, meta);
+        if (state is not null) state.Shown = (sig, label);
+        return meta.ToInfo(label);
     }
 
     /// <summary>
@@ -198,11 +253,17 @@ public sealed partial class StemLibrary : IDisposable
     /// </summary>
     private TrackMeta Meta(string id)
     {
-        if (!IsValidId(id)) throw new TrackNotFoundException(id);
+        if (!IsValidId(id) || Access is LibraryAccess.TooNew or LibraryAccess.Unreadable) throw new TrackNotFoundException(id);
+        if (IsDeleted(id))
+        {
+            LetGo(id); // gone for everybody: the folder follows in a moment
+            throw new TrackNotFoundException(id);
+        }
         if (_tracks.TryGetValue(id, out var state) && _held.ContainsKey(id)) return state.Meta;
-        var loaded = LoadMeta(id);
+        var loaded = LoadMeta(id, out bool busy);
         if (loaded is null)
         {
+            if (busy && state is not null) return state.Meta;
             Forget(id);
             throw new TrackNotFoundException(id);
         }
@@ -225,15 +286,17 @@ public sealed partial class StemLibrary : IDisposable
     private static bool SameSharedFields(TrackMeta a, TrackMeta b) =>
         a.Pinned == b.Pinned && a.ChunksReady.AsSpan().SequenceEqual(b.ChunksReady);
 
-    private double UsedTime(TrackMeta meta)
+    private double UsedTime(TrackMeta meta) => UsedTime(meta.Id, meta);
+
+    private double UsedTime(string id, TrackMeta? meta)
     {
-        var used = Path.Combine(Dir(meta.Id), LibraryFormat.UsedFile);
+        var used = Path.Combine(Dir(id), LibraryFormat.UsedFile);
         try
         {
             if (File.Exists(used)) return (new DateTimeOffset(File.GetLastWriteTimeUtc(used), TimeSpan.Zero) - DateTimeOffset.UnixEpoch).TotalSeconds;
         }
-        catch (IOException) { }
-        return meta.LastUsed;
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return meta?.LastUsed ?? 0;
     }
 
     /// <summary>When the track was last used: its <c>used</c> file's modification time, else <c>last_used</c> from <c>meta.json</c>.</summary>
@@ -247,14 +310,19 @@ public sealed partial class StemLibrary : IDisposable
     {
         lock (_gate)
         {
-            var meta = Meta(id);
-            WriteUsed(meta.Id);
+            if (TryMeta(id) is null && !IsAdded(id)) throw new TrackNotFoundException(id);
+            WriteUsed(id);
         }
     }
 
     private void WriteUsed(string id)
     {
-        var path = Path.Combine(Dir(id), LibraryFormat.UsedFile);
+        if (CanWrite()) WriteUsedIn(Dir(id));
+    }
+
+    private void WriteUsedIn(string folder)
+    {
+        var path = Path.Combine(folder, LibraryFormat.UsedFile);
         try
         {
             if (!File.Exists(path)) File.WriteAllBytes(path, Array.Empty<byte>());
@@ -264,10 +332,18 @@ public sealed partial class StemLibrary : IDisposable
         catch (UnauthorizedAccessException) { }
     }
 
-    /// <summary>Full path of <c>source.&lt;ext&gt;</c>, the original file.</summary>
+    /// <summary>Full path of <c>source.&lt;ext&gt;</c>, the original file (which may be missing).</summary>
     public string SourcePath(string id)
     {
-        lock (_gate) return Path.Combine(Dir(id), "source" + Meta(id).SourceExt);
+        lock (_gate)
+        {
+            var meta = TryMeta(id);
+            if (meta is null && !IsAdded(id)) throw new TrackNotFoundException(id);
+            string folder = Dir(id);
+            JsonFile.Read(Path.Combine(folder, LibraryFormat.SongFile), out var song);
+            return Path.Combine(folder, SongReader.FindOriginal(folder, song, meta)
+                ?? "source" + (meta ?? throw new SongLibraryException(LibraryProblem.NoOriginal)).SourceExt);
+        }
     }
 
     /// <summary>True when every chunk is separated.</summary>
@@ -303,10 +379,15 @@ public sealed partial class StemLibrary : IDisposable
     // -------------------------------------------------------------------------------------- creation
 
     /// <summary>
-    /// Registers a new track (or returns the existing one). Copies the source file into the track folder and
-    /// pre-allocates <c>stems.i16</c>; <c>meta.json</c> is written last, so a half-created folder is invisible to a
-    /// scan. A newly created track leaves this library holding its writer lock (<see cref="ReleaseWriter"/> gives it up).
+    /// Registers a new track (or returns the existing one). In a format 3 library the song is added first
+    /// (<see cref="AddSong"/>), then split; in a plain folder the source is copied into the track folder.
+    /// <c>stems.i16</c> is pre-allocated and <c>meta.json</c> is written last. A newly created track leaves this library
+    /// holding its writer lock (<see cref="ReleaseWriter"/> gives it up).
     /// </summary>
+    /// <remarks>
+    /// A folder without <c>meta.json</c> is an added song, or one whose split failed. It is finished as it is and never
+    /// deleted, whatever is in it. If another process is preparing the same track, its result is waited for and returned.
+    /// </remarks>
     public TrackInfo CreateTrack(NewTrack track)
     {
         ArgumentNullException.ThrowIfNull(track);
@@ -318,94 +399,119 @@ public sealed partial class StemLibrary : IDisposable
 
         lock (_gate)
         {
+            EnsureWritable();
             if (Has(track.Id)) return Info(track.Id);
-            var folder = Dir(track.Id);
-            if (Directory.Exists(folder))
-            {
-                if (AwaitForeignCreate(track.Id)) return Info(track.Id);
-                DeleteFolder(folder); // leftover from an interrupted create
-            }
-            Directory.CreateDirectory(folder);
-
-            bool locked = false;
-            try
-            {
-                // The exclusive create of writer.lock is what settles two creators that both made the folder.
-                if (!TryCreateLock(track.Id))
-                {
-                    if (AwaitForeignCreate(track.Id)) return Info(track.Id);
-                    throw new WriterLockHeldException(track.Id);
-                }
-                locked = true;
-
-                var ext = FileNames.Suffix(track.SourcePath).ToLowerInvariant();
-                if (ext.Length == 0) ext = ".bin";
-                var sourceTemp = Path.Combine(folder, $"source{ext}.tmp");
-                File.Copy(track.SourcePath, sourceTemp, overwrite: true);
-                File.Move(sourceTemp, Path.Combine(folder, "source" + ext), overwrite: true);
-
-                using (var stems = new FileStream(Path.Combine(folder, LibraryFormat.StemsFile), FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete))
-                    stems.SetLength(checked((long)track.Sources.Count * track.Channels * track.NumSamples * 2));
-
-                var meta = TrackMeta.CreateNew(track, ext, UnixNow());
-                _tracks[track.Id] = new TrackState(meta, default);
-                WriteUsed(track.Id);
-                SaveMeta(track.Id);
-                StartHeartbeat();
-                return meta.ToInfo();
-            }
-            catch
-            {
-                if (locked)
-                {
-                    ReleaseLocked(track.Id);
-                    Forget(track.Id);
-                    DeleteFolder(folder);
-                }
-                throw;
-            }
         }
-    }
+        if (Options.Layout == LibraryLayout.Shared)
+            AddSong(new NewSong(track.Id, track.SourcePath, track.SongTitle ?? track.Title, track.Artist));
 
-    /// <summary>
-    /// The folder exists but has no readable <c>meta.json</c>. Waits for a creator that is still at it: true once
-    /// <c>meta.json</c> appears; false when no live creator is evident (no lock and the folder is not brand new, or
-    /// the lock is stale).
-    /// </summary>
-    private bool AwaitForeignCreate(string id)
-    {
-        var folder = Dir(id);
         var waited = System.Diagnostics.Stopwatch.StartNew();
-        while (waited.Elapsed < Options.LockStale)
+        while (true)
         {
-            var loaded = LoadMeta(id);
-            if (loaded is not null) return true;
-            switch (GetLockState(id))
-            {
-                case LockState.Stale:
-                    return false;
-                case LockState.None:
-                    try
-                    {
-                        var age = _clock.UtcNow - new DateTimeOffset(Directory.GetLastWriteTimeUtc(folder), TimeSpan.Zero);
-                        if (age >= Options.CreateGrace) return false;
-                    }
-                    catch (IOException) { return false; }
-                    break;
-            }
-            Thread.Sleep(50);
+            lock (_gate)
+                if (TryCreate(track) is { } info) return info;
+            if (waited.Elapsed > Options.LockStale + Options.AddWait) throw new WriterLockHeldException(track.Id);
+            Thread.Sleep(50); // outside the gate: everything else goes on
         }
-        return false;
     }
 
-    private static void DeleteFolder(string folder)
+    /// <summary>One attempt, holding the gate. Null while another process is at this track, or a deleted one is still going.</summary>
+    private TrackInfo? TryCreate(NewTrack track)
     {
-        try { Directory.Delete(folder, recursive: true); }
-        catch (IOException) { /* ignore_errors, as cache.py */ }
-        catch (UnauthorizedAccessException) { }
+        string id = track.Id, folder = Dir(id);
+        if (IsDeleted(id)) return FinishDeletion(id) ? TryCreate(track) : null;
+        if (TryMeta(id) is { } there) return InfoOf(there);
+        bool made = false;
+        if (!Directory.Exists(folder))
+        {
+            if (Options.Layout == LibraryLayout.Shared) throw new TrackNotFoundException(id); // removed again since it was added
+            Directory.CreateDirectory(folder);
+            made = true;
+        }
+        else if (!IsAdded(id) && GetLockState(id) == LockState.None && IsBrandNew(folder))
+        {
+            return null; // a create in flight that has not come to its lock
+        }
+
+        bool already = _held.ContainsKey(id) && GetLockState(id) == LockState.Mine;
+        // The exclusive create of writer.lock is what settles two creators that both made the folder.
+        if (!already && !TryCreateLock(id)) return null;
+        StartHeartbeat();
+        bool described = false;
+        try
+        {
+            if (IsDeleted(id)) throw new TrackNotFoundException(id);
+            if (LoadMeta(id, out bool busy) is { } finished) // somebody else was faster
+            {
+                _tracks[id] = new TrackState(finished.Meta, finished.Sig);
+                if (!already) ReleaseLocked(id);
+                return InfoOf(finished.Meta);
+            }
+            if (busy) throw new IOException($"meta.json of {id} cannot be opened just now");
+            if (SongReader.MetaFormat(folder) > LibraryFormat.FormatVersion) throw new SongLibraryException(LibraryProblem.NewerSong);
+
+            JsonFile.Read(Path.Combine(folder, LibraryFormat.SongFile), out var song);
+            string? source = SongReader.FindOriginal(folder, song, null);
+            if (source is null)
+            {
+                source = SourceNameFor(track.SourcePath);
+                LibraryIo.CopyIn(_files, track.SourcePath, Path.Combine(folder, source));
+            }
+
+            long size = checked((long)track.Sources.Count * track.Channels * track.NumSamples * 2);
+            if (_files.FreeBytes(folder) is { } free && free < size)
+                throw new SongLibraryException(LibraryProblem.DiskFull, Math.Ceiling(size / 1e8) / 10);
+            using (var stems = new FileStream(Path.Combine(folder, LibraryFormat.StemsFile), FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete))
+            {
+                _files.MarkSparse(stems.SafeFileHandle);
+                stems.SetLength(size);
+            }
+            if (track.Decoder is { } decoder) WriteDecoder(folder, decoder);
+
+            var meta = TrackMeta.CreateNew(track, Path.GetExtension(source), UnixNow());
+            _tracks[id] = new TrackState(meta, default);
+            WriteUsed(id);
+            SaveMeta(id);
+            described = true;
+            return InfoOf(meta);
+        }
+        catch when (!described)
+        {
+            _tracks.Remove(id);
+            LibraryIo.TryDeleteFile(Path.Combine(folder, LibraryFormat.StemsFile));
+            LibraryIo.TryDeleteFile(Path.Combine(folder, LibraryFormat.DecoderFile));
+            if (made) LibraryIo.TryDeleteFile(Path.Combine(folder, LibraryFormat.UsedFile));
+            ReleaseLocked(id);
+            if (made) RemoveIfOnlySource(folder, id);
+            throw;
+        }
     }
 
-    // ------------------------------------------------------------------------------ pinning, delete
+    /// <summary>Takes back a plain folder this call made itself, if nobody has put anything else into it.</summary>
+    private void RemoveIfOnlySource(string folder, string id)
+    {
+        try
+        {
+            if (Directory.EnumerateFileSystemEntries(folder).All(e => Path.GetFileName(e).StartsWith("source.", StringComparison.Ordinal)))
+                LibraryIo.Discard(SongsRoot, folder, id);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    private bool IsBrandNew(string folder)
+    {
+        try { return _clock.UtcNow - new DateTimeOffset(Directory.GetLastWriteTimeUtc(folder), TimeSpan.Zero) < Options.CreateGrace; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    /// <summary><c>source</c> plus the extension in lower case, <c>.bin</c> when there is none.</summary>
+    private static string SourceNameFor(string path)
+    {
+        string ext = FileNames.Suffix(path).ToLowerInvariant();
+        return "source" + (ext.Length == 0 ? ".bin" : ext);
+    }
+
+    // ------------------------------------------------------------------------------ pinning
 
     /// <summary>
     /// Pins or unpins a track (a pinned track is never evicted). Takes the writer lock briefly, since it rewrites
@@ -432,39 +538,6 @@ public sealed partial class StemLibrary : IDisposable
         }
     }
 
-    /// <summary>Removes the track's folder. Allowed at any time; a writer or follower elsewhere drops the track when its folder vanishes.</summary>
-    public void Delete(string id)
-    {
-        lock (_gate)
-        {
-            Meta(id);
-            Forget(id); // drops our lock record; the folder goes with the file
-            DeleteFolder(Dir(id));
-        }
-    }
-
-    /// <summary>Sum of the file sizes in the track's folder.</summary>
-    public long TrackBytes(string id)
-    {
-        long total = 0;
-        try
-        {
-            foreach (var file in new DirectoryInfo(Dir(id)).EnumerateFiles())
-            {
-                try { total += file.Length; }
-                catch (IOException) { }
-            }
-        }
-        catch (IOException) { }
-        return total;
-    }
-
-    /// <summary>Total size of every track in the library.</summary>
-    public long TotalBytes()
-    {
-        lock (_gate) return _tracks.Keys.Sum(TrackBytes);
-    }
-
     /// <summary>Releases every writer lock and stops the heartbeat.</summary>
     public void Dispose()
     {
@@ -475,6 +548,8 @@ public sealed partial class StemLibrary : IDisposable
             foreach (var id in _held.Keys.ToList()) ReleaseLocked(id);
             _heartbeat?.Dispose();
             _heartbeat = null;
+            _deletions?.Dispose();
+            _deletions = null;
         }
     }
 }

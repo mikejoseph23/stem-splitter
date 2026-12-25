@@ -129,14 +129,19 @@ def probe_tags(path: str | Path, *, ffmpeg: str = "ffmpeg") -> dict[str, str]:
         return {}
 
 
+def song_names(path: str | Path, filename: str, *, ffmpeg: str = "ffmpeg") -> dict:
+    """``title`` (the tag, else the filename stem), ``source_name``, and ``artist`` when both are tagged."""
+    tags = probe_tags(path, ffmpeg=ffmpeg)
+    names = {"title": tags.get("title") or Path(filename).stem or "untitled", "source_name": filename}
+    if tags.get("title") and tags.get("artist"):
+        names["artist"] = tags["artist"]
+    return names
+
+
 def track_label(path: str | Path, filename: str, *, ffmpeg: str = "ffmpeg") -> str:
     """Display title: ``Artist - Title``, the tag title alone, or the filename stem."""
-    tags = probe_tags(path, ffmpeg=ffmpeg)
-    title = tags.get("title")
-    if title:
-        artist = tags.get("artist")
-        return f"{artist} - {title}" if artist else title
-    return Path(filename).stem or "untitled"
+    names = song_names(path, filename, ffmpeg=ffmpeg)
+    return f"{names['artist']} - {names['title']}" if "artist" in names else names["title"]
 
 
 def decode(path: str | Path, *, ffmpeg: str = "ffmpeg") -> np.ndarray:

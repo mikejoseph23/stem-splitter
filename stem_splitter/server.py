@@ -34,6 +34,7 @@ import logging
 import mimetypes
 import re
 import shutil
+import tempfile
 import threading
 import uuid
 import webbrowser
@@ -51,13 +52,15 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from python_multipart.multipart import MultipartParser, parse_options_header
 
-from stem_splitter.audio import AudioDecodeError, AudioError, FFmpegNotFoundError, track_label
+from stem_splitter.audio import AudioDecodeError, AudioError, FFmpegNotFoundError, song_names
 from stem_splitter.cache import (
     DEFAULT_CHUNK_SAMPLES,
     ChunkNotReady,
+    LibraryUnavailable,
     StemCache,
     TrackIncomplete,
     TrackNotFound,
+    WriterLockHeld,
     make_track_id,
 )
 from stem_splitter.engine import DEMUCS_SOURCES, PLAYER_MODEL, FakeSeparator
@@ -305,7 +308,10 @@ def create_app(
     state = PlayerState(
         cache=cache, model=model, separator=separator, chunk_samples=chunk_samples
     )
-    uploads_dir = cache.root / ".uploads"
+    if not cache.can_write():
+        log.warning("%s is open for reading at most: library.json asks for a newer version or is damaged", cache.root)
+    # A format 3 library belongs to several apps, so uploads wait outside it.
+    uploads_dir = Path(tempfile.gettempdir()) / f"stem-player-{uuid.uuid4().hex}" if cache.shared else cache.root / ".uploads"
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -331,6 +337,14 @@ def create_app(
     @app.exception_handler(TrackIncomplete)
     async def _incomplete(request: Request, exc: TrackIncomplete):
         return JSONResponse({"detail": "track is not fully separated yet"}, status_code=409)
+
+    @app.exception_handler(LibraryUnavailable)
+    async def _library_unavailable(request: Request, exc: LibraryUnavailable):
+        return JSONResponse({"detail": str(exc)}, status_code=409)
+
+    @app.exception_handler(WriterLockHeld)
+    async def _in_use(request: Request, exc: WriterLockHeld):
+        return JSONResponse({"detail": "another program is working on this track"}, status_code=409)
 
     # -- health and library
 
@@ -372,10 +386,11 @@ def create_app(
             if upload.size == 0:
                 raise HTTPException(422, "the uploaded file is empty")
             filename = Path(upload.filename or "").name or "untitled"
-            title = await run_in_threadpool(track_label, upload.path, filename)
+            names = await run_in_threadpool(song_names, upload.path, filename)
+            title = f"{names['artist']} - {names['title']}" if "artist" in names else names["title"]
             track_id = make_track_id(upload.sha.hexdigest(), state.jobs.separator.name)
             try:
-                return await run_in_threadpool(state.jobs.submit, upload.path, title, track_id)
+                return await run_in_threadpool(state.jobs.submit, upload.path, title, track_id, names)
             except FFmpegNotFoundError as exc:
                 raise HTTPException(503, str(exc))
             except AudioError as exc:
