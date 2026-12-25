@@ -5,10 +5,15 @@ One folder per track id under the cache root::
     <root>/<track_id>/
         meta.json    title, model, sources, chunk plan, per-chunk ready flags
         source.<ext> the original file (kept so an interrupted track can resume)
-        stems.i16    int16 memmap shaped [S, 2, N] (sources, channels, samples)
+        stems.i16    int16 samples shaped [S, 2, N] (sources, channels, samples)
         peaks.json   waveform overview of the original mix
         used         empty file; its modification time is the last-used time
         writer.lock  present while one process is separating the track
+
+In a format 3 library (``STEM_LIBRARY_DIR``) the song folders are in ``<root>/songs/`` and
+``library.json`` says who may write. A song may then also have ``song.json``, ``keep``,
+``deleted``, added parts and saved versions (``library.py``), and it may be there without
+being split: a folder without ``meta.json`` is never a leftover to delete.
 
 The on-disk contract, shared with the native app, is ``docs/library-format.md``.
 
@@ -42,6 +47,9 @@ from typing import Iterator, Optional
 
 import numpy as np
 
+from stem_splitter import library as lib
+from stem_splitter.library import FORMAT_VERSION, LOCK_FILE, LOCK_STALE_SECONDS, META_FILE, STEMS_FILE
+
 SAMPLERATE = 44100
 CHANNELS = 2
 DEFAULT_CHUNK_SAMPLES = 10 * SAMPLERATE
@@ -49,21 +57,20 @@ DEFAULT_MAX_BYTES = 20 * 1024**3
 PEAK_BUCKETS = 2000
 ID_HASH_CHARS = 16
 
-FORMAT_VERSION = 2  # written into new tracks; 1 (key absent) and 2 are both readable
 KIND_FILE = "file"
 KIND_CAPTURE = "capture"
 
-META_FILE = "meta.json"
-STEMS_FILE = "stems.i16"
 PEAKS_FILE = "peaks.json"
 USED_FILE = "used"
-LOCK_FILE = "writer.lock"
 
 LOCK_APP = "stem-splitter-python"
 LOCK_REFRESH_SECONDS = 10.0  # a holder refreshes at least this often (we use half)
-LOCK_STALE_SECONDS = 60.0  # a lock not refreshed for this long may be taken over
 RECENT_USE_SECONDS = 300.0  # eviction spares tracks used this recently
-_CREATE_WAIT_SECONDS = 5.0  # a folder with no lock and no meta.json this young is a create in flight
+_CREATE_WAIT_SECONDS = 5.0  # a plain folder with no lock, song.json or meta.json this young is a create in flight
+DELETE_GRACE_SECONDS = 3.0  # how long a deleted song's folder stays in a format 3 library, so every app can let go
+_DELETE_RETRY_SECONDS = 30.0
+_ADD_WAIT_SECONDS = 10.0  # adding a deleted song waits this long before finishing the deletion itself
+_LEFTOVER_SECONDS = 24 * 3600.0
 
 _INT16_SCALE = 32767.0
 
@@ -86,6 +93,18 @@ class WriterLockHeld(Exception):
 
 class WriterLockLost(Exception):
     """This process held the track's writer lock but no longer does."""
+
+
+class LibraryUnavailable(Exception):
+    """The library, or one song in it, may not be used as asked; the message says why."""
+
+
+_REFUSALS = {
+    "read_only": "A newer app has updated the song library, so this version can open songs but not change anything. Update Stem Splitter.",
+    "too_new": "A newer app has updated the song library, and this version can't open it. Update Stem Splitter.",
+    "damaged": "The song library can't be read because its library.json is damaged or can't be opened.",
+}
+_NEWER_SONG = "This song was made by a newer version of Stem Splitter. It can be played, but not changed. Update Stem Splitter."
 
 
 # ---------------------------------------------------------------- ids and math
@@ -139,8 +158,20 @@ def compute_peaks(wav: np.ndarray, buckets: int = PEAK_BUCKETS) -> dict:
     }
 
 
+def default_library() -> tuple[Path, bool]:
+    """The library root, and whether it is a format 3 library.
+
+    ``STEM_CACHE_DIR`` (a plain folder of songs) wins over ``STEM_LIBRARY_DIR`` (a format 3
+    library), because tests set it to stay away from the real one. Without either: the
+    per-OS default, a plain folder.
+    """
+    if not os.environ.get("STEM_CACHE_DIR") and os.environ.get("STEM_LIBRARY_DIR"):
+        return Path(os.environ["STEM_LIBRARY_DIR"]).expanduser(), True
+    return default_cache_root(), False
+
+
 def default_cache_root() -> Path:
-    """The library root: ``STEM_CACHE_DIR``, else the per-OS default."""
+    """The folder of songs: ``STEM_CACHE_DIR``, else the per-OS default."""
     env = os.environ.get("STEM_CACHE_DIR")
     if env:
         return Path(env).expanduser()
@@ -172,15 +203,7 @@ def fit_length(wav: np.ndarray, num_samples: int) -> np.ndarray:
 
 
 def _write_json_atomic(path: Path, data: dict) -> None:
-    tmp = path.with_name(f"{path.name}.{os.getpid()}.{secrets.token_hex(4)}.tmp")
-    try:
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(data, f)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp, path)
-    finally:
-        tmp.unlink(missing_ok=True)
+    lib.write_atomic(path, json.dumps(data).encode("utf-8"))
 
 
 def _file_sig(st: os.stat_result) -> tuple[int, int, int]:
@@ -228,13 +251,32 @@ class StemCache:
         recent_use_seconds: float = RECENT_USE_SECONDS,
         lock_stale_seconds: float = LOCK_STALE_SECONDS,
         lock_heartbeat_seconds: float = LOCK_REFRESH_SECONDS / 2,
+        shared: bool = False,
+        delete_grace_seconds: Optional[float] = None,
+        add_wait_seconds: float = _ADD_WAIT_SECONDS,
     ):
-        self.root = Path(root).expanduser() if root is not None else default_cache_root()
+        """``root`` is a plain folder of songs, or a format 3 library when ``shared``; None asks the environment."""
+        if root is None:
+            self.root, shared = default_library()
+        else:
+            self.root = Path(root).expanduser()
+        self.shared = shared
+        self.songs_root = self.root / lib.SONGS_FOLDER if shared else self.root
+        self.add_wait_seconds = add_wait_seconds
+        self.delete_grace_seconds = delete_grace_seconds if delete_grace_seconds is not None else DELETE_GRACE_SECONDS if shared else 0.0
+        self.access = "read_write"  # or read_only, too_new, damaged: from library.json
+        self._library_sig: Optional[tuple] = None
+        self._access_known = False
+        self._doomed: dict[str, float] = {}  # deleted songs whose folder is still there, and when to try
+        self._doom_timer: Optional[threading.Timer] = None
+        self._labels: dict[str, tuple] = {}  # track id -> (song.json signature, line to show)
+        self._closed = False
         self.max_bytes = max_bytes
         self.recent_use_seconds = recent_use_seconds
         self.lock_stale_seconds = lock_stale_seconds
         self.lock_heartbeat_seconds = lock_heartbeat_seconds
-        self.root.mkdir(parents=True, exist_ok=True)
+        if not shared:
+            self.root.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
         self._meta: dict[str, dict] = {}
         self._sigs: dict[str, tuple] = {}  # meta.json signature when last read or written
@@ -242,57 +284,155 @@ class StemCache:
         self._hb_stop: Optional[threading.Event] = None
         self._hb_thread: Optional[threading.Thread] = None
         _live_caches.add(self)
-        self._rescan()
+        with self._lock:
+            self._refresh_access()
+            if self.access == "read_write":
+                self._remove_leftovers()
+            self._rescan()
+
+    # -- library.json
+
+    def _refresh_access(self) -> None:
+        if not self.shared:
+            return
+        path = self.root / lib.LIBRARY_FILE
+        for _ in range(4):
+            self._library_sig = _sig_of(path)
+            numbers, how = lib.load_json(path)
+            if how != "missing":
+                break
+            self._create_library(path)
+        if how == "busy" and self._access_known:
+            return  # keep what was known
+        self._access_known = True
+        known = [lib.whole((numbers or {}).get(k)) for k in ("library_format", "min_reader", "min_writer")]
+        if None in known:
+            self.access = "damaged"
+        elif known[1] > lib.LIBRARY_VERSION:
+            self.access = "too_new"
+        else:
+            self.access = "read_only" if known[2] > lib.LIBRARY_VERSION else "read_write"
+
+    def _create_library(self, path: Path) -> None:
+        """Make the library, never writing over a file another app made at the same moment."""
+        self.root.mkdir(parents=True, exist_ok=True)
+        v = lib.LIBRARY_VERSION
+        numbers = json.dumps({"library_format": v, "min_reader": v, "min_writer": v})
+        for target, content in ((path, numbers), (self.root / lib.READ_ME_FILE, lib.READ_ME)):
+            tmp = lib.temp_for(target)
+            try:
+                with open(tmp, "xb") as f:
+                    f.write(content.encode("utf-8"))
+                    f.flush()
+                    os.fsync(f.fileno())
+                if os.name == "nt":
+                    os.rename(tmp, target)  # refused there when the target exists
+                else:
+                    os.link(tmp, target)
+            except FileExistsError:
+                pass
+            except OSError:  # a drive without hard links
+                if not target.exists():
+                    os.replace(tmp, target)
+            finally:
+                tmp.unlink(missing_ok=True)
+
+    def can_write(self) -> bool:
+        """Whether this version may change the library; looks at ``library.json`` again if it changed."""
+        with self._lock:
+            if self.shared:
+                sig = _sig_of(self.root / lib.LIBRARY_FILE)
+                if sig is None or sig != self._library_sig:
+                    self._refresh_access()
+            return self.access == "read_write"
+
+    def require_writable(self) -> None:
+        if not self.can_write():
+            raise LibraryUnavailable(_REFUSALS[self.access])
+
+    def _require_changeable(self, track_id: str) -> None:
+        meta = self._meta.get(track_id) or lib.load_json(self._dir(track_id) / META_FILE)[0]
+        if lib.meta_format(meta) > FORMAT_VERSION:
+            raise LibraryUnavailable(_NEWER_SONG)
 
     # -- discovery
 
     def _dir(self, track_id: str) -> Path:
-        return self.root / track_id
+        return self.songs_root / track_id
+
+    def _valid(self, name: str) -> bool:
+        """In a format 3 library only a song id; in a plain folder any harmless folder name."""
+        if self.shared:
+            return lib.is_song_id(name)
+        return bool(name) and not name.startswith(".") and not any(c in name for c in "/\\\0")
+
+    def _is_deleted(self, track_id: str) -> bool:
+        return (self._dir(track_id) / lib.DELETED_FILE).exists()
+
+    def _is_added(self, track_id: str) -> bool:
+        """In the library by its ``song.json``."""
+        return (self._valid(track_id) and not self._is_deleted(track_id)
+                and lib.load_json(self._dir(track_id) / lib.SONG_FILE)[1] in ("ok", "busy"))
 
     def _load_meta(self, track_id: str) -> Optional[tuple[dict, tuple]]:
         """Read a track's ``meta.json`` from disk; None if it is not a usable track."""
         d = self._dir(track_id)
-        meta_path = d / META_FILE
+        sig = _sig_of(d / META_FILE)
+        meta, how = lib.usable_meta(d)
+        if how == "busy":
+            raise _Busy(track_id)
+        return (meta, sig) if meta is not None and sig is not None else None
+
+    def _song_folders(self) -> list[str]:
+        if self.access in ("too_new", "damaged"):
+            return []
         try:
-            st = meta_path.stat()
-            meta = json.loads(meta_path.read_text(encoding="utf-8"))
-            if meta["id"] != track_id or not (d / STEMS_FILE).is_file():
-                return None
-        except (OSError, ValueError, KeyError, TypeError):
-            return None
-        return meta, _file_sig(st)
+            return [d.name for d in self.songs_root.iterdir() if self._valid(d.name) and d.is_dir()]
+        except OSError:
+            return []
 
     def _rescan(self) -> None:
         """Pick up tracks other processes created or deleted, and refresh the rest."""
         with self._lock:
+            self._refresh_access()
             found: set[str] = set()
-            try:
-                entries = list(self.root.iterdir())
-            except OSError:
-                entries = []
-            for d in entries:
-                if d.name.startswith(".") or not d.is_dir():
-                    continue
+            for name in self._song_folders():
                 try:
-                    self._get(d.name)
-                    found.add(d.name)
+                    self._get(name)
+                    found.add(name)
                 except TrackNotFound:
-                    pass
+                    pass  # added, damaged, or a create in flight
             for gone in set(self._meta) - found:
                 self._forget(gone)
 
     def _forget(self, track_id: str) -> None:
         self._meta.pop(track_id, None)
         self._sigs.pop(track_id, None)
-        self._held.pop(track_id, None)
+        self._labels.pop(track_id, None)
+        if track_id in self._held and self.lock_state(track_id) != "mine":  # a lock of ours still on disk stays ours
+            self._held.pop(track_id, None)
+
+    def _let_go(self, track_id: str) -> None:
+        self._release_locked(track_id)
+        self._forget(track_id)
 
     def _get(self, track_id: str) -> dict:
         """The track's meta. Re-read from disk unless this process is the writer."""
         with self._lock:
+            if not self._valid(track_id) or self.access in ("too_new", "damaged"):
+                raise TrackNotFound(track_id)
+            if self._is_deleted(track_id):
+                self._let_go(track_id)  # gone for everybody: the folder follows in a moment
+                raise TrackNotFound(track_id)
             meta = self._meta.get(track_id)
             if meta is not None and track_id in self._held:
                 return meta
-            loaded = self._load_meta(track_id)
+            try:
+                loaded = self._load_meta(track_id)
+            except _Busy:
+                if meta is not None:
+                    return meta
+                loaded = None
             if loaded is None:
                 self._forget(track_id)
                 raise TrackNotFound(track_id)
@@ -396,17 +536,22 @@ class StemCache:
         Raises ``TrackNotFound`` for an unknown track.
         """
         with self._lock:
+            self.require_writable()
             self._get(track_id)
+            self._require_changeable(track_id)
             if track_id in self._held:
                 if self.lock_state(track_id) == "mine":
                     return True
                 self._held.pop(track_id, None)
             if not self._create_lock(track_id):
                 return False
-            loaded = self._load_meta(track_id)
-            if loaded is None:
+            try:
+                loaded = None if self._is_deleted(track_id) else self._load_meta(track_id)
+            except _Busy:
                 self._release_locked(track_id)
-                self._forget(track_id)
+                raise
+            if loaded is None:
+                self._let_go(track_id)
                 raise TrackNotFound(track_id)
             self._meta[track_id], self._sigs[track_id] = loaded
             self._start_heartbeat()
@@ -419,7 +564,7 @@ class StemCache:
 
     def _release_locked(self, track_id: str) -> None:
         held = self._held.pop(track_id, None)
-        if held is None:
+        if held is None or self.access != "read_write":
             return
         path = self._lock_path(track_id)
         try:
@@ -441,6 +586,8 @@ class StemCache:
             if held is None or st is None or (st.st_dev, st.st_ino) != held:
                 self._held.pop(track_id, None)
                 raise WriterLockLost(track_id)
+            if self.access != "read_write":
+                return
             try:
                 os.utime(path, None)
             except OSError:
@@ -476,6 +623,9 @@ class StemCache:
         with self._lock:
             for track_id in list(self._held):
                 self._release_locked(track_id)
+            self._closed = True
+            if self._doom_timer is not None:
+                self._doom_timer.cancel()
             if self._hb_stop is not None:
                 self._hb_stop.set()
 
@@ -495,92 +645,253 @@ class StemCache:
         channels: int = CHANNELS,
         kind: str = KIND_FILE,
         pinned: bool = False,
+        song: Optional[dict] = None,
     ) -> dict:
         """Register a new track (or return the existing one) and return its TrackInfo.
 
-        Copies the source file into the track folder and pre-allocates
-        ``stems.i16``. ``meta.json`` is written last, so a half-created folder is
-        invisible to a scan. A newly created track leaves this cache holding its
-        writer lock (``release_writer`` gives it up).
+        In a format 3 library the song is added first (``add_song``; ``song`` may give its own
+        ``title``, ``artist`` and ``source_name``), then split; in a plain folder the source is
+        copied into the track folder. ``stems.i16`` is pre-allocated and ``meta.json`` written
+        last. A newly created track leaves this cache holding its writer lock
+        (``release_writer`` gives it up).
+
+        A folder without ``meta.json`` is an added song, or one whose split failed. It is
+        finished as it is and never deleted, whatever is in it. If another process is
+        preparing the same track, its result is waited for and returned.
         """
         if num_samples <= 0:
             raise ValueError("cannot cache an empty track")
         if chunk_samples <= 0:
             raise ValueError("chunk_samples must be positive")
+        if not self._valid(track_id):
+            raise ValueError(f"not a valid track id: {track_id}")
         with self._lock:
+            self.require_writable()
             if self.has(track_id):
                 return self.info(track_id)
-            d = self._dir(track_id)
-            try:
-                d.mkdir(parents=True)
-            except FileExistsError:
-                if self._await_foreign_create(track_id):
-                    return self.info(track_id)
-                shutil.rmtree(d, ignore_errors=True)  # leftover from an interrupted create
-                d.mkdir(parents=True)
-            try:
-                if not self._create_lock(track_id):
-                    raise WriterLockHeld(track_id)
-                ext = Path(source_path).suffix.lower() or ".bin"
-                tmp_src = d / f"source{ext}.tmp"
-                shutil.copyfile(source_path, tmp_src)
-                os.replace(tmp_src, d / f"source{ext}")
-                with open(d / STEMS_FILE, "wb") as f:
-                    f.truncate(len(sources) * channels * num_samples * 2)
-                num_chunks = math.ceil(num_samples / chunk_samples)
-                now = time.time()
-                meta = {
-                    "id": track_id,
-                    "title": title,
-                    "model": model,
-                    "sources": list(sources),
-                    "samplerate": samplerate,
-                    "channels": channels,
-                    "num_samples": int(num_samples),
-                    "chunk_samples": int(chunk_samples),
-                    "num_chunks": num_chunks,
-                    "chunks_ready": [False] * num_chunks,
-                    "source_ext": ext,
-                    "created": now,
-                    "last_used": now,
-                    "format": FORMAT_VERSION,
-                    "kind": kind,
-                    "pinned": bool(pinned),
-                }
-                self._meta[track_id] = meta
-                self._write_used(track_id)
-                self._save(track_id)
-                self._start_heartbeat()
-            except BaseException:
-                self._release_locked(track_id)
-                self._forget(track_id)
-                shutil.rmtree(d, ignore_errors=True)
-                raise
-            return self.info(track_id)
+        if self.shared:
+            self.add_song(track_id, **{"title": title, "source_path": source_path, **(song or {})})
+        meta = {
+            "id": track_id,
+            "title": title,
+            "model": model,
+            "sources": list(sources),
+            "samplerate": samplerate,
+            "channels": channels,
+            "num_samples": int(num_samples),
+            "chunk_samples": int(chunk_samples),
+            "num_chunks": math.ceil(num_samples / chunk_samples),
+            "kind": kind,
+            "pinned": bool(pinned),
+        }
+        deadline = time.monotonic() + self.lock_stale_seconds + self.add_wait_seconds
+        while True:
+            with self._lock:
+                info = self._try_create(track_id, dict(meta), Path(source_path))
+            if info is not None:
+                return info
+            if time.monotonic() > deadline:
+                raise WriterLockHeld(track_id)
+            time.sleep(0.05)  # outside the lock: everything else goes on
 
-    def _await_foreign_create(self, track_id: str) -> bool:
-        """The folder exists with no readable meta. Wait for a creator that is still at it.
-
-        True once ``meta.json`` appears. False when no live creator is evident
-        (no lock and the folder is not brand new, or the lock is stale).
-        """
+    def _try_create(self, track_id: str, meta: dict, source_path: Path) -> Optional[dict]:
+        """One attempt. None while another process is at this track, or a deleted one is still going."""
         d = self._dir(track_id)
-        deadline = time.time() + self.lock_stale_seconds
-        while time.time() < deadline:
-            if self._load_meta(track_id) is not None:
-                return True
-            state = self.lock_state(track_id)
-            if state == "stale":
-                return False
-            if state == "none":
+        if self._is_deleted(track_id) and not self._finish_deletion(track_id):
+            return None
+        if self.has(track_id):
+            return self.info(track_id)
+        made = False
+        if not d.exists():
+            if self.shared:
+                raise TrackNotFound(track_id)  # removed again since it was added
+            d.mkdir(parents=True)
+            made = True
+        elif not self._is_added(track_id) and self.lock_state(track_id) == "none":
+            try:
+                if time.time() - d.stat().st_mtime < _CREATE_WAIT_SECONDS:
+                    return None  # a create in flight that has not come to its lock
+            except OSError:
+                return None
+        # The exclusive create of writer.lock is what settles two creators that both made the folder.
+        if not self._create_lock(track_id):
+            return None
+        written = []
+        try:
+            if self._is_deleted(track_id):
+                raise TrackNotFound(track_id)
+            loaded = self._load_meta(track_id)
+            if loaded is not None:  # somebody else was faster
+                self._meta[track_id], self._sigs[track_id] = loaded
+                self._release_locked(track_id)
+                return self.info(track_id)
+            self._require_changeable(track_id)
+            source = lib.find_original(d, lib.load_json(d / lib.SONG_FILE)[0], None)
+            if source is None:
+                source = _source_name(source_path)
+                _copy_in(source_path, d / source)
+            size = len(meta["sources"]) * meta["channels"] * meta["num_samples"] * 2
+            if shutil.disk_usage(d).free < size:
+                raise LibraryUnavailable(f"There isn't enough free space to split this song. It needs {size / 1e9:.1f} GB.")
+            written = [d / STEMS_FILE, d / lib.DECODER_FILE]
+            with open(d / STEMS_FILE, "wb") as f:
+                lib.mark_sparse(f)
+                f.truncate(size)
+            (d / lib.DECODER_FILE).unlink(missing_ok=True)  # this version decodes with ffmpeg, which is what no file means
+            now = time.time()
+            personal = {"kind": meta.pop("kind"), "pinned": meta.pop("pinned")}
+            meta.update(chunks_ready=[False] * meta["num_chunks"], source_ext=Path(source).suffix, created=now, last_used=now,
+                        format=FORMAT_VERSION, **personal)
+            self._meta[track_id] = meta
+            self._write_used(track_id)
+            self._save(track_id)
+            self._start_heartbeat()
+        except BaseException:
+            self._meta.pop(track_id, None)
+            for path in written:
+                path.unlink(missing_ok=True)
+            self._release_locked(track_id)
+            self._forget(track_id)
+            if made and d.is_dir() and all(p.name == "used" or p.name.startswith("source.") for p in d.iterdir()):
+                _discard(self.songs_root, d)  # a plain folder this call made itself
+            raise
+        return self.info(track_id)
+
+    # -- adding and keeping
+
+    def add_song(
+        self, track_id: str, *, title: str, source_path: str | os.PathLike, artist: Optional[str] = None,
+        source_name: Optional[str] = None, keep: bool = False,
+    ) -> bool:
+        """Put a file into the library without splitting it. True when it was added, False when it was there.
+
+        Nobody ever sees half a song: it is built beside the others and renamed. An existing
+        song keeps its title, parts and saved versions; a damaged one is repaired. No folder
+        is ever deleted. A song that was just deleted is waited for.
+        """
+        if not self._valid(track_id):
+            raise ValueError(f"not a valid song id: {track_id}")
+        source_path, d = Path(source_path), self._dir(track_id)
+        song = {"version": 1, "title": title}
+        if artist:
+            song["artist"] = artist
+        song.update(source=_source_name(source_path), source_name=source_name or source_path.name,
+                    added_by="stem-splitter", created=int(time.time()))
+        deadline = time.monotonic() + self.add_wait_seconds
+        while True:
+            self.require_writable()
+            if not d.exists():
+                if self._build_song(d, song, source_path, keep):
+                    return True
+            elif self._is_deleted(track_id):
+                if time.monotonic() < deadline:
+                    time.sleep(0.05)
+                elif not self._finish_deletion(track_id):
+                    raise LibraryUnavailable("This song is still being deleted. Try again in a moment.")
+            else:
                 try:
-                    young = time.time() - d.stat().st_mtime < _CREATE_WAIT_SECONDS
-                except OSError:
+                    self._use_existing(d, song, source_path, keep)
+                except FileNotFoundError:
+                    if d.exists() or not source_path.exists():
+                        raise
+                if d.exists() and not self._is_deleted(track_id):
                     return False
-                if not young:
-                    return False
-            time.sleep(0.05)
-        return False
+
+    def _build_song(self, d: Path, song: dict, source_path: Path, keep: bool) -> bool:
+        build = self.songs_root / f"{lib.NEW_PREFIX}{secrets.token_hex(6)}"
+        build.mkdir(parents=True)
+        try:
+            _copy_in(source_path, build / song["source"])
+            for name in [USED_FILE] + [lib.KEEP_FILE] * keep:
+                (build / name).touch()
+            _write_json_atomic(build / lib.SONG_FILE, song)
+            lib.retry(lambda: os.rename(build, d), give_up=d.exists)
+            return True
+        except BaseException as exc:
+            shutil.rmtree(build, ignore_errors=True)
+            if isinstance(exc, OSError) and d.exists():
+                return False  # somebody else was faster
+            raise
+
+    def _use_existing(self, d: Path, song: dict, source_path: Path, keep: bool) -> None:
+        if keep:
+            (d / lib.KEEP_FILE).touch()
+        how = lib.load_json(d / lib.SONG_FILE)[1]
+        if how == "ok" or self._load_meta(d.name) is not None:
+            return
+        if how == "busy":
+            raise _Busy(d.name)
+        if not (d / song["source"]).exists():
+            _copy_in(source_path, d / song["source"])
+        _write_json_atomic(d / lib.SONG_FILE, song)
+
+    def set_keep(self, track_id: str, keep: bool) -> None:
+        """Keep a song out of the clean-up, or stop keeping it. Keeping needs no lock, so it works during a split."""
+        with self._lock:
+            self.require_writable()
+            d = self._dir(track_id)
+            if not self._valid(track_id) or not d.is_dir() or self._is_deleted(track_id):
+                raise TrackNotFound(track_id)
+            if keep:
+                try:
+                    (d / lib.KEEP_FILE).touch()
+                except FileNotFoundError:
+                    raise TrackNotFound(track_id) from None
+                return
+            (d / lib.KEEP_FILE).unlink(missing_ok=True)
+            if self.has(track_id) and self._get(track_id).get("pinned") is True:
+                already = self.holds_writer(track_id)
+                if not self.acquire_writer(track_id):
+                    raise WriterLockHeld(track_id)
+                try:
+                    self._get(track_id)["pinned"] = False
+                    self._save(track_id)
+                finally:
+                    if not already:
+                        self._release_locked(track_id)
+
+    def songs(self) -> list[lib.Song]:
+        """Every song to show, split or not; ``list_tracks`` has only those split at least in part."""
+        with self._lock:
+            self._refresh_access()
+            found = [lib.read_song(self._dir(name)) for name in self._song_folders()]
+        return [s for s in found if s.state not in ("gone", "damaged")]
+
+    # -- decoder
+
+    def uses_ffmpeg(self, track_id: str) -> bool:
+        """Whether the chunks on disk were made with ffmpeg, the only decoder this version has."""
+        self._get(track_id)
+        return lib.decoder_word(self._dir(track_id)) == "ffmpeg"
+
+    def claim_decoder(self, track_id: str) -> None:
+        """Before separating, holding the writer lock: refuse to finish chunks made with another decoder.
+
+        Another decoder can start a few hundred samples earlier or later, so the rest would not
+        line up. A track with no chunk yet is free to change: no file means ffmpeg.
+        """
+        with self._lock:
+            if self.uses_ffmpeg(track_id):
+                return
+            if any(self._get(track_id)["chunks_ready"]):
+                raise LibraryUnavailable(
+                    "Part of this song was split with another audio decoder, so the rest wouldn't line up. "
+                    "Finish it in the Stem Splitter app.")
+            lib.retry(lambda: (self._dir(track_id) / lib.DECODER_FILE).unlink(missing_ok=True))
+
+    # -- info
+
+    def _label(self, track_id: str, meta: dict) -> str:
+        """The title to show: from ``song.json`` when there is one."""
+        path = self._dir(track_id) / lib.SONG_FILE
+        sig = _sig_of(path)
+        known = self._labels.get(track_id)
+        if known is None or known[0] != sig:
+            song, how = lib.load_json(path) if sig else (None, "missing")
+            if how == "busy":
+                return meta["title"]
+            known = self._labels[track_id] = (sig, lib.song_label(track_id, song, meta))
+        return known[1]
 
     def info(self, track_id: str) -> dict:
         """TrackInfo dict exactly as in the HTTP contract."""
@@ -589,7 +900,7 @@ class StemCache:
             ready = list(m["chunks_ready"])
             return {
                 "id": m["id"],
-                "title": m["title"],
+                "title": self._label(track_id, m),
                 "model": m["model"],
                 "sources": list(m["sources"]),
                 "samplerate": m["samplerate"],
@@ -625,6 +936,8 @@ class StemCache:
             return [self.info(t) for t in ids]
 
     def _write_used(self, track_id: str) -> None:
+        if not self.can_write():
+            return
         path = self._dir(track_id) / USED_FILE
         try:
             os.utime(path, None)
@@ -645,7 +958,8 @@ class StemCache:
     def source_path(self, track_id: str) -> Path:
         with self._lock:
             m = self._get(track_id)
-            return self._dir(track_id) / f"source{m['source_ext']}"
+            d = self._dir(track_id)
+            return d / (lib.find_original(d, lib.load_json(d / lib.SONG_FILE)[0], m) or f"source{m['source_ext']}")
 
     def is_complete(self, track_id: str) -> bool:
         with self._lock:
@@ -664,15 +978,6 @@ class StemCache:
         return start, min(start + m["chunk_samples"], m["num_samples"])
 
     # -- stems
-
-    def _memmap(self, track_id: str, mode: str) -> np.memmap:
-        m = self._get(track_id)
-        return np.memmap(
-            self._dir(track_id) / "stems.i16",
-            dtype=np.int16,
-            mode=mode,
-            shape=(len(m["sources"]), m["channels"], m["num_samples"]),
-        )
 
     def write_chunk(self, track_id: str, index: int, stems: np.ndarray) -> None:
         """Commit one chunk: samples first, flush, then the ready flag.
@@ -695,10 +1000,8 @@ class StemCache:
             if tuple(stems.shape) != expected:
                 raise ValueError(f"chunk {index}: expected shape {expected}, got {tuple(stems.shape)}")
             data = float_to_int16(stems)
-            mm = self._memmap(track_id, "r+")
-            mm[:, :, start:end] = data
-            mm.flush()
-            del mm
+            self._assert_held(track_id)  # no samples under a lock that was taken over
+            lib.write_stems(self._dir(track_id) / STEMS_FILE, m, start, data)
             m["chunks_ready"][index] = True
             m["last_used"] = time.time()
             try:
@@ -718,9 +1021,7 @@ class StemCache:
             if not m["chunks_ready"][index]:
                 raise ChunkNotReady(f"{track_id} chunk {index}")
             start, end = self.chunk_bounds(track_id, index)
-            mm = self._memmap(track_id, "r")
-            out = int16_to_float(np.asarray(mm[:, :, start:end]))
-            del mm
+            out = int16_to_float(lib.read_stems(self._dir(track_id) / STEMS_FILE, m, start, end))
             self.touch(track_id)
             return out
 
@@ -728,7 +1029,8 @@ class StemCache:
 
     def write_peaks(self, track_id: str, peaks: dict) -> None:
         with self._lock:
-            self._get(track_id)
+            if lib.meta_format(self._get(track_id)) > FORMAT_VERSION or not self.can_write():
+                return  # neither may be changed by this version
             _write_json_atomic(self._dir(track_id) / "peaks.json", peaks)
 
     def has_peaks(self, track_id: str) -> bool:
@@ -742,7 +1044,7 @@ class StemCache:
             path = self._dir(track_id) / "peaks.json"
         if not path.is_file():
             raise FileNotFoundError(f"no peaks for {track_id}")
-        return json.loads(path.read_text(encoding="utf-8"))
+        return json.loads(lib.read_bytes(path))
 
     # -- WAV export
 
@@ -763,7 +1065,7 @@ class StemCache:
     def iter_stem_wav(
         self, track_id: str, stem: str, block_samples: int = 1 << 18
     ) -> Iterator[bytes]:
-        """Yield a 16-bit PCM WAV of one full stem, straight from the memmap.
+        """Yield a 16-bit PCM WAV of one full stem, straight from ``stems.i16``.
 
         Raises ``TrackIncomplete`` before yielding anything unless every chunk is
         ready. Memory use is one block, not the whole stem.
@@ -774,7 +1076,7 @@ class StemCache:
             if not all(m["chunks_ready"]):
                 raise TrackIncomplete(track_id)
             channels, n, rate = m["channels"], m["num_samples"], m["samplerate"]
-            mm = self._memmap(track_id, "r")
+            path = self._dir(track_id) / STEMS_FILE
         data_bytes = n * channels * 2
         header = (
             b"RIFF" + struct.pack("<I", 36 + data_bytes) + b"WAVE"
@@ -783,9 +1085,8 @@ class StemCache:
         )
         yield header
         for start in range(0, n, block_samples):
-            block = np.asarray(mm[idx, :, start : start + block_samples])
+            block = lib.read_stems(path, m, start, min(start + block_samples, n), idx, idx + 1)[0]
             yield np.ascontiguousarray(block.T).astype("<i2", copy=False).tobytes()
-        del mm
 
     def export_stem_wav(
         self, track_id: str, stem: str, dest: str | os.PathLike
@@ -805,54 +1106,240 @@ class StemCache:
     # -- removal and eviction
 
     def delete(self, track_id: str) -> None:
+        """Delete a song, also while it is split or played, here or in another app.
+
+        It is gone at once for everybody; the folder follows when all have had time to close
+        their files (at once in a plain folder). A folder that cannot go yet is tried again
+        later and at the next start.
+        """
         with self._lock:
-            self._get(track_id)
-            self._forget(track_id)  # drops our lock record; the folder goes with the file
-            shutil.rmtree(self._dir(track_id), ignore_errors=True)
+            self.require_writable()
+            if not self.has(track_id) and not self._is_added(track_id):
+                raise TrackNotFound(track_id)
+            try:
+                (self._dir(track_id) / lib.DELETED_FILE).touch()
+            except FileNotFoundError:
+                pass  # somebody else just removed it
+            self._let_go(track_id)
+            if self.delete_grace_seconds > 0:
+                self._delete_later(track_id, self.delete_grace_seconds)
+            elif not self._finish_deletion(track_id):
+                self._delete_later(track_id, _DELETE_RETRY_SECONDS)
+
+    def _finish_deletion(self, track_id: str) -> bool:
+        """Rename and remove the folder of a deleted song. False when that is refused; it stays marked."""
+        d = self._dir(track_id)
+        if not self._is_deleted(track_id):
+            return True
+        try:
+            trash = _to_trash(self.songs_root, d)
+        except FileNotFoundError:
+            return True
+        except OSError:
+            return False
+        if not (trash / lib.DELETED_FILE).exists():  # deleted and added again by others in this very moment
+            lib.retry(lambda: os.rename(trash, d))
+            return True
+        shutil.rmtree(trash, ignore_errors=True)
+        return True
+
+    def _delete_later(self, track_id: str, wait: float) -> None:
+        self._doomed[track_id] = time.monotonic() + wait
+        self._schedule_deletions()
+
+    def _schedule_deletions(self) -> None:
+        if self._doom_timer is not None:
+            self._doom_timer.cancel()
+            self._doom_timer = None
+        if self._doomed and not self._closed:
+            ref = weakref.ref(self)
+            self._doom_timer = threading.Timer(max(0.0, min(self._doomed.values()) - time.monotonic()), _finish_deletions, (ref,))
+            self._doom_timer.daemon = True
+            self._doom_timer.start()
+
+    def _finish_due_deletions(self) -> None:
+        with self._lock:
+            if self._closed:
+                return
+            allowed = self.can_write()
+            for track_id, due in list(self._doomed.items()):
+                if due > time.monotonic():
+                    continue
+                if allowed and self._finish_deletion(track_id):
+                    del self._doomed[track_id]
+                else:
+                    self._doomed[track_id] = time.monotonic() + _DELETE_RETRY_SECONDS
+            self._schedule_deletions()
+
+    def _remove_leftovers(self) -> None:
+        """At the start: finish what an interrupted deletion, adding or writing left behind."""
+        try:
+            folders = [d for d in self.songs_root.iterdir() if d.is_dir() and not d.is_symlink()]
+        except OSError:
+            return
+        for d in folders:
+            try:
+                if d.name.startswith(lib.TRASH_PREFIX):
+                    shutil.rmtree(d, ignore_errors=True)
+                elif d.name.startswith(lib.NEW_PREFIX):
+                    if _age(d) > _LEFTOVER_SECONDS:
+                        shutil.rmtree(d, ignore_errors=True)
+                elif not self._valid(d.name):
+                    continue
+                elif (d / lib.DELETED_FILE).exists():
+                    left = self.delete_grace_seconds - _age(d / lib.DELETED_FILE)
+                    if left > 0:
+                        self._delete_later(d.name, min(left, self.delete_grace_seconds))
+                    elif not self._finish_deletion(d.name):
+                        self._delete_later(d.name, _DELETE_RETRY_SECONDS)
+                elif (d / META_FILE).exists() or (d / lib.SONG_FILE).exists():
+                    self._remove_old_temporaries(d)
+            except OSError:
+                pass  # the next start tries again
+
+    @staticmethod
+    def _remove_old_temporaries(d: Path) -> None:
+        for place in (d, d / lib.PARTS_FOLDER, d / lib.MIXES_FOLDER):
+            for f in list(place.iterdir()) if place.is_dir() else []:
+                orphan = place.name == lib.PARTS_FOLDER and f.suffix == ".wav" and not f.with_suffix(".json").exists()
+                if (f.suffix == ".tmp" or orphan) and f.is_file() and _age(f) > _LEFTOVER_SECONDS:
+                    f.unlink(missing_ok=True)
 
     def track_bytes(self, track_id: str) -> int:
-        d = self._dir(track_id)
+        """Sum of the lengths of all files of the song, added parts and saved versions included."""
         total = 0
-        for f in d.iterdir():
-            try:
-                total += f.stat().st_size
-            except OSError:
-                pass
+        for folder, _, names in os.walk(self._dir(track_id)):
+            for name in names:
+                try:
+                    total += os.stat(os.path.join(folder, name), follow_symlinks=False).st_size
+                except OSError:
+                    pass
         return total
 
     def total_bytes(self) -> int:
         with self._lock:
             return sum(self.track_bytes(t) for t in self._meta)
 
+    def _in_library(self, track_id: str) -> bool:
+        return track_id in self._meta or self._is_added(track_id)
+
     def _evictable(self, track_id: str, now: float) -> bool:
-        """Not pinned, no live writer, not used within ``recent_use_seconds``."""
-        if self._meta[track_id].get("pinned") is True:
+        """Everything that keeps a song from being cleaned up, asked at the moment it would go."""
+        d = self._dir(track_id)
+        meta = self._get(track_id) if self.has(track_id) else None
+        if _is_personal(d, meta) or lib.meta_format(meta or lib.load_json(d / META_FILE)[0]) > FORMAT_VERSION:
             return False
         if self.lock_state(track_id) in ("mine", "other"):
             return False
         return now - self._used_time(track_id) >= self.recent_use_seconds
 
     def evict(self, protect: Optional[set[str] | frozenset[str] | list[str]] = None) -> list[str]:
-        """Delete least recently used tracks until the cache fits ``max_bytes``.
+        """Delete least recently used songs until those that are not kept fit ``max_bytes``.
 
-        Tracks in ``protect`` (the active track, anything still being separated)
-        are never removed, nor is a pinned track, one with a live writer lock or
-        one used within ``recent_use_seconds``, even if that leaves the cache
-        over its cap. Returns the ids removed, oldest first.
+        Songs in ``protect`` (the active track, anything still being separated) are never
+        removed, nor is a kept or pinned one, one with added parts or saved versions, one with
+        a live writer lock, one in a newer format, or one used within ``recent_use_seconds``,
+        even if that leaves the cache over its cap. Returns the ids removed, oldest first.
         """
         protected = set(protect or ())
         removed: list[str] = []
         with self._lock:
             self._rescan()
-            now = time.time()
-            sizes = {t: self.track_bytes(t) for t in self._meta}
+            if not self.can_write():
+                return removed
+            sizes = {t: self.track_bytes(t) for t in self._song_folders()
+                     if self._in_library(t) and not lib.is_kept(self._dir(t), self._meta.get(t))}
             total = sum(sizes.values())
-            for t in sorted(self._meta, key=self._used_time):
+            for t in sorted(sizes, key=self._used_time):
                 if total <= self.max_bytes:
                     break
-                if t in protected or not self._evictable(t, now):
+                if t in protected or not self._evictable(t, time.time()) or not self._clean_up(t):
                     continue
                 total -= sizes[t]
-                self.delete(t)
                 removed.append(t)
         return removed
+
+    def _clean_up(self, track_id: str) -> bool:
+        """Rename the folder, look once more whether somebody began to keep the song, then remove it."""
+        d = self._dir(track_id)
+        try:
+            trash = _to_trash(self.songs_root, d)
+        except FileNotFoundError:
+            return True
+        except OSError:
+            return False  # in use: it stays, whole
+        self._before_last_look(trash)
+        if _is_personal(trash, None) or lib.lock_is_live(trash, self.lock_stale_seconds):
+            lib.retry(lambda: os.rename(trash, d))
+            return False
+        self._forget(track_id)
+        shutil.rmtree(trash, ignore_errors=True)
+        return True
+
+    def _before_last_look(self, trash: Path) -> None:
+        """Tests put a file into the folder here."""
+
+
+class _Busy(OSError):
+    """The file is there but cannot be opened just now: neither missing nor damaged."""
+
+
+def _finish_deletions(ref: "weakref.ref[StemCache]") -> None:
+    cache = ref()
+    if cache is not None:
+        cache._finish_due_deletions()
+
+
+def _sig_of(path: Path) -> Optional[tuple]:
+    try:
+        return _file_sig(path.stat())
+    except OSError:
+        return None
+
+
+def _age(path: Path) -> float:
+    return time.time() - path.stat().st_mtime
+
+
+def _source_name(path: Path) -> str:
+    """``source`` plus the extension in lower case, ``.bin`` when there is none."""
+    return "source" + (path.suffix.lower() or ".bin")
+
+
+def _copy_in(source: Path, target: Path) -> None:
+    """Copy a file of the person's under a temporary name, flush it and rename it into place."""
+    tmp = lib.temp_for(target)
+    try:
+        shutil.copyfile(source, tmp)
+        with open(tmp, "r+b") as f:
+            os.fsync(f.fileno())
+        lib.retry(lambda: lib.replace(tmp, target))
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def _to_trash(songs: Path, d: Path) -> Path:
+    trash = songs / f"{lib.TRASH_PREFIX}{d.name}-{secrets.token_hex(4)}"
+    os.rename(d, trash)
+    return trash
+
+
+def _discard(songs: Path, d: Path) -> None:
+    """A folder is renamed before it is deleted, never deleted where it stands."""
+    try:
+        shutil.rmtree(_to_trash(songs, d), ignore_errors=True)
+    except OSError:
+        pass
+
+
+def _is_personal(d: Path, meta: Optional[dict]) -> bool:
+    """Kept, or holding a person's own work."""
+    def anything(folder: Path) -> bool:
+        try:
+            return any(folder.iterdir())
+        except FileNotFoundError:
+            return False
+        except OSError:
+            return True
+
+    return lib.is_kept(d, meta) or anything(d / lib.PARTS_FOLDER) or anything(d / lib.MIXES_FOLDER)
