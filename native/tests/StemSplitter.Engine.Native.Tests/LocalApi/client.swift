@@ -37,7 +37,7 @@ func add(_ name: String, _ title: String) throws {
     try bytes.write(to: build.appendingPathComponent("source.wav"))
     try Data().write(to: build.appendingPathComponent("used"))
     try Data().write(to: build.appendingPathComponent("keep"))
-    let song: [String: Any] = ["version": 1, "title": title, "source": "source.wav", "source_name": name, "added_by": "play-music-online", "created": Int(Date().timeIntervalSince1970)]
+    let song: [String: Any] = ["version": 1, "title": title, "source": "source.wav", "source_name": name, "added_by": "pmo", "created": Int(Date().timeIntervalSince1970)]
     try JSONSerialization.data(withJSONObject: song).write(to: build.appendingPathComponent("song.json"))
     try FileManager.default.moveItem(at: build, to: songs.appendingPathComponent(id))
     print("added \(id)")

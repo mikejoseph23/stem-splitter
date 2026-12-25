@@ -54,9 +54,11 @@ public sealed class ApprovalWindowTests : IDisposable
 
     private sealed class Signal : IAttention
     {
-        public int On;
+        public int On, WentBack;
         public Capability Availability => Capability.Yes;
         public IDisposable Ask(IntPtr window) { On++; return new Stop(this); }
+        public IDisposable RememberFront() => new Back(this);
+        private sealed class Back(Signal owner) : IDisposable { public void Dispose() => owner.WentBack++; }
         private sealed class Stop(Signal owner) : IDisposable { public void Dispose() => owner.On--; }
     }
 
@@ -103,7 +105,7 @@ public sealed class ApprovalWindowTests : IDisposable
         Assert.Equal(state, await answer);
         await Until(() => !window.IsVisible, "the window closes");
         Assert.Equal(state, _apps.StateOf(Pmo));
-        Assert.Equal(0, _signal.On);
+        Assert.Equal((0, 1), (_signal.On, _signal.WentBack));
     }
 
     [AvaloniaFact]

@@ -10,7 +10,7 @@ namespace StemSplitter.App;
 /// <summary>
 /// Shows the approval question of the local API in an <see cref="ApprovalWindow"/>. The window stands above other apps' windows and asks
 /// for the focus, which the system may refuse to an app in the background; the Dock icon or the taskbar button then says
-/// that something waits. The main window stays where it is.
+/// that something waits. Afterwards the person is back in the app they came from.
 /// </summary>
 public sealed class WindowApprovalPrompt : IApprovalPrompt
 {
@@ -37,6 +37,7 @@ public sealed class WindowApprovalPrompt : IApprovalPrompt
         var window = new ApprovalWindow { DataContext = vm };
         using var withdrawn = close.Register(vm.Withdraw);
         IDisposable? signal = null;
+        var before = _attention.RememberFront();
         try
         {
             window.Show();
@@ -47,6 +48,7 @@ public sealed class WindowApprovalPrompt : IApprovalPrompt
         finally
         {
             signal?.Dispose();
+            before.Dispose(); // first, or closing brings the main window to the front
             window.Close();
         }
     }
