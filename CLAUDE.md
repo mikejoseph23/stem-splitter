@@ -39,7 +39,7 @@ Version 1.0's main appeal was how simple the window was; protect that. Before ad
 - Gate (the only way to run a lane; never hand-write test filters): `native/gate.sh fast` (every merge, budget 3 minutes, about 30 s), `native/gate.sh slow` (real model, sidecar, real `ffmpeg`, wall-clock; about 16 minutes), `native/gate.sh hardware` (devices, permissions, plays sound: mute the output first). Tag tests `[Slow]` or `[Hardware]` (`tests/TestSupport/Lanes.cs`).
 - App: `native/build/make-app.sh` then `open "native/artifacts/Stem Splitter.app"` (always `open`, never the binary inside it, so macOS attributes permission prompts to the app). `STEM_APP_RID=osx-x64` builds the Intel app.
 - CLI: `native/build/install-cli.sh` (links `~/.local/bin/stem-splitter`; `--rid osx-x64` for an Intel build).
-- For any experiment set `STEM_CACHE_DIR` and `STEM_DATA_DIR` to temp folders: the defaults are the owner's real library and settings. Recordings follow `STEM_DATA_DIR` (`<data>/recordings`), or `STEM_RECORDINGS_DIR`; without either they go to the real `Music` folder.
+- For any experiment set `STEM_CACHE_DIR` and `STEM_DATA_DIR` to temp folders: the defaults are the owner's real library and settings. Recordings follow `STEM_DATA_DIR` (`<data>/recordings`), or `STEM_RECORDINGS_DIR`; without either they go to the real `Music` folder. To try a format 3 (shared) library, set `STEM_LIBRARY_DIR` to a temp folder instead of `STEM_CACHE_DIR`, which wins when both are set.
 - Windows: `native/gate.sh windows [--machine beast|devbox1] [--slow] [--hardware]` runs the tests that apply over SSH (BEAST by default, about 1 minute fast); it is the only way to run that lane. MSI: `native/build/windows/build-msi.sh`.
 
 ## Native Layout and Where Code Goes
@@ -84,7 +84,8 @@ Decided by the engine spike (`docs/native-engine-spike.md`): **Core ML called di
 
 - `stem_splitter/audio.py`: ffmpeg/ffprobe I/O, decode to float32 stereo 44.1 kHz, tags and track labels
 - `stem_splitter/engine.py`: `ChunkPlan`, Demucs separators, device selection (`get_device`, MPS needs torch 2.6+)
-- `stem_splitter/cache.py`: on-disk stem cache, int16 memmap per track, 20 GB LRU cap
+- `stem_splitter/cache.py`: the song library (plain folder or format 3): locks, splitting, adding, deleting, 20 GB clean-up
+- `stem_splitter/library.py`: reading one song folder (state, added parts, saved versions, mixing) and safe file replacing
 - `stem_splitter/jobs.py`: job manager (one worker) that separates tracks chunk by chunk, with seek priority
 - `stem_splitter/server.py`: FastAPI app and `stem-player` entry point
 - `stem_splitter/cli.py`: `stem-split` entry point

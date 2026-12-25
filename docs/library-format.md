@@ -8,8 +8,8 @@ The key words MUST, SHOULD and MAY are used in their usual sense. "Song" and "tr
 
 This document has two parts.
 
-- **[Part 1, format 2](#part-1-format-2):** what Stem Splitter 2.1.1 and the web version do today. Implemented.
-- **[Part 2, format 3](#part-2-format-3-the-shared-library):** the library Stem Splitter shares with Play Music Online (PMO). **Proposed, waiting for approval. Not implemented yet.** Planned for Stem Splitter 2.2.0. Until then no released program reads or writes any of it.
+- **[Part 1, format 2](#part-1-format-2):** what Stem Splitter 2.1.1 and earlier do. Implemented.
+- **[Part 2, format 3](#part-2-format-3-the-shared-library):** the library Stem Splitter shares with Play Music Online (PMO). **Approved (Mike, 2026-12-25).** Planned for Stem Splitter 2.2.0; no released program reads or writes any of it yet. The library code in C# and Python follows it when `STEM_LIBRARY_DIR` is set. Still to come: the new default folder and the move of older libraries.
 
 Format 3 is about the library: where it is, and new small files beside the old ones. The song description `meta.json` and the audio in `stems.i16` keep their format 2 form exactly, and `meta.json` still says `"format": 2`. Where Part 2 says something different from Part 1, Part 2 is right for a format 3 library.
 
@@ -39,7 +39,7 @@ Part 1, format 2:
 - [Mixed versions and older processes](#mixed-versions-and-older-processes)
 - [Golden library](#golden-library)
 
-Part 2, format 3 (not implemented yet):
+Part 2, format 3 (approved, not released yet):
 
 - [Words](#words)
 - [Where the shared library is](#where-the-shared-library-is)
@@ -205,13 +205,13 @@ Two decoders can start the same MP3 or M4A a few hundred samples apart. All chun
 - **When no chunk is ready yet**, a writer may use any decoder. Holding `writer.lock`, it corrects the file (written atomically, or deleted for `ffmpeg`) before it commits the first chunk.
 - Once a chunk is ready the file MUST NOT change.
 
-**Today:** only the C# version follows this. It writes the file right after `meta.json`, and reads an unknown word as `ffmpeg`. The Python version ignores the file and always uses ffmpeg, so a song half split by the built-in decoder and finished in the web version can be slightly out of step from there on. Both are to be corrected with format 3.
+**Up to 2.1.1** only the C# version followed this. It wrote the file right after `meta.json`, and read an unknown word as `ffmpeg`. The Python version ignored the file and always used ffmpeg, so a song half split by the built-in decoder and finished in the web version could be slightly out of step from there on. From 2.2.0 on both follow the rules above. The Python version only has ffmpeg, so it refuses to finish a `builtin` song.
 
 ## Atomic writes and crash safety
 
 **Replacing a JSON file** (`meta.json`, `peaks.json`): write the full new content to a temp file in the same folder, flush and `fsync` it, then rename it over the target (`rename` on POSIX, `os.replace` semantics). A reader therefore sees either the old file or the new one, never a partial one. Temp names SHOULD be unique per process (`meta.json.<pid>.<random>.tmp`) so two processes never share one.
 
-**Today on Windows** the C# version renames with .NET's `File.Move(overwrite: true)` and doesn't try again. That call is refused ("access denied") while any process has the target open, even one that shares everything. So a follower that reads `meta.json` at the wrong moment can make a chunk commit fail. The exception is `UnauthorizedAccessException`, which is not an `IOException`. The split then stops with an error. Nothing is damaged: the flag is taken back, and starting the split again computes that chunk again. Several of its readers (`File.ReadAllBytes`, `File.ReadAllText`) also open small files without delete sharing. Format 3 says how to do both right: [Files on Windows](#files-on-windows).
+**Up to 2.1.1 on Windows** the C# version renames with .NET's `File.Move(overwrite: true)` and doesn't try again. That call is refused ("access denied") while any process has the target open, even one that shares everything. So a follower that reads `meta.json` at the wrong moment can make a chunk commit fail. The exception is `UnauthorizedAccessException`, which is not an `IOException`. The split then stops with an error. Nothing is damaged: the flag is taken back, and starting the split again computes that chunk again. Several of its readers (`File.ReadAllBytes`, `File.ReadAllText`) also open small files without delete sharing. From 2.2.0 on both versions do it right, in a plain folder too: [Files on Windows](#files-on-windows).
 
 **Committing a chunk** (writer-lock holder only), strictly in this order:
 
@@ -294,6 +294,8 @@ Done by the process that wants to separate a file that is not in the library yet
 
 If anything fails before step 8, delete the folder.
 
+**From 2.2.0 on** a folder that was already there is never deleted, whatever is in it: the song is finished in it. Only a folder this very call made in a plain folder of songs is removed again when it fails.
+
 ## Decode
 
 The web version always decodes with the user's `ffmpeg` (a separate program, never bundled). The C# version uses the operating system's decoder by default and `ffmpeg` when asked to, or when the built-in one can't open the file; the [decoder](#decoder) file records which. This section is the `ffmpeg` decode, which both versions do the same way so that every chunk lines up.
@@ -329,13 +331,13 @@ The library is capped (default **20 GB**; a setting in each version). After a tr
 
 Deleting a track removes its folder recursively. A user-initiated delete is allowed at any time, including while another process follows it; a writer or follower whose folder has vanished drops the track.
 
-**Today** both versions delete the folder where it stands and ignore errors. On Windows that can stop halfway when another process has a file open without delete sharing, or has one mapped into memory, and leaves a folder with some of its files. If `meta.json` is among the deleted ones, the track is gone from the list and the rest is leftovers. Format 3 renames the folder first: [Deleting a song](#deleting-a-song).
+**Up to 2.1.1** both versions delete the folder where it stands and ignore errors. On Windows that can stop halfway when another process has a file open without delete sharing, or has one mapped into memory, and leaves a folder with some of its files. If `meta.json` is among the deleted ones, the track is gone from the list and the rest is leftovers. From 2.2.0 on the folder is marked and renamed first, in a plain folder too, there without the three seconds of waiting: [Deleting a song](#deleting-a-song).
 
 ## Versions
 
 - A missing `format` means 1. Format 1 and format 2 are **both readable and writable** by any implementation. Format 2 added: the optional `meta.json` keys `format`, `kind` and `pinned`, the `used` file and the `writer.lock` file. Nothing else differs.
 - Changes after this are **additions only**: new optional keys, new files. Readers MUST ignore unknown keys and unknown files; writers MUST preserve unknown keys when they rewrite `meta.json`.
-- A reader that meets a `format` higher than it knows SHOULD still read the keys it understands, and MUST NOT modify that track. (The Python version does not check this yet; to be corrected with format 3.)
+- A reader that meets a `format` higher than it knows SHOULD still read the keys it understands, and MUST NOT modify that track. (The Python version checks this from 2.2.0 on.)
 - A change that cannot be an addition would bump `format` and be recorded here first.
 
 ## Mixed versions and older processes
@@ -362,7 +364,7 @@ Tests MUST copy the library to a temp folder before opening it, because opening 
 
 ## Part 2: format 3, the shared library
 
-**Proposed, waiting for approval. Not implemented yet.** Everything from here to the end is the proposed contract for Stem Splitter 2.2.0 and for PMO's Library, not a description of a released program.
+**Approved (Mike, 2026-12-25), not released yet.** Everything from here to the end is the contract for Stem Splitter 2.2.0 and for PMO's Library, not a description of a released program. Implemented so far: everything about a library that `STEM_LIBRARY_DIR` names. Not yet: the default folder in the table below, and [Moving older libraries](#moving-older-libraries). Until then a program without either variable uses the Part 1 folder as a plain folder of songs.
 
 ## Words
 

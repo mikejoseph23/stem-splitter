@@ -13,7 +13,7 @@ native/dotnet.sh run --project native/src/StemSplitter.Cli
 native/dotnet.sh test --project native/tests/StemSplitter.Core.Tests -- --filter-not-trait "Lane=Slow"
 ```
 
-Set `STEM_CACHE_DIR` and `STEM_DATA_DIR` to temp folders for any experiment: the defaults are the real library and settings.
+Set `STEM_CACHE_DIR` and `STEM_DATA_DIR` to temp folders for any experiment: the defaults are the real library and settings. `STEM_CACHE_DIR` is a plain folder of songs; `STEM_LIBRARY_DIR` instead opens a folder as a format 3 library (`docs/library-format.md`, Part 2). `STEM_CACHE_DIR` wins when both are set.
 
 ## Layout
 
