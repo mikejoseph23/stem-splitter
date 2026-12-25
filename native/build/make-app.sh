@@ -28,6 +28,9 @@
 # feed." and "Check for Updates…" stays disabled. Both kinds carry Sparkle's defaults (automatic checks on, once a day);
 # the feed, the public EdDSA key and Sparkle itself are added only to a release.
 #
+# Songs of older versions: only a release moves them into the shared library by itself (StemReleaseBuild, see
+# Directory.Build.props). A dev build does it only with STEM_MOVE_LIBRARY=1 in its environment.
+#
 # Updates in a release: libstemupdater (native/shim/stemupdater-mac) beside the program, where DllImport finds it;
 # Sparkle.framework (native/build/fetch-sparkle.sh) in Contents/Frameworks with its XPC services removed (they are for
 # sandboxed apps; this one is not) and Sparkle's LICENSE in Contents/Resources; SUFeedURL, the RID's own feed
@@ -106,7 +109,7 @@ rm -rf "$publish" "$app"
 "$native/dotnet.sh" publish "$native/src/StemSplitter.App" \
   -c Release -r "$rid" --self-contained true \
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=false \
-  -p:DebugType=none -p:GenerateDocumentationFile=false \
+  -p:DebugType=none -p:GenerateDocumentationFile=false -p:StemReleaseBuild="$([[ "$release" == 1 ]] && echo true)" \
   -o "$publish" --nologo -v q
 
 [[ -x "$publish/$exe" ]] || { echo "The publish did not produce $publish/$exe." >&2; exit 1; }
@@ -301,6 +304,7 @@ echo "Built    $app"
 echo "Version  $version (build $build), bundle id $bundle_id, $rid"
 echo "Signed   $signed_with$([[ "$release" == 1 ]] && echo ", hardened runtime, timestamp, release entitlements")"
 echo "Links    $link_scheme://"
+echo "Songs    of older versions: $([[ "$release" == 1 ]] && echo "MOVED into the shared library at the first start" || echo "left alone (dev build)")"
 echo "Models   templates: $templates_note"
 echo "Updates  $updates_note"
 echo "Start it with: open \"$app\""

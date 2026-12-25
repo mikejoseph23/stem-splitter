@@ -134,7 +134,7 @@ trap 'rm -rf "$stage" "$stage.tar"; lane_unlock' EXIT
 # ---- 3. Publish and stage the AppDir ----
 step "3. Publish ($LINUX_RID, self-contained, Release) and stage the AppDir"
 "$NATIVE_DIR/dotnet.sh" publish "$NATIVE_DIR/src/StemSplitter.App" -c Release -r "$LINUX_RID" --self-contained true \
-  -p:Version="$VERSION" -p:SourceRevisionId="$COMMIT" -p:ContinuousIntegrationBuild=true -o "$bin" --nologo -v q
+  -p:Version="$VERSION" -p:SourceRevisionId="$COMMIT" -p:StemReleaseBuild=true -p:ContinuousIntegrationBuild=true -o "$bin" --nologo -v q
 rm -f "$bin"/StemSplitter.*.xml   # API docs of our own assemblies: not needed at run time
 # .NET's LTTng tracing provider: loaded only when LTTng tracing is switched on, and it needs liblttng-ust, which desktops
 # rarely have. Without it .NET simply does not trace.

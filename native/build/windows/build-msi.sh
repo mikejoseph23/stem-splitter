@@ -120,7 +120,7 @@ STEM_WIN_BUILD_HOST="$WIN_HOST" STEM_WIN_BUILD_DIR="$REMOTE_DIR\\capture" "$NATI
 # ---- 3. Publish ----
 step "3. Publish (win-x64, self-contained, Release)"
 "$NATIVE_DIR/dotnet.sh" publish "$NATIVE_DIR/src/StemSplitter.App" -c Release -r "$WIN_RID" --self-contained true \
-  -p:Version="$VERSION" -p:SourceRevisionId="$COMMIT" -o "$stage/payload" --nologo -v q
+  -p:Version="$VERSION" -p:SourceRevisionId="$COMMIT" -p:StemReleaseBuild=true -o "$stage/payload" --nologo -v q
 mkdir -p "$stage/payload/templates"
 for f in "${template_files[@]}"; do cp "$templates_src/$f" "$stage/payload/templates/$f"; done
 python3 -I "$MSI_SUPPORT" channel "$stage/payload/update.json" --feed "$FEED" --version "$VERSION" --build "$BUILD" \

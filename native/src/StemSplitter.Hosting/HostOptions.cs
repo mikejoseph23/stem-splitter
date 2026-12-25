@@ -64,6 +64,15 @@ public sealed record HostOptions
     /// <summary>Library root, overriding <c>STEM_CACHE_DIR</c> and the OS default.</summary>
     public string? LibraryRoot { get; init; }
 
+    /// <summary>
+    /// The heads that move the songs of older versions into the shared library: the window app and the headless host. Only one
+    /// of them runs at a time, and it stays open. Still nothing moves unless <see cref="BuildSettings.MayMoveSongs"/> agrees.
+    /// </summary>
+    public bool MovesSongs { get; init; }
+
+    /// <summary>Tests: stands for the whole environment (home folder and variables) the paths are made from.</summary>
+    internal StemSplitter.Platform.AppPathsEnvironment? Environment { get; init; }
+
     /// <summary>Data root, overriding <c>STEM_DATA_DIR</c> and the OS default.</summary>
     public string? DataRoot { get; init; }
 
@@ -89,8 +98,8 @@ public sealed record HostOptions
     /// <summary>Real seams for this OS, paths from the environment (the CLI, MCP and the headless host).</summary>
     public static HostOptions Production { get; } = new();
 
-    /// <summary>The desktop app: <see cref="Production"/> plus the platform's updater and the local API.</summary>
-    public static HostOptions App { get; } = new() { AppUpdates = true, LocalApi = true };
+    /// <summary>The desktop app: <see cref="Production"/> plus the platform's updater, the local API and the move of older songs.</summary>
+    public static HostOptions App { get; } = new() { AppUpdates = true, LocalApi = true, MovesSongs = true };
 
     /// <summary>
     /// A host for tests: fakes for every seam that touches the OS, and library and data roots under

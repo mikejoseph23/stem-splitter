@@ -2,6 +2,7 @@
 using System.Buffers.Binary;
 using System.Text.Json;
 using StemSplitter.Cli;
+using StemSplitter.Hosting;
 using StemSplitter.Tests;
 
 namespace StemSplitter.Cli.Tests;
@@ -232,6 +233,41 @@ public class CliHostTests : IDisposable
         Assert.False(File.Exists(socket));
         (exit, _, _) = await _rig.Run("status");
         Assert.Equal(CliApp.Failed, exit); // and now there is none
+    }
+
+    [Fact]
+    public async Task Host_moves_the_songs_of_an_older_version_and_a_single_command_only_lists_them()
+    {
+        string id = _rig.MakeTrack("my song"); // in <temp>/library, which becomes the older usual folder of a made-up home
+        string older = Path.Combine(_rig.Temp, "home", "Library", "Caches", "stem-splitter");
+        Directory.CreateDirectory(Path.GetDirectoryName(older)!);
+        Directory.Move(Path.Combine(_rig.Temp, "library"), older);
+        string moved = Path.Combine(_rig.Temp, "home", "Music", "Shared Song Library", "songs", id);
+        var options = _rig.Host with
+        {
+            LibraryRoot = null,
+            Platform = Core.Platform.PlatformKind.MacOS,
+            Environment = new StemSplitter.Platform.AppPathsEnvironment(Core.Platform.PlatformKind.MacOS, Path.Combine(_rig.Temp, "home"),
+                n => n == BuildSettings.MoveLibraryVariable ? "1" : null, "501"),
+        };
+        CliOptions Cli(TextWriter output) => new(options, output, output, _rig.Temp);
+
+        var list = new StringWriter();
+        Assert.Equal(0, await new CliApp(Cli(list)).RunAsync(["library", "list"]));
+        Assert.Contains("my song", list.ToString());
+        Assert.True(Directory.Exists(Path.Combine(older, id)));
+
+        var hostOut = new StringWriter();
+        using var stop = new CancellationTokenSource();
+        var host = new CliApp(Cli(TextWriter.Synchronized(hostOut))).RunAsync(["host"], stop.Token);
+        await WaitFor(() => hostOut.ToString().Contains("is running"));
+        await WaitFor(() => Directory.Exists(moved) && !Directory.Exists(Path.Combine(older, id)));
+        stop.Cancel();
+        Assert.Equal(0, await host.WaitAsync(TimeSpan.FromSeconds(30)));
+
+        list = new StringWriter();
+        Assert.Equal(0, await new CliApp(Cli(list)).RunAsync(["library", "list"]));
+        Assert.Contains("my song", list.ToString());
     }
 
     private static async Task WaitFor(Func<bool> condition)

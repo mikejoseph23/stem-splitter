@@ -100,6 +100,7 @@ public sealed class CliApp
 
     private static async Task<int> RunHostAsync(Session session, CliOptions options, CancellationToken ct)
     {
+        session.StaysOpen = true;
         var app = session.App;
         try
         {
@@ -149,7 +150,10 @@ public sealed class CliApp
         public Session(CliOptions options) => _options = options;
 
         /// <summary>The in-process host. Built, not started: batch commands start what they need.</summary>
-        public AppHost App => _app ??= AppHost.Create(_options.Host);
+        public AppHost App => _app ??= AppHost.Create(_options.Host with { MovesSongs = StaysOpen });
+
+        /// <summary>Set by <c>host</c> before anything else: it moves the songs of older versions. A single command leaves them where they are.</summary>
+        public bool StaysOpen { get; set; }
 
         public RoutingCommandBus Router => _router ??= new RoutingCommandBus(
             RoutingCommandBus.ConnectorFor(App.Host.Get<StemSplitter.Core.Platform.IAppPaths>().ControlEndpoint),

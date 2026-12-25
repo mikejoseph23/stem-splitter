@@ -55,7 +55,7 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
         services.AddLogging(b => b.SetMinimumLevel(LogLevel.Information));
 
         // Paths: the same code in tests and production; tests just point the roots at a temp folder.
-        var env = AppPathsEnvironment.FromCurrentProcess() with { Os = os };
+        var env = options.Environment ?? AppPathsEnvironment.FromCurrentProcess() with { Os = os };
         if (options.LibraryRoot is not null || options.DataRoot is not null)
         {
             var inner = env.GetEnvironmentVariable;
@@ -69,7 +69,12 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
                 },
             };
         }
-        services.AddSingleton<IAppPaths>(new AppPaths(env));
+        bool moves = options.MovesSongs && !options.Demo && BuildSettings.MayMoveSongs(env.GetEnvironmentVariable);
+        ILibraryFiles files = OperatingSystem.IsWindows() ? new WindowsLibraryFiles() : new PortableLibraryFiles();
+        var paths = new AppPaths(env, (shared, older) => LibraryPlace.Choose(shared, older, moves, files));
+        services.AddSingleton<IAppPaths>(paths);
+        services.AddSingleton(files);
+        services.AddSingleton(_ => paths.Library); // decided when first asked for, not while the window opens
 
         // Licensing: a no-op in v1, in every mode. Updates: the app's updater, or NoUpdates (RegisterUpdates).
         services.AddSingleton<ILicenseService, AlwaysLicensed>();

@@ -7,7 +7,6 @@ using StemSplitter.Core.Library;
 using StemSplitter.Core.Models;
 using StemSplitter.Core.Platform;
 using StemSplitter.Core.Settings;
-using StemSplitter.Platform.Windows;
 
 namespace StemSplitter.Hosting;
 
@@ -18,12 +17,22 @@ public sealed partial class StemSplitterHost
     private static void RegisterLibrary(IServiceCollection services, HostOptions options, PlatformKind os)
     {
         // The library lives where IAppPaths says: STEM_CACHE_DIR (a plain folder), STEM_LIBRARY_DIR (a format 3 library), or
-        // the per-OS default shared with the web version.
-        services.AddSingleton(sp => new StemLibraryOptions
+        // what LibraryPlace chose of the two usual folders.
+        services.AddSingleton(sp =>
         {
-            Layout = sp.GetRequiredService<IAppPaths>().LibraryIsShared ? LibraryLayout.Shared : LibraryLayout.Plain,
+            var place = sp.GetRequiredService<LibraryPlace>();
+            return new StemLibraryOptions
+            {
+                Layout = place.IsShared ? LibraryLayout.Shared : LibraryLayout.Plain,
+                OtherSongs = place.OtherSongs,
+                PlaceProblem = place.Problem,
+            };
         });
-        services.AddSingleton<ILibraryFiles>(_ => OperatingSystem.IsWindows() ? new WindowsLibraryFiles() : new PortableLibraryFiles());
+        services.AddSingleton(sp => new LibraryMover(
+            sp.GetRequiredService<LibraryPlace>(),
+            sp.GetRequiredService<ILibraryFiles>(),
+            sp.GetRequiredService<IClock>(),
+            sp.GetRequiredService<ILogger<LibraryMover>>()));
         services.AddSingleton(sp => new StemLibrary(
             sp.GetRequiredService<IAppPaths>().LibraryRoot,
             sp.GetRequiredService<StemLibraryOptions>(),

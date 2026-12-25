@@ -139,7 +139,7 @@ public class XdgUserDirsTests
         var env = new Dictionary<string, string> { ["XDG_CACHE_HOME"] = "cache", ["XDG_DATA_HOME"] = "~/data", ["XDG_MUSIC_DIR"] = "Music" };
         var paths = new AppPaths(new AppPathsEnvironment(PlatformKind.Linux, "/home/m", n => env.GetValueOrDefault(n), "1000"));
 
-        Assert.Equal("/home/m/.cache/stem-splitter", paths.LibraryRoot);
+        Assert.Equal("/home/m/.local/share/shared-song-library", paths.LibraryRoot);
         Assert.Equal("/home/m/.local/share/stem-splitter", paths.DataRoot);
         Assert.Equal("/home/m/Music/Stem Splitter", paths.RecordingsRoot);
         Assert.Equal("/home/m/.local/share/stem-splitter/ctl.sock", paths.ControlEndpoint);

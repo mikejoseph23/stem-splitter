@@ -38,7 +38,8 @@ public sealed record AppHostOptions
 /// job worker and the player's feeder thread start. A host with no model installed still starts: it lists, opens and
 /// plays tracks that are already separated, answers <c>doctor</c> and <c>models.install</c>, and a job that needs the
 /// model fails as an error event for that track with the readable reason (<see cref="ModelProblem"/> has it). The audio
-/// device is not opened until a track is played.</para>
+/// device is not opened until a track is played. Meanwhile the songs of older versions are moved into the shared library
+/// (<see cref="LibraryMover"/>, the window app and the headless host only).</para>
 /// <para><b>Stop.</b> The player pauses and closes the device, the job worker finishes the chunk it is on (every chunk is
 /// either fully committed or not flagged, so <c>meta.json</c> is consistent) and stops, writer locks are released,
 /// and settings waiting for their delayed write are flushed. Safe to call more than once.</para>
@@ -50,6 +51,10 @@ public sealed class AppHost : IAsyncDisposable
     private bool _started;
     private bool _stopped;
     private Task _liveRecovery = Task.CompletedTask;
+    private LibraryMover? _mover;
+
+    /// <summary>How long the start waits for the older songs, so that the first list has them. Renaming takes far less; copying goes on.</summary>
+    private static readonly TimeSpan MoveHeadStart = TimeSpan.FromSeconds(2);
 
     /// <summary>Wraps a built host. The AppHost owns it and disposes it.</summary>
     public AppHost(StemSplitterHost host, AppHostOptions? options = null)
@@ -122,8 +127,12 @@ public sealed class AppHost : IAsyncDisposable
         {
             var jobs = await Task.Run(() => Host.Get<JobManager>(), ct).ConfigureAwait(false);
             _ = Host.Get<StemLibrary>();
+            _mover = Host.Get<LibraryMover>();
+            _mover.Start();
+            var headStart = Task.WhenAny(_mover.FirstLook, Task.Delay(MoveHeadStart, ct));
 
             await ApplyTierAsync(ct).ConfigureAwait(false);
+            await headStart.ConfigureAwait(false);
 
             jobs.Start();
             Host.Get<StemPlayer>().Start();
@@ -132,6 +141,7 @@ public sealed class AppHost : IAsyncDisposable
         }
         catch
         {
+            _mover?.Stop();
             lock (_gate) _started = false;
             throw;
         }
@@ -231,6 +241,7 @@ public sealed class AppHost : IAsyncDisposable
                 // the original sound is given back. Then nothing is feeding the device while it closes.
                 Host.Get<CaptureController>().ShutDownAsync().GetAwaiter().GetResult();
                 _liveRecovery.GetAwaiter().GetResult();
+                _mover?.Stop();
                 Host.Get<StemPlayer>().Dispose();
                 Host.Get<JobManager>().Stop(_options.ShutdownTimeout);
             }

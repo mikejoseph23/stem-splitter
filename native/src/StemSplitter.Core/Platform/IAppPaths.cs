@@ -3,15 +3,21 @@ namespace StemSplitter.Core.Platform;
 /// <summary>
 /// Where things live on disk. Every path in the app comes from here. The environment variables
 /// <c>STEM_CACHE_DIR</c> (a plain folder of songs), else <c>STEM_LIBRARY_DIR</c> (a format 3 library), and <c>STEM_DATA_DIR</c>
-/// (settings, models, logs, socket) override the per-OS defaults; tests always set both to temp folders.
+/// (settings, models, logs, socket) override the per-OS defaults; tests always set the first and the last to temp folders.
 /// <c>STEM_RECORDINGS_DIR</c> overrides the recordings folder; when only <c>STEM_DATA_DIR</c> is set, recordings go under it.
 /// </summary>
 public interface IAppPaths
 {
-    /// <summary>The library root, shared with the web version.</summary>
+    /// <summary>
+    /// The library folder this run uses, shared with the web version and Play Music Online. Asking for the first time may look
+    /// at the disk (<see cref="Library.LibraryPlace"/>); it never changes afterwards.
+    /// </summary>
     string LibraryRoot { get; }
 
-    /// <summary>True when that folder is a format 3 library (<c>STEM_LIBRARY_DIR</c>), false when it is a plain folder of songs.</summary>
+    /// <summary>
+    /// True when that folder is a format 3 library, false when it is a plain folder of songs: <c>STEM_CACHE_DIR</c>, or the
+    /// folder of versions up to 2.1.1 while its songs are not moved.
+    /// </summary>
     bool LibraryIsShared => false;
 
     /// <summary>Settings, models, logs and the control socket live under here.</summary>

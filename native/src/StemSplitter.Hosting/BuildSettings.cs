@@ -5,12 +5,28 @@ namespace StemSplitter.Hosting;
 
 /// <summary>
 /// Settings baked in at build time as assembly metadata (see <c>native/Directory.Build.props</c>): the address the
-/// benchmark window's "Email Results" goes to, and the app version.
+/// benchmark window's "Email Results" goes to, the app version, and whether this is a build for other people.
 /// </summary>
 public static class BuildSettings
 {
     /// <summary>The metadata key and MSBuild property of the benchmark report address.</summary>
     public const string BenchmarkReportEmailKey = "BenchmarkReportEmail";
+
+    /// <summary>The metadata key and MSBuild property that mark a release. Only the three packaging scripts set it.</summary>
+    public const string ReleaseBuildKey = "StemReleaseBuild";
+
+    /// <summary>The environment variable that lets any other build move the older song library: <c>1</c>.</summary>
+    public const string MoveLibraryVariable = "STEM_MOVE_LIBRARY";
+
+    /// <summary>
+    /// Whether this build may move the songs of older versions into the shared library. A release does. A build from source
+    /// must be told to, because the older library on a developer's computer is a real one.
+    /// </summary>
+    public static bool MayMoveSongs(Func<string, string?> env) => IsRelease(typeof(BuildSettings).Assembly) || env(MoveLibraryVariable) == "1";
+
+    /// <summary>True when <paramref name="assembly"/> was built by a packaging script.</summary>
+    public static bool IsRelease(Assembly assembly) =>
+        assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Any(a => a.Key == ReleaseBuildKey && a.Value == "true");
 
     /// <summary>The share options this build was made with.</summary>
     public static BenchmarkShareOptions BenchmarkShare() => BenchmarkShare(typeof(BuildSettings).Assembly);

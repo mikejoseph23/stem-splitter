@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using StemSplitter.Core.Library;
 using StemSplitter.Core.Platform;
 
 namespace StemSplitter.Platform;
@@ -10,7 +11,8 @@ namespace StemSplitter.Platform;
 /// <c>STEM_DATA_DIR</c> overrides the data root; all are used as given (a leading <c>~</c> in the first two is the home
 /// folder). <c>STEM_RECORDINGS_DIR</c> overrides where recordings go; without it, a set <c>STEM_DATA_DIR</c> puts them in
 /// <c>&lt;data&gt;/recordings</c>, so an experiment that moves the data never writes into the real Music folder.
-/// Nothing here touches the disk.
+/// Without either variable, songs are in the shared library's usual folder or still in the older one; that is decided when
+/// it is first asked for. Nothing else here touches the disk.
 /// </summary>
 /// <remarks>
 /// Paths are joined with the separator of the OS they are for (<c>\</c> for Windows, <c>/</c> otherwise), not the one this
@@ -25,36 +27,48 @@ public sealed class AppPaths : IAppPaths
     public const string PipePrefix = "stem-splitter-ctl-";
 
     private const string AppDirName = "stem-splitter";
+    private const string SharedDirName = "Shared Song Library";
 
     /// <summary>Hex digits of the data root's hash that name its fallback socket or its pipe.</summary>
     private const int FallbackIdLength = 12;
 
+    private readonly Lazy<LibraryPlace> _library;
+
     /// <summary>Builds the paths for the given environment.</summary>
-    public AppPaths(AppPathsEnvironment env)
+    /// <param name="env">The environment.</param>
+    /// <param name="choose">
+    /// Decides between the shared library's usual folder and the older one, given in this order. Never called when a variable
+    /// names a folder. Null: the shared one, without looking.
+    /// </param>
+    public AppPaths(AppPathsEnvironment env, Func<string, string, LibraryPlace>? choose = null)
     {
         var os = env.Os;
         string? Env(string name) => env.GetEnvironmentVariable(name) is { Length: > 0 } v ? v : null;
         string Join(params string[] parts) => JoinFor(os, parts);
 
-        string defaultLibrary, defaultData, defaultRecordings;
+        string defaultLibrary, olderLibrary, defaultData, defaultRecordings;
         switch (os)
         {
             case PlatformKind.MacOS:
-                defaultLibrary = Join(env.Home, "Library", "Caches", AppDirName);
+                defaultLibrary = Join(env.Home, "Music", SharedDirName);
+                olderLibrary = Join(env.Home, "Library", "Caches", AppDirName);
                 defaultData = Join(env.Home, "Library", "Application Support", AppDirName);
                 defaultRecordings = Join(env.Home, "Music", "Stem Splitter");
                 break;
             case PlatformKind.Windows:
                 var local = Env("LOCALAPPDATA") ?? Join(Env("USERPROFILE") ?? env.Home, "AppData", "Local");
-                defaultLibrary = Join(local, AppDirName, "cache");
+                defaultLibrary = Join(local, SharedDirName); // not the Music folder, which OneDrive may sync
+                olderLibrary = Join(local, AppDirName, "cache");
                 defaultData = Join(local, AppDirName, "data");
                 defaultRecordings = Join(Env("USERPROFILE") ?? env.Home, "Music", "Stem Splitter");
                 break;
             default:
                 // XDG base directories: a value that is not an absolute path is invalid and ignored (the spec's rule).
                 string? Xdg(string name) => Env(name) is { } v && v.StartsWith('/') ? v : null;
-                defaultLibrary = Join(Xdg("XDG_CACHE_HOME") ?? Join(env.Home, ".cache"), AppDirName);
-                defaultData = Join(Xdg("XDG_DATA_HOME") ?? Join(env.Home, ".local", "share"), AppDirName);
+                string share = Xdg("XDG_DATA_HOME") ?? Join(env.Home, ".local", "share");
+                defaultLibrary = Join(share, "shared-song-library");
+                olderLibrary = Join(Xdg("XDG_CACHE_HOME") ?? Join(env.Home, ".cache"), AppDirName);
+                defaultData = Join(share, AppDirName);
                 defaultRecordings = Join(Xdg("XDG_MUSIC_DIR") ?? Join(env.Home, "Music"), "Stem Splitter");
                 break;
         }
@@ -63,8 +77,9 @@ public sealed class AppPaths : IAppPaths
         string? InHome(string? path) => path is not null && (path == "~" || path.StartsWith("~/", StringComparison.Ordinal) || os == PlatformKind.Windows && path.StartsWith("~\\", StringComparison.Ordinal))
             ? Join(env.Home, path[1..].TrimStart('/', '\\')) : path;
         string? plain = InHome(Env("STEM_CACHE_DIR")), shared = InHome(Env("STEM_LIBRARY_DIR"));
-        LibraryIsShared = plain is null && shared is not null;
-        LibraryRoot = plain ?? shared ?? defaultLibrary;
+        _library = plain is not null ? new(new LibraryPlace(plain, false))
+            : shared is not null ? new(new LibraryPlace(shared, true))
+            : new(() => choose?.Invoke(defaultLibrary, olderLibrary) ?? new LibraryPlace(defaultLibrary, true, olderLibrary));
         DataRoot = Env("STEM_DATA_DIR") ?? defaultData;
         RecordingsRoot = Env("STEM_RECORDINGS_DIR") ?? (Env("STEM_DATA_DIR") is not null ? Join(DataRoot, "recordings") : defaultRecordings);
         ModelsRoot = Join(DataRoot, "models");
@@ -73,11 +88,14 @@ public sealed class AppPaths : IAppPaths
         ControlEndpoint = ControlEndpointFor(os, DataRoot, env.UserId);
     }
 
-    /// <inheritdoc />
-    public string LibraryRoot { get; }
+    /// <summary>The library folder of this run, and what is to be moved there.</summary>
+    public LibraryPlace Library => _library.Value;
 
     /// <inheritdoc />
-    public bool LibraryIsShared { get; }
+    public string LibraryRoot => Library.Root;
+
+    /// <inheritdoc />
+    public bool LibraryIsShared => Library.IsShared;
 
     /// <inheritdoc />
     public string DataRoot { get; }
