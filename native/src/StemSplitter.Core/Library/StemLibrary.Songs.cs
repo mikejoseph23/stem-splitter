@@ -141,8 +141,8 @@ public sealed partial class StemLibrary
 
     /// <summary>
     /// Puts a file into the library without splitting it, so that nobody ever sees half a song. True when it was added,
-    /// false when it was there (its title, parts and saved versions stay; a damaged one is repaired). Never deletes a
-    /// folder. A song that was just deleted is waited for, and its deletion finished after <see cref="StemLibraryOptions.AddWait"/>.
+    /// false when it was there (its title, parts and saved versions stay; a missing original is put back, and a damaged
+    /// song repaired). Never deletes a folder. A song that was just deleted is waited for, and its deletion finished after <see cref="StemLibraryOptions.AddWait"/>.
     /// </summary>
     /// <exception cref="SongLibraryException">The library may not be changed, or the deleted song's folder will not go away.</exception>
     public bool AddSong(NewSong song)
@@ -183,7 +183,7 @@ public sealed partial class StemLibrary
         Directory.CreateDirectory(build);
         try
         {
-            string source = SourceNameFor(song.SourcePath);
+            string source = OriginalNameFor(song);
             LibraryIo.CopyIn(_files, song.SourcePath, Path.Combine(build, source));
             WriteUsedIn(build);
             if (song.Keep) File.WriteAllBytes(Path.Combine(build, LibraryFormat.KeepFile), []);
@@ -199,11 +199,13 @@ public sealed partial class StemLibrary
         }
     }
 
-    private JsonObject Describe(NewSong song, string source)
+    private static string OriginalNameFor(NewSong song) => SongReader.SourceNameFor(song.SourceName ?? Path.GetFileName(song.SourcePath));
+
+    private JsonObject Describe(NewSong song, string? source)
     {
         var json = new JsonObject { ["version"] = 1, ["title"] = song.Title };
         if (!string.IsNullOrEmpty(song.Artist)) json["artist"] = song.Artist;
-        json["source"] = source;
+        if (source is not null) json["source"] = source;
         json["source_name"] = song.SourceName ?? Path.GetFileName(song.SourcePath);
         json["added_by"] = "stem-splitter";
         json["created"] = Math.Floor(UnixNow());
@@ -214,16 +216,44 @@ public sealed partial class StemLibrary
     {
         if (song.Keep) SetKeep(song.Id, true);
         string described = Path.Combine(folder, LibraryFormat.SongFile);
-        var read = JsonFile.Read(described, out _);
-        if (read == JsonRead.Ok) return;
+        var read = JsonFile.Read(described, out var json);
+        TrackMeta? meta;
         bool busy;
-        lock (_gate)
-            if (LoadMeta(song.Id, out busy) is not null) return;
+        lock (_gate) meta = LoadMeta(song.Id, out busy)?.Meta;
         if (busy || read == JsonRead.Busy) throw new IOException($"the song {song.Id} cannot be opened just now");
+        bool newer = SongReader.MetaFormat(folder) > LibraryFormat.FormatVersion; // then its original is not this version's to write
+        if (json is not null || meta is not null)
+        {
+            if (!newer) PutBackOriginal(song, folder, json, meta);
+            return;
+        }
 
-        string source = SourceNameFor(song.SourcePath);
-        if (!File.Exists(Path.Combine(folder, source))) LibraryIo.CopyIn(_files, song.SourcePath, Path.Combine(folder, source));
+        string? source = OriginalNameFor(song);
+        if (!File.Exists(Path.Combine(folder, source)))
+        {
+            if (newer) source = null;
+            else LibraryIo.CopyIn(_files, song.SourcePath, Path.Combine(folder, source));
+        }
         JsonFile.Write(_files, described, Describe(song, source));
+    }
+
+    /// <summary>
+    /// Gives a song that lost its original the same file again, under the name the song already says. Only when it says
+    /// none does <c>song.json</c> get one, with every other key as it was.
+    /// </summary>
+    private void PutBackOriginal(NewSong song, string folder, JsonObject? json, TrackMeta? meta)
+    {
+        if (SongReader.FindOriginal(folder, json, meta) is not null) return;
+        string? known = JsonFile.Text(json?["source"]) is { } named && SongReader.IsSourceName(named) ? named
+            : meta is not null && SongReader.IsSourceName("source" + meta.SourceExt) ? "source" + meta.SourceExt : null;
+        if (known is null && (json is null || JsonFile.Whole(json["version"]) > 1)) return; // nowhere to write its name
+        string source = known ?? OriginalNameFor(song);
+        LibraryIo.CopyIn(_files, song.SourcePath, Path.Combine(folder, source));
+        if (known is not null) return;
+        string described = Path.Combine(folder, LibraryFormat.SongFile);
+        if (JsonFile.Read(described, out var fresh) != JsonRead.Ok) return;
+        fresh!["source"] = source;
+        JsonFile.Write(_files, described, fresh);
     }
 
     // ------------------------------------------------------------------------------------- keeping

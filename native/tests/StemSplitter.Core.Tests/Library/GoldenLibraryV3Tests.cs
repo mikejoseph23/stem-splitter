@@ -59,6 +59,24 @@ public class GoldenLibraryV3Tests : IDisposable
         }
     }
 
+    [Fact]
+    public void An_original_is_stored_and_titled_by_its_name()
+    {
+        int n = 0;
+        using var library = new StemLibrary(_temp.Combine("new"), new StemLibraryOptions { Layout = LibraryLayout.Shared });
+        string source = LibraryKit.WriteSource(_temp.Path, "x", "audio");
+        foreach (var want in _expected.GetProperty("file_names").EnumerateArray())
+        {
+            string id = $"{n++:x16}-htdemucs", name = want.GetProperty("source_name").GetString()!;
+            library.AddSong(new NewSong(id, source, "T", SourceName: name));
+            Assert.Equal((want.GetProperty("source_file").GetString(), name), (library.FindSong(id)!.SourceFile, library.FindSong(id)!.SourceName));
+            string described = Path.Combine(library.SongFolder(id), "song.json");
+            File.WriteAllText(described, File.ReadAllText(described).Replace("\"title\":\"T\",", ""));
+            Assert.Equal(want.GetProperty("title").GetString(), library.FindSong(id)!.Title);
+        }
+        Assert.True(n > 10);
+    }
+
     private static SongState State(JsonElement e) => e.GetString() switch
     {
         "added" => SongState.Added,

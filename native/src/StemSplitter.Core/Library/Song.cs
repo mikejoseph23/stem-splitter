@@ -108,8 +108,19 @@ internal static class SongReader
         return byExtension.IndexOfAny(['/', '\\']) < 0 && File.Exists(Path.Combine(folder, byExtension)) ? byExtension : null;
     }
 
-    private static bool IsSourceName(string name) =>
+    /// <summary>True for <c>source.</c> followed by letters and digits only.</summary>
+    public static bool IsSourceName(string name) =>
         name.StartsWith("source.", StringComparison.Ordinal) && name.Length > 7 && name.AsSpan(7).IndexOfAnyExcept(Alphanumeric) < 0;
+
+    /// <summary>Where a file name's extension begins (at its dot), or its length when it has none. A dot at the very start or end begins none.</summary>
+    private static int ExtensionAt(string name) => name.LastIndexOf('.') is var dot && dot > 0 && dot < name.Length - 1 ? dot : name.Length;
+
+    /// <summary>What an original called <paramref name="name"/> is called in the song's folder: <c>source.bin</c> when its extension is missing or has other characters than letters and digits.</summary>
+    public static string SourceNameFor(string name)
+    {
+        string stored = "source" + name[ExtensionAt(name)..];
+        return IsSourceName(stored) ? stored.ToLowerInvariant() : "source.bin";
+    }
 
     private static readonly System.Buffers.SearchValues<char> Alphanumeric =
         System.Buffers.SearchValues.Create("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789");
@@ -118,7 +129,7 @@ internal static class SongReader
     {
         if (JsonFile.Text(song?["title"]) is { } title) return title;
         if (meta is { Title.Length: > 0 }) return meta.Title;
-        if (JsonFile.Text(song?["source_name"]) is { } name && name.LastIndexOf('.') is > 0 and var dot) return name[..dot];
+        if (JsonFile.Text(song?["source_name"]) is { } name) return name[..ExtensionAt(name)];
         return id;
     }
 

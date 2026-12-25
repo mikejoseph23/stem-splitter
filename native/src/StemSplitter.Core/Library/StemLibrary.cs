@@ -397,12 +397,13 @@ public sealed partial class StemLibrary : IDisposable
         if (track.Sources.Count == 0) throw new ArgumentException("a track needs at least one stem", nameof(track));
         if (track.Channels <= 0 || track.SampleRate <= 0) throw new ArgumentException("channels and sample rate must be positive", nameof(track));
 
+        bool there;
         lock (_gate)
         {
             EnsureWritable();
-            if (Has(track.Id)) return Info(track.Id);
+            there = Has(track.Id);
         }
-        if (Options.Layout == LibraryLayout.Shared)
+        if (there || Options.Layout == LibraryLayout.Shared) // one that is there may have lost its original
             AddSong(new NewSong(track.Id, track.SourcePath, track.SongTitle ?? track.Title, track.Artist));
 
         var waited = System.Diagnostics.Stopwatch.StartNew();
@@ -454,7 +455,7 @@ public sealed partial class StemLibrary : IDisposable
             string? source = SongReader.FindOriginal(folder, song, null);
             if (source is null)
             {
-                source = SourceNameFor(track.SourcePath);
+                source = SongReader.SourceNameFor(Path.GetFileName(track.SourcePath));
                 LibraryIo.CopyIn(_files, track.SourcePath, Path.Combine(folder, source));
             }
 
@@ -502,13 +503,6 @@ public sealed partial class StemLibrary : IDisposable
     {
         try { return _clock.UtcNow - new DateTimeOffset(Directory.GetLastWriteTimeUtc(folder), TimeSpan.Zero) < Options.CreateGrace; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
-    }
-
-    /// <summary><c>source</c> plus the extension in lower case, <c>.bin</c> when there is none.</summary>
-    private static string SourceNameFor(string path)
-    {
-        string ext = FileNames.Suffix(path).ToLowerInvariant();
-        return "source" + (ext.Length == 0 ? ".bin" : ext);
     }
 
     // ------------------------------------------------------------------------------ pinning

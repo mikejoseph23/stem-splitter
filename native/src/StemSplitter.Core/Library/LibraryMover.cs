@@ -130,6 +130,7 @@ public sealed class LibraryMover : IDisposable
         foreach (string id in ids)
         {
             ct.ThrowIfCancellationRequested();
+            if (HasTheOnlyOriginal(from, to, id)) continue;
             bool done = false;
             try
             {
@@ -191,6 +192,7 @@ public sealed class LibraryMover : IDisposable
             foreach (string name in FilesOf(source))
             {
                 CopyFile(Path.Combine(source, name), Path.Combine(copy, name), ct);
+                File.SetLastWriteTimeUtc(Path.Combine(copy, name), File.GetLastWriteTimeUtc(Path.Combine(source, name))); // in .moving/ nobody looks at it
                 Done("copied " + name);
             }
             if (!from.RefreshWriter(id)) return false; // the computer slept, and somebody else has the song now
@@ -237,6 +239,13 @@ public sealed class LibraryMover : IDisposable
             from.ReleaseWriter(id);
         }
     }
+
+    /// <summary>
+    /// The song is in the shared library with a split in a newer format and without its original, which this version may
+    /// not add there. The older copy stays, because it holds the only one.
+    /// </summary>
+    private static bool HasTheOnlyOriginal(StemLibrary from, StemLibrary to, string id) =>
+        SongReader.MetaFormat(to.SongFolder(id)) > LibraryFormat.FormatVersion && MissingOriginal(from.SongFolder(id), to.SongFolder(id)) is not null;
 
     /// <summary>What belongs to the split itself. Only the copy that wins gives these.</summary>
     private static readonly string[] SplitFiles = [LibraryFormat.MetaFile, LibraryFormat.StemsFile, LibraryFormat.PeaksFile, LibraryFormat.DecoderFile];
@@ -330,7 +339,7 @@ public sealed class LibraryMover : IDisposable
         return File.Exists(used) ? new DateTimeOffset(File.GetLastWriteTimeUtc(used), TimeSpan.Zero) : DateTimeOffset.MinValue;
     }
 
-    /// <summary>Copies one file under a temporary name and gives it its own when it is whole.</summary>
+    /// <summary>Copies one file under a temporary name and gives it its own, and its date, when it is whole.</summary>
     private void CopyInto(string source, string target, CancellationToken ct)
     {
         string temp = LibraryIo.TempFor(target);
@@ -338,11 +347,15 @@ public sealed class LibraryMover : IDisposable
         {
             CopyFile(source, temp, ct);
             LibraryIo.Retry(() => _files.Replace(temp, target));
+            File.SetLastWriteTimeUtc(target, File.GetLastWriteTimeUtc(source));
         }
         finally { LibraryIo.TryDeleteFile(temp); }
     }
 
-    /// <summary>Copies a file with its time, flushes it to disk and checks its size. Stops between two blocks.</summary>
+    /// <summary>
+    /// Copies a file, flushes it to disk and checks its size. Stops between two blocks. The copy looks new: with the
+    /// original's date, another program could take a temporary file for a leftover and delete it.
+    /// </summary>
     private void CopyFile(string source, string target, CancellationToken ct)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
@@ -354,7 +367,6 @@ public sealed class LibraryMover : IDisposable
             output.Flush(flushToDisk: true);
             if (output.Length != input.Length) throw new IOException($"the copy of {source} has the wrong size");
         }
-        File.SetLastWriteTimeUtc(target, File.GetLastWriteTimeUtc(source));
         if (new FileInfo(target).Length != new FileInfo(source).Length) throw new IOException($"the copy of {source} has the wrong size");
     }
 

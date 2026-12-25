@@ -695,9 +695,8 @@ class StemCache:
             raise ValueError(f"not a valid track id: {track_id}")
         with self._lock:
             self.require_writable()
-            if self.has(track_id):
-                return self.info(track_id)
-        if self.shared:
+            there = self.has(track_id)
+        if there or self.shared:  # one that is there may have lost its original
             self.add_song(track_id, **{"title": title, "source_path": source_path, **(song or {})})
         meta = {
             "id": track_id,
@@ -756,7 +755,7 @@ class StemCache:
             self._require_changeable(track_id)
             source = lib.find_original(d, lib.load_json(d / lib.SONG_FILE)[0], None)
             if source is None:
-                source = _source_name(source_path)
+                source = lib.source_name_for(source_path.name)
                 _copy_in(source_path, d / source)
             size = len(meta["sources"]) * meta["channels"] * meta["num_samples"] * 2
             if shutil.disk_usage(d).free < size:
@@ -794,8 +793,8 @@ class StemCache:
         """Put a file into the library without splitting it. True when it was added, False when it was there.
 
         Nobody ever sees half a song: it is built beside the others and renamed. An existing
-        song keeps its title, parts and saved versions; a damaged one is repaired. No folder
-        is ever deleted. A song that was just deleted is waited for.
+        song keeps its title, parts and saved versions; a missing original is put back, and a
+        damaged song repaired. No folder is ever deleted. A song that was just deleted is waited for.
         """
         if not self._valid(track_id):
             raise ValueError(f"not a valid song id: {track_id}")
@@ -803,7 +802,8 @@ class StemCache:
         song = {"version": 1, "title": title}
         if artist:
             song["artist"] = artist
-        song.update(source=_source_name(source_path), source_name=source_name or source_path.name,
+        source_name = source_name or source_path.name
+        song.update(source=lib.source_name_for(source_name), source_name=source_name,
                     added_by="stem-splitter", created=int(time.time()))
         deadline = time.monotonic() + self.add_wait_seconds
         while True:
@@ -844,14 +844,38 @@ class StemCache:
     def _use_existing(self, d: Path, song: dict, source_path: Path, keep: bool) -> None:
         if keep:
             (d / lib.KEEP_FILE).touch()
-        how = lib.load_json(d / lib.SONG_FILE)[1]
-        if how == "ok" or self._load_meta(d.name) is not None:
-            return
+        there, how = lib.load_json(d / lib.SONG_FILE)
+        loaded = self._load_meta(d.name)
         if how == "busy":
             raise _Busy(d.name)
+        # Beside a split in a newer format the original is not this version's to write.
+        newer = lib.meta_format(lib.load_json(d / META_FILE)[0]) > FORMAT_VERSION
+        if there is not None or loaded is not None:
+            if not newer:
+                self._put_back_original(d, there, loaded[0] if loaded else None, song["source"], source_path)
+            return
         if not (d / song["source"]).exists():
-            _copy_in(source_path, d / song["source"])
+            if newer:
+                song = {k: v for k, v in song.items() if k != "source"}
+            else:
+                _copy_in(source_path, d / song["source"])
         _write_json_atomic(d / lib.SONG_FILE, song)
+
+    def _put_back_original(self, d: Path, song: Optional[dict], meta: Optional[dict], name: str, source_path: Path) -> None:
+        """Give a song that lost its original the same file again, under the name the song already says.
+
+        Only when it says none does ``song.json`` get one, with every other key as it was.
+        """
+        if lib.find_original(d, song, meta) is not None:
+            return
+        known = lib.named_original(song, meta)
+        if known is None and (song is None or (lib.whole(song.get("version")) or 1) > 1):
+            return  # nowhere to write its name
+        _copy_in(source_path, d / (known or name))
+        if known is None:
+            fresh, _ = lib.load_json(d / lib.SONG_FILE)
+            if fresh is not None:
+                _write_json_atomic(d / lib.SONG_FILE, fresh | {"source": name})
 
     def set_keep(self, track_id: str, keep: bool) -> None:
         """Keep a song out of the clean-up, or stop keeping it. Keeping needs no lock, so it works during a split."""
@@ -1329,13 +1353,11 @@ def _age(path: Path) -> float:
     return time.time() - path.stat().st_mtime
 
 
-def _source_name(path: Path) -> str:
-    """``source`` plus the extension in lower case, ``.bin`` when there is none."""
-    return "source" + (path.suffix.lower() or ".bin")
-
-
 def _copy_in(source: Path, target: Path) -> None:
-    """Copy a file of the person's under a temporary name, flush it and rename it into place."""
+    """Copy a file of the person's under a temporary name, flush it and rename it into place.
+
+    Not with ``shutil.copy2``: a copy with the file's old date could be taken for a leftover.
+    """
     tmp = lib.temp_for(target)
     try:
         shutil.copyfile(source, tmp)

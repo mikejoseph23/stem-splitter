@@ -158,6 +158,93 @@ public class SharedLibraryTests : IDisposable
         Assert.True(File.Exists(Path.Combine(Folder(), "x_unknown")));
     }
 
+    [Theory]
+    [InlineData("song.json")]
+    [InlineData("no source")]
+    [InlineData("meta.json")]
+    [InlineData("damaged")]
+    public void Adding_the_file_again_puts_a_missing_original_back(string described)
+    {
+        using var library = Open();
+        library.AddSong(new NewSong(Id, Source(), "First"));
+        if (described is "meta.json" or "damaged") Split(library, Id);
+        string json = Path.Combine(Folder(), "song.json");
+        var song = JsonNode.Parse(File.ReadAllText(json))!.AsObject();
+        song["title"] = "Mine";
+        song["x_future"] = new JsonArray(1);
+        if (described == "no source") song.Remove("source");
+        File.WriteAllText(json, song.ToJsonString());
+        if (described == "meta.json") File.Delete(json);
+        else if (described == "damaged") File.WriteAllText(json, "{ cut o");
+        Directory.CreateDirectory(Path.Combine(Folder(), "parts"));
+        File.WriteAllText(Path.Combine(Folder(), "parts", "x"), "mine");
+        Dictionary<string, string> Now() => Everything(Folder()).Where(f => !f.Key.StartsWith("source.", StringComparison.Ordinal) && !(described == "no source" && f.Key == "song.json"))
+            .ToDictionary(f => f.Key, f => f.Value);
+        var before = Now();
+        File.Delete(Path.Combine(Folder(), "source.mp3"));
+        string again = LibraryKit.WriteSource(_temp.Path, "Same bytes.WAV", "a"); // the name may be another one today
+
+        if (described == "meta.json") library.CreateTrack(LibraryKit.Track(Id, again, title: "Not mine"));
+        else Assert.False(library.AddSong(new NewSong(Id, again, "Not mine")));
+        var found = library.FindSong(Id)!;
+        Assert.Equal(described == "no source" ? "source.wav" : "source.mp3", found.SourceFile);
+        Assert.Equal(File.ReadAllBytes(again), File.ReadAllBytes(Path.Combine(Folder(), found.SourceFile!)));
+        Assert.Equal(before, Now());
+        if (described != "no source") return;
+        song["source"] = "source.wav";
+        Assert.True(JsonNode.DeepEquals(song, JsonNode.Parse(File.ReadAllText(json))));
+    }
+
+    [Fact]
+    public void A_persons_own_files_may_be_written_beside_a_newer_split()
+    {
+        using var library = Open();
+        Split(library, Id);
+        string meta = Path.Combine(Folder(), "meta.json"), json = Path.Combine(Folder(), "song.json");
+        File.WriteAllText(meta, File.ReadAllText(meta).Replace("\"format\":2", "\"format\":3"));
+        File.Delete(Path.Combine(Folder(), "source.mp3"));
+        Dictionary<string, string> Fixed() => Everything(Folder()).Where(f => f.Key is not ("keep" or "song.json")).ToDictionary(f => f.Key, f => f.Value);
+        var before = Fixed();
+        library.SetKeep(Id, true);
+        Assert.True(library.FindSong(Id)!.Kept);
+        library.SetKeep(Id, false);
+        Assert.False(library.AddSong(new NewSong(Id, Source(), "T", Keep: true)));
+        Assert.True(library.FindSong(Id)!.Kept);
+        Assert.Equal(before, Fixed());
+
+        File.WriteAllText(meta, File.ReadAllText(meta).Replace("\"num_chunks\":", "\"x_chunks\":")); // damaged, and still a newer one
+        File.Delete(json);
+        before = Fixed();
+        Assert.Equal(SongState.Damaged, library.FindSong(Id)!.State);
+        Assert.False(library.AddSong(new NewSong(Id, Source(), "Repaired")));
+        Assert.Equal(("Repaired", null), (library.FindSong(Id)!.Title, library.FindSong(Id)!.SourceFile));
+        Assert.DoesNotContain("\"source\"", File.ReadAllText(json));
+        Assert.Equal(before, Fixed());
+    }
+
+    /// <summary>Notes how old each temporary file looks just before it gets its name.</summary>
+    private sealed class Watching : PortableLibraryFiles
+    {
+        public Dictionary<string, TimeSpan> Ages { get; } = new();
+
+        public override void Replace(string temp, string target)
+        {
+            Ages[Path.GetFileName(target)] = DateTime.UtcNow - File.GetLastWriteTimeUtc(temp);
+            base.Replace(temp, target);
+        }
+    }
+
+    [Fact]
+    public void A_copy_in_progress_looks_new_whatever_the_date_of_the_original()
+    {
+        var files = new Watching();
+        string source = Source();
+        File.SetLastWriteTimeUtc(source, DateTime.UtcNow.AddDays(-2));
+        using var library = Open(files: files);
+        library.AddSong(new NewSong(Id, source, "T"));
+        Assert.InRange(files.Ages["source.mp3"], TimeSpan.FromMinutes(-1), TimeSpan.FromMinutes(5));
+    }
+
     [Fact]
     public void A_song_with_stems_that_are_too_short_is_an_added_song_and_splits_again()
     {

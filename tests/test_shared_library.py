@@ -149,6 +149,19 @@ def test_a_song_reads_as_expected(name, song_id, tmp_path):
     assert lib.read_song(folder).state == want["state"]
 
 
+@pytest.mark.parametrize("want", EXPECTED["file_names"], ids=lambda n: ascii(n["source_name"]))
+def test_what_an_original_is_called_and_its_title(want, make, tmp_path):
+    (tmp_path / "in").mkdir()
+    source = tmp_path / "in" / "x"
+    source.write_bytes(b"audio")
+    cache = make()
+    cache.add_song(SONG, title="T", source_path=source, source_name=want["source_name"])
+    song = json.loads((cache.songs_root / SONG / "song.json").read_text())
+    assert (song["source"], song["source_name"]) == (want["source_file"], want["source_name"])
+    assert (cache.songs_root / SONG / want["source_file"]).read_bytes() == b"audio"
+    assert lib.song_title(SONG, {"source_name": want["source_name"]}, None) == want["title"]
+
+
 @pytest.mark.parametrize("want", EXPECTED["mix_sections"], ids=lambda s: s["name"])
 def test_a_mixed_section_is_within_the_tolerance(want):
     song = lib.read_song(GOLDEN / "main" / "songs" / want["song"])
@@ -323,6 +336,85 @@ def test_a_folder_without_meta_json_is_finished_and_never_deleted(make, source, 
     os.utime(folder, (time.time() - 60,) * 2)
     split(cache, source)
     assert (folder / "somebody's.txt").read_text() == "precious" and cache.is_complete(SONG)
+
+
+@pytest.mark.parametrize("described", ["song.json", "no source", "meta.json", "damaged"])
+def test_adding_the_file_again_puts_a_missing_original_back(make, tmp_path, source, described):
+    cache = make()
+    folder = split(cache, source) if described in ("meta.json", "damaged") else None
+    if folder is None:
+        cache.add_song(SONG, title="My Song", source_path=source)
+        folder = cache.songs_root / SONG
+    path = folder / "song.json"
+    song = json.loads(path.read_text()) | {"title": "Mine", "x_future": [1]}
+    if described == "no source":
+        del song["source"]
+    path.write_text(json.dumps(song))
+    if described == "meta.json":
+        path.unlink()
+    elif described == "damaged":
+        path.write_text("{ cut o")
+    (folder / "parts").mkdir()
+    (folder / "parts" / "x").write_text("mine")
+    before = {n: v[0] if v else None for n, v in snapshot(folder).items() if n != "used"}
+    original = folder / "source.npy"
+    original.unlink()
+    again = tmp_path / "Same bytes.WAV"  # the name may be another one today
+    again.write_bytes(source.read_bytes())
+
+    assert not cache.add_song(SONG, title="Not mine", source_path=again)
+    found = lib.read_song(folder)
+    assert found.source_file and (folder / found.source_file).read_bytes() == source.read_bytes()
+    after = {n: v[0] if v else None for n, v in snapshot(folder).items() if n != "used"}
+    if described == "no source":
+        assert found.source_file == "source.wav"
+        assert json.loads(path.read_text()) == song | {"source": "source.wav"}
+        before, after = ({n: v for n, v in d.items() if n != "song.json" and not n.startswith("source.")} for d in (before, after))
+    assert after == before
+
+
+def test_opening_a_finished_song_again_puts_its_original_back(make, source):
+    cache = make()
+    original = split(cache, source) / "source.npy"
+    original.unlink()
+    jobs = JobManager(cache, FakeSeparator(), chunk_samples=CHUNK, decode=np.load)
+    assert jobs.submit(source, track_id=SONG)["complete"]
+    assert original.read_bytes() == source.read_bytes()
+
+
+def test_a_copy_in_progress_looks_new(make, source, monkeypatch):
+    os.utime(source, (time.time() - 48 * 3600,) * 2)
+    ages, rename = [], lib.replace
+
+    def look(temp, target):
+        ages.append(time.time() - Path(temp).stat().st_mtime)
+        rename(temp, target)
+
+    monkeypatch.setattr(lib, "replace", look)
+    make().add_song(SONG, title="T", source_path=source)
+    assert len(ages) == 2 and max(ages) < 3600  # the original and song.json
+
+
+def test_a_persons_own_files_may_be_written_beside_a_newer_split(make, source):
+    cache = make()
+    folder = split(cache, source, chunks=1)
+    meta = json.loads((folder / "meta.json").read_text()) | {"format": 3}
+    (folder / "meta.json").write_text(json.dumps(meta))
+    (folder / "source.npy").unlink()
+    fixed = {n: v for n, v in snapshot(folder).items() if n not in ("keep", "song.json")}
+    cache.set_keep(SONG, True)
+    assert (folder / "keep").exists()
+    cache.set_keep(SONG, False)
+    assert not cache.add_song(SONG, title="T", source_path=source, keep=True)
+    assert (folder / "keep").exists()
+    (folder / "song.json").unlink()
+    meta["num_chunks"] = "?"  # not usable either, so the song is damaged and gets a new song.json
+    (folder / "meta.json").write_text(json.dumps(meta))
+    fixed["meta.json"] = snapshot(folder)["meta.json"]
+    assert not cache.add_song(SONG, title="Repaired", source_path=source)
+    song = json.loads((folder / "song.json").read_text())
+    assert song["title"] == "Repaired" and "source" not in song
+    assert {n: v for n, v in snapshot(folder).items() if n not in ("keep", "song.json")} == fixed
 
 
 def test_two_processes_adding_the_same_file_make_one_song(make, tmp_path, source):
@@ -520,6 +612,10 @@ def test_the_web_version_in_a_shared_library(make, tmp_path):
         assert [t["title"] for t in client.get("/api/tracks").json()] == ["Lab - Tone"]
         song = json.loads((cache.songs_root / info["id"] / "song.json").read_text())
         assert (song["title"], song["artist"], song["source_name"]) == ("Tone", "Lab", "tone.wav")
+        other = client.post("/api/tracks", files={"file": ("Take 1.wav~", wav.read_bytes() + b"x")}).json()
+        song = json.loads((cache.songs_root / other["id"] / "song.json").read_text())
+        assert (song["source"], song["source_name"]) == ("source.bin", "Take 1.wav~")
+        client.delete(f"/api/tracks/{other['id']}")
         assert client.delete(f"/api/tracks/{info['id']}").status_code == 204
         assert client.get("/api/tracks").json() == []
     assert {p.name for p in cache.root.iterdir()} == {"library.json", "Read me.txt", "songs"}

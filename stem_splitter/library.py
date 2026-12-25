@@ -51,6 +51,21 @@ _WINDOWS = sys.platform.startswith("win")
 _PATIENCE = 1.0  # how long a refused rename or open is tried again
 
 
+def split_name(name: str) -> tuple[str, str]:
+    """A file name without its extension, and the extension with its dot. A dot at the very start or end begins none."""
+    dot = name.rfind(".")
+    return (name[:dot], name[dot:]) if 0 < dot < len(name) - 1 else (name, "")
+
+
+def source_name_for(name: str) -> str:
+    """What an original called ``name`` is called in the song's folder.
+
+    ``source.bin`` when its extension is missing or has other characters than letters and digits.
+    """
+    stored = "source" + split_name(name)[1]
+    return stored.lower() if _SOURCE.fullmatch(stored) else "source.bin"
+
+
 def is_song_id(name: str) -> bool:
     return _SONG_ID.fullmatch(name) is not None
 
@@ -210,6 +225,15 @@ def meta_format(meta: Optional[dict]) -> int:
     return whole((meta or {}).get("format")) or 1
 
 
+def named_original(song: Optional[dict], meta: Optional[dict]) -> Optional[str]:
+    """The name the song gives its original, whether the file is there or not."""
+    name = (song or {}).get("source")
+    if isinstance(name, str) and _SOURCE.fullmatch(name):
+        return name
+    name = f"source{(meta or {}).get('source_ext')}"
+    return name if _SOURCE.fullmatch(name) else None
+
+
 def find_original(folder: Path, song: Optional[dict], meta: Optional[dict]) -> Optional[str]:
     """File name of the original, or None."""
     name = (song or {}).get("source")
@@ -223,7 +247,7 @@ def find_original(folder: Path, song: Optional[dict], meta: Optional[dict]) -> O
 def song_title(track_id: str, song: Optional[dict], meta: Optional[dict]) -> str:
     song = song or {}
     return (text(song.get("title")) or text((meta or {}).get("title"))
-            or (text(song.get("source_name")) or "").rpartition(".")[0] or track_id)
+            or split_name(text(song.get("source_name")) or "")[0] or track_id)
 
 
 def song_label(track_id: str, song: Optional[dict], meta: Optional[dict]) -> str:

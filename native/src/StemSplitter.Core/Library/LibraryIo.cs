@@ -73,16 +73,22 @@ internal static class LibraryIo
         }
     }
 
-    /// <summary>Copies a file of the person's into the library under a temporary name, flushes it and renames it into place.</summary>
+    /// <summary>
+    /// Copies a file of the person's into the library under a temporary name, flushes it and renames it into place. The copy
+    /// doesn't take over the file's date (<see cref="File.Copy(string, string)"/> would): with an old one, another program
+    /// that removes leftovers could take it for one.
+    /// </summary>
     public static void CopyIn(ILibraryFiles files, string source, string target)
     {
         string temp = TempFor(target);
         try
         {
-            File.Copy(source, temp);
-            var attributes = File.GetAttributes(temp);
-            if (attributes.HasFlag(FileAttributes.ReadOnly)) File.SetAttributes(temp, attributes & ~FileAttributes.ReadOnly);
-            using (var file = new FileStream(temp, FileMode.Open, FileAccess.ReadWrite, FileShare.Read)) file.Flush(flushToDisk: true);
+            using (var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1))
+            using (var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1))
+            {
+                input.CopyTo(output, 1 << 20);
+                output.Flush(flushToDisk: true);
+            }
             Retry(() => files.Replace(temp, target));
         }
         catch

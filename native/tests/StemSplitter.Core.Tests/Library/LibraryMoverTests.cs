@@ -352,6 +352,47 @@ public class LibraryMoverTests : IDisposable
     }
 
     [Fact]
+    public void Copies_into_a_song_look_new_until_they_have_their_name()
+    {
+        var p = FillBoth("both");
+        foreach (string file in Directory.GetFiles(Path.Combine(p.Older, B))) File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddDays(-2));
+        File.WriteAllText(Path.Combine(p.Older, B, "only here"), "x");
+        File.SetLastWriteTimeUtc(Path.Combine(p.Older, B, "only here"), DateTime.UtcNow.AddDays(-2));
+        var files = new Watching();
+        using (var mover = Mover(p, files: files)) Assert.Empty(mover.RunOnce(TestContext.Current.CancellationToken).Waiting);
+        Assert.Contains("stems.i16", files.Ages.Keys);
+        Assert.Contains("only here", files.Ages.Keys);
+        Assert.All(files.Ages, f => Assert.True(f.Value < TimeSpan.FromMinutes(5), $"{f.Key} looks {f.Value} old"));
+    }
+
+    /// <summary>Notes how old each temporary file looks just before it gets its name.</summary>
+    private sealed class Watching : PortableLibraryFiles
+    {
+        public Dictionary<string, TimeSpan> Ages { get; } = new();
+
+        public override void Replace(string temp, string target)
+        {
+            Ages[Path.GetFileName(target)] = DateTime.UtcNow - File.GetLastWriteTimeUtc(temp);
+            base.Replace(temp, target);
+        }
+    }
+
+    [Fact]
+    public void A_song_whose_newer_split_has_no_original_keeps_its_older_copy()
+    {
+        var p = FillBoth("both");
+        string meta = Path.Combine(p.Song(B), "meta.json");
+        File.WriteAllText(meta, File.ReadAllText(meta).Replace("\"format\":2", "\"format\":3"));
+        foreach (string file in Directory.GetFiles(p.Song(B), "source.*")) File.Delete(file);
+        var before = (Contents(p.Song(B)), Contents(Path.Combine(p.Older, B)));
+        using var mover = Mover(p);
+        var result = mover.RunOnce(TestContext.Current.CancellationToken);
+        Assert.DoesNotContain(B, result.Moved.Concat(result.Waiting));
+        Assert.Equal(before.Item1, Contents(p.Song(B)));
+        Assert.Equal(before.Item2, Contents(Path.Combine(p.Older, B)));
+    }
+
+    [Fact]
     public void In_both_places_the_shared_split_wins_a_tie_and_a_pinned_older_copy_makes_it_kept()
     {
         var p = NewPair();

@@ -174,8 +174,12 @@ class JobManager:
         if track_id is None:
             track_id = track_id_for_file(source_path, self.separator.name)
         with self._cond:
-            if self._known_locked(track_id):
-                return self._activate_locked(track_id)
+            known = self._known_locked(track_id)
+        if known:
+            self._put_back_original(track_id, source_path, title, song)
+            with self._cond:
+                if self._known_locked(track_id):
+                    return self._activate_locked(track_id)
         self.cache.require_writable()
         wav = self._decode_or_report(track_id, source_path)
         info = self.cache.create_track(
@@ -191,6 +195,14 @@ class JobManager:
         wav = fit_length(wav, info["num_samples"])  # an existing track keeps its stored length
         self._ensure_peaks(track_id, wav)
         return self._register(track_id, wav, info)
+
+    def _put_back_original(self, track_id: str, source_path: Path, title: Optional[str], song: Optional[dict]) -> None:
+        """Adding a song again gives it back a lost original. Opening it never fails because of that."""
+        try:
+            if self.cache.can_write():
+                self.cache.add_song(track_id, **{"title": title or source_path.stem, "source_path": source_path, **(song or {})})
+        except Exception as exc:
+            log.warning("the original of %s was not put back: %s", track_id, exc)
 
     def resume(self, track_id: str) -> dict:
         """Make a cached track active, restarting its separation from the cached source."""

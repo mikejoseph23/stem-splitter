@@ -65,6 +65,7 @@ from stem_splitter.cache import (
 )
 from stem_splitter.engine import DEMUCS_SOURCES, PLAYER_MODEL, FakeSeparator
 from stem_splitter.jobs import CHUNK_READY, DONE, ERROR, JobEvent, JobManager
+from stem_splitter.library import source_name_for
 
 log = logging.getLogger("stem_splitter.server")
 
@@ -218,7 +219,7 @@ class _UploadParser:
         if self._done or params.get(b"name") != b"file" or b"filename" not in params:
             return
         self.filename = params[b"filename"].decode("utf-8", "replace")
-        suffix = re.sub(r"[^a-z0-9.]", "", Path(self.filename).suffix.lower())[:10]
+        suffix = Path(source_name_for(Path(self.filename).name)).suffix
         self.dest_dir.mkdir(parents=True, exist_ok=True)
         self.path = self.dest_dir / f"{uuid.uuid4().hex}{suffix}"
         self._out = open(self.path, "wb")
