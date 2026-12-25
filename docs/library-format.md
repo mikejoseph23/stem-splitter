@@ -79,7 +79,7 @@ Part 2, format 3 (approved, not released yet):
 The root is chosen in this order:
 
 1. The environment variable `STEM_CACHE_DIR`, if set (a leading `~` is expanded). Tests always set this to a temp folder.
-2. The per-OS default:
+2. The per-OS default. From 2.2.0 on this is the older place, whose songs are moved to [the shared library](#where-the-shared-library-is):
 
 | OS | Library root |
 |---|---|
@@ -364,7 +364,7 @@ Tests MUST copy the library to a temp folder before opening it, because opening 
 
 ## Part 2: format 3, the shared library
 
-**Approved (Mike, 2026-12-25), not released yet.** Everything from here to the end is the contract for Stem Splitter 2.2.0 and for PMO's Library, not a description of a released program. Implemented so far: everything about a library that `STEM_LIBRARY_DIR` names. Not yet: the default folder in the table below, and [Moving older libraries](#moving-older-libraries). Until then a program without either variable uses the Part 1 folder as a plain folder of songs.
+**Approved (Mike, 2026-12-25), not released yet.** Everything from here to the end is the contract for Stem Splitter 2.2.0 and for PMO's Library, not a description of a released program. Implemented in the code, C# and Python: everything about the library itself and its usual folder. Implemented in C# only, on purpose: [Moving older libraries](#moving-older-libraries).
 
 ## Words
 
@@ -387,7 +387,7 @@ Two environment variables change this:
 
 1. `STEM_CACHE_DIR`, if set and not empty: **a plain folder of songs**, as in format 2. The song folders are directly in it. There is no `library.json`, no `songs/`, no `.moving/` and no `.api/`. Nothing is moved into it and the local API is off. The files inside a song folder follow Part 2 all the same.
 2. Otherwise `STEM_LIBRARY_DIR`, if set and not empty: a format 3 library in that folder instead of the usual one. Nothing is moved into it automatically.
-3. Otherwise the folder in the table.
+3. Otherwise the folder in the table. Stem Splitter still uses the older folder, as a plain folder of songs, while it holds more split songs than the shared library and this program doesn't move them: see [Before the songs are moved](#before-the-songs-are-moved).
 
 `STEM_CACHE_DIR` wins when both are set, because tests set it to stay away from the real library. PMO ignores `STEM_CACHE_DIR` and MAY honour `STEM_LIBRARY_DIR`. A leading `~` is expanded in both. On Windows choose a short folder: whole paths should stay well under 260 characters, because not every program can open longer ones.
 
@@ -772,6 +772,25 @@ Folders without a usable `meta.json` stay where they are.
 - **A file is open on Windows:** the rename is refused and the song stays, whole. Try again a minute later.
 
 Song ids don't change, so saved tempos and loops still match. Moved songs are not marked `keep`.
+
+### Which program moves
+
+The window app and `stem-splitter host`. Only one of the two runs at a time (the control socket sees to that), and it stays open, so it can try a locked song again and finish a long copy. Single commands, the MCP server, the demo mode and the web version never move anything. If two movers ever do run together, each song's `writer.lock` in the old folder decides.
+
+A build from source moves nothing unless `STEM_MOVE_LIBRARY=1` is set. A released build needs nothing.
+
+### Before the songs are moved
+
+A program that doesn't move songs uses the folder with more split songs, and the shared library when both have the same number. Only folders with a valid song id and a usable `meta.json` count. So somebody who opens the web version or runs a command before the app has moved anything sees all their songs, in the old folder. After the move the next start uses the shared library. The choice is made once per run and creates nothing.
+
+With too little space the app chooses the same way: usually the old folder, but the shared library if most songs are already there. In the first case it answers `library_unavailable`. In both it tells the person.
+
+### Details of the move
+
+- Songs whose `meta.json` has a newer format than 2, and folders whose name isn't a valid song id here, stay where they are.
+- A song in both places waits when the old copy would win and the one in the shared library was used in the last two minutes, because a program may be playing it.
+- If the shared library's folder of the song has neither a usable `meta.json` nor an original that can be split, the old copy gives the split even on a tie.
+- Files only the old copy has (parts, saved versions, anything unknown) are copied into the shared library's folder before the old copy goes.
 
 ## Format numbers and older apps
 

@@ -97,7 +97,7 @@ open "native/artifacts/Stem Splitter.app"         # launch with open, so macOS s
 native/build/install-cli.sh                       # the CLI, linked at ~/.local/bin/stem-splitter
 ```
 
-`STEM_APP_RID=osx-x64 native/build/make-app.sh` and `install-cli.sh --rid osx-x64` build for Intel. A build from source has no model templates (they are generated, not committed), so build them once or convert the model directly; both need a separate Python venv. While experimenting, set `STEM_CACHE_DIR` and `STEM_DATA_DIR` to temporary folders so you do not touch your real library and settings.
+`STEM_APP_RID=osx-x64 native/build/make-app.sh` and `install-cli.sh --rid osx-x64` build for Intel. A build from source has no model templates (they are generated, not committed), so build them once or convert the model directly; both need a separate Python venv. While experimenting, set `STEM_CACHE_DIR` and `STEM_DATA_DIR` to temporary folders so you do not touch your real library and settings. A build from source never moves the songs of an older version; only a released one does.
 
 [`native/README.md`](native/README.md) is the full working guide: the project layout and its rules, model templates, the slow and hardware test lanes, the Windows build, and releasing.
 
