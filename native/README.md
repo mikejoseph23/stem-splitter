@@ -38,7 +38,7 @@ native/
   artifacts/                        build output, gitignored (ArtifactsPath in Directory.Build.props)
 ```
 
-**The local API** (`docs/local-api.md`) is how Play Music Online asks for a split: the server in `Hosting/Api/`, the transports and caller checks in `Platform/Mac/Api/` and `Platform/Windows/Api/`, `libstemcaller` in `shim/stemcaller-mac/`, and approvals and the library port in `Core/LocalApi/`. Only the window app starts it, and never with `STEM_CACHE_DIR` set. Released apps register the link type `stem-splitter`; `make-app.sh` gives a dev build `stem-splitter-dev`, or what `STEM_LINK_SCHEME` says (`stem-splitter-<something>`).
+**The local API** (`docs/local-api.md`) is how Play Music Online asks for a split: the server in `Hosting/Api/`, the transports and caller checks in `Platform/Mac/Api/` and `Platform/Windows/Api/`, `libstemcaller` in `shim/stemcaller-mac/`, and approvals and the connection to the library (`LibrarySongSplitter`) in `Core/LocalApi/`. Only the window app starts it, and only on a shared library. Released apps register the link type `stem-splitter`; `make-app.sh` gives a dev build `stem-splitter-dev`, or what `STEM_LINK_SCHEME` says (`stem-splitter-<something>`).
 
 ## Dependency rules
 
