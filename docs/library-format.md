@@ -383,11 +383,12 @@ Tests MUST copy the library to a temp folder before opening it, because opening 
 
 On a Mac, ask the system for the Music folder. From inside the sandbox that gives the real one, not the app's container.
 
-Two environment variables change this:
+Three environment variables change this:
 
 1. `STEM_CACHE_DIR`, if set and not empty: **a plain folder of songs**, as in format 2. The song folders are directly in it. There is no `library.json`, no `songs/`, no `.moving/` and no `.api/`. Nothing is moved into it and the local API is off. The files inside a song folder follow Part 2 all the same.
 2. Otherwise `STEM_LIBRARY_DIR`, if set and not empty: a format 3 library in that folder instead of the usual one. Nothing is moved into it automatically.
-3. Otherwise the folder in the table. Stem Splitter still uses the older folder, as a plain folder of songs, while it holds more split songs than the shared library and this program doesn't move them: see [Before the songs are moved](#before-the-songs-are-moved).
+3. Otherwise, if `STEM_DATA_DIR` (Stem Splitter's settings and models) is set and not empty: a plain folder of songs, `library` in that folder, as in 1. Somebody who only gives an experiment its own settings must not reach the real library.
+4. Otherwise the folder in the table. Stem Splitter still uses the older folder, as a plain folder of songs, while it holds more split songs than the shared library and this program doesn't move them: see [Before the songs are moved](#before-the-songs-are-moved).
 
 `STEM_CACHE_DIR` wins when both are set, because tests set it to stay away from the real library. PMO ignores `STEM_CACHE_DIR` and MAY honour `STEM_LIBRARY_DIR`. A leading `~` is expanded in both. On Windows choose a short folder: whole paths should stay well under 260 characters, because not every program can open longer ones.
 
@@ -750,7 +751,7 @@ Nothing else is ever removed automatically. A program may delete its own tempora
 
 ## Moving older libraries
 
-Only Stem Splitter moves songs. PMO's sandbox can't see the old folder, which is the default library folder of [Part 1](#library-root). Nothing is moved when `STEM_CACHE_DIR` or `STEM_LIBRARY_DIR` is set, or when the library is read-only. Tests give the program both folders themselves.
+Only Stem Splitter moves songs. PMO's sandbox can't see the old folder, which is the default library folder of [Part 1](#library-root). Nothing is moved when `STEM_CACHE_DIR`, `STEM_LIBRARY_DIR` or `STEM_DATA_DIR` is set, or when the library is read-only. Tests give the program both folders themselves.
 
 1. At every start, look in the old folder. An older version may have added songs since last time.
 2. First finish the recovery of interrupted live sessions (`.live-*`) there.
@@ -783,7 +784,7 @@ A build from source moves nothing unless `STEM_MOVE_LIBRARY=1` is set. A release
 
 A program that doesn't move songs uses the folder with more split songs, and the shared library when both have the same number. Only folders with a valid song id and a usable `meta.json` count. So somebody who opens the web version or runs a command before the app has moved anything sees all their songs, in the old folder. After the move the next start uses the shared library. The choice is made once per run and creates nothing.
 
-With too little space the app chooses the same way: usually the old folder, but the shared library if most songs are already there. In the first case it answers `library_unavailable`. In both it tells the person.
+With too little space the app chooses the same way: usually the old folder, but the shared library if most songs are already there. In the first case it still opens the local API at the shared library's place (`.api/`), so that PMO finds it, and answers `library_unavailable`, also for songs it has in the old folder. In both it tells the person.
 
 ### Details of the move
 

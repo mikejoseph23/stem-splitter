@@ -13,7 +13,7 @@ native/dotnet.sh run --project native/src/StemSplitter.Cli
 native/dotnet.sh test --project native/tests/StemSplitter.Core.Tests -- --filter-not-trait "Lane=Slow"
 ```
 
-Set `STEM_CACHE_DIR` and `STEM_DATA_DIR` to temp folders for any experiment: the defaults are the real library and settings. `STEM_CACHE_DIR` is a plain folder of songs; `STEM_LIBRARY_DIR` instead opens a folder as a format 3 library (`docs/library-format.md`, Part 2). `STEM_CACHE_DIR` wins when both are set. With neither, the library is the shared one (`~/Music/Shared Song Library` on a Mac), and the window app and `stem-splitter host` of a **released** build move the songs of versions up to 2.1.1 there when they start (`Core/Library/LibraryMover.cs`, `LibraryPlace.cs`; "Moving older libraries" in `docs/library-format.md`). A build from source leaves them alone unless `STEM_MOVE_LIBRARY=1` is set: `make-app.sh` with `STEM_RELEASE=1`, `build-msi.sh` and `build-appimage.sh` mark a release with the MSBuild property `StemReleaseBuild`. So never start a release build on a real account just to try it, without one of the folder variables.
+Set `STEM_CACHE_DIR` and `STEM_DATA_DIR` to temp folders for any experiment: the defaults are the real library and settings. `STEM_CACHE_DIR` is a plain folder of songs; `STEM_LIBRARY_DIR` instead opens a folder as a format 3 library (`docs/library-format.md`, Part 2). `STEM_CACHE_DIR` wins when both are set. With only `STEM_DATA_DIR` set, the library is a plain folder in it (`library`). With none of the three, it is the shared one (`~/Music/Shared Song Library` on a Mac), and the window app and `stem-splitter host` of a **released** build move the songs of versions up to 2.1.1 there when they start (`Core/Library/LibraryMover.cs`, `LibraryPlace.cs`; "Moving older libraries" in `docs/library-format.md`). A build from source leaves them alone unless `STEM_MOVE_LIBRARY=1` is set: `make-app.sh` with `STEM_RELEASE=1`, `build-msi.sh` and `build-appimage.sh` mark a release with the MSBuild property `StemReleaseBuild`. So never start a release build on a real account just to try it, without one of the folder variables.
 
 ## Layout
 
@@ -38,7 +38,7 @@ native/
   artifacts/                        build output, gitignored (ArtifactsPath in Directory.Build.props)
 ```
 
-**The local API** (`docs/local-api.md`) is how Play Music Online asks for a split: the server in `Hosting/Api/`, the transports and caller checks in `Platform/Mac/Api/` and `Platform/Windows/Api/`, `libstemcaller` in `shim/stemcaller-mac/`, and approvals and the library port in `Core/LocalApi/`. Only the window app starts it, and never with `STEM_CACHE_DIR` set. Released apps register the link type `stem-splitter`; `make-app.sh` gives a dev build `stem-splitter-dev`, or what `STEM_LINK_SCHEME` says (`stem-splitter-<something>`).
+**The local API** (`docs/local-api.md`) is how Play Music Online asks for a split: the server in `Hosting/Api/`, the transports and caller checks in `Platform/Mac/Api/` and `Platform/Windows/Api/`, `libstemcaller` in `shim/stemcaller-mac/`, and approvals and the connection to the library (`LibrarySongSplitter`) in `Core/LocalApi/`. Only the window app starts it, and only on a shared library. Released apps register the link type `stem-splitter`; `make-app.sh` gives a dev build `stem-splitter-dev`, or what `STEM_LINK_SCHEME` says (`stem-splitter-<something>`).
 
 ## Dependency rules
 

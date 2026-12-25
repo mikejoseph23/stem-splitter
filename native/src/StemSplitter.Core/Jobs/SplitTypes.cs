@@ -44,7 +44,8 @@ public enum SplitFailureKind
 /// <summary>Why a split failed.</summary>
 /// <param name="Kind">What kind of thing went wrong.</param>
 /// <param name="Message">A sentence for a person.</param>
-public sealed record SplitFailure(SplitFailureKind Kind, string Message);
+/// <param name="Problem">For <see cref="SplitFailureKind.Library"/>: which rule of the library stopped it, if it was one.</param>
+public sealed record SplitFailure(SplitFailureKind Kind, string Message, Library.LibraryProblem? Problem = null);
 
 /// <summary>Splitting one song, at one moment.</summary>
 /// <param name="SongId">The song.</param>

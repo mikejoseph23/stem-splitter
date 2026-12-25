@@ -1,4 +1,5 @@
 using StemSplitter.Core.Engine;
+using StemSplitter.Core.LocalApi;
 using StemSplitter.Core.Platform;
 
 namespace StemSplitter.Hosting;
@@ -73,6 +74,9 @@ public sealed record HostOptions
     /// <summary>Tests: stands for the whole environment (home folder and variables) the paths are made from.</summary>
     internal StemSplitter.Platform.AppPathsEnvironment? Environment { get; init; }
 
+    /// <summary>A format 3 library, as <c>STEM_LIBRARY_DIR</c> names it. Leave <see cref="LibraryRoot"/> null with it.</summary>
+    public string? SharedLibraryRoot { get; init; }
+
     /// <summary>Data root, overriding <c>STEM_DATA_DIR</c> and the OS default.</summary>
     public string? DataRoot { get; init; }
 
@@ -94,6 +98,9 @@ public sealed record HostOptions
 
     /// <summary>Tests: serve the local API over this instead of the system's own transport.</summary>
     internal ILocalApiTransport? LocalApiTransport { get; init; }
+
+    /// <summary>Tests: who answers the approval question. The app has no such option.</summary>
+    internal IApprovalPrompt? ApprovalPrompt { get; init; }
 
     /// <summary>Real seams for this OS, paths from the environment (the CLI, MCP and the headless host).</summary>
     public static HostOptions Production { get; } = new();

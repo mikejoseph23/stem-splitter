@@ -17,6 +17,12 @@ public sealed record LibraryPlace(string Root, bool IsShared, string? OtherSongs
     /// <summary>What must stay free besides the songs when they are copied to another drive.</summary>
     public const long SpareBytes = 2L * 1024 * 1024 * 1024;
 
+    /// <summary>
+    /// The format 3 library where other apps look for this one: the one in use, or the one the songs could not be moved to
+    /// for lack of space, so that those apps can be told. Null when this run has nothing to do with a shared library.
+    /// </summary>
+    public string? SharedRoot => IsShared ? Root : Problem is null ? null : Path.GetDirectoryName(OtherSongs);
+
     /// <summary>Decides between the two usual folders. Changes nothing except an empty probe folder that goes away again.</summary>
     /// <param name="shared">The shared library's usual folder, which need not exist.</param>
     /// <param name="older">The older library's usual folder, which need not exist.</param>

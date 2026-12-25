@@ -416,6 +416,7 @@ public class LibraryMoverTests : IDisposable
 
         Fill(p);
         Assert.Equal(new LibraryPlace(p.Older, false, Path.Combine(p.Shared, "songs")), Choose());
+        Assert.Null(Choose().SharedRoot);
         using (var shared = OpenShared(p)) shared.AddSong(new NewSong(D, LibraryKit.WriteSource(_temp.Path, "d.mp3", "d"), "From another app"));
         Assert.False(Choose().IsShared); // added songs that nobody split don't count
 
@@ -436,6 +437,7 @@ public class LibraryMoverTests : IDisposable
         var full = Choose(false, enough - 1);
         Assert.Equal((p.Older, false, null), (full.Root, full.IsShared, full.MoveFrom));
         Assert.Contains("0.1 GB", full.Problem);
+        Assert.Equal(p.Shared, full.SharedRoot); // other apps still find this one, to be told
         using (var mover = new LibraryMover(full)) Assert.Empty(mover.RunOnce(TestContext.Current.CancellationToken).Moved);
         Assert.False(Directory.Exists(p.Shared));
         using (var library = new StemLibrary(full.Root, new StemLibraryOptions { OtherSongs = full.OtherSongs, PlaceProblem = full.Problem }))

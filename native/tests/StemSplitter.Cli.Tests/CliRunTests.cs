@@ -246,6 +246,7 @@ public class CliHostTests : IDisposable
         var options = _rig.Host with
         {
             LibraryRoot = null,
+            DataRoot = null,
             Platform = Core.Platform.PlatformKind.MacOS,
             Environment = new StemSplitter.Platform.AppPathsEnvironment(Core.Platform.PlatformKind.MacOS, Path.Combine(_rig.Temp, "home"),
                 n => n == BuildSettings.MoveLibraryVariable ? "1" : null, "501"),

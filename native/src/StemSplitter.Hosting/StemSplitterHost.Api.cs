@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using StemSplitter.Core.Jobs;
+using StemSplitter.Core.Library;
 using StemSplitter.Core.LocalApi;
 using StemSplitter.Core.Localization;
 using StemSplitter.Core.Platform;
@@ -19,11 +21,11 @@ public sealed partial class StemSplitterHost
     {
         services.AddSingleton<ApprovedApps>();
         // Until the question has a design (S5): nothing is shown and every app is told no, so the API can't be used by accident.
-        services.AddSingleton<IApprovalPrompt, NoApprovalPrompt>();
+        services.AddSingleton<IApprovalPrompt>(options.ApprovalPrompt ?? new NoApprovalPrompt());
         services.AddSingleton(sp => new ApprovalDesk(sp.GetRequiredService<ApprovedApps>(), sp.GetRequiredService<IApprovalPrompt>(),
             logger: sp.GetService<ILogger<ApprovalDesk>>()));
-        // Until the shared library is connected (S4 part B).
-        services.AddSingleton<ISongSplitter, NoSongSplitter>();
+        services.AddSingleton<ISongSplitter>(sp => new LibrarySongSplitter(
+            sp.GetRequiredService<StemLibrary>, sp.GetRequiredService<JobManager>, () => EngineReason(sp.GetRequiredService<EngineReadiness>())));
 
         bool on = options.LocalApi && !options.UseFakes;
         services.AddSingleton<ILocalApiTransport>(sp => options.LocalApiTransport ?? Transport(sp, on, os, env));
@@ -39,11 +41,15 @@ public sealed partial class StemSplitterHost
             logger: sp.GetService<ILogger<LocalApiServer>>()));
     }
 
+    /// <summary>No attempt to load the model has ended: starting. One has, without a model: set-up isn't finished.</summary>
+    private static ApiReason? EngineReason(EngineReadiness engine) =>
+        engine.LoadedEngine is not null ? null : engine.Problem is null ? ApiReason.Starting : ApiReason.ModelMissing;
+
     internal static ILocalApiTransport Transport(IServiceProvider sp, bool on, PlatformKind os, AppPathsEnvironment env)
     {
         if (!on) return new NoLocalApiTransport(CoreText.Get("Api.AppOnly"));
         if (os == PlatformKind.Linux) return new NoLocalApiTransport(CoreText.Get("Api.NoneOnLinux"));
-        var paths = LocalApiPaths.From(env);
+        var paths = LocalApiPaths.From(sp.GetRequiredService<IAppPaths>(), env);
         if (paths is null) return new NoLocalApiTransport(CoreText.Get("Api.PlainLibrary"));
         if (os == PlatformKind.MacOS && OperatingSystem.IsMacOS())
         {

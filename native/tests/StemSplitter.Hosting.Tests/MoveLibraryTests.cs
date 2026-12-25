@@ -76,6 +76,18 @@ public sealed class MoveLibraryTests : IDisposable
     }
 
     [Fact]
+    public async Task An_app_with_only_its_data_folder_named_leaves_the_real_libraries_alone()
+    {
+        MakeSong();
+        await using var app = AppHost.Create(Options(variable: "STEM_DATA_DIR"));
+        await app.StartAsync();
+        Assert.Empty(app.Library.List());
+        Assert.Equal(Path.Combine(_home, "named", "library"), Path.GetFullPath(app.Library.Root));
+        Assert.True(Directory.Exists(Path.Combine(Older, Id)));
+        Assert.False(Directory.Exists(Shared));
+    }
+
+    [Fact]
     public void Only_the_window_app_and_the_headless_host_are_movers()
     {
         Assert.True(HostOptions.App.MovesSongs);

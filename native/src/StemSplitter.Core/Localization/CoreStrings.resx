@@ -1601,8 +1601,8 @@ To agree and set it up, run: stem-splitter models install {0} --accept</value>
     <comment>Why the local API is off on Linux, where no app uses it. Not shown anywhere yet.</comment>
   </data>
   <data name="Api.PlainLibrary" xml:space="preserve">
-    <value>Other apps can't ask Stem Splitter to split songs while STEM_CACHE_DIR is set.</value>
-    <comment>Why the local API is off. STEM_CACHE_DIR is an environment variable's name; keep it.</comment>
+    <value>Other apps can only ask Stem Splitter to split songs in the shared song library.</value>
+    <comment>Why the local API is off: Stem Splitter uses a plain folder of songs. Not shown anywhere yet.</comment>
   </data>
   <data name="Api.AppOnly" xml:space="preserve">
     <value>Only the Stem Splitter window lets other apps ask for a split.</value>

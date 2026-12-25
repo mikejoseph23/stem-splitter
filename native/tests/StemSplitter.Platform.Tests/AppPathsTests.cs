@@ -115,11 +115,13 @@ public class AppPathsTests
     [Theory]
     [InlineData("STEM_CACHE_DIR", false)]
     [InlineData("STEM_LIBRARY_DIR", true)]
-    public void A_folder_named_by_a_variable_is_never_compared_with_another_one_and_nothing_moves_into_it(string variable, bool shared)
+    [InlineData("STEM_DATA_DIR", false, "/tmp/x/library")]
+    public void A_folder_named_by_a_variable_is_never_compared_with_another_one_and_nothing_moves_into_it(string variable, bool shared, string expected = "/tmp/x")
     {
         var p = new AppPaths(new AppPathsEnvironment(PlatformKind.MacOS, "/Users/m", n => n == variable ? "/tmp/x" : null, "501"),
             (_, _) => throw new InvalidOperationException("asked"));
-        Assert.Equal(new LibraryPlace("/tmp/x", shared), p.Library);
+        Assert.Equal(new LibraryPlace(expected, shared), p.Library);
+        Assert.Equal(shared ? expected : null, p.SharedLibraryRoot);
     }
 
     [Fact]

@@ -2,6 +2,7 @@ using System.Text;
 using System.Threading.Channels;
 using Microsoft.Extensions.Logging;
 using StemSplitter.Core.LocalApi;
+using SongIds = StemSplitter.Core.Library.SongIds;
 using StemSplitter.Core.Platform;
 
 namespace StemSplitter.Hosting.Api;
@@ -204,7 +205,7 @@ internal sealed class ApiConnection
     {
         RequireApproval();
         var song = message.Text("song");
-        if (!SongIds.IsValid(song)) return ApiWriter.Error(id, ApiError.InvalidParams);
+        if (!SongIds.IsSong(song)) return ApiWriter.Error(id, ApiError.InvalidParams);
 
         // Progress for this song waits until the answer is out, so the client never hears of a split before its answer.
         lock (_gate) Feed(song!).Holds++;

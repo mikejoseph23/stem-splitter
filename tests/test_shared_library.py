@@ -222,9 +222,12 @@ def test_a_new_library_is_made_with_its_two_files(make):
 def test_which_folder_is_used(monkeypatch, tmp_path):
     monkeypatch.delenv("STEM_CACHE_DIR", raising=False)
     monkeypatch.delenv("STEM_LIBRARY_DIR", raising=False)
+    monkeypatch.delenv("STEM_DATA_DIR", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
     assert default_library() == (cache_mod.default_shared_root(), True)
+    monkeypatch.setenv("STEM_DATA_DIR", str(tmp_path / "data"))
+    assert default_library() == (tmp_path / "data" / "library", False)
     monkeypatch.setenv("STEM_LIBRARY_DIR", "~/shared")
     assert default_library() == (tmp_path / "shared", True)
     monkeypatch.setenv("STEM_CACHE_DIR", str(tmp_path / "plain"))
@@ -252,6 +255,7 @@ def test_songs_the_app_has_not_moved_yet_are_not_hidden(monkeypatch, tmp_path):
     monkeypatch.delenv("STEM_CACHE_DIR")
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    monkeypatch.delenv("STEM_DATA_DIR", raising=False)
     for name in ("LOCALAPPDATA", "XDG_CACHE_HOME", "XDG_DATA_HOME"):
         monkeypatch.delenv(name, raising=False)
     shared, older = cache_mod.default_shared_root(), cache_mod.default_cache_root()

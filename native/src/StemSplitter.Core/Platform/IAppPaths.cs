@@ -20,6 +20,9 @@ public interface IAppPaths
     /// </summary>
     bool LibraryIsShared => false;
 
+    /// <summary>Where other apps look for this one (<see cref="Library.LibraryPlace.SharedRoot"/>), or null: then there is no local API.</summary>
+    string? SharedLibraryRoot => LibraryIsShared ? LibraryRoot : null;
+
     /// <summary>Settings, models, logs and the control socket live under here.</summary>
     string DataRoot { get; }
 

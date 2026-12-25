@@ -2,7 +2,7 @@
 
 How Play Music Online (PMO) asks Stem Splitter, on the same computer, to split a song. This document is meant to be enough to write either side without looking at any code.
 
-**Status: approved (Mike, 2026-12-25).** The server side is being built; the released app doesn't have it yet. Planned for Stem Splitter 2.2.0. The Windows rules follow the experiments in `shared-library-windows-experiments.md` (2026-12-25, Windows 10). What those didn't settle is marked "provisional" or listed under [Still open on Windows](#still-open-on-windows). This is not the channel the `stem-splitter` command line uses, which stays as it is.
+**Status: approved (Mike, 2026-12-25).** Not released yet. **Implemented in Stem Splitter:** the server with every call, both transports, the caller checks, the links and the connection to the shared library. **Not yet:** the approval question (until it has a window, every app is told `denied`) and the default shared library folder (until then the API runs only with `STEM_LIBRARY_DIR` set). Planned for Stem Splitter 2.2.0. The Windows rules follow the experiments in `shared-library-windows-experiments.md` (2026-12-25, Windows 10). What those didn't settle is marked "provisional" or listed under [Still open on Windows](#still-open-on-windows). This is not the channel the `stem-splitter` command line uses, which stays as it is.
 
 The key words MUST, SHOULD and MAY are used in their usual sense. "The server" is the Stem Splitter window app. "The client" is PMO.
 
@@ -28,7 +28,7 @@ The key words MUST, SHOULD and MAY are used in their usual sense. "The server" i
 - The song itself never goes through the API. PMO puts it in the shared library first ([Adding a song](library-format.md#adding-a-song)), then sends only its id.
 - There are five calls (`hello`, `approve`, `status`, `split`, `cancel`) and one notification (`progress`).
 - **The folder is the truth.** `progress` tells the client when to look. Which chunks are ready is read from `meta.json`.
-- Only the window app has this API: not the command line, not the web version. It is off when `STEM_CACHE_DIR` is set.
+- Only the window app has this API: not the command line, not the web version. It is off when Stem Splitter doesn't use a shared library, so also when `STEM_CACHE_DIR` is set, or `STEM_DATA_DIR` without `STEM_LIBRARY_DIR`. One exception: when the older songs could not be moved for lack of space, it is on and answers `library_unavailable`.
 
 ## Transport
 
@@ -281,7 +281,7 @@ If it was already allowed, it answers at once. If nobody answers in 60 seconds, 
 ```
 
 - It answers at once, before the file is decoded. What happens next comes as `progress`.
-- **It is safe to repeat.** A finished song answers `done`, a queued one its place, one being split its count. A `stopped` or `failed` song starts again and keeps its finished chunks.
+- **It is safe to repeat.** A finished song answers `done`, a queued one its place, one being split its count, also while `live_busy` or `model_missing` keeps new songs out. (While the app is `starting` everything answers `starting`.) A `stopped` or `failed` song starts again and keeps its finished chunks.
 - If another program (Stem Splitter's command line, for example) is splitting the song, the answer is `splitting`, and `progress` follows that program's work.
 - After connecting again, send `split` again for each song that is still wanted. That also brings back its `progress`.
 - **Closing PMO doesn't stop a split.**
@@ -312,7 +312,8 @@ Sent by the server, without being asked, to every connection of the client that 
 ```
 
 - `error` is there only with `failed`, and has the form described under [Errors](#errors).
-- `done`, `stopped` and `failed` end the messages for that request.
+- `done`, `stopped` and `failed` end the messages for that request. So does a `cancel`: if the song goes on for somebody else, this client hears no more of it.
+- A song that is deleted while it is `queued` or `splitting` ends with `failed` and `song_not_found`.
 - A chunk is on disk and marked ready before the message that counts it.
 
 ## Song states
@@ -322,7 +323,7 @@ Sent by the server, without being asked, to every connection of the client that 
 | `queued` | Waiting for its turn | `position`: 1 is the next one. Songs the user opened in Stem Splitter count too. |
 | `splitting` | Being read or split | |
 | `done` | Every chunk is ready | |
-| `stopped` | Not finished, and nobody is working on it | |
+| `stopped` | Not finished, and nobody is working on it. Also a song that was never split | |
 | `failed` | It went wrong | `error` in `progress` |
 
 `ready` and `total` count chunks and come with every state. `total` is 0 until the file has been decoded. A client treats an unknown state as `splitting` and looks at the folder.

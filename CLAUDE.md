@@ -21,7 +21,7 @@ Version 1.0's main appeal was how simple the window was; protect that. Before ad
 - PyTorch 2.6.0 with MPS backend (Apple Silicon); `torch==2.6.0` and `torchaudio==2.6.0` are pinned together. Torch 2.5.1 fails on MPS.
 - ffmpeg (and ffprobe) for decode and tags, `brew install ffmpeg`
 - FastAPI and uvicorn for the player server; vanilla ES modules for the UI (no build step, no npm dependencies)
-- Native: .NET 10 (`net10.0`), Avalonia 12.1.6, CommunityToolkit.Mvvm, System.CommandLine, StreamJsonRpc, the official C# MCP SDK, xUnit v3; three small shims (`libstemaudio` in C over miniaudio, `libstemmodel` in Swift over Core ML, `libstemcapture` for Core Audio process taps). Licenses are in `THIRD-PARTY-NOTICES.md`; permissive only.
+- Native: .NET 10 (`net10.0`), Avalonia 12.1.6, CommunityToolkit.Mvvm, System.CommandLine, StreamJsonRpc, the official C# MCP SDK, xUnit v3; four small shims (`libstemaudio` in C over miniaudio, `libstemmodel` in Swift over Core ML, `libstemcapture` for Core Audio process taps, `libstemcaller` in C to check who calls the local API). Licenses are in `THIRD-PARTY-NOTICES.md`; permissive only.
 
 ## Python Commands
 

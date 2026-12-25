@@ -162,7 +162,8 @@ def default_library() -> tuple[Path, bool]:
     """The library root, and whether it is a format 3 library.
 
     ``STEM_CACHE_DIR`` (a plain folder of songs) wins over ``STEM_LIBRARY_DIR`` (a format 3
-    library), because tests set it to stay away from the real one. Without either: the shared
+    library), because tests set it to stay away from the real one. With only ``STEM_DATA_DIR``: a plain
+    folder there, as in the app. Without any of them: the shared
     library's usual folder, or the older folder while it holds more split songs. Only the app
     moves songs from one to the other, so until it has run they are all still in the older one.
     """
@@ -170,6 +171,8 @@ def default_library() -> tuple[Path, bool]:
         return default_cache_root(), False
     if os.environ.get("STEM_LIBRARY_DIR"):
         return Path(os.environ["STEM_LIBRARY_DIR"]).expanduser(), True
+    if os.environ.get("STEM_DATA_DIR"):  # an experiment with the app: its own library, not the real one
+        return Path(os.environ["STEM_DATA_DIR"]).expanduser() / "library", False
     shared, older = default_shared_root(), default_cache_root()
     if _split_songs(older) > _split_songs(shared / lib.SONGS_FOLDER):
         return older, False

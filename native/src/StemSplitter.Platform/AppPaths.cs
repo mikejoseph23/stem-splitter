@@ -11,7 +11,7 @@ namespace StemSplitter.Platform;
 /// <c>STEM_DATA_DIR</c> overrides the data root; all are used as given (a leading <c>~</c> in the first two is the home
 /// folder). <c>STEM_RECORDINGS_DIR</c> overrides where recordings go; without it, a set <c>STEM_DATA_DIR</c> puts them in
 /// <c>&lt;data&gt;/recordings</c>, so an experiment that moves the data never writes into the real Music folder.
-/// Without either variable, songs are in the shared library's usual folder or still in the older one; that is decided when
+/// With only <c>STEM_DATA_DIR</c>, songs are in a plain folder there. Without any of the three, they are in the shared library's usual folder or still in the older one; that is decided when
 /// it is first asked for. Nothing else here touches the disk.
 /// </summary>
 /// <remarks>
@@ -79,6 +79,7 @@ public sealed class AppPaths : IAppPaths
         string? plain = InHome(Env("STEM_CACHE_DIR")), shared = InHome(Env("STEM_LIBRARY_DIR"));
         _library = plain is not null ? new(new LibraryPlace(plain, false))
             : shared is not null ? new(new LibraryPlace(shared, true))
+            : Env("STEM_DATA_DIR") is { } data ? new(new LibraryPlace(Join(data, "library"), false)) // an experiment stays away from the real one
             : new(() => choose?.Invoke(defaultLibrary, olderLibrary) ?? new LibraryPlace(defaultLibrary, true, olderLibrary));
         DataRoot = Env("STEM_DATA_DIR") ?? defaultData;
         RecordingsRoot = Env("STEM_RECORDINGS_DIR") ?? (Env("STEM_DATA_DIR") is not null ? Join(DataRoot, "recordings") : defaultRecordings);
@@ -96,6 +97,9 @@ public sealed class AppPaths : IAppPaths
 
     /// <inheritdoc />
     public bool LibraryIsShared => Library.IsShared;
+
+    /// <inheritdoc />
+    public string? SharedLibraryRoot => Library.SharedRoot;
 
     /// <inheritdoc />
     public string DataRoot { get; }

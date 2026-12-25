@@ -12,27 +12,11 @@ public sealed record LocalApiPaths(string EndpointFolder, string PipeName)
     /// <summary>The pipe name before the account's identifier.</summary>
     public const string PipePrefix = "stem-splitter-api-";
 
-    /// <summary>The places for an environment, or null when <c>STEM_CACHE_DIR</c> is set: a plain folder of songs has no API.</summary>
-    public static LocalApiPaths? From(AppPathsEnvironment env)
-    {
-        string? Env(string name) => env.GetEnvironmentVariable(name) is { Length: > 0 } v ? v : null;
-        string Join(params string[] parts) => AppPaths.JoinFor(env.Os, parts);
-        if (Env("STEM_CACHE_DIR") is not null) return null;
-
-        string? chosen = Env("STEM_LIBRARY_DIR");
-        if (chosen is not null && (chosen == "~" || chosen.StartsWith("~/", StringComparison.Ordinal) || (env.Os == PlatformKind.Windows && chosen.StartsWith("~\\", StringComparison.Ordinal))))
-            chosen = chosen.Length <= 2 ? env.Home : Join(env.Home, chosen[2..]);
-        string library = chosen ?? env.Os switch
-        {
-            PlatformKind.MacOS => Join(env.Home, "Music", "Shared Song Library"),
-            PlatformKind.Windows => Join(Env("LOCALAPPDATA") ?? Join(Env("USERPROFILE") ?? env.Home, "AppData", "Local"), "Shared Song Library"),
-            _ => Join(Env("XDG_DATA_HOME") is { } x && x.StartsWith('/') ? x : Join(env.Home, ".local", "share"), "shared-song-library"),
-        };
-
-        string pipe = PipePrefix + env.UserId;
-        if (chosen is not null) pipe += "-" + PathId(chosen);
-        return new LocalApiPaths(Join(library, ".api"), pipe);
-    }
+    /// <summary>The places for the library <paramref name="paths"/> names, or null when no shared one is involved: then there is no API.</summary>
+    /// <remarks>A library somebody chose with <c>STEM_LIBRARY_DIR</c> gets a pipe of its own, so a test never meets the real app.</remarks>
+    public static LocalApiPaths? From(IAppPaths paths, AppPathsEnvironment env) => paths.SharedLibraryRoot is not { } library ? null : new(
+        AppPaths.JoinFor(env.Os, library, ".api"),
+        PipePrefix + env.UserId + (string.IsNullOrEmpty(env.GetEnvironmentVariable("STEM_LIBRARY_DIR")) ? "" : "-" + PathId(library)));
 
     /// <summary>
     /// 12 hex digits for a library folder: the full path with backslashes, without one at the end, in lower case (invariant),
