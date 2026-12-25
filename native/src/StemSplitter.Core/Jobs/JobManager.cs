@@ -31,7 +31,7 @@ namespace StemSplitter.Core.Jobs;
 /// Subscribers are called one event at a time from a dedicated thread, in the order events happened, so a slow handler
 /// delays later events but never the worker.
 /// </remarks>
-public sealed partial class JobManager : IJobManager, IDisposable
+public sealed partial class JobManager : IJobManager, ISplitRequests, IDisposable
 {
     private readonly StemLibrary _library;
     private readonly Func<ISeparator> _separatorSource;
@@ -44,7 +44,7 @@ public sealed partial class JobManager : IJobManager, IDisposable
     private readonly object _gate = new();
     private readonly Dictionary<string, Job> _jobs = new(StringComparer.Ordinal);
     private readonly List<string> _order = new(); // least to most recently activated
-    private readonly Dictionary<string, string> _errors = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, SplitFailure> _errors = new(StringComparer.Ordinal);
     private readonly List<Subscription> _subs = new();
     private List<string> _doneElsewhere = new(); // finished by another process before we began
     private string? _focus; // last loaded or prioritized track, even if complete
@@ -77,16 +77,22 @@ public sealed partial class JobManager : IJobManager, IDisposable
 
     private sealed class Job
     {
-        public Job(string trackId, AudioBuffer wav, ChunkPlan plan)
-        {
-            TrackId = trackId;
-            Wav = wav;
-            Plan = plan;
-        }
+        public Job(string trackId) => TrackId = trackId;
 
         public string TrackId { get; }
         public AudioBuffer? Wav { get; set; }
-        public ChunkPlan Plan { get; }
+
+        /// <summary>Null until the original has been decoded, for a song asked for by <see cref="RequestSplit"/>.</summary>
+        public ChunkPlan? Plan { get; set; }
+
+        /// <summary>The decoder that made <see cref="Wav"/>.</summary>
+        public DecoderKind? Decoder { get; set; }
+
+        /// <summary>That it is also the decoder of the chunks on disk was checked under the writer lock.</summary>
+        public bool DecoderMatched { get; set; }
+
+        /// <summary>Who wants this song split; it is dropped when the last one takes the request back.</summary>
+        public HashSet<string> Askers { get; } = new(StringComparer.Ordinal);
         public PreparedTrack? Prepared { get; set; }
         public int Priority { get; set; }
         public bool Following { get; set; } // another process is the writer
@@ -199,23 +205,46 @@ public sealed partial class JobManager : IJobManager, IDisposable
             Fail(trackId, unavailable);
             ExceptionDispatchInfo.Capture(unavailable).Throw();
         }
-        try { separator ??= Separator(); }
+        try
+        {
+            if (!_library.Has(trackId)) _library.RequireWritable();
+            separator ??= Separator();
+        }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Fail(trackId, ex);
             throw;
         }
-        bool existed = _library.Has(trackId);
         var decoded = DecodeOrReport(trackId, sourcePath);
         var wav = decoded.Audio;
-        var info = _library.CreateTrack(new NewTrack(
-            trackId, title ?? TitleFor(sourcePath), separator.Name, separator.Sources.ToArray(),
-            wav.Length, sourcePath, _options.ChunkSamples));
-        if (!existed) _library.SetDecoder(trackId, decoded.Kind);
-        else NotePinIfFresh(trackId, info, decoded.Kind);
+        var tags = title is null && _library.Options.Layout == LibraryLayout.Shared ? TagsFor(sourcePath) : TrackTags.Empty;
+        string label = title ?? (string.IsNullOrEmpty(tags.Title) ? TitleFor(sourcePath) : FfmpegProbe.LabelFor(tags, sourcePath));
+        TrackInfo info;
+        try
+        {
+            info = _library.CreateTrack(new NewTrack(
+                trackId, label, separator.Name, separator.Sources.ToArray(), wav.Length, sourcePath, _options.ChunkSamples,
+                Artist: string.IsNullOrEmpty(tags.Title) ? null : tags.Artist, SongTitle: tags.Title, Decoder: decoded.Kind));
+        }
+        catch (SongLibraryException ex)
+        {
+            Fail(trackId, ex);
+            throw;
+        }
+        NotePinIfFresh(trackId, info, decoded.Kind);
         wav = FitLength(wav, info.NumSamples); // an existing track keeps its stored length
         _library.EnsurePeaks(trackId, wav);
-        return Register(trackId, wav, info);
+        return Register(trackId, wav, info, decoded.Kind);
+    }
+
+    private TrackTags TagsFor(string sourcePath)
+    {
+        try { return _options.TagsOf?.Invoke(sourcePath) ?? TrackTags.Empty; }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _log.LogDebug(ex, "could not read the tags of {Path}", sourcePath);
+            return TrackTags.Empty;
+        }
     }
 
     private string TitleFor(string sourcePath)
@@ -250,7 +279,7 @@ public sealed partial class JobManager : IJobManager, IDisposable
         NotePinIfFresh(trackId, info, decoded.Kind);
         var wav = FitLength(decoded.Audio, info.NumSamples); // trim or zero-pad to the stored length
         _library.EnsurePeaks(trackId, wav);
-        return Register(trackId, wav, info);
+        return Register(trackId, wav, info, decoded.Kind);
     }
 
     /// <inheritdoc />
@@ -273,7 +302,7 @@ public sealed partial class JobManager : IJobManager, IDisposable
     {
         lock (_gate)
         {
-            if (_errors.TryGetValue(trackId, out var error)) return new JobStatus(JobState.Error, error);
+            if (_errors.TryGetValue(trackId, out var error)) return new JobStatus(JobState.Error, error.Message);
             if (_jobs.ContainsKey(trackId))
                 return new JobStatus(CurrentLocked() == trackId ? JobState.Active : JobState.Queued);
             if (_library.Has(trackId))
@@ -299,13 +328,14 @@ public sealed partial class JobManager : IJobManager, IDisposable
             _library.Delete(trackId);
             Monitor.PulseAll(_gate);
         }
+        NotifySplit(trackId);
     }
 
     // ------------------------------------------------------------------------------------- internals
 
-    /// <summary>True when submit can skip decoding: queued already, or complete in the library.</summary>
+    /// <summary>True when submit can skip decoding: queued and decoded already, or complete in the library.</summary>
     private bool KnownLocked(string trackId) =>
-        _jobs.ContainsKey(trackId) || (_library.Has(trackId) && _library.IsComplete(trackId));
+        _jobs.TryGetValue(trackId, out var job) && job.Plan is not null && _library.Has(trackId) || (_library.Has(trackId) && _library.IsComplete(trackId));
 
     /// <summary>
     /// Decodes a track's source. A track that already has separated chunks must be decoded by the decoder that made them
@@ -331,8 +361,9 @@ public sealed partial class JobManager : IJobManager, IDisposable
     /// <summary>A track with no separated chunk yet is free to change decoder: record the one that just decoded it.</summary>
     private void NotePinIfFresh(string trackId, TrackInfo info, DecoderKind kind)
     {
-        if (info.ChunksReady.Any(ready => ready) || _library.DecoderOf(trackId) == kind) return;
-        _library.SetDecoder(trackId, kind);
+        if (info.ChunksReady.Any(ready => ready) || info.IsNewer || _library.Access != LibraryAccess.ReadWrite || _library.IsDecoder(trackId, kind)) return;
+        try { _library.SetDecoder(trackId, kind); }
+        catch (WriterLockHeldException) { } // another process is at it: MatchDecoder looks again if this one takes over
     }
 
     /// <summary>Trims or zero-pads a decode to the stored length (the stored length always wins).</summary>
@@ -345,14 +376,19 @@ public sealed partial class JobManager : IJobManager, IDisposable
         return fitted;
     }
 
-    private TrackInfo Register(string trackId, AudioBuffer wav, TrackInfo info)
+    private TrackInfo Register(string trackId, AudioBuffer wav, TrackInfo info, DecoderKind decoder)
     {
         lock (_gate)
         {
             _errors.Remove(trackId);
             if (info.Complete) return ActivateLocked(trackId);
-            if (!_jobs.ContainsKey(trackId))
-                _jobs[trackId] = new Job(trackId, wav, new ChunkPlan(info.NumSamples, info.ChunkSamples));
+            if (!_jobs.TryGetValue(trackId, out var job)) _jobs[trackId] = job = new Job(trackId);
+            if (job.Plan is null)
+            {
+                job.Wav = wav;
+                job.Decoder = decoder;
+                job.Plan = new ChunkPlan(info.NumSamples, info.ChunkSamples);
+            }
             return ActivateLocked(trackId);
         }
     }
@@ -360,13 +396,15 @@ public sealed partial class JobManager : IJobManager, IDisposable
     private TrackInfo ActivateLocked(string trackId)
     {
         _focus = trackId;
-        if (_jobs.ContainsKey(trackId))
+        if (_jobs.TryGetValue(trackId, out var job))
         {
+            job.Askers.Add(UserAsker);
             _order.Remove(trackId);
             _order.Add(trackId);
         }
         _library.Touch(trackId);
         Monitor.PulseAll(_gate);
+        NotifySplit(trackId);
         return _library.Info(trackId);
     }
 
@@ -394,6 +432,7 @@ public sealed partial class JobManager : IJobManager, IDisposable
         for (int i = _order.Count - 1; i >= 0; i--)
         {
             if (!_jobs.TryGetValue(_order[i], out var job) || job.Following) continue;
+            if (job.Plan is null) return (job, -1); // to be opened first
             IReadOnlyList<int> missing;
             try
             {
@@ -402,6 +441,7 @@ public sealed partial class JobManager : IJobManager, IDisposable
             catch (TrackNotFoundException)
             {
                 DropLocked(job.TrackId);
+                NotifySplit(job.TrackId); // deleted by another program between two chunks
                 return PickLocked();
             }
             if (missing.Count == 0)
@@ -423,13 +463,13 @@ public sealed partial class JobManager : IJobManager, IDisposable
 
     private void Fail(string trackId, Exception exception)
     {
-        var message = string.IsNullOrEmpty(exception.Message) ? exception.GetType().Name : exception.Message;
+        var failure = FailureOf(exception);
         lock (_gate)
         {
             DropLocked(trackId);
-            _errors[trackId] = message;
+            _errors[trackId] = failure;
         }
-        Emit(new JobEvent(JobEventType.Error, trackId, Message: message));
+        Emit(new JobEvent(JobEventType.Error, trackId, Message: failure.Message));
     }
 
     private HashSet<string> Protected()
@@ -498,26 +538,32 @@ public sealed partial class JobManager : IJobManager, IDisposable
         bool complete;
         try
         {
+            if (job.Plan is not { } plan)
+            {
+                Open(job); // the next pick is its first chunk
+                return;
+            }
             if (!_library.AcquireWriter(id))
             {
                 StartFollowing(job); // another process is separating it
                 return;
             }
             var separator = Separator(); // the first job after start loads the model; no model fails this track with the reason
+            MatchDecoder(job);
             if (job.Prepared is null)
             {
                 job.Prepared = separator.Prepare(job.Wav ?? throw new InvalidOperationException("the decoded audio was released"));
                 job.Wav = null; // the normalized mix is what the separator reads from now on
             }
-            var (start, end) = job.Plan.Bounds(index);
+            var (start, end) = plan.Bounds(index);
             int size = checked(separator.Sources.Count * 2 * (int)(end - start));
             var stems = ArrayPool<float>.Shared.Rent(size);
             try
             {
-                separator.SeparateChunk(job.Prepared, job.Plan, index, stems.AsSpan(0, size));
+                separator.SeparateChunk(job.Prepared, plan, index, stems.AsSpan(0, size));
                 lock (_gate)
                 {
-                    if (!_jobs.TryGetValue(id, out var current) || current != job) return; // deleted or replaced while computing
+                    if (!IsCurrent(job)) return; // deleted, taken back or replaced while computing
                     _library.WriteChunk(id, index, stems.AsSpan(0, size));
                     complete = _library.IsComplete(id);
                     if (complete) DropLocked(id);
@@ -530,7 +576,8 @@ public sealed partial class JobManager : IJobManager, IDisposable
         }
         catch (TrackNotFoundException)
         {
-            lock (_gate) DropLocked(id);
+            lock (_gate) if (IsCurrent(job)) DropLocked(id);
+            NotifySplit(id);
             return;
         }
         catch (Exception e) when (e is WriterLockHeldException or WriterLockLostException)
@@ -540,6 +587,7 @@ public sealed partial class JobManager : IJobManager, IDisposable
         }
         catch (Exception ex)
         {
+            if (!IsCurrent(job)) return; // nobody wants it any more
             _log.LogWarning("separation failed for {Track}: {Reason}", id, ex.Message);
             Fail(id, ex);
             return;

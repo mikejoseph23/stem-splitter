@@ -35,14 +35,16 @@ public sealed partial class StemLibrary
     private TimeSpan LockAge(string path)
     {
         try { return _clock.UtcNow - new DateTimeOffset(File.GetLastWriteTimeUtc(path), TimeSpan.Zero); }
-        catch (IOException) { return TimeSpan.Zero; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return TimeSpan.Zero; }
     }
 
     private static string? ReadToken(string path)
     {
         try
         {
-            using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
+            byte[] bytes = [];
+            LibraryIo.Retry(() => bytes = LibraryIo.ReadAllBytes(path));
+            using var doc = JsonDocument.Parse(bytes);
             return doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("token", out var t) && t.ValueKind == JsonValueKind.String
                 ? t.GetString()
                 : null;
@@ -54,32 +56,39 @@ public sealed partial class StemLibrary
     }
 
     /// <summary>
-    /// Becomes the track's writer. False when another process holds a live lock. Re-entrant. Taking a free or stale
-    /// lock re-reads <c>meta.json</c> first, since the previous holder may have committed flags.
+    /// Becomes the song's writer; also of an added song, which has no <c>meta.json</c> yet. False when another process holds
+    /// a live lock. Re-entrant. Taking a free or stale lock re-reads <c>meta.json</c> first, since the previous holder may
+    /// have committed flags.
     /// </summary>
-    /// <exception cref="TrackNotFoundException">No such track.</exception>
+    /// <exception cref="TrackNotFoundException">No such song, or it was deleted.</exception>
+    /// <exception cref="SongLibraryException">The library may not be changed by this version.</exception>
+    /// <exception cref="InvalidOperationException">The song may not: its <c>meta.json</c> is in a newer format.</exception>
     public bool AcquireWriter(string id)
     {
         lock (_gate)
         {
-            var meta = Meta(id);
-            if (meta.IsReadOnly)
-                throw new InvalidOperationException($"{id} was written by a newer version of Stem Splitter and cannot be changed by this one");
+            EnsureWritable();
+            var meta = TryMeta(id);
+            if (meta is null && !IsAdded(id)) throw new TrackNotFoundException(id);
+            if ((meta?.Format ?? SongReader.MetaFormat(Dir(id))) > LibraryFormat.FormatVersion) throw new InvalidOperationException(new SongLibraryException(LibraryProblem.NewerSong).Message);
             if (_held.ContainsKey(id))
             {
                 if (GetLockState(id) == LockState.Mine) return true;
                 _held.Remove(id);
             }
             if (!TryCreateLock(id)) return false;
-            var loaded = LoadMeta(id);
-            if (loaded is null)
+            StartHeartbeat();
+            if (IsDeleted(id))
             {
-                ReleaseLocked(id);
-                Forget(id);
+                LetGo(id);
                 throw new TrackNotFoundException(id);
             }
-            _tracks[id] = new TrackState(loaded.Value.Meta, loaded.Value.Sig);
-            StartHeartbeat();
+            if (LoadMeta(id) is { } loaded) _tracks[id] = new TrackState(loaded.Meta, loaded.Sig);
+            else if (meta is not null)
+            {
+                LetGo(id);
+                throw new TrackNotFoundException(id);
+            }
             return true;
         }
     }
@@ -92,7 +101,7 @@ public sealed partial class StemLibrary
 
     private void ReleaseLocked(string id)
     {
-        if (!_held.Remove(id, out var token)) return;
+        if (!_held.Remove(id, out var token) || Access != LibraryAccess.ReadWrite) return;
         var path = LockPath(id);
         try
         {
@@ -126,6 +135,10 @@ public sealed partial class StemLibrary
                 _held[id] = token;
                 return true;
             }
+            catch (UnauthorizedAccessException) when (File.Exists(path))
+            {
+                return false; // on Windows: somebody is just removing it
+            }
             catch (IOException) when (File.Exists(path))
             {
                 if (!TakeOverStale(path)) return false;
@@ -147,7 +160,7 @@ public sealed partial class StemLibrary
         var grave = $"{path}.stale.{Environment.ProcessId}.{Guid.NewGuid().ToString("N")[..8]}";
         try { File.Move(path, grave); }
         catch (FileNotFoundException) { return true; }
-        catch (DirectoryNotFoundException) { return false; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
         try
         {
             if (LockAge(grave) <= Options.LockStale)
@@ -160,7 +173,7 @@ public sealed partial class StemLibrary
         }
         finally
         {
-            try { File.Delete(grave); } catch (IOException) { }
+            LibraryIo.TryDeleteFile(grave);
         }
         return true;
     }
@@ -176,8 +189,10 @@ public sealed partial class StemLibrary
             _held.Remove(id);
             throw new WriterLockLostException(id);
         }
+        if (Access != LibraryAccess.ReadWrite) return;
         try { File.SetLastWriteTimeUtc(path, _clock.UtcNow.UtcDateTime); }
         catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 
     private void StartHeartbeat()
@@ -228,7 +243,7 @@ public sealed partial class StemLibrary
         AssertHeld(id);
         var path = Path.Combine(Dir(id), LibraryFormat.MetaFile);
         var state = _tracks[id];
-        WriteFileAtomic(path, state.Meta.Serialize());
+        LibraryIo.WriteAtomic(_files, path, state.Meta.Serialize());
         try
         {
             var info = new FileInfo(path);
@@ -237,25 +252,6 @@ public sealed partial class StemLibrary
         catch (IOException)
         {
             state.Sig = default;
-        }
-    }
-
-    /// <summary>Temp file in the same folder, flushed to disk, then renamed over the target.</summary>
-    private static void WriteFileAtomic(string path, byte[] content)
-    {
-        var temp = $"{path}.{Environment.ProcessId}.{Guid.NewGuid().ToString("N")[..8]}.tmp";
-        try
-        {
-            using (var file = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            {
-                file.Write(content);
-                file.Flush(flushToDisk: true);
-            }
-            File.Move(temp, path, overwrite: true);
-        }
-        finally
-        {
-            try { File.Delete(temp); } catch (IOException) { }
         }
     }
 }

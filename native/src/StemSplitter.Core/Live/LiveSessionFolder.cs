@@ -118,7 +118,7 @@ public sealed class LiveSessionFolder : IDisposable
         if (!File.Exists(metaPath) || !File.Exists(stemsPath) || !File.Exists(sourcePath)) return null;
         try
         {
-            meta = JsonSerializer.Deserialize<LiveSessionMeta>(File.ReadAllText(metaPath));
+            meta = JsonSerializer.Deserialize<LiveSessionMeta>(LibraryIo.ReadAllBytes(metaPath));
         }
         catch (JsonException) { return null; }
         if (meta is null || meta.Sources is null || meta.Sources.Count == 0 || meta.SampleRate <= 0 || string.IsNullOrEmpty(meta.Model)) return null;
@@ -201,7 +201,8 @@ public sealed class LiveSessionFolder : IDisposable
     /// <summary>
     /// Turns the session into a library track: the captured mix as <c>source.wav</c>, the stems chunk by chunk (each
     /// flushed before its flag), the peaks of the mix, <c>kind: "capture"</c> and <c>pinned: true</c>. Deletes the
-    /// folder afterwards. Returns null for a session with no audio (the folder is deleted all the same).
+    /// folder afterwards. Returns null for a session with no audio (the folder is deleted all the same). If the library
+    /// refuses (no free space, a newer format), the folder stays, and the recovery pass of the next start tries again.
     /// </summary>
     public TrackInfo? Finalize(StemLibrary library, string title, string model, IReadOnlyList<string> sources, int chunkSamples = StemLibraryOptions.DefaultChunkSamples)
     {
@@ -211,7 +212,11 @@ public sealed class LiveSessionFolder : IDisposable
         Close();
         try
         {
-            if (n == 0) return null;
+            if (n == 0)
+            {
+                Delete();
+                return null;
+            }
             var info = library.CreateTrack(new NewTrack(
                 TrackId, title, model, sources, n, System.IO.Path.Combine(Path, SourceFile), chunkSamples,
                 TrackKind.Capture, Pinned: true, SampleRate: SampleRate, Channels: Channels));
@@ -221,6 +226,7 @@ public sealed class LiveSessionFolder : IDisposable
             var planar = new float[frames.Length];
             for (int index = 0; index < plan.NumChunks; index++)
             {
+                if (info.ChunksReady[index]) continue; // finishing what a crash interrupted
                 var (start, end) = plan.Bounds(index);
                 int len = (int)(end - start);
                 ReadStems(start, frames, len);
@@ -230,11 +236,12 @@ public sealed class LiveSessionFolder : IDisposable
                 library.WriteChunk(TrackId, index, planar.AsSpan(0, _width * len));
             }
             library.WritePeaks(TrackId, MixPeaks(System.IO.Path.Combine(Path, SourceFile), n));
+            Delete();
             return library.Info(TrackId);
         }
         finally
         {
-            Delete();
+            Dispose();
         }
     }
 
@@ -262,9 +269,7 @@ public sealed class LiveSessionFolder : IDisposable
             _reader?.Dispose();
             _reader = null;
         }
-        try { Directory.Delete(Path, recursive: true); }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
+        LibraryIo.Discard(System.IO.Path.GetDirectoryName(Path)!, Path, TrackId); // refused: the recovery pass of the next start removes it
     }
 
     /// <inheritdoc />
@@ -290,7 +295,7 @@ public sealed class LiveSessionFolder : IDisposable
         double step = (double)frames / count;
         var min = new double[count];
         var max = new double[count];
-        using var stream = new FileStream(wavPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 1 << 16);
+        using var stream = new FileStream(wavPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16);
         stream.Seek(WavHeader, SeekOrigin.Begin);
         var buffer = new byte[4 * 8192];
         long i = 0, bucket = 0;

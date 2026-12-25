@@ -167,6 +167,7 @@ public sealed class DoctorHandler : CommandHandler<NoArgs, DoctorResult>
         try
         {
             int tracks = _library.List().Count;
+            if (_library.AccessProblem is { } problem) return new DoctorCheck(false, problem);
             return new DoctorCheck(true, CoreText.Format(tracks == 1 ? "Doctor.Library.One" : "Doctor.Library.Other", tracks, _paths.LibraryRoot));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

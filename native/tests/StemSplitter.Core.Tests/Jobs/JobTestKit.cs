@@ -142,11 +142,11 @@ internal sealed class JobRig : IDisposable
 {
     private readonly List<IDisposable> _disposables = new();
 
-    public JobRig(int chunkSamples = 1000, string? root = null, TimeSpan? followPoll = null)
+    public JobRig(int chunkSamples = 1000, string? root = null, TimeSpan? followPoll = null, StemLibraryOptions? library = null)
     {
         Temp = new TempDir("stem-jobs");
         Root = root ?? Temp.Combine("lib");
-        Library = new StemLibrary(Root);
+        Library = new StemLibrary(Root, library);
         Decoder = new FakeDecoder();
         Separator = new FakeSeparator();
         Manager = new JobManager(Library, Separator, Decoder, new JobManagerOptions { ChunkSamples = chunkSamples, FollowPoll = followPoll ?? TimeSpan.FromMilliseconds(20) });

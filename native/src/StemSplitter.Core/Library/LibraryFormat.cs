@@ -24,12 +24,46 @@ public static class LibraryFormat
     /// <summary>Present only while some process is separating the track.</summary>
     public const string LockFile = "writer.lock";
 
-    /// <summary>
-    /// Native only, and not part of <c>docs/library-format.md</c>: a one-word file (<c>builtin</c> or <c>ffmpeg</c>) saying
-    /// which decoder made the track's samples. Absent means ffmpeg, which is what the web version and every track from before
-    /// the built-in decoder used. Readers of the format ignore files they do not know.
-    /// </summary>
+    /// <summary>One word (<c>builtin</c> or <c>ffmpeg</c>) saying which decoder made the track's samples. Absent means ffmpeg.</summary>
     public const string DecoderFile = "decoder";
+
+    /// <summary>The newest library format this version was written for (<c>library.json</c>).</summary>
+    public const int LibraryVersion = 3;
+
+    /// <summary>Format numbers of a whole library.</summary>
+    public const string LibraryFile = "library.json";
+
+    /// <summary>For people who open the library's folder.</summary>
+    public const string ReadMeFile = "Read me.txt";
+
+    /// <summary>What that file says, in English like the folder's name.</summary>
+    public const string ReadMe =
+        "Shared Song Library\n\nStem Splitter and Play Music Online keep your songs here.\n" +
+        "Please don't rename, move or edit anything in this folder. Use the apps instead.\n";
+
+    /// <summary>The folder of song folders in a format 3 library.</summary>
+    public const string SongsFolder = "songs";
+
+    /// <summary>Title, artist and original file name.</summary>
+    public const string SongFile = "song.json";
+
+    /// <summary>Present means never clean this song up.</summary>
+    public const string KeepFile = "keep";
+
+    /// <summary>Present means the song is gone.</summary>
+    public const string DeletedFile = "deleted";
+
+    /// <summary>Added parts.</summary>
+    public const string PartsFolder = "parts";
+
+    /// <summary>Saved versions.</summary>
+    public const string MixesFolder = "mixes";
+
+    /// <summary>A song being added.</summary>
+    public const string NewPrefix = ".new-";
+
+    /// <summary>A song being removed.</summary>
+    public const string TrashPrefix = ".trash-";
 
     /// <summary>Waveform buckets in <c>peaks.json</c>.</summary>
     public const int PeakBuckets = 2000;

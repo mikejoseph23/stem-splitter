@@ -16,6 +16,7 @@ internal static class Commands
             switch (argv[0])
             {
                 case "create": return Create(options);
+                case "add": return Add(options);
                 case "write": return Write(options);
                 case "list": return List(options);
                 case "dump": return DumpCommand(options);
@@ -32,7 +33,7 @@ internal static class Commands
     private static int Usage(string message)
     {
         Console.Error.WriteLine("LibraryProbe: " + message);
-        Console.Error.WriteLine("commands: create, write, list, dump, follow (see Program.cs)");
+        Console.Error.WriteLine("commands: create, add, write, list, dump, follow (see Program.cs)");
         return 2;
     }
 
@@ -52,6 +53,22 @@ internal static class Commands
         return o;
     }
 
+    private static StemLibrary Open(Options o) =>
+        new(o.Required("root"), new StemLibraryOptions { Layout = o.Flag("shared") ? LibraryLayout.Shared : LibraryLayout.Plain });
+
+    private static int Add(Options o)
+    {
+        using var library = Open(o);
+        if (o.Flag("await-go"))
+        {
+            Emit(Event("waiting"));
+            Console.In.ReadLine();
+        }
+        bool added = library.AddSong(new NewSong(o.Required("id"), o.Required("source"), o.Get("title", "From C#"), Keep: o.Flag("keep")));
+        Emit(Event("added", e => e["new"] = added));
+        return 0;
+    }
+
     private static int Create(Options o)
     {
         string id = o.Required("id");
@@ -64,7 +81,7 @@ internal static class Commands
         var sources = new[] { "drums", "bass", "other", "vocals", "guitar", "piano" }.Take(stems).ToArray();
         if (sources.Length != stems) throw new UsageException("--stems must be 1 to 6");
 
-        using var library = new StemLibrary(o.Required("root"));
+        using var library = Open(o);
         var info = library.CreateTrack(new NewTrack(id, o.Get("title", "From C#"), "htdemucs", sources, samples, source, chunk, kind, o.Flag("pinned")));
         Emit(Event("created", e => e["info"] = TrackDump.InfoJson(info)));
 
@@ -82,7 +99,7 @@ internal static class Commands
     private static int Write(Options o)
     {
         string id = o.Required("id");
-        using var library = new StemLibrary(o.Required("root"));
+        using var library = Open(o);
         if (!library.AcquireWriter(id)) throw new UsageException($"another process holds the writer lock of {id}");
         WriteChunks(library, o, id, o.Int("seed", 1));
         return Finish(library, o, id);
@@ -139,7 +156,7 @@ internal static class Commands
 
     private static int List(Options o)
     {
-        using var library = new StemLibrary(o.Required("root"));
+        using var library = Open(o);
         var tracks = new JsonArray();
         foreach (var info in library.List().OrderBy(t => t.Id, StringComparer.Ordinal)) tracks.Add(TrackDump.InfoJson(info));
         Emit(Event("list", e => e["tracks"] = tracks));
@@ -148,7 +165,7 @@ internal static class Commands
 
     private static int DumpCommand(Options o)
     {
-        using var library = new StemLibrary(o.Required("root"));
+        using var library = Open(o);
         Emit(Event("dump", e => e["dump"] = TrackDump.Track(library, o.Required("id"))));
         return 0;
     }
@@ -158,7 +175,7 @@ internal static class Commands
     private static async Task<int> Follow(Options o)
     {
         string id = o.Required("id");
-        using var library = new StemLibrary(o.Required("root"));
+        using var library = Open(o);
         var info = library.Info(id);
         var separator = new CountingSeparator(info.Sources);
         var decoder = new SilentDecoder(info.NumSamples);

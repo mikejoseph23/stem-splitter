@@ -1,3 +1,5 @@
+using StemSplitter.Core.Audio;
+
 namespace StemSplitter.Core.Library;
 
 /// <summary>What kind of audio a track holds.</summary>
@@ -39,6 +41,9 @@ public sealed record TrackInfo(
     /// <summary>Number of chunks separated so far.</summary>
     public int ReadyCount => ChunksReady.Count(r => r);
 
+    /// <summary>Written in a format newer than this version knows: it can be played, not changed.</summary>
+    public bool IsNewer => Format > LibraryFormat.FormatVersion;
+
     /// <summary>The chunks' sample plan.</summary>
     public Engine.ChunkPlan Plan => new(NumSamples, ChunkSamples);
 }
@@ -55,6 +60,9 @@ public sealed record TrackInfo(
 /// <param name="Pinned">True to keep the track out of eviction.</param>
 /// <param name="SampleRate">Samples per second (44100).</param>
 /// <param name="Channels">Channels (2).</param>
+/// <param name="Artist">Artist for <c>song.json</c> of a format 3 library, if known.</param>
+/// <param name="SongTitle">Title without the artist for <c>song.json</c>; <paramref name="Title"/> when null.</param>
+/// <param name="Decoder">Which decoder made the samples that will be separated; null leaves the <c>decoder</c> file alone.</param>
 public sealed record NewTrack(
     string Id,
     string Title,
@@ -66,7 +74,10 @@ public sealed record NewTrack(
     TrackKind Kind = TrackKind.File,
     bool Pinned = false,
     int SampleRate = 44100,
-    int Channels = 2);
+    int Channels = 2,
+    string? Artist = null,
+    string? SongTitle = null,
+    DecoderKind? Decoder = null);
 
 /// <summary>Who holds a track's writer lock, from this process's point of view.</summary>
 public enum LockState

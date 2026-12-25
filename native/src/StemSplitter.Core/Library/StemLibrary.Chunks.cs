@@ -28,7 +28,7 @@ public sealed partial class StemLibrary
     {
         lock (_gate)
         {
-            Meta(id);
+            Meta(id); // also looks for "deleted", as before every chunk
             if (!AcquireWriter(id)) throw new WriterLockHeldException(id);
             var meta = Meta(id);
             var (start, end) = meta.Bounds(index);
@@ -133,13 +133,16 @@ public sealed partial class StemLibrary
 
     // ------------------------------------------------------------------------------------------- peaks
 
-    /// <summary>Writes the waveform overview (<c>peaks.json</c>) atomically. Needs no lock.</summary>
+    /// <summary>
+    /// Writes the waveform overview (<c>peaks.json</c>) atomically. Needs no lock. Does nothing where this version may not
+    /// write: in a read-only library, and for a song in a newer format.
+    /// </summary>
     public void WritePeaks(string id, Peaks peaks)
     {
         lock (_gate)
         {
-            Meta(id);
-            WriteFileAtomic(Path.Combine(Dir(id), LibraryFormat.PeaksFile), PeaksCalculator.ToJson(peaks));
+            if (Meta(id).IsReadOnly || !CanWrite()) return;
+            LibraryIo.WriteAtomic(_files, Path.Combine(Dir(id), LibraryFormat.PeaksFile), PeaksCalculator.ToJson(peaks));
         }
     }
 
@@ -164,51 +167,57 @@ public sealed partial class StemLibrary
             path = Path.Combine(Dir(id), LibraryFormat.PeaksFile);
         }
         if (!File.Exists(path)) throw new FileNotFoundException($"no peaks for {id}", path);
-        return PeaksCalculator.FromJson(File.ReadAllBytes(path));
+        return PeaksCalculator.FromJson(LibraryIo.ReadAllBytes(path));
     }
 
     /// <summary>
     /// Which decoder made the track's samples: the one named in its <c>decoder</c> file, or <see cref="DecoderKind.Ffmpeg"/>
     /// when there is none (a track from the web version, or from before the built-in decoder).
     /// </summary>
+    /// <exception cref="SongLibraryException">The file names a decoder this version does not know.</exception>
     public DecoderKind DecoderOf(string id)
     {
-        string path;
-        lock (_gate)
-        {
-            Meta(id);
-            path = Path.Combine(Dir(id), LibraryFormat.DecoderFile);
-        }
-        try { return File.Exists(path) ? DecoderNames.KindOf(File.ReadAllText(path)) ?? DecoderKind.Ffmpeg : DecoderKind.Ffmpeg; }
-        catch (IOException) { return DecoderKind.Ffmpeg; }
-        catch (UnauthorizedAccessException) { return DecoderKind.Ffmpeg; }
+        lock (_gate) Meta(id);
+        string word = SongReader.DecoderWord(Dir(id));
+        return DecoderNames.KindOf(word) ?? throw new SongLibraryException(LibraryProblem.UnknownDecoder, word);
+    }
+
+    /// <summary>True when the track's <c>decoder</c> file says exactly this; false for any other word, known or not.</summary>
+    public bool IsDecoder(string id, DecoderKind kind)
+    {
+        lock (_gate) Meta(id);
+        return SongReader.DecoderWord(Dir(id)) == DecoderNames.Of(kind);
     }
 
     /// <summary>
     /// Records which decoder made the track's samples (<see cref="DecoderOf"/>). Only the built-in decoder leaves a file:
     /// ffmpeg is what a missing file means, so a track the web version could also have made looks exactly as it would there.
-    /// Atomic; best effort.
+    /// Needs the writer lock, and takes it for the moment when this library does not hold it.
     /// </summary>
+    /// <exception cref="WriterLockHeldException">Another process is separating the track.</exception>
     public void SetDecoder(string id, DecoderKind kind)
     {
         lock (_gate)
         {
             Meta(id);
-            var path = Path.Combine(Dir(id), LibraryFormat.DecoderFile);
-            try
-            {
-                if (kind == DecoderKind.Ffmpeg) File.Delete(path);
-                else WriteFileAtomic(path, System.Text.Encoding.ASCII.GetBytes(DecoderNames.Of(kind) + "\n"));
-            }
-            catch (IOException) { /* the pin is a safeguard; without it the track reads as an ffmpeg track */ }
-            catch (UnauthorizedAccessException) { }
+            bool already = _held.ContainsKey(id);
+            if (!AcquireWriter(id)) throw new WriterLockHeldException(id);
+            try { WriteDecoder(Dir(id), kind); }
+            finally { if (!already) ReleaseLocked(id); }
         }
+    }
+
+    private void WriteDecoder(string folder, DecoderKind kind)
+    {
+        string path = Path.Combine(folder, LibraryFormat.DecoderFile);
+        if (kind == DecoderKind.Ffmpeg) LibraryIo.Retry(() => File.Delete(path));
+        else LibraryIo.WriteAtomic(_files, path, System.Text.Encoding.ASCII.GetBytes(DecoderNames.Of(kind) + "\n"));
     }
 
     /// <summary>Computes the peaks of <paramref name="wav"/> and writes them if the track has none yet.</summary>
     public void EnsurePeaks(string id, AudioBuffer wav)
     {
-        if (!HasPeaks(id)) WritePeaks(id, PeaksCalculator.Compute(wav));
+        if (!HasPeaks(id) && !Info(id).IsNewer && Access == LibraryAccess.ReadWrite) WritePeaks(id, PeaksCalculator.Compute(wav));
     }
 
     // ----------------------------------------------------------------------------------------- export

@@ -2,7 +2,7 @@ namespace StemSplitter.Core.Platform;
 
 /// <summary>
 /// Where things live on disk. Every path in the app comes from here. The environment variables
-/// <c>STEM_CACHE_DIR</c> (library root, shared with the Python version) and <c>STEM_DATA_DIR</c>
+/// <c>STEM_CACHE_DIR</c> (a plain folder of songs), else <c>STEM_LIBRARY_DIR</c> (a format 3 library), and <c>STEM_DATA_DIR</c>
 /// (settings, models, logs, socket) override the per-OS defaults; tests always set both to temp folders.
 /// <c>STEM_RECORDINGS_DIR</c> overrides the recordings folder; when only <c>STEM_DATA_DIR</c> is set, recordings go under it.
 /// </summary>
@@ -10,6 +10,9 @@ public interface IAppPaths
 {
     /// <summary>The library root, shared with the web version.</summary>
     string LibraryRoot { get; }
+
+    /// <summary>True when that folder is a format 3 library (<c>STEM_LIBRARY_DIR</c>), false when it is a plain folder of songs.</summary>
+    bool LibraryIsShared => false;
 
     /// <summary>Settings, models, logs and the control socket live under here.</summary>
     string DataRoot { get; }

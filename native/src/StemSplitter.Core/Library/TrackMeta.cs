@@ -51,10 +51,13 @@ internal sealed class TrackMeta
         return (start, Math.Min(start + ChunkSamples, NumSamples));
     }
 
+    /// <summary>The full size of <c>stems.i16</c>.</summary>
+    public long StemsBytes => (long)Sources.Length * Channels * NumSamples * 2;
+
     public bool IsComplete => Array.TrueForAll(ChunksReady, r => r);
 
-    public TrackInfo ToInfo() => new(
-        Id, Title, Model, Sources.ToArray(), SampleRate, Channels, NumSamples, ChunkSamples, NumChunks,
+    public TrackInfo ToInfo(string? title = null) => new(
+        Id, title ?? Title, Model, Sources.ToArray(), SampleRate, Channels, NumSamples, ChunkSamples, NumChunks,
         (bool[])ChunksReady.Clone(), Kind, Pinned, Format, Created);
 
     /// <summary>Sets <c>pinned</c> (the one key a process may change on a track it did not create).</summary>
@@ -105,7 +108,7 @@ internal sealed class TrackMeta
         {
             return Parse(JsonNode.Parse(json.ToArray()) as JsonObject, folderName);
         }
-        catch (JsonException)
+        catch (Exception e) when (e is JsonException or ArgumentException) // a key twice is an ArgumentException
         {
             return null;
         }

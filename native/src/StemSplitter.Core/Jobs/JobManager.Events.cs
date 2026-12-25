@@ -8,7 +8,7 @@ public sealed partial class JobManager
     // Events go through a queue to one dedicated thread, so a subscriber can never stall the worker, and subscribers
     // see events in the order they happened.
 
-    private readonly BlockingCollection<JobEvent> _events = new();
+    private readonly BlockingCollection<Action> _events = new();
     private readonly object _eventGate = new();
     private Thread? _pump;
     private int _pending;
@@ -19,27 +19,33 @@ public sealed partial class JobManager
         ArgumentNullException.ThrowIfNull(handler);
         var entry = new Subscription(trackId, handler);
         lock (_gate) _subs.Add(entry);
-        return new Unsubscriber(this, entry);
+        return new Unsubscriber(() => { lock (_gate) _subs.Remove(entry); });
     }
 
-    private sealed class Unsubscriber : IDisposable
+    private sealed class Unsubscriber(Action remove) : IDisposable
     {
-        private readonly JobManager _owner;
-        private readonly Subscription _entry;
-
-        public Unsubscriber(JobManager owner, Subscription entry)
-        {
-            _owner = owner;
-            _entry = entry;
-        }
-
-        public void Dispose()
-        {
-            lock (_owner._gate) _owner._subs.Remove(_entry);
-        }
+        public void Dispose() => remove();
     }
 
     private void Emit(JobEvent e)
+    {
+        Post(() =>
+        {
+            Action<JobEvent>[] targets;
+            lock (_gate)
+                targets = _subs.Where(s => s.TrackId is null || s.TrackId == e.TrackId).Select(s => s.Handler).ToArray();
+            foreach (var handler in targets) Guarded(() => handler(e));
+        });
+        NotifySplit(e.TrackId);
+    }
+
+    private void Guarded(Action handler)
+    {
+        try { handler(); }
+        catch (Exception ex) { _log.LogError(ex, "job subscriber failed"); }
+    }
+
+    private void Post(Action delivery)
     {
         lock (_eventGate)
         {
@@ -50,30 +56,17 @@ public sealed partial class JobManager
                 _pump = new Thread(Pump) { Name = "stem-events", IsBackground = true };
                 _pump.Start();
             }
-            _events.Add(e);
+            _events.Add(delivery);
         }
     }
 
     private void Pump()
     {
-        foreach (var e in _events.GetConsumingEnumerable())
+        foreach (var delivery in _events.GetConsumingEnumerable())
         {
             try
             {
-                Action<JobEvent>[] targets;
-                lock (_gate)
-                    targets = _subs.Where(s => s.TrackId is null || s.TrackId == e.TrackId).Select(s => s.Handler).ToArray();
-                foreach (var handler in targets)
-                {
-                    try
-                    {
-                        handler(e);
-                    }
-                    catch (Exception ex)
-                    {
-                        _log.LogError(ex, "job subscriber failed");
-                    }
-                }
+                Guarded(delivery);
             }
             finally
             {

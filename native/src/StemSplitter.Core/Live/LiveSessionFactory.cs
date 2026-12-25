@@ -92,6 +92,11 @@ public sealed class LiveSessionFactory
             stream.Dispose();
             throw new PlayerRefusedException(policy.LiveCaptureReason ?? CoreText.Get("Live.Unavailable"));
         }
+        if ((keepStems ?? _settings.KeepLiveStems) && _library.AccessProblem is { } refusal)
+        {
+            stream.Dispose();
+            throw new PlayerRefusedException(refusal); // better now than after an hour of playing
+        }
 
         IWindowModel model;
         try { model = _model(); }
@@ -110,7 +115,7 @@ public sealed class LiveSessionFactory
             string title = $"{sourceName} {_clock.UtcNow.ToLocalTime().ToString("yyyy-MM-dd HH.mm", CultureInfo.InvariantCulture)}";
             var meta = new LiveSessionMeta(title, d.Id, d.Sources.ToArray(), d.SampleRate);
             _recovery?.Claim(LiveSessionFolder.Prefix + id); // before the folder exists: the startup pass must not take it for a crash's
-            keep = new LiveKeep(new LiveSessionFolder(_library.Root, id, d.Sources.Count, d.SampleRate, meta), _library, title);
+            keep = new LiveKeep(new LiveSessionFolder(_library.SongsRoot, id, d.Sources.Count, d.SampleRate, meta), _library, title);
         }
 
         var session = new LiveSession(stream, sourceName, model, delay, keep, _options, _loggers.CreateLogger<LiveSession>());

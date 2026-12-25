@@ -1,3 +1,4 @@
+using StemSplitter.Core.Audio;
 using StemSplitter.Core.Library;
 
 namespace StemSplitter.Core.Jobs;
@@ -65,6 +66,9 @@ public sealed record JobManagerOptions
     /// uses, so a track is named the same whichever version opened it first.
     /// </summary>
     public Func<string, string>? TitleOf { get; init; }
+
+    /// <summary>The tags of a file, for the separate title and artist in a format 3 library's <c>song.json</c>.</summary>
+    public Func<string, TrackTags>? TagsOf { get; init; }
 
     /// <summary>How often a followed track's <c>meta.json</c> is re-read (about twice a second).</summary>
     public TimeSpan FollowPoll { get; init; } = TimeSpan.FromMilliseconds(500);

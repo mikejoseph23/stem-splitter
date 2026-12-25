@@ -93,6 +93,21 @@ public class AppPathsTests
     }
 
     [Fact]
+    public void A_plain_folder_wins_over_a_shared_library_and_the_default_is_still_plain()
+    {
+        (string, bool) Library(PlatformKind os, string home, Dictionary<string, string> env) =>
+            For(os, home, env) is var p ? (p.LibraryRoot, p.LibraryIsShared) : default;
+        Assert.Equal(("/Users/m/Library/Caches/stem-splitter", false), Library(PlatformKind.MacOS, "/Users/m", new()));
+        Assert.Equal(("/tmp/shared", true), Library(PlatformKind.MacOS, "/Users/m", new() { ["STEM_LIBRARY_DIR"] = "/tmp/shared" }));
+        Assert.Equal(("/tmp/lib", false),
+            Library(PlatformKind.MacOS, "/Users/m", new() { ["STEM_LIBRARY_DIR"] = "/tmp/shared", ["STEM_CACHE_DIR"] = "/tmp/lib" }));
+        Assert.Equal(("/tmp/shared", true),
+            Library(PlatformKind.MacOS, "/Users/m", new() { ["STEM_LIBRARY_DIR"] = "/tmp/shared", ["STEM_CACHE_DIR"] = "" }));
+        Assert.Equal(("/home/m/songs", true), Library(PlatformKind.Linux, "/home/m", new() { ["STEM_LIBRARY_DIR"] = "~/songs" }));
+        Assert.Equal((@"C:\Users\m\songs", false), Library(PlatformKind.Windows, @"C:\Users\m", new() { ["STEM_CACHE_DIR"] = @"~\songs" }));
+    }
+
+    [Fact]
     public void A_windows_data_root_given_with_forward_slashes_still_joins_cleanly()
     {
         var p = For(PlatformKind.Windows, @"C:\Users\m", new() { ["STEM_DATA_DIR"] = "C:/tmp/data/" });

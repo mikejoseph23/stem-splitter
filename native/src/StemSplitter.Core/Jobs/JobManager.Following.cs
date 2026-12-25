@@ -26,27 +26,23 @@ public sealed partial class JobManager
     private void StartFollowing(Job job)
     {
         var id = job.TrackId;
-        IReadOnlyList<bool> ready;
-        try
+        var ready = _library.TryInfo(id)?.ChunksReady ?? []; // the other process may still be preparing the song
+        if (_library.FindSong(id) is null)
         {
-            ready = _library.Info(id).ChunksReady;
-        }
-        catch (TrackNotFoundException)
-        {
-            lock (_gate)
-            {
-                if (_jobs.TryGetValue(id, out var current) && current == job) DropLocked(id);
-            }
+            lock (_gate) if (IsCurrent(job)) DropLocked(id);
+            NotifySplit(id);
             return;
         }
         lock (_gate)
         {
-            if (!_jobs.TryGetValue(id, out var current) || current != job) return;
+            if (!IsCurrent(job)) return;
+            job.DecoderMatched = false;
             job.Reported = Enumerable.Range(0, ready.Count).Where(i => ready[i]).ToHashSet();
             job.Following = true;
             EnsureFollowerLocked();
             Monitor.PulseAll(_gate);
         }
+        NotifySplit(id);
     }
 
     private void FollowLoop()
@@ -107,7 +103,12 @@ public sealed partial class JobManager
         var id = job.TrackId;
         try
         {
-            var info = _library.Info(id);
+            if (_library.TryInfo(id) is not { } info)
+            {
+                if (_library.FindSong(id) is null) throw new TrackNotFoundException(id);
+                if (_library.GetLockState(id) is LockState.None or LockState.Stale) StopFollowing(job); // it gave up before the first chunk
+                return;
+            }
             Announce(job, info);
             if (info.Complete)
             {
@@ -127,19 +128,20 @@ public sealed partial class JobManager
         }
         catch (TrackNotFoundException) // deleted by the other process
         {
-            lock (_gate)
-            {
-                if (_jobs.TryGetValue(id, out var current) && current == job) DropLocked(id);
-            }
+            lock (_gate) if (IsCurrent(job)) DropLocked(id);
+            NotifySplit(id);
             return;
         }
-        lock (_gate) // we are the writer now: the worker takes it from here
+        StopFollowing(job); // we are the writer now: the worker takes it from here
+    }
+
+    private void StopFollowing(Job job)
+    {
+        lock (_gate)
         {
-            if (_jobs.TryGetValue(id, out var current) && current == job)
-            {
-                job.Following = false;
-                Monitor.PulseAll(_gate);
-            }
+            if (!IsCurrent(job)) return;
+            job.Following = false;
+            Monitor.PulseAll(_gate);
         }
     }
 }
