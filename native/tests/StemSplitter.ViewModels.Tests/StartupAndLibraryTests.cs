@@ -24,6 +24,7 @@ public class StartupAndLibraryTests
     private sealed class ScriptedBus : ICommandBus
     {
         public List<TrackInfo> Tracks { get; set; } = [];
+        public string? Notice { get; set; }
         public bool FirstRunDone { get; set; } = true;
         public List<string> Asked { get; } = [];
         public IReadOnlyList<CommandSpec> Catalog { get; } = [];
@@ -33,7 +34,7 @@ public class StartupAndLibraryTests
             Asked.Add(name);
             object result = name switch
             {
-                "library.list" => new { tracks = Tracks },
+                "library.list" => new { tracks = Tracks, notice = Notice },
                 "settings.get" => new { firstRunDone = FirstRunDone },
                 "doctor" => new
                 {
@@ -88,6 +89,19 @@ public class StartupAndLibraryTests
         await Task.Delay(50);
         Assert.Same(row, vm.Library.Items[0]); // same rows, so a delete prompt that is open stays open
         Assert.True(row.IsConfirmingDelete);
+    }
+
+    [Fact]
+    public async Task What_is_wrong_with_the_library_is_said_in_the_drawer_until_it_is_right_again()
+    {
+        var bus = new ScriptedBus { Tracks = [Track("a")], Notice = "Not enough room." };
+        using var vm = Make(bus);
+        await vm.Library.Open();
+        Assert.Equal("Not enough room.", vm.Library.Notice);
+        Assert.Single(vm.Library.Items);
+        bus.Notice = null;
+        await vm.Library.Refresh();
+        Assert.Null(vm.Library.Notice);
     }
 
     [Fact]

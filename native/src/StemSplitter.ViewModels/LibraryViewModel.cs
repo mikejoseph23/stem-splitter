@@ -46,6 +46,10 @@ public sealed partial class LibraryViewModel : ObservableObject
     [ObservableProperty]
     private bool _hasRecent;
 
+    /// <summary>What is wrong with the library as a whole, in the place of the drawer's introduction; null when all is well.</summary>
+    [ObservableProperty]
+    private string? _notice;
+
     /// <summary>The id of the track that is open now, so the drawer can mark it.</summary>
     public string? ActiveId { get; private set; }
 
@@ -100,7 +104,8 @@ public sealed partial class LibraryViewModel : ObservableObject
         {
             var result = await _bus.RunAsync<LibraryListResult>(UiCommandNames.LibraryList);
             if (!result.Ok) { _onError(result.Error!); return; }
-            Show(result.Value!.Tracks);
+            Notice = UiText.CoreOrNull(result.Value!.Notice);
+            Show(result.Value.Tracks);
         }
         finally { _refreshing = false; }
     }

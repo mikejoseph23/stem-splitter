@@ -16,7 +16,7 @@ public sealed class LibraryListHandler : CommandHandler<NoArgs, LibraryListResul
     protected override Task<LibraryListResult> RunAsync(NoArgs args, CommandContext context)
     {
         var tracks = _library.List().Select(t => CommandWire.Track(t, UsedOrNull(_library, t.Id))).ToList();
-        return Task.FromResult(new LibraryListResult(tracks));
+        return Task.FromResult(new LibraryListResult(tracks, _library.Notice));
     }
 
     internal static DateTimeOffset? UsedOrNull(StemLibrary library, string id)

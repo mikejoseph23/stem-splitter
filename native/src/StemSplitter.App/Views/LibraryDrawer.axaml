@@ -16,8 +16,12 @@
         </Button>
       </Grid>
       <Border Grid.Row="1" BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="0,0,0,1" Padding="24,0,24,16">
-        <TextBlock TextWrapping="Wrap" FontSize="14" Foreground="{StaticResource Ink3Brush}"
-                   Text="{l:Tr Library.Intro}" />
+        <Panel>
+          <TextBlock TextWrapping="Wrap" FontSize="14" Foreground="{StaticResource Ink3Brush}"
+                     Text="{l:Tr Library.Intro}" IsVisible="{Binding Library.Notice, Converter={x:Static ObjectConverters.IsNull}}" />
+          <TextBlock Name="LibraryNotice" TextWrapping="Wrap" FontSize="14" Foreground="{StaticResource Ink3Brush}"
+                     Text="{Binding Library.Notice}" IsVisible="{Binding Library.Notice, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </Panel>
       </Border>
 
       <Grid Grid.Row="2">

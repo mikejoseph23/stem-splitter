@@ -172,7 +172,9 @@ public sealed record ExportArgs
 }
 
 /// <summary><c>library.list</c>.</summary>
-public sealed record LibraryListResult(IReadOnlyList<TrackWire> Tracks);
+/// <param name="Tracks">Every track, most recently used first.</param>
+/// <param name="Notice">One sentence when something is wrong with the library as a whole, else null.</param>
+public sealed record LibraryListResult(IReadOnlyList<TrackWire> Tracks, string? Notice = null);
 
 /// <summary><c>library.info</c>.</summary>
 public sealed record LibraryInfoArgs

@@ -67,6 +67,7 @@ internal static class Formatter
 
     private static void LibraryList(LibraryListResult r, TextWriter o)
     {
+        if (r.Notice is not null) o.WriteLine(r.Notice);
         if (r.Tracks.Count == 0) { o.WriteLine("The library is empty."); return; }
         o.WriteLine($"{"ID",-24} {"Length",-8} {"Parts",-9} Title");
         foreach (var t in r.Tracks)

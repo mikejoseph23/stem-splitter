@@ -76,8 +76,8 @@ public sealed record BenchShareResult(StemSplitter.Core.Hardware.BenchmarkShareM
 
 // ---- results ----
 
-/// <summary><c>library.list</c>: every track, most recently used first.</summary>
-public sealed record LibraryListResult(IReadOnlyList<TrackInfo> Tracks);
+/// <summary><c>library.list</c>: every track, most recently used first, and one sentence when something is wrong with the library.</summary>
+public sealed record LibraryListResult(IReadOnlyList<TrackInfo> Tracks, string? Notice = null);
 
 /// <summary>The waveform overview of a track's mix (as <c>peaks.json</c>).</summary>
 public sealed record PeaksData(int Buckets, IReadOnlyList<float> Min, IReadOnlyList<float> Max);
