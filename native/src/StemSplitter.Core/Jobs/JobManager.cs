@@ -196,9 +196,13 @@ public sealed partial class JobManager : IJobManager, ISplitRequests, IDisposabl
             catch (Exception ex) when (ex is not OperationCanceledException && _options.FallbackModelId is not null) { unavailable = ex; }
             trackId = StemLibrary.TrackIdForFile(sourcePath, separator?.Name ?? _options.FallbackModelId!);
         }
-        lock (_gate)
+        bool known;
+        lock (_gate) known = KnownLocked(trackId);
+        if (known)
         {
-            if (KnownLocked(trackId)) return ActivateLocked(trackId);
+            PutBackOriginal(trackId, sourcePath, title);
+            lock (_gate)
+                if (KnownLocked(trackId)) return ActivateLocked(trackId);
         }
         if (unavailable is not null)
         {
@@ -332,6 +336,13 @@ public sealed partial class JobManager : IJobManager, ISplitRequests, IDisposabl
     }
 
     // ------------------------------------------------------------------------------------- internals
+
+    /// <summary>Adding a song's file again gives it back a lost original. The song opens whether that works or not.</summary>
+    private void PutBackOriginal(string trackId, string sourcePath, string? title)
+    {
+        try { _library.AddSong(new NewSong(trackId, sourcePath, string.IsNullOrEmpty(title) ? FileNames.Stem(sourcePath) : title)); }
+        catch (Exception ex) { _log.LogWarning("the original of {Track} was not put back: {Reason}", trackId, ex.Message); }
+    }
 
     /// <summary>True when submit can skip decoding: queued and decoded already, or complete in the library.</summary>
     private bool KnownLocked(string trackId) =>

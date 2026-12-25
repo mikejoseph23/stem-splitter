@@ -48,6 +48,49 @@ public class SplitRequestTests : IDisposable
     }
 
     [Fact]
+    public void Opening_a_finished_songs_file_again_puts_its_missing_original_back()
+    {
+        string source = _rig.Source(1, 3000);
+        _rig.Manager.Start();
+        string id = _rig.Manager.Submit(source, title: "Mine").Id;
+        _rig.WaitIdle();
+        string folder = _rig.Library.SongFolder(id), original = _rig.Library.SourcePath(id), described = File.ReadAllText(Path.Combine(folder, "song.json"));
+        File.Delete(original);
+        Assert.True(_rig.Manager.Submit(source, title: "Not mine").Complete);
+        Assert.Equal(File.ReadAllBytes(source), File.ReadAllBytes(original));
+        Assert.Equal(described, File.ReadAllText(Path.Combine(folder, "song.json")));
+        Assert.Equal(3, _rig.Order.Length); // nothing was split again
+    }
+
+    [Fact]
+    public void A_finished_song_opens_even_when_its_original_cannot_be_put_back()
+    {
+        string source = _rig.Source(1, 3000);
+        _rig.Manager.Start();
+        string id = _rig.Manager.Submit(source).Id;
+        _rig.WaitIdle();
+        string original = _rig.Library.SourcePath(id);
+        File.Delete(original);
+        File.WriteAllText(Path.Combine(_rig.Root, "library.json"), """{"library_format": 4, "min_reader": 3, "min_writer": 4}"""); // a newer app's now
+        Assert.True(_rig.Manager.Submit(source).Complete);
+        Assert.False(File.Exists(original));
+    }
+
+    [Fact]
+    public void A_finished_song_opens_even_when_copying_its_original_back_fails()
+    {
+        string source = _rig.Source(1, 3000);
+        _rig.Manager.Start();
+        string id = _rig.Manager.Submit(source).Id;
+        _rig.WaitIdle();
+        string original = _rig.Library.SourcePath(id);
+        File.Delete(original);
+        File.Delete(source);
+        Assert.True(_rig.Manager.Submit(source, trackId: id).Complete);
+        Assert.False(File.Exists(original));
+    }
+
+    [Fact]
     public void A_request_splits_an_added_song_and_tells_its_progress()
     {
         string id = Added(1);
