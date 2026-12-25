@@ -47,7 +47,7 @@ public sealed class BusClient
         "id", "ids", "path", "file", "folder", "url", "source", "sourceUrl", "mailtoUrl", "recipient", "body", "code", "detail",
         "peaks", "version", "modelId", "model", "engine", "kind", "stage", "status", "mode", "sha256", "hash", "stems", "sources",
         "outputDevice", "inputDevice", "language", "fixCommand", "systemAudioPermission", "microphonePermission", "outputDir", "files",
-        "trackId",
+        "trackId", "signer",
     };
 
     private readonly ICommandBus _bus;

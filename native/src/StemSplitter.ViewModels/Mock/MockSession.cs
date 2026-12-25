@@ -649,7 +649,23 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 return (null, true);
 
             case UiCommandNames.LibraryList:
-                return (new LibraryListResult(_library.OrderByDescending(t => t.LastUsed).ToList()), false);
+                return (new LibraryListResult(_library.OrderByDescending(t => t.LastUsed).ToList(), Space: new LibrarySpaceInfo(
+                    MockBytes(_library.Where(t => t.Kept)), MockBytes(_library.Where(t => !t.Kept)), 20L << 30)), false);
+
+            case UiCommandNames.LibraryKeep:
+            {
+                var at = _library.FindIndex(t => t.Id == Str(a, "id"));
+                if (at < 0) throw new MockCommandException("That track is no longer in the library.");
+                _library[at] = _library[at] with { Kept = Bool(a, "on") ?? true };
+                return (null, false);
+            }
+
+            case UiCommandNames.AppsList:
+                return (new AppsListResult(Scenario.AllowedApps.ToList()), false);
+
+            case UiCommandNames.AppsRemove:
+                Scenario.AllowedApps.RemoveAll(x => x.Id == Str(a, "id"));
+                return (null, false);
 
             case UiCommandNames.LibraryInfo:
             {
@@ -1211,6 +1227,8 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
         _library.Add(NewTrack("e4d3c2b1a0f9e8d7-htdemucs", "Rehearsal take 3 (set opener)", 301.9, 1) with { LastUsed = now.AddDays(-19) });
     }
 
+    private static long MockBytes(IEnumerable<TrackInfo> tracks) => tracks.Sum(t => t.NumSamples * 4 * t.Sources.Count);
+
     private static TrackInfo NewTrack(string id, string title, double duration, double readyFraction)
     {
         const int chunk = 441000;
@@ -1305,6 +1323,9 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             (UiCommandNames.LibraryList, "List the library.", CommandScope.Batch),
             (UiCommandNames.LibraryInfo, "Describe one library track.", CommandScope.Batch),
             (UiCommandNames.LibraryDelete, "Delete a track from the library.", CommandScope.Batch),
+            (UiCommandNames.LibraryKeep, "Keep a song or stop keeping it.", CommandScope.Batch),
+            (UiCommandNames.AppsList, "List the apps that may ask for splits.", CommandScope.Batch),
+            (UiCommandNames.AppsRemove, "Take away an app's permission.", CommandScope.Batch),
             (UiCommandNames.ModelsList, "List the models.", CommandScope.Batch),
             (UiCommandNames.ModelsInstall, "Install a model.", CommandScope.Batch),
             (UiCommandNames.Doctor, "Check this machine.", CommandScope.Batch),

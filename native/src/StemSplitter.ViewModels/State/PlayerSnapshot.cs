@@ -78,6 +78,15 @@ public sealed record TrackInfo
     /// <summary>Last-used time (UTC), for the library drawer's order and its "2 days ago".</summary>
     [JsonPropertyName("used")] public DateTimeOffset? LastUsed { get; init; }
 
+    /// <summary>Never removed to make room (<c>library.list</c> only).</summary>
+    [JsonPropertyName("kept")] public bool Kept { get; init; }
+
+    /// <summary>Deleting it also takes it away from Play Music Online (<c>library.list</c> only).</summary>
+    [JsonPropertyName("shared")] public bool Shared { get; init; }
+
+    /// <summary>It has added parts or saved versions (<c>library.list</c> only).</summary>
+    [JsonPropertyName("own_work")] public bool OwnWork { get; init; }
+
     /// <summary>Seconds of audio per chunk.</summary>
     [JsonIgnore] public double ChunkSeconds => SampleRate > 0 ? (double)ChunkSamples / SampleRate : 10;
 

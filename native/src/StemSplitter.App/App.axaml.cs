@@ -52,6 +52,8 @@ public sealed class App : Application
             ApplicationMenu.Attach(this, vm.Updates);
             var window = new MainWindow { DataContext = vm };
             desktop.MainWindow = window;
+            // The approval question is a window of its own; it must not keep the app alive once the main window is closed.
+            desktop.ShutdownMode = Avalonia.Controls.ShutdownMode.OnMainWindowClose;
             if (debug is not null)
             {
                 DebugMenu.Attach(window, debug);
@@ -144,6 +146,9 @@ public sealed class App : Application
             _app.Host.Options.Demo,
             _app.Host.Get<IAppRelauncher>(),
             _app.Host.Services.GetService(typeof(DemoSong)) as DemoSong), vm.ShowError);
+
+        // An answer to the approval question, or one taken away from the command line, shows in an open Settings sheet at once.
+        _app.Host.Get<ApprovedApps>().Changed += () => dispatcher.Post(() => { if (vm.Settings.IsOpen) _ = vm.Settings.RefreshApps(); });
 
         // What the engine is doing, in the status window and the first-run sheet while it loads.
         _app.Host.Get<EngineLoadMonitor>().Changed += (_, step) =>

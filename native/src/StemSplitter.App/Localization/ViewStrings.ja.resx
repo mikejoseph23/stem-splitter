@@ -296,6 +296,30 @@
     <value>1日に1回新しいバージョンを探し、インストールする前に確認します。自動ダウンロードを許可したアップデートは終了時にインストールされ、セッション中にインストールされることはありません。</value>
     <comment>Settings: explanation under Check for updates automatically.</comment>
   </data>
+  <data name="Settings.AppsSection" xml:space="preserve">
+    <value>曲を分離できるアプリ</value>
+    <comment>Settings, General: section heading over the apps the user has allowed to ask Stem Splitter for splits. Only shown while there is one.</comment>
+  </data>
+  <data name="Settings.RemoveApp" xml:space="preserve">
+    <value>削除</value>
+    <comment>Settings, Apps that can split songs: button beside an app; it then has to ask again. Short.</comment>
+  </data>
+  <data name="Approval.ChangeLater" xml:space="preserve">
+    <value>これは後で設定で変更できます。</value>
+    <comment>First line under the question whether another app may split songs with Stem Splitter.</comment>
+  </data>
+  <data name="Approval.NoAnswer" xml:space="preserve">
+    <value>応答がない場合、このウインドウは1分後に閉じ、何も許可されません。</value>
+    <comment>Second line under the question whether another app may split songs with Stem Splitter: the window closes by itself.</comment>
+  </data>
+  <data name="Approval.DontAllow" xml:space="preserve">
+    <value>許可しない</value>
+    <comment>Button: the other app may not split songs with Stem Splitter.</comment>
+  </data>
+  <data name="Approval.Allow" xml:space="preserve">
+    <value>許可</value>
+    <comment>Button: the other app may split songs with Stem Splitter.</comment>
+  </data>
   <data name="Settings.CheckNow" xml:space="preserve">
     <value>今すぐアップデートを確認</value>
     <comment>Settings, Updates group: button that checks for a new version right away (and its accessibility name). Linux has no application menu with Check for Updates, so this is the only way there.</comment>
@@ -396,6 +420,10 @@
     <value>ライブ</value>
     <comment>Small red tag on a library row recorded from a live session. Short, about 12 characters.</comment>
   </data>
+  <data name="Library.Kept" xml:space="preserve">
+    <value>保持</value>
+    <comment>Library row: beside a small check mark, this song is never removed to make room. Short.</comment>
+  </data>
   <data name="Library.PartSeparated" xml:space="preserve">
     <value>一部分離済み</value>
     <comment>Library row: next to a small progress bar, the song is only partly separated so far. Lower case, short.</comment>
@@ -408,13 +436,21 @@
     <value>ライブラリから削除</value>
     <comment>Tooltip on a library row's delete (trash) button.</comment>
   </data>
+  <data name="Library.Keep" xml:space="preserve">
+    <value>保持する</value>
+    <comment>A library song's right-click menu, with a check mark when it is on: never remove this song to make room.</comment>
+  </data>
+  <data name="Library.KeepTip" xml:space="preserve">
+    <value>保持した曲が、空き容量を増やすために削除されることはありません。</value>
+    <comment>Tooltip of Keep in a library song's right-click menu.</comment>
+  </data>
+  <data name="Library.Cancel" xml:space="preserve">
+    <value>キャンセル</value>
+    <comment>Button that closes the question whether to delete a song from the library, without deleting it. Short. Not the word used for Keep.</comment>
+  </data>
   <data name="Library.Delete" xml:space="preserve">
     <value>削除</value>
     <comment>Button that confirms deleting a song from the library. Short.</comment>
-  </data>
-  <data name="Library.KeepIt" xml:space="preserve">
-    <value>残す</value>
-    <comment>Button that cancels deleting a song from the library. Short.</comment>
   </data>
   <data name="Recorder.ToggleName" xml:space="preserve">
     <value>録音の開始または停止</value>

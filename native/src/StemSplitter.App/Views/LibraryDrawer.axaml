@@ -16,11 +16,13 @@
         </Button>
       </Grid>
       <Border Grid.Row="1" BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="0,0,0,1" Padding="24,0,24,16">
+        <!-- One line: what is wrong, else what the songs use; an empty library introduces itself. -->
         <Panel>
           <TextBlock TextWrapping="Wrap" FontSize="14" Foreground="{StaticResource Ink3Brush}"
-                     Text="{l:Tr Library.Intro}" IsVisible="{Binding Library.Notice, Converter={x:Static ObjectConverters.IsNull}}" />
-          <TextBlock Name="LibraryNotice" TextWrapping="Wrap" FontSize="14" Foreground="{StaticResource Ink3Brush}"
-                     Text="{Binding Library.Notice}" IsVisible="{Binding Library.Notice, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                     Text="{l:Tr Library.Intro}" IsVisible="{Binding Library.Heading, Converter={x:Static ObjectConverters.IsNull}}" />
+          <TextBlock Name="LibraryHeading" TextWrapping="Wrap" FontSize="14" Foreground="{StaticResource Ink2Brush}" Background="Transparent"
+                     Text="{Binding Library.Heading}" IsVisible="{Binding Library.Heading, Converter={x:Static ObjectConverters.IsNotNull}}"
+                     ToolTip.Tip="{Binding Library.HeadingTip}" AutomationProperties.HelpText="{Binding Library.HeadingTip}" />
         </Panel>
       </Border>
 
@@ -32,9 +34,11 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:LibraryItemViewModel">
                 <Border Classes="libitem" Classes.active="{Binding IsActive}">
-                  <!-- Right-click: export, show the file, delete. The trash can stays for delete; this menu adds nothing to the row. -->
+                  <!-- Right-click: keep, export, show the file, delete. The trash can stays for delete; this menu adds nothing to the row. -->
                   <Border.ContextMenu>
                     <ContextMenu>
+                      <MenuItem Name="KeepItem" Header="{l:Tr Library.Keep}" ToggleType="CheckBox" IsChecked="{Binding IsKept, Mode=OneWay}" Command="{Binding KeepCommand}"
+                                IsVisible="{Binding CanKeep}" ToolTip.Tip="{l:Tr Library.KeepTip}" AutomationProperties.HelpText="{l:Tr Library.KeepTip}" />
                       <MenuItem Header="{l:Tr Library.Export}" Command="{Binding ExportCommand}" ToolTip.Tip="{Binding ExportTip}" ToolTip.ShowOnDisabled="True" />
                       <MenuItem Header="{Binding RevealText}" Command="{Binding RevealCommand}" />
                       <Separator />
@@ -55,6 +59,10 @@
                           </Border>
                           <TextBlock Text="{Binding Length}" Classes="gear" FontSize="13" Foreground="{StaticResource Ink3Brush}" VerticalAlignment="Center" />
                           <TextBlock Text="{Binding Age}" FontSize="13" Foreground="{StaticResource Ink4Brush}" VerticalAlignment="Center" />
+                          <StackPanel Name="KeptMark" Orientation="Horizontal" Spacing="4" IsVisible="{Binding ShowsKept}" VerticalAlignment="Center">
+                            <c:StrokeIcon Data="{StaticResource IconCheck}" Width="13" Height="13" StrokeThickness="2.6" Foreground="{StaticResource Ink2Brush}" VerticalAlignment="Center" />
+                            <TextBlock Text="{l:Tr Library.Kept}" FontSize="13" Foreground="{StaticResource Ink2Brush}" />
+                          </StackPanel>
                           <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding !IsComplete}" VerticalAlignment="Center">
                             <ProgressBar Width="54" MinWidth="0" Height="4" MinHeight="4" CornerRadius="2" Minimum="0" Maximum="1" Value="{Binding Progress}"
                                          Foreground="{StaticResource OkBrush}" Background="#3A3F46" />
@@ -69,13 +77,13 @@
                     </Button>
 
                     <!-- Confirmation, in the row, so nothing pops over the desk. -->
-                    <Border Grid.Row="1" Grid.ColumnSpan="2" IsVisible="{Binding IsConfirmingDelete}" Margin="8,0,8,8" Padding="14" CornerRadius="10"
+                    <Border Name="DeleteQuestion" Grid.Row="1" Grid.ColumnSpan="2" PropertyChanged="OnDeleteQuestionChanged" IsVisible="{Binding IsConfirmingDelete}" Margin="8,0,8,8" Padding="14" CornerRadius="10"
                             BorderThickness="1" BorderBrush="#6F3631" Background="#2F1F1F">
                       <StackPanel Spacing="12">
                         <TextBlock Text="{Binding DeletePrompt}" TextWrapping="Wrap" FontSize="14" Foreground="#FFDCD6" />
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                          <Button Theme="{StaticResource GearButton}" Classes="danger" Height="48" HorizontalAlignment="Stretch" Content="{l:Tr Library.Delete}" Command="{Binding ConfirmDeleteCommand}" />
-                          <Button Grid.Column="1" Theme="{StaticResource GearButton}" Classes="quiet" Height="48" HorizontalAlignment="Stretch" Content="{l:Tr Library.KeepIt}" Command="{Binding CancelDeleteCommand}" />
+                          <Button Name="DeleteConfirm" Theme="{StaticResource GearButton}" Classes="danger" Height="48" HorizontalAlignment="Stretch" Content="{l:Tr Library.Delete}" Command="{Binding ConfirmDeleteCommand}" />
+                          <Button Name="DeleteCancel" Grid.Column="1" Theme="{StaticResource GearButton}" Classes="quiet" Height="48" HorizontalAlignment="Stretch" Content="{l:Tr Library.Cancel}" Command="{Binding CancelDeleteCommand}" />
                         </Grid>
                       </StackPanel>
                     </Border>

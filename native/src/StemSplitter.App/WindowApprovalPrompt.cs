@@ -1,0 +1,53 @@
+using Avalonia.Threading;
+using Microsoft.Extensions.DependencyInjection;
+using StemSplitter.App.Views;
+using StemSplitter.Core.LocalApi;
+using StemSplitter.Core.Platform;
+using StemSplitter.ViewModels;
+
+namespace StemSplitter.App;
+
+/// <summary>
+/// Shows the approval question of the local API in an <see cref="ApprovalWindow"/>. The window stands above other apps' windows and asks
+/// for the focus, which the system may refuse to an app in the background; the Dock icon or the taskbar button then says
+/// that something waits. The main window stays where it is.
+/// </summary>
+public sealed class WindowApprovalPrompt : IApprovalPrompt
+{
+    private readonly IAttention _attention;
+    private readonly TimeProvider _time;
+
+    public WindowApprovalPrompt(IAttention attention, TimeProvider? time = null)
+    {
+        _attention = attention;
+        _time = time ?? TimeProvider.System;
+    }
+
+    /// <summary>For <see cref="Hosting.HostOptions.ApprovalPrompt"/>.</summary>
+    public static IApprovalPrompt Create(IServiceProvider services) => new WindowApprovalPrompt(services.GetRequiredService<IAttention>());
+
+    /// <inheritdoc />
+    public Task<ApprovalAnswer> AskAsync(ApiCaller app, CancellationToken close) =>
+        Dispatcher.UIThread.InvokeAsync(() => ShowAsync(app, close));
+
+    private async Task<ApprovalAnswer> ShowAsync(ApiCaller app, CancellationToken close)
+    {
+        if (close.IsCancellationRequested) return ApprovalAnswer.NoAnswer;
+        var vm = new ApprovalViewModel(app.Name, _time);
+        var window = new ApprovalWindow { DataContext = vm };
+        using var withdrawn = close.Register(vm.Withdraw);
+        IDisposable? signal = null;
+        try
+        {
+            window.Show();
+            window.Activate();
+            if (!window.IsActive) signal = _attention.Ask(window.TryGetPlatformHandle()?.Handle ?? 0);
+            return await vm.Answer;
+        }
+        finally
+        {
+            signal?.Dispose();
+            window.Close();
+        }
+    }
+}

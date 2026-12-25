@@ -13,7 +13,7 @@ internal static class Program
         // The composition root builds every service once; the Application gets the host through its constructor, and
         // the window starts it (the model loads behind the window, not before it).
         // STEM_DEMO=1 (screenshots and demos only) swaps in a silent device and simulated capture sources.
-        var app = AppHost.Create(HostOptions.App.WithDemoFrom(Environment.GetEnvironmentVariable));
+        var app = AppHost.Create(HostOptions.App.WithDemoFrom(Environment.GetEnvironmentVariable) with { ApprovalPrompt = WindowApprovalPrompt.Create });
         var options = AppLaunchOptions.Parse(args);
         if (options.Link is { } link && app.Host.Get<IAppLinkRelay>().HandOver(link))
         {

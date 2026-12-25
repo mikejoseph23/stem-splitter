@@ -1,5 +1,29 @@
 {
   "app-core": {
+    "Api.AppOnly": {
+      "source": "Only the Stem Splitter window lets other apps ask for a split.",
+      "state": "needs_review"
+    },
+    "Api.CouldNotStart": {
+      "source": "Other apps can't ask Stem Splitter to split songs right now. Restart Stem Splitter to try again.",
+      "state": "needs_review"
+    },
+    "Api.NoneOnLinux": {
+      "source": "Other apps can't ask Stem Splitter to split songs on Linux.",
+      "state": "needs_review"
+    },
+    "Api.NotStarted": {
+      "source": "Other apps can't ask Stem Splitter to split songs until it is running.",
+      "state": "needs_review"
+    },
+    "Api.PlainLibrary": {
+      "source": "Other apps can only ask Stem Splitter to split songs in the shared song library.",
+      "state": "needs_review"
+    },
+    "Attention.None": {
+      "source": "This system has no way to point at a window that needs an answer.",
+      "state": "needs_review"
+    },
     "Audio.DeviceFailed": {
       "source": "The audio device failed.",
       "state": "needs_review"
@@ -322,6 +346,10 @@
     },
     "Command.NoHost": {
       "source": "This command needs the Stem Splitter app or a host to be running. Open the app, or start one with `stem-splitter host`, then try again.",
+      "state": "needs_review"
+    },
+    "Command.NoSuchApp": {
+      "source": "No app \"{0}\" may ask for splits. Run `stem-splitter apps list` to see those that may.",
       "state": "needs_review"
     },
     "Command.NoSuchStem": {
@@ -750,6 +778,14 @@
     },
     "Icons.NoneOnLinux": {
       "source": "Linux shows a plain tile for each app, not the app's own icon.",
+      "state": "needs_review"
+    },
+    "Library.KeepBusy": {
+      "source": "This song is being split by another program just now, so it stays kept. Try again when the split is done.",
+      "state": "needs_review"
+    },
+    "Library.LiveAlwaysKept": {
+      "source": "A live session is always kept, because its stems are the only copy. Delete it if you don't need it any more.",
       "state": "needs_review"
     },
     "License.OwnerBuild": {
@@ -1786,6 +1822,10 @@
     }
   },
   "app-ui": {
+    "Approval.Question": {
+      "source": "Allow {0} to split songs with Stem Splitter?",
+      "state": "needs_review"
+    },
     "Benchmark.Checking.Mac": {
       "source": "Checking this Mac",
       "state": "needs_review"
@@ -1990,12 +2030,36 @@
       "source": "Delete the recorded session “{0}”? Its stems are the only copy.",
       "state": "needs_review"
     },
+    "Library.DeleteCaptureShared": {
+      "source": "Delete the recorded session “{0}” from Stem Splitter and Play Music Online? Its stems are the only copy.",
+      "state": "needs_review"
+    },
+    "Library.DeleteCaptureSharedWork": {
+      "source": "Delete the recorded session “{0}” from Stem Splitter and Play Music Online? The parts you added and your saved versions are deleted too. Its stems are the only copy.",
+      "state": "needs_review"
+    },
+    "Library.DeleteShared": {
+      "source": "Delete “{0}” from Stem Splitter and Play Music Online? If it is playing in either app, it stops.",
+      "state": "needs_review"
+    },
+    "Library.DeleteSharedWork": {
+      "source": "Delete “{0}” from Stem Splitter and Play Music Online? The parts you added and your saved versions are deleted too. If it is playing in either app, it stops.",
+      "state": "needs_review"
+    },
     "Library.DeleteTrack": {
       "source": "Delete the stems of “{0}”? The original file is not touched, and opening it again separates it again.",
       "state": "needs_review"
     },
     "Library.ShowIn": {
       "source": "Show in {0}",
+      "state": "needs_review"
+    },
+    "Library.Space": {
+      "source": "Kept: {0} GB. Other songs: {1} of {2} GB.",
+      "state": "needs_review"
+    },
+    "Library.SpaceTip": {
+      "source": "When other songs reach {0} GB, the ones you haven't opened for longest are removed. Kept ones never are.",
       "state": "needs_review"
     },
     "Live.AppsUnsupported": {
@@ -2486,6 +2550,10 @@
       "source": "Show in File Explorer",
       "state": "needs_review"
     },
+    "Settings.AppAllowedOn": {
+      "source": "Allowed on {0}",
+      "state": "needs_review"
+    },
     "Settings.Checking": {
       "source": "Checking this computer",
       "state": "needs_review"
@@ -2528,6 +2596,10 @@
     },
     "Settings.PaneModel": {
       "source": "Model and songs",
+      "state": "needs_review"
+    },
+    "Settings.RemoveAppName": {
+      "source": "Remove {0}",
       "state": "needs_review"
     },
     "Settings.Start": {
@@ -2980,6 +3052,22 @@
     }
   },
   "app-views": {
+    "Approval.Allow": {
+      "source": "Allow",
+      "state": "needs_review"
+    },
+    "Approval.ChangeLater": {
+      "source": "You can change this later in Settings.",
+      "state": "needs_review"
+    },
+    "Approval.DontAllow": {
+      "source": "Don't allow",
+      "state": "needs_review"
+    },
+    "Approval.NoAnswer": {
+      "source": "Without an answer, this closes after a minute and nothing is allowed.",
+      "state": "needs_review"
+    },
     "Benchmark.Close": {
       "source": "Close",
       "state": "needs_review"
@@ -3100,6 +3188,10 @@
       "source": "Input",
       "state": "needs_review"
     },
+    "Library.Cancel": {
+      "source": "Cancel",
+      "state": "needs_review"
+    },
     "Library.Close": {
       "source": "Close library",
       "state": "needs_review"
@@ -3128,8 +3220,20 @@
       "source": "Songs you've opened and live sessions you kept. Their stems stay on this computer, so they open instantly.",
       "state": "needs_review"
     },
+    "Library.Keep": {
+      "source": "Keep",
+      "state": "needs_review"
+    },
     "Library.KeepIt": {
       "source": "Keep it",
+      "state": "needs_review"
+    },
+    "Library.KeepTip": {
+      "source": "A kept song is never removed to make room.",
+      "state": "needs_review"
+    },
+    "Library.Kept": {
+      "source": "Kept",
       "state": "needs_review"
     },
     "Library.LiveSession": {
@@ -3640,6 +3744,10 @@
       "source": "Record or stop recording",
       "state": "needs_review"
     },
+    "Settings.AppsSection": {
+      "source": "Apps that can split songs",
+      "state": "needs_review"
+    },
     "Settings.AutoUpdate": {
       "source": "Check for updates automatically",
       "state": "needs_review"
@@ -3742,6 +3850,10 @@
     },
     "Settings.OutputDevice": {
       "source": "Output device",
+      "state": "needs_review"
+    },
+    "Settings.RemoveApp": {
+      "source": "Remove",
       "state": "needs_review"
     },
     "Settings.Sidebar": {

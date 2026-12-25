@@ -16,6 +16,7 @@ public sealed class GatedCommandBus : ICommandBus
         CommandNames.LibraryList,
         CommandNames.LibraryInfo,
         CommandNames.SettingsGet,
+        CommandNames.AppsList,
         CommandNames.DevicesList,
     ];
 
