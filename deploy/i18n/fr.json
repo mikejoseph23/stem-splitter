@@ -91,6 +91,9 @@
   "live": {
     "note": "<strong>À propos de l'audio en direct.</strong> L'audio en direct sert à vous entraîner sur de la musique à laquelle vous avez déjà accès. Vous êtes responsable du respect des conditions de tout ce que vous y faites passer."
   },
+  "sister": {
+    "body": "<strong>Envie de jouer avec d'autres ?</strong> <a href=\"https://www.playmusiconline.org/\">Play Music Online</a>, des mêmes créateurs, permet de jouer de la musique en direct et en rythme avec des personnes n'importe où. En bêta, pour Mac et Windows (en anglais)."
+  },
   "source": {
     "body": "Stem Splitter est open source, sous licence MIT : <a href=\"https://github.com/mikejoseph23/stem-splitter\">github.com/mikejoseph23/stem-splitter</a>. Signalez-y vos problèmes ou vos idées."
   },

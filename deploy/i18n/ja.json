@@ -91,6 +91,9 @@
   "live": {
     "note": "<strong>ライブオーディオについて。</strong>ライブオーディオは、すでにアクセス権を持っている音楽に合わせて練習するための機能です。この機能を通じて再生するものについて、その利用条件を守る責任はユーザー自身にあります。"
   },
+  "sister": {
+    "body": "<strong>ほかの人と一緒に演奏したいときは。</strong>同じ開発元の<a href=\"https://www.playmusiconline.org/\">Play Music Online</a>なら、離れた場所にいる人とリアルタイムで息の合った演奏ができます。Mac・Windows対応のベータ版です（英語）。"
+  },
   "source": {
     "body": "Stem SplitterはMITライセンスのオープンソースです：<a href=\"https://github.com/mikejoseph23/stem-splitter\">github.com/mikejoseph23/stem-splitter</a>。不具合の報告やアイデアはこちらへお寄せください。"
   },

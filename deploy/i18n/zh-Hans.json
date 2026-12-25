@@ -91,6 +91,9 @@
   "live": {
     "note": "<strong>关于实时音频。</strong>实时音频用于跟着你已有权访问的音乐练习。你有责任遵守你通过它播放的任何内容的使用条款。"
   },
+  "sister": {
+    "body": "<strong>想和其他人一起演奏？</strong>同一团队开发的 <a href=\"https://www.playmusiconline.org/\">Play Music Online</a> 让您与各地的人实时合奏，节奏同步。目前为测试版，支持 Mac 和 Windows（英文）。"
+  },
   "source": {
     "body": "Stem Splitter 以 MIT 许可证开源：<a href=\"https://github.com/mikejoseph23/stem-splitter\">github.com/mikejoseph23/stem-splitter</a>。欢迎在那里反馈问题或提出想法。"
   },

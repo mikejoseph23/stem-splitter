@@ -4110,6 +4110,10 @@
       "source": "Practice bass along with whatever is playing: listen to any app, such as a browser, and mute its bass.",
       "state": "needs_review"
     },
+    "sister.body": {
+      "source": "<strong>Want to play with other people?</strong> <a href=\"https://www.playmusiconline.org/\">Play Music Online</a>, from the same makers, lets you play music live with people anywhere, in time. It's in beta, for Mac and Windows.",
+      "state": "needs_review"
+    },
     "source.body": {
       "source": "Stem Splitter is open source under the MIT licence: <a href=\"https://github.com/mikejoseph23/stem-splitter\">github.com/mikejoseph23/stem-splitter</a>. Report problems or ideas there.",
       "state": "needs_review"

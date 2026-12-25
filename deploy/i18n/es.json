@@ -91,6 +91,9 @@
   "live": {
     "note": "<strong>Sobre Audio en vivo.</strong> Audio en vivo sirve para practicar con música a la que usted ya tiene acceso. Usted es responsable de respetar las condiciones de todo lo que reproduzca con esta función."
   },
+  "sister": {
+    "body": "<strong>¿Quiere tocar con otras personas?</strong> <a href=\"https://www.playmusiconline.org/\">Play Music Online</a>, de los mismos creadores, le permite tocar música en directo y a tiempo con gente de cualquier lugar. En fase beta, para Mac y Windows (en inglés)."
+  },
   "source": {
     "body": "Stem Splitter es de código abierto con licencia MIT: <a href=\"https://github.com/mikejoseph23/stem-splitter\">github.com/mikejoseph23/stem-splitter</a>. Comparta allí cualquier problema o idea."
   },

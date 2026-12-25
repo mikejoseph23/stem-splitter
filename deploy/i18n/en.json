@@ -121,6 +121,10 @@
     "note": "<strong>About live audio.</strong> Live audio is for practicing along with music you already have access to. You are responsible for respecting the terms of whatever you play through it.",
     "@note": "A usage note with legal weight: translate faithfully, do not soften. Live audio is the app's live mode: use the app's translation."
   },
+  "sister": {
+    "body": "<strong>Want to play with other people?</strong> <a href=\"https://www.playmusiconline.org/\">Play Music Online</a>, from the same makers, lets you play music live with people anywhere, in time. It's in beta, for Mac and Windows.",
+    "@body": "Keep the link as it is. Play Music Online is a product name, never translated. The product is in English only: other languages say so in brackets."
+  },
   "source": {
     "body": "Stem Splitter is open source under the MIT licence: <a href=\"https://github.com/mikejoseph23/stem-splitter\">github.com/mikejoseph23/stem-splitter</a>. Report problems or ideas there.",
     "@body": "Keep the link as it is."

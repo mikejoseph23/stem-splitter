@@ -91,6 +91,9 @@
   "live": {
     "note": "<strong>Zu Live-Audio.</strong> Live-Audio dient dazu, zu Musik zu üben, auf die Sie bereits Zugriff haben. Sie sind dafür verantwortlich, die Bedingungen aller Inhalte einzuhalten, die Sie darüber abspielen."
   },
+  "sister": {
+    "body": "<strong>Lust, mit anderen zu spielen?</strong> Mit <a href=\"https://www.playmusiconline.org/\">Play Music Online</a>, von denselben Machern, musizieren Sie live und im Takt mit Menschen an jedem Ort. In der Beta, für Mac und Windows (auf Englisch)."
+  },
   "source": {
     "body": "Stem Splitter ist Open Source unter der MIT-Lizenz: <a href=\"https://github.com/mikejoseph23/stem-splitter\">github.com/mikejoseph23/stem-splitter</a>. Melden Sie dort Probleme oder Ideen."
   },

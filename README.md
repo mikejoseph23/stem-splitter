@@ -16,6 +16,8 @@ The app and the download page are in English, French, German, Spanish, Japanese 
 
 The desktop app reads MP3, AAC and M4A, WAV, FLAC and more with the decoder built into your operating system (Mac: MP3, AAC and M4A, ALAC, WAV, AIFF and FLAC; Windows: MP3, AAC and M4A, WAV, FLAC and WMA; Linux: WAV, FLAC and MP3), so nothing needs installing for those. For other formats (OGG, Opus and the like) it asks you to install [ffmpeg](https://ffmpeg.org) and shows the command: `brew install ffmpeg` on a Mac, `winget install --id Gyan.FFmpeg -e` on Windows, your distribution's package on Linux (`sudo apt install ffmpeg`). Settings > Decoder picks Automatic (the default), Built-in only or ffmpeg only. The app runs ffmpeg as a separate program and never bundles it. The Python web player (`stem-split`, `stem-player`) always needs ffmpeg.
 
+**Want to play with other people?** [Play Music Online](https://www.playmusiconline.org/), from the same makers, lets you play music live with people anywhere, in time. It's in beta, for Mac and Windows.
+
 ## The model
 
 The app does not ship the model. On first run it asks before doing anything, then downloads Meta's official `htdemucs` checkpoint (pinned by SHA-256) and builds the model on your own computer from a weightless template bundled with the app. Nothing is uploaded.
