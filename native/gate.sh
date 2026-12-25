@@ -59,6 +59,14 @@ case "$mode" in
   *) echo "usage: native/gate.sh fast|slow|hardware|windows|linux [options]" >&2; exit 2 ;;
 esac
 
+# No test may find the real library of whoever runs this, not even one that forgets to say where its own is (the remote
+# lanes do the same on their machines). The slow and hardware lanes use the installed model, so they keep the data folder.
+gate_home="$(mktemp -d "${TMPDIR:-/tmp}/stem-gate.XXXXXX")"
+trap 'rm -rf "$gate_home"' EXIT
+export STEM_CACHE_DIR="$gate_home/library"
+[[ "$mode" != fast ]] || export STEM_DATA_DIR="$gate_home/data" STEM_RECORDINGS_DIR="$gate_home/recordings"
+unset STEM_LIBRARY_DIR STEM_MOVE_LIBRARY
+
 start_all=$SECONDS
 step() { printf '\n== %s ==\n' "$*"; }
 took() { printf '   (%ds)\n' $((SECONDS - $1)); }
