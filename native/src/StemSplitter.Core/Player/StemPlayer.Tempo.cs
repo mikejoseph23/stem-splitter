@@ -276,7 +276,8 @@ public sealed partial class StemPlayer
         {
             var ids = _settings.TrackTempoIds();
             if (ids.Count == 0 || _library.List().Count == 0) return 0;
-            var gone = ids.Where(id => !_library.Has(id)).ToHashSet(StringComparer.Ordinal);
+            // A song that is still to be moved here is not gone. Asked first: a song on its way is always in one of the two.
+            var gone = ids.Where(id => !_library.IsElsewhere(id) && !_library.Has(id)).ToHashSet(StringComparer.Ordinal);
             if (gone.Count == 0) return 0;
             int removed;
             lock (_gate)

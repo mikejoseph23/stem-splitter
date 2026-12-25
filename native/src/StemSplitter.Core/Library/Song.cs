@@ -129,6 +129,18 @@ internal static class SongReader
     public static long MetaFormat(string folder) =>
         JsonFile.Read(Path.Combine(folder, LibraryFormat.MetaFile), out var raw) == JsonRead.Ok ? JsonFile.Whole(raw!["format"]) ?? 1 : 1;
 
+    /// <summary>True when <c>meta.json</c> describes this folder and <c>stems.i16</c> is all there.</summary>
+    public static bool HasUsableMeta(string folder)
+    {
+        try
+        {
+            var stems = new FileInfo(Path.Combine(folder, LibraryFormat.StemsFile));
+            return stems.Exists && TrackMeta.Parse(LibraryIo.ReadAllBytes(Path.Combine(folder, LibraryFormat.MetaFile)), Path.GetFileName(folder)) is { } meta
+                && stems.Length >= meta.StemsBytes;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }
+
     /// <summary>The word in the <c>decoder</c> file, lower case; <c>ffmpeg</c> when there is no file.</summary>
     public static string DecoderWord(string folder)
     {

@@ -214,4 +214,17 @@ public class TempoCorrectionPlayerTests
         await delete.HandleAsync(JsonSerializer.SerializeToElement(new { id = track.Id }), Context);
         Assert.Empty(rig.Settings.TrackTempoIds());
     }
+
+    [Fact]
+    public async Task A_start_keeps_the_tempo_of_a_song_that_is_still_to_be_moved_into_the_library()
+    {
+        using var temp = new TempDir("stem-prune");
+        Directory.CreateDirectory(temp.Combine("still-there"));
+        using var rig = new PlayerRig(otherSongs: temp.Path);
+        await rig.LoadAsync(97, 50_000);
+        rig.Settings.SetTrackTempo("still-there", new TrackTempo(Bpm: 90));
+        rig.Settings.SetTrackTempo("long-gone", new TrackTempo(Bpm: 90));
+        Assert.Equal(1, rig.Player.PruneTrackTempos());
+        Assert.Equal(new[] { "still-there" }, rig.Settings.TrackTempoIds());
+    }
 }

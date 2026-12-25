@@ -16,6 +16,12 @@ public interface ILibraryFiles
 
     /// <summary>Free bytes on the drive that holds <paramref name="folder"/>, or null when the system does not say.</summary>
     long? FreeBytes(string folder);
+
+    /// <summary>
+    /// True when a folder can be renamed from <paramref name="from"/> into <paramref name="to"/>, so nothing has to be
+    /// copied. Both must exist.
+    /// </summary>
+    bool SameDrive(string from, string to);
 }
 
 /// <summary>What .NET itself offers. Right on macOS and Linux, where a rename replaces the target and files are sparse.</summary>
@@ -36,5 +42,28 @@ public class PortableLibraryFiles : ILibraryFiles
             return new DriveInfo(OperatingSystem.IsWindows() ? Path.GetPathRoot(full)! : full).AvailableFreeSpace;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { return null; }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>Asked by doing it, with an empty folder: drive letters and mount points don't tell the whole story.</remarks>
+    public virtual bool SameDrive(string from, string to)
+    {
+        string name = ".probe-" + Guid.NewGuid().ToString("N")[..12];
+        string here = Path.Combine(from, name), there = Path.Combine(to, name);
+        try
+        {
+            Directory.CreateDirectory(here);
+            Library.LibraryIo.Retry(() => Directory.Move(here, there));
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+        finally
+        {
+            foreach (string probe in new[] { here, there })
+            {
+                try { if (Directory.Exists(probe)) Directory.Delete(probe); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            }
+        }
     }
 }

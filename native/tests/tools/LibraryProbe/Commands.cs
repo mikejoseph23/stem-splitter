@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using StemSplitter.Core.Audio;
 using StemSplitter.Core.Jobs;
 using StemSplitter.Core.Library;
+using StemSplitter.Core.Platform;
 
 namespace LibraryProbe;
 
@@ -20,6 +21,7 @@ internal static class Commands
                 case "write": return Write(options);
                 case "list": return List(options);
                 case "dump": return DumpCommand(options);
+                case "move": return Move(options);
                 case "follow": return await Follow(options);
                 default: return Usage($"unknown command {argv[0]}");
             }
@@ -33,7 +35,7 @@ internal static class Commands
     private static int Usage(string message)
     {
         Console.Error.WriteLine("LibraryProbe: " + message);
-        Console.Error.WriteLine("commands: create, add, write, list, dump, follow (see Program.cs)");
+        Console.Error.WriteLine("commands: create, add, write, list, dump, move, follow (see Program.cs)");
         return 2;
     }
 
@@ -152,6 +154,39 @@ internal static class Commands
         library.ReleaseWriter(id);
         Emit(Event("finished", e => e["dump"] = TrackDump.Track(library, id)));
         return 0;
+    }
+
+    /// <summary>Moves an older library's songs into a shared one, once. Both folders are named, never looked up.</summary>
+    private static int Move(Options o)
+    {
+        string older = o.Required("older"), root = o.Required("root"), stop = o.Get("stop-after", "");
+        if (o.Flag("await-go"))
+        {
+            Emit(Event("waiting"));
+            Console.In.ReadLine();
+        }
+        using var mover = new LibraryMover(new LibraryPlace(root, true, older, MoveFrom: older), o.Flag("copy") ? new OtherDrive() : new PortableLibraryFiles())
+        {
+            AfterStep = step =>
+            {
+                if (step != stop) return;
+                Emit(Event("stopped"));
+                Thread.Sleep(Timeout.Infinite); // the test kills this process here
+            },
+        };
+        var result = mover.RunOnce();
+        Emit(Event("moved", e =>
+        {
+            e["moved"] = new JsonArray(result.Moved.Select(id => (JsonNode)id).ToArray());
+            e["waiting"] = new JsonArray(result.Waiting.Select(id => (JsonNode)id).ToArray());
+        }));
+        return 0;
+    }
+
+    /// <summary>Says that the two folders are on different drives, so songs are copied.</summary>
+    private sealed class OtherDrive : PortableLibraryFiles
+    {
+        public override bool SameDrive(string from, string to) => false;
     }
 
     private static int List(Options o)

@@ -9,8 +9,10 @@ using LibraryProbe;
 //   add     --root R --id ID --source FILE [--title T] [--keep] [--await-go]
 //   list    --root R
 //   dump    --root R --id ID
+//   move    --older O --root R [--copy] [--stop-after STEP] [--await-go]   (songs from plain folder O into format 3 library R)
 //   follow  --root R --id ID [--poll-ms 50] [--timeout-s 60]
 //
+// --copy moves as if R were on another drive. --stop-after prints {"event":"stopped"} at a step of LibraryMover and hangs there.
 // --shared (all commands) opens R as a format 3 library instead of a plain folder.
 // --await-go prints {"event":"waiting"} and blocks until a line arrives on stdin (so a test can attach a follower first).
 // --keep-lock holds the writer lock after the last write, until stdin closes (a writer that is still alive).

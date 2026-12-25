@@ -31,9 +31,10 @@ internal sealed class PlayerRig : IDisposable
         HeldChunk? held = null,
         int loopFade = 0,
         double minLoopSeconds = 10.0 / SampleRate,
-        Core.Tempo.ITempoDetector? tempo = null)
+        Core.Tempo.ITempoDetector? tempo = null,
+        string? otherSongs = null)
     {
-        Jobs = new JobRig(chunkSamples);
+        Jobs = new JobRig(chunkSamples, library: otherSongs is null ? null : new Core.Library.StemLibraryOptions { OtherSongs = otherSongs });
         configure?.Invoke(Jobs.Separator);
         _held = held;
         held?.Attach(Jobs.Separator);

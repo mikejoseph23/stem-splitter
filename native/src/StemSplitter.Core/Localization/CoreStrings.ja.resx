@@ -428,6 +428,10 @@
     <value>{0}がSHA-256と一致しません。</value>
     <comment>Model check. {0} a file name. Keep SHA-256 as is.</comment>
   </data>
+  <data name="Library.NoSpaceToMove" xml:space="preserve">
+    <value>曲を共有ライブラリに移動するための空き容量が足りないため、曲は元のフォルダーに残っています。{0} GBを空けてから、Stem Splitterを再起動してください。</value>
+    <comment>Shown at the top of the library drawer and by the doctor command. Songs are moved once to a folder shared with Play Music Online. {0} is how many more gigabytes must be free, such as 1.4.</comment>
+  </data>
   <data name="Library.ReadOnly" xml:space="preserve">
     <value>新しいアプリがライブラリを更新したため、このバージョンでは曲を開くことはできますが、変更はできません。Stem Splitterをアップデートしてください。</value>
     <comment>Error about the song library folder that Stem Splitter shares with Play Music Online. A newer app changed it, so this version may only read it.</comment>

@@ -65,6 +65,9 @@ public static class LibraryFormat
     /// <summary>A song being removed.</summary>
     public const string TrashPrefix = ".trash-";
 
+    /// <summary>Songs being copied into the library from another drive.</summary>
+    public const string MovingFolder = ".moving";
+
     /// <summary>Waveform buckets in <c>peaks.json</c>.</summary>
     public const int PeakBuckets = 2000;
 

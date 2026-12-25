@@ -428,6 +428,10 @@ Pour accepter et configurer, exécutez : stem-splitter models install {0} --ac
     <value>{0} ne correspond pas à son empreinte SHA-256.</value>
     <comment>Model check. {0} a file name. Keep SHA-256 as is.</comment>
   </data>
+  <data name="Library.NoSpaceToMove" xml:space="preserve">
+    <value>Il n'y a pas assez d'espace libre pour déplacer vos morceaux vers la bibliothèque partagée. Ils restent dans leur ancien dossier. Libérez {0} Go, puis redémarrez Stem Splitter.</value>
+    <comment>Shown at the top of the library drawer and by the doctor command. Songs are moved once to a folder shared with Play Music Online. {0} is how many more gigabytes must be free, such as 1.4.</comment>
+  </data>
   <data name="Library.ReadOnly" xml:space="preserve">
     <value>Une application plus récente a mis à jour la bibliothèque : cette version peut ouvrir les morceaux, mais ne peut rien modifier. Mettez Stem Splitter à jour.</value>
     <comment>Error about the song library folder that Stem Splitter shares with Play Music Online. A newer app changed it, so this version may only read it.</comment>

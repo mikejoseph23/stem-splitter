@@ -3,7 +3,7 @@ namespace StemSplitter.Core.Library;
 /// <summary>How the songs lie in the library folder.</summary>
 public enum LibraryLayout
 {
-    /// <summary>A plain folder of songs (<c>STEM_CACHE_DIR</c>, and the default folder until songs are moved).</summary>
+    /// <summary>A plain folder of songs: <c>STEM_CACHE_DIR</c>, or the folder of versions up to 2.1.1 while its songs are not moved.</summary>
     Plain,
 
     /// <summary>A format 3 library: <c>library.json</c>, and the songs in <c>songs/</c>.</summary>
@@ -37,6 +37,15 @@ public sealed record StemLibraryOptions
 
     /// <summary>Plain folder or format 3 library.</summary>
     public LibraryLayout Layout { get; init; } = LibraryLayout.Plain;
+
+    /// <summary>
+    /// The folder of song folders that is not this library but can hold songs too: the older one while songs are moved, or
+    /// the shared one while the older one is in use. Null when there is only one. See <see cref="LibraryPlace"/>.
+    /// </summary>
+    public string? OtherSongs { get; init; }
+
+    /// <summary>One sentence for the person when songs could not be moved (<see cref="LibraryPlace.Problem"/>).</summary>
+    public string? PlaceProblem { get; init; }
 
     /// <summary>
     /// How long a deleted song's folder stays, so every app can close its files. Null: 3 seconds in a format 3 library,

@@ -428,6 +428,10 @@ Um zuzustimmen und die Einrichtung zu starten, führen Sie aus: stem-splitter mo
     <value>{0} stimmt nicht mit dem erwarteten SHA-256 überein.</value>
     <comment>Model check. {0} a file name. Keep SHA-256 as is.</comment>
   </data>
+  <data name="Library.NoSpaceToMove" xml:space="preserve">
+    <value>Es ist nicht genug Speicherplatz frei, um Ihre Titel in die gemeinsame Mediathek zu verschieben. Sie bleiben im alten Ordner. Geben Sie {0} GB frei und starten Sie Stem Splitter dann neu.</value>
+    <comment>Shown at the top of the library drawer and by the doctor command. Songs are moved once to a folder shared with Play Music Online. {0} is how many more gigabytes must be free, such as 1.4.</comment>
+  </data>
   <data name="Library.ReadOnly" xml:space="preserve">
     <value>Eine neuere App hat die Mediathek aktualisiert. Diese Version kann Titel öffnen, aber nichts ändern. Aktualisieren Sie Stem Splitter.</value>
     <comment>Error about the song library folder that Stem Splitter shares with Play Music Online. A newer app changed it, so this version may only read it.</comment>
