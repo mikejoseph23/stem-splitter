@@ -90,6 +90,7 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
         RegisterCommands(services, options, os);
         RegisterLive(services, options, os);
         RegisterUpdates(services, options, os);
+        RegisterLocalApi(services, options, os, env);
     }
 
     private static void RegisterFakes(IServiceCollection services, HostOptions options)

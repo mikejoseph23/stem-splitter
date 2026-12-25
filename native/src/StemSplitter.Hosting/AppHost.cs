@@ -9,6 +9,7 @@ using StemSplitter.Core.Live;
 using StemSplitter.Core.Platform;
 using StemSplitter.Core.Player;
 using StemSplitter.Core.Settings;
+using StemSplitter.Hosting.Api;
 using StemSplitter.Hosting.Control;
 
 namespace StemSplitter.Hosting;
@@ -82,6 +83,9 @@ public sealed class AppHost : IAsyncDisposable
     /// <summary>The control server. <see cref="ControlServer.StartAsync"/> opens the socket; the host (not <see cref="StartAsync"/>) decides when.</summary>
     public ControlServer Control => Host.Get<ControlServer>();
 
+    /// <summary>The local API for Play Music Online; off except in the window app. <see cref="StartWithControlAsync"/> starts it.</summary>
+    public LocalApiServer Api => Host.Get<LocalApiServer>();
+
     /// <summary>What the machine's tier allows; <see cref="TierPolicy.Unmeasured"/> until <see cref="StartAsync"/> has run.</summary>
     public TierPolicy Tier => Host.Get<ITierPolicySource>().Current;
 
@@ -149,14 +153,24 @@ public sealed class AppHost : IAsyncDisposable
 
     /// <summary>
     /// Starts what a foreground process needs (the window app, the headless host): refuses to run beside another copy,
-    /// starts everything, then opens the control socket so other terminals and tools can drive this one.
+    /// opens the local API (before the model loads, so it can answer that the app is starting; a failure there never stops
+    /// the app), starts everything, then opens the control socket so other terminals and tools can drive this one.
     /// </summary>
     /// <exception cref="ControlEndpointException">Another copy is running on the same data folder. The host has not been started.</exception>
     public async Task StartWithControlAsync(CancellationToken ct = default)
     {
         await Control.EnsureFreeAsync(ct).ConfigureAwait(false); // a second copy must not load a second model
-        await StartAsync(ct).ConfigureAwait(false);
-        await Control.StartAsync(ct).ConfigureAwait(false);
+        Api.Start();
+        try
+        {
+            await StartAsync(ct).ConfigureAwait(false);
+            await Control.StartAsync(ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            await Api.DisposeAsync().ConfigureAwait(false); // an app that did not start must not be found
+            throw;
+        }
     }
 
     /// <summary>
@@ -209,6 +223,7 @@ public sealed class AppHost : IAsyncDisposable
             // The player first, so nothing is feeding the device while it closes; then the worker, which finishes the
             // chunk it is on and releases its writer locks; then the settings, which may still hold a delayed write.
             // A host that never started has nothing running, and resolving the player would load the model.
+            Host.Get<LocalApiServer>().DisposeAsync().AsTask().GetAwaiter().GetResult(); // no new requests while shutting down
             if (started)
             {
                 Host.Get<ControlServer>().DisposeAsync().AsTask().GetAwaiter().GetResult(); // no new commands while shutting down

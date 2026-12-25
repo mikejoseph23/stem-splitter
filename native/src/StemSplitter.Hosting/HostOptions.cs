@@ -77,11 +77,20 @@ public sealed record HostOptions
     /// </summary>
     public bool AppUpdates { get; init; }
 
+    /// <summary>
+    /// The app head: serve the local API to Play Music Online (<c>docs/local-api.md</c>) and take <c>stem-splitter://</c>
+    /// links from other copies of the program. Every other head goes without, and so does a host built with <see cref="UseFakes"/>.
+    /// </summary>
+    public bool LocalApi { get; init; }
+
+    /// <summary>Tests: serve the local API over this instead of the system's own transport.</summary>
+    internal ILocalApiTransport? LocalApiTransport { get; init; }
+
     /// <summary>Real seams for this OS, paths from the environment (the CLI, MCP and the headless host).</summary>
     public static HostOptions Production { get; } = new();
 
-    /// <summary>The desktop app: <see cref="Production"/> plus the platform's updater.</summary>
-    public static HostOptions App { get; } = new() { AppUpdates = true };
+    /// <summary>The desktop app: <see cref="Production"/> plus the platform's updater and the local API.</summary>
+    public static HostOptions App { get; } = new() { AppUpdates = true, LocalApi = true };
 
     /// <summary>
     /// A host for tests: fakes for every seam that touches the OS, and library and data roots under
