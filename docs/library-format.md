@@ -9,7 +9,7 @@ The key words MUST, SHOULD and MAY are used in their usual sense. "Song" and "tr
 This document has two parts.
 
 - **[Part 1, format 2](#part-1-format-2):** what Stem Splitter 2.1.1 and the web version do today. Implemented.
-- **[Part 2, format 3](#part-2-format-3-the-shared-library):** the library Stem Splitter shares with Play Music Online (PMO). **Agreed, not implemented yet.** Planned for Stem Splitter 2.2.0. Until then no released program reads or writes any of it.
+- **[Part 2, format 3](#part-2-format-3-the-shared-library):** the library Stem Splitter shares with Play Music Online (PMO). **Proposed, waiting for approval. Not implemented yet.** Planned for Stem Splitter 2.2.0. Until then no released program reads or writes any of it.
 
 Format 3 is about the library: where it is, and new small files beside the old ones. The song description `meta.json` and the audio in `stems.i16` keep their format 2 form exactly, and `meta.json` still says `"format": 2`. Where Part 2 says something different from Part 1, Part 2 is right for a format 3 library.
 
@@ -47,6 +47,7 @@ Part 2, format 3 (not implemented yet):
 - [Song ids](#song-ids)
 - [library.json](#libraryjson)
 - [Rules for the small files](#rules-for-the-small-files)
+- [Files on Windows](#files-on-windows)
 - [song.json](#songjson)
 - [Added parts](#added-parts)
 - [Saved versions](#saved-versions)
@@ -105,7 +106,7 @@ The root is created if missing. Immediate children whose names start with a dot 
 |---|---|---|
 | `meta.json` | the writer-lock holder only | Replaced atomically. Written last when a track is created. |
 | `source.<ext>` | the creator | `<ext>` is the original file name's extension, lower-cased, including the dot (`.m4a`, `.wav`), or `.bin` when it has none. Also recorded as `source_ext`. Kept so an interrupted track can be resumed. |
-| `stems.i16` | the writer-lock holder only | Pre-allocated at full size when the track is created. |
+| `stems.i16` | the writer-lock holder only | Pre-allocated at full size when the track is created. On Windows it takes its full size on disk at once (see [stems.i16](#stemsi16)). |
 | `peaks.json` | any process | Atomic replace. Contents are a pure function of the decoded audio, so concurrent writers produce the same data. |
 | `decoder` | the writer-lock holder only | See [decoder](#decoder). |
 | `used` | any process | Created or touched on use. |
@@ -161,7 +162,7 @@ Raw signed 16-bit **little-endian** integers with no header, planar, in this ord
 ((s * channels + c) * N + i) * 2
 ```
 
-The file size is exactly `S * channels * N * 2` bytes. It is created at full size when the track is created (zero-filled, usually sparse), so the region of a chunk whose flag is false contains zeros or half-written data and MUST NOT be read as audio.
+The file size is exactly `S * channels * N * 2` bytes. It is created at full size when the track is created (zero-filled; sparse on macOS and Linux, but **not on Windows today**, where a 4 minute song takes 169 MB as soon as it is created), so the region of a chunk whose flag is false contains zeros or half-written data and MUST NOT be read as audio.
 
 Because chunks are slices of a source-major layout, one chunk is `S * channels` separate runs of `min(C, N - i*C)` samples each, not one contiguous block. To read chunk `i` as a `[S][channels][n]` array, read each `(s, c)` run at offset `((s * channels + c) * N + i * C) * 2`.
 
@@ -210,6 +211,8 @@ Two decoders can start the same MP3 or M4A a few hundred samples apart. All chun
 
 **Replacing a JSON file** (`meta.json`, `peaks.json`): write the full new content to a temp file in the same folder, flush and `fsync` it, then rename it over the target (`rename` on POSIX, `os.replace` semantics). A reader therefore sees either the old file or the new one, never a partial one. Temp names SHOULD be unique per process (`meta.json.<pid>.<random>.tmp`) so two processes never share one.
 
+**Today on Windows** the C# version renames with .NET's `File.Move(overwrite: true)` and doesn't try again. That call is refused ("access denied") while any process has the target open, even one that shares everything. So a follower that reads `meta.json` at the wrong moment can make a chunk commit fail. The exception is `UnauthorizedAccessException`, which is not an `IOException`. The split then stops with an error. Nothing is damaged: the flag is taken back, and starting the split again computes that chunk again. Several of its readers (`File.ReadAllBytes`, `File.ReadAllText`) also open small files without delete sharing. Format 3 says how to do both right: [Files on Windows](#files-on-windows).
+
 **Committing a chunk** (writer-lock holder only), strictly in this order:
 
 1. Write the chunk's samples into `stems.i16` (every `(s, c)` run).
@@ -257,7 +260,7 @@ At most one process at a time computes a track. It announces that by holding `<t
 A process that wants a track but finds a live lock does not compute it. It follows:
 
 1. Poll `meta.json` about **twice a second**. Re-read it when its modification time, size or file identity changed since the last read (a replace always changes the identity).
-2. Compare `chunks_ready` with the last look. For each chunk that is newly true, in index order, announce it (`chunk_ready`) and make its samples available to playback. A true flag means the samples are on disk and final; reading them through a memory map or a plain read is safe.
+2. Compare `chunks_ready` with the last look. For each chunk that is newly true, in index order, announce it (`chunk_ready`) and make its samples available to playback. A true flag means the samples are on disk and final; reading them through a memory map or a plain read gives the right samples. (On Windows a memory map also stops the song from being deleted, so format 3 forbids it there: [Files on Windows](#files-on-windows).)
 3. When every flag is true, announce `done`.
 4. If `writer.lock` is absent or stale while chunks are still missing, take it over as above, re-read `meta.json`, announce flags that appeared meanwhile, then continue computing the missing chunks.
 5. If the track folder disappears, stop following: the track was deleted.
@@ -326,6 +329,8 @@ The library is capped (default **20 GB**; a setting in each version). After a tr
 
 Deleting a track removes its folder recursively. A user-initiated delete is allowed at any time, including while another process follows it; a writer or follower whose folder has vanished drops the track.
 
+**Today** both versions delete the folder where it stands and ignore errors. On Windows that can stop halfway when another process has a file open without delete sharing, or has one mapped into memory, and leaves a folder with some of its files. If `meta.json` is among the deleted ones, the track is gone from the list and the rest is leftovers. Format 3 renames the folder first: [Deleting a song](#deleting-a-song).
+
 ## Versions
 
 - A missing `format` means 1. Format 1 and format 2 are **both readable and writable** by any implementation. Format 2 added: the optional `meta.json` keys `format`, `kind` and `pinned`, the `used` file and the `writer.lock` file. Nothing else differs.
@@ -357,7 +362,7 @@ Tests MUST copy the library to a temp folder before opening it, because opening 
 
 ## Part 2: format 3, the shared library
 
-**Not implemented yet.** Everything from here to the end is the agreed contract for Stem Splitter 2.2.0 and for PMO's Library, not a description of a released program.
+**Proposed, waiting for approval. Not implemented yet.** Everything from here to the end is the proposed contract for Stem Splitter 2.2.0 and for PMO's Library, not a description of a released program.
 
 ## Words
 
@@ -382,7 +387,7 @@ Two environment variables change this:
 2. Otherwise `STEM_LIBRARY_DIR`, if set and not empty: a format 3 library in that folder instead of the usual one. Nothing is moved into it automatically.
 3. Otherwise the folder in the table.
 
-`STEM_CACHE_DIR` wins when both are set, because tests set it to stay away from the real library. PMO ignores `STEM_CACHE_DIR` and MAY honour `STEM_LIBRARY_DIR`. A leading `~` is expanded in both.
+`STEM_CACHE_DIR` wins when both are set, because tests set it to stay away from the real library. PMO ignores `STEM_CACHE_DIR` and MAY honour `STEM_LIBRARY_DIR`. A leading `~` is expanded in both. On Windows choose a short folder: whole paths should stay well under 260 characters, because not every program can open longer ones.
 
 Don't share a plain folder with Stem Splitter 2.1.1 or older: it takes a song without `meta.json` for leftovers and deletes it when the same file is split.
 
@@ -466,10 +471,11 @@ These hold for `library.json`, `song.json`, `parts/*.json` and `mixes/*.json`.
 **Writing:**
 
 - One JSON object, UTF-8, no byte order mark.
-- Write the whole file under a temporary name in the same folder (`<final name>.<random>.tmp`), flush it to disk, and rename it over the target. On Windows, if the rename is refused because a reader has the file open, try again for up to a second.
+- Write the whole file under a temporary name in the same folder (`<final name>.<random>.tmp`), flush it to disk, and rename it over the target. On Windows this needs a particular call and a retry: [Files on Windows](#files-on-windows).
 - To change a file, read it fresh, change only your own keys, and write back every other key as it was.
 - No lock is needed. If two apps change the same file, the last one wins. That is accepted: each item is its own file, so two apps rarely meet.
 - Text is stored exactly as the person typed it. Don't convert it to another Unicode normal form.
+- **A title, name or other text never becomes a file name in the library.** Files are named by id only. Two ways of writing the same accented letter would make two files, and on Windows and usually on a Mac `ABC` and `abc` are one file.
 - Times are Unix seconds, UTC. Whole numbers are enough.
 
 **Reading:**
@@ -479,6 +485,32 @@ These hold for `library.json`, `song.json`, `parts/*.json` and `mixes/*.json`.
 - A whole number may be written as `5` or `5.0`. Both mean 5. `true` and `false` are not numbers, and `1` is not `true`.
 - A missing `version` means 1. A file with a higher `version` than the app knows is read as far as possible and MUST NOT be changed. It may be deleted if the person asks.
 - "The file can't be opened just now" is not "damaged" and not "missing". Try again; don't replace it.
+- Read the whole file at once and close it. Don't keep it open.
+
+## Files on Windows
+
+Windows refuses to rename, replace or delete a file that somebody has open in the wrong way. These rules are for every program that touches the library on Windows, and for every file in it, not only audio.
+
+**Opening:**
+
+- **Always share read, write and delete** (`FileShare.ReadWrite | FileShare.Delete`). One reader without delete sharing blocks everybody's renames. In .NET, `File.ReadAllBytes`, `File.ReadAllText` and `File.OpenRead` don't share delete, so don't use them here. The only exceptions are temporary files nobody else knows about.
+- **No memory maps.** The samples read through a map are right, but a mapped file can't be deleted, whatever it shares, not even after the file itself was closed. Read `stems.i16` and the parts by position (`RandomAccess.Read`).
+- **Close what you don't need.** No song folder can be renamed while any file in it is open, whatever is shared. That includes your own files.
+- **Never make a song folder your current folder,** and don't start another program in one. Watching a folder for changes is fine.
+
+**Replacing a file** (every "rename it over the target" in this part, `meta.json` and `peaks.json` included):
+
+- Open the temporary file with the right to delete, and call `SetFileInformationByHandle` with `FileRenameInfoEx` and the flags "replace if exists" and "POSIX semantics". This works while others have the target open with delete sharing. They go on reading the old contents.
+- If it is refused with "access denied" (5) or "in use" (32), try again for up to a second, with short pauses. Then give up: delete the temporary file and report the failure. In .NET, "access denied" is an `UnauthorizedAccessException`, not an `IOException`.
+- Don't use `File.Move` with overwrite: it is refused while anybody reads the target. Don't use `File.Replace`: readers find the file missing for a moment.
+
+**Deleting one file** works while others have it open with delete sharing. If it is refused, the text that asks for the deletion says what to do.
+
+**Deleting a folder:** always [rename it first](#deleting-a-song). Never delete a song folder where it stands.
+
+**`stems.i16`:** mark the file sparse (`FSCTL_SET_SPARSE`) after creating it and before setting its length. An ordinary copy of a sparse file is not sparse: it takes the full size.
+
+These rules were tested on Windows 10 with NTFS. Other drive formats were not.
 
 ## song.json
 
@@ -548,7 +580,7 @@ The first `data` chunk is the audio, and `fmt ` must come before it. Anything ot
 
 - **Add:** create `keep` if it is missing. Write the WAV under a temporary name, flush, rename. Then write the JSON, last. A WAV without JSON is invisible.
 - **Rename or shift:** rewrite the JSON. The WAV never changes; a new recording is a new part.
-- **Remove for good:** delete the JSON first, then the WAV. Saved versions that name the part are left alone. (Leaving a part out of the mix is a mute in a saved version, not a removal.)
+- **Remove for good:** delete the JSON first, then the WAV. If the WAV can't be deleted, leave it: without its JSON it is invisible, and it is [cleaned up](#cleaning-up) later. Saved versions that name the part are left alone. (Leaving a part out of the mix is a mute in a saved version, not a removal.)
 
 ## Saved versions
 
@@ -591,7 +623,7 @@ Look at the song in this order. The first line that fits is its state.
 - **Kept** means `keep` exists **or** `meta.json` has `"pinned": true`.
 - **Length** in samples is the largest of `num_samples` and `start` + length of each usable part. A song that has an original but isn't split has no known length until the original is decoded.
 
-Audio files are opened so that others can still write, rename and delete them: on Windows with read, write and delete sharing.
+Every file is opened so that others can still write, rename and delete it. On Windows that takes the rules in [Files on Windows](#files-on-windows).
 
 ## Mixing
 
@@ -644,7 +676,7 @@ An app that changes a level while playing fades it over a few milliseconds. The 
 1. Work out the id. If `songs/<id>/` exists, go to step 5.
 2. Build the song in `songs/.new-<random>/`: `source.<ext>`, `song.json`, `used`, any parts, and `keep` if it is to be kept. PMO always adds `keep`.
 3. Flush the files to disk.
-4. Rename `.new-<random>` to `<id>`. Done. If the rename fails because `<id>` now exists, somebody else was faster: delete your `.new-` folder and go on.
+4. Close every file in it and rename `.new-<random>` to `<id>`. Done. If the rename fails because `<id>` now exists, somebody else was faster: delete your `.new-` folder and go on. If it fails for another reason (on Windows a virus scanner may have a file open), try again for up to a second before reporting it.
 5. Use the song that is there:
    - If it has `deleted`, wait until the folder is gone, then start again at step 2. After 10 seconds [finish the deletion](#deleting-a-song) yourself. If that isn't possible, tell the person to try again later.
    - Otherwise create `keep` if the song is to be kept. Leave the title, parts and saved versions as they are.
@@ -661,8 +693,8 @@ Stem Splitter only. In a format 3 library a new file is first [added](#adding-a-
 
 1. If `deleted` exists, stop. Take `writer.lock`. Look for `deleted` again, and read `meta.json` again.
 2. If `meta.json` is usable, go on with the missing chunks. Mind [decoder](#decoder).
-3. Otherwise decode the original, create `stems.i16` at full size, write `decoder` if needed, and write `meta.json` last, with all flags false. `title` is a copy for older readers: "Artist - Title", or the title alone.
-4. Commit chunks as in Part 1. **Before each chunk, check that `deleted` doesn't exist.** If it does, commit nothing more, release the lock and drop the song.
+3. Otherwise decode the original. Check that there is free space for the **full** size of `stems.i16`, also where the file is sparse and takes none yet. Create `stems.i16` at full size, write `decoder` if needed, and write `meta.json` last, with all flags false. `title` is a copy for older readers: "Artist - Title", or the title alone.
+4. Commit chunks as in Part 1. **Before each chunk, check that `deleted` doesn't exist.** If it does, commit nothing more, close `stems.i16`, release the lock and drop the song.
 5. If something fails before `meta.json` is written, remove only `stems.i16`, `decoder` and your own temporary files, and release the lock. The song stays an added song.
 
 ## Two apps, one song
@@ -684,11 +716,12 @@ Stem Splitter only. In a format 3 library a new file is first [added](#adding-a-
 
 1. **Ask:** "Delete this song from Play Music Online and Stem Splitter? Its parts and saved versions are deleted too. If it's playing in the other app, it stops there."
 2. **Mark:** create `deleted`. From then on the song is gone for both apps.
-3. **The other app lets go.** A splitting app stops before its next commit. A playing app fades out and closes its files within about a second.
-4. **After three seconds, remove:** rename the folder to `songs/.trash-<song id>-<random>`, then delete it.
-5. **If the rename or the removal is refused** (on Windows, a file is still open), leave it. `deleted` stays, so the song stays gone.
+3. **Both apps let go.** A splitting app stops before its next commit. A playing app fades out within about a second. Each closes **every** file it has open in the folder.
+4. **After three seconds, remove:** rename the folder to `songs/.trash-<song id>-<random>`, then delete that.
+5. **If the rename is refused** (on Windows, somebody still has a file open), change nothing. `deleted` is still there, so the song stays gone. **Never delete the folder where it stands instead:** that can stop halfway with `deleted` already removed, and what is left could show up as a song again.
+6. **If deleting the `.trash-*` folder stops halfway,** leave the rest. Nobody sees it.
 
-**Finishing.** At each start, every app looks for songs whose `deleted` file is over three seconds old and does step 4, and deletes every `.trash-*` folder. "Not found" along the way is fine: the other app did it.
+**Finishing.** At each start, every app looks for songs whose `deleted` file is over three seconds old and does step 4, and deletes every `.trash-*` folder. It may also try again while it runs. It can take several starts until a folder is gone. "Not found" along the way is fine: the other app did it.
 
 There is no "remove from one app only".
 
@@ -697,9 +730,9 @@ There is no "remove from one app only".
 **To save space: Stem Splitter only**, after a split finishes. The rules in [Eviction and deletion](#eviction-and-deletion) hold, with these changes:
 
 - **Kept songs don't count** towards the 20 GB limit and are never removed. Show what they use.
-- A song's size is the sum of all its files, including those in `parts/` and `mixes/`.
+- A song's size is the sum of the lengths of all its files, including those in `parts/` and `mixes/`. The length counts, also for a sparse file.
 - Never removed: a kept song, a song with anything in `parts/` or `mixes/`, one with a live `writer.lock`, one used in the last five minutes, one the app itself protects, a damaged one, and one whose `meta.json` is in a format above 2.
-- **Removing one:** check all of that again. Rename the folder to `.trash-<song id>-<random>`. Look for `keep` once more, now inside the renamed folder. If it appeared meanwhile, rename the folder back; otherwise delete it. If the rename is refused, skip the song.
+- **Removing one:** check all of that again. Rename the folder to `.trash-<song id>-<random>`. Look for `keep` once more, now inside the renamed folder. If it appeared meanwhile, rename the folder back; otherwise delete it. If the rename is refused, skip the song and take the next one. Don't delete it where it stands.
 
 **Leftovers.** Only a program that may write the library removes them:
 
@@ -707,7 +740,7 @@ There is no "remove from one app only".
 |---|---|---|
 | Files ending in `.tmp` in a song's folder, `parts/` or `mixes/` | over a day old | Stem Splitter |
 | `.new-*` | the folder's modification time is over a day old | either app |
-| `.trash-*` | at each start | either app |
+| `.trash-*` | at each start; what can't be deleted waits for the next | either app |
 | `.moving/<song id>` | see the next section | Stem Splitter |
 | A WAV in `parts/` with no JSON | over a day old | Stem Splitter |
 
@@ -721,18 +754,20 @@ Only Stem Splitter moves songs. PMO's sandbox can't see the old folder, which is
 2. First finish the recovery of interrupted live sessions (`.live-*`) there.
 3. For each song with a usable `meta.json`, take its `writer.lock` in the old folder. If another program holds it, skip the song and try again a minute later.
 4. **Same drive (normal):** rename the folder to `songs/<song id>`. This is done or not done, never half.
-5. **Another drive:** delete any `.moving/<song id>` left from before. Copy the song there, without `writer.lock`. Check every file's size, flush to disk, rename it to `songs/<song id>`, then delete the original.
+5. **Another drive:** delete any `.moving/<song id>` left from before. Copy the song there, without `writer.lock`. Check every file's size, flush to disk, rename it to `songs/<song id>`, then remove the original.
 6. Release the lock, which on the same drive has moved with the folder.
+
+**Removing an original or an old copy** goes as in [Deleting a song](#deleting-a-song): rename it to `.trash-<song id>-<random>` in the old folder, then delete that. If the rename is refused, leave it and try again later; the song is then in both places for a while. At each start, delete the `.trash-*` folders in the old folder too.
 
 Folders without a usable `meta.json` stay where they are.
 
 **When things go wrong:**
 
 - **Interrupted:** the original is deleted last, so nothing is lost. The next start goes on. A `.moving/<song id>` with no original in the old folder is deleted once it is over a day old.
-- **The song is in both places:** the copy with more ready chunks gives the split; on a tie, the new place. Its `keep`, parts, saved versions and `song.json` always stay. If the old copy wins: hold both locks, copy its `source.<ext>` (if missing), `stems.i16`, `peaks.json` and `decoder` into the song's folder under temporary names, delete the `meta.json` there, rename the copies into place (removing a `decoder` or `peaks.json` the old copy doesn't have), and write the old `meta.json` last. If the new place wins and the old copy was `pinned`, create `keep`. Then delete the old copy. If the song in the new place is `deleted`, wait until it is gone, then move as usual.
-- **Too little space:** only another drive needs space. Before starting, check for the full size plus 2 GB. If it doesn't fit, move nothing, keep using the old folder, tell the person, and answer `library_unavailable` in the local API.
+- **The song is in both places:** the copy with more ready chunks gives the split; on a tie, the new place. Its `keep`, parts, saved versions and `song.json` always stay. If the old copy wins: hold both locks, copy its `source.<ext>` (if missing), `stems.i16`, `peaks.json` and `decoder` into the song's folder under temporary names, delete the `meta.json` there, rename the copies into place (removing a `decoder` or `peaks.json` the old copy doesn't have), and write the old `meta.json` last. If the new place wins and the old copy was `pinned`, create `keep`. Then remove the old copy. If the song in the new place is `deleted`, wait until it is gone, then move as usual.
+- **Too little space:** only another drive needs space. Before starting, check for the full size plus 2 GB. Count the full length of `stems.i16`, because the copy may not be sparse. If it doesn't fit, move nothing, keep using the old folder, tell the person, and answer `library_unavailable` in the local API.
 - **An older app is running:** a second window app won't start beside it. An old command line or web player is covered by the lock.
-- **A file is open on Windows:** the rename fails and the song stays. Try again a minute later.
+- **A file is open on Windows:** the rename is refused and the song stays, whole. Try again a minute later.
 
 Song ids don't change, so saved tempos and loops still match. Moved songs are not marked `keep`.
 
