@@ -73,7 +73,7 @@ public sealed class RealSplitFixture : IAsyncLifetime
         SharedLibraryRoot = Library,
         DataRoot = Path.Combine(_temp, "data"),
         RecordingsRoot = Path.Combine(_temp, "recordings"),
-        ApprovalPrompt = Prompt,
+        ApprovalPrompt = _ => Prompt,
         LocalApiTransport = new LoopbackTransport(Path.Combine(Library, ".api"),
             new MacCallerCheck(() => true, MacCallerRule.Released(First, "First"), MacCallerRule.Released(Second, "Second")).Check, Capability.Yes),
     };

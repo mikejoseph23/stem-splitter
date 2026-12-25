@@ -12,6 +12,9 @@ public static class SongIds
     /// <summary>True for the id of a song.</summary>
     public static bool IsSong(string? id) => id is not null && Song.IsMatch(id);
 
+    /// <summary>True for the id of a recorded live session.</summary>
+    public static bool IsLiveSession(string? id) => id is not null && id.StartsWith("live", StringComparison.Ordinal) && IsSong(id);
+
     /// <summary>True for the id of an added part or a saved version.</summary>
     public static bool IsItem(string? id) => id is not null && Item.IsMatch(id);
 }

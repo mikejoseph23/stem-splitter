@@ -3,6 +3,7 @@ using System.Text.Json;
 using StemSplitter.Core.Commands;
 using StemSplitter.Core.Commands.Shapes;
 using StemSplitter.Core.Hardware;
+using StemSplitter.Core.Library;
 
 namespace StemSplitter.Cli;
 
@@ -16,6 +17,9 @@ internal static class Formatter
             case CommandNames.Split or CommandNames.Export: Split(Read<SplitResult>(result), output); break;
             case CommandNames.LibraryList: LibraryList(Read<LibraryListResult>(result), output); break;
             case CommandNames.LibraryInfo: LibraryInfo(Read<LibraryInfoResult>(result), output); break;
+            case CommandNames.LibraryKeep: Keep(Read<KeepResult>(result), output); break;
+            case CommandNames.AppsList: Apps(Read<AppsListResult>(result), output); break;
+            case CommandNames.AppsRemove: output.WriteLine($"Removed {Read<AppsRemoveResult>(result).Id}. It has to ask again."); break;
             case CommandNames.LibraryDelete: output.WriteLine($"Removed {Read<DeleteResult>(result).Id}."); break;
             case CommandNames.ModelsList: Models(Read<ModelsListResult>(result), output); break;
             case CommandNames.ModelsInstall: output.WriteLine(Read<ModelsInstallResult>(result).Message); break;
@@ -71,7 +75,23 @@ internal static class Formatter
         if (r.Tracks.Count == 0) { o.WriteLine("The library is empty."); return; }
         o.WriteLine($"{"ID",-24} {"Length",-8} {"Parts",-9} Title");
         foreach (var t in r.Tracks)
-            o.WriteLine($"{t.Id,-24} {Clock(t.Duration),-8} {t.ChunksReady.Count(x => x) + "/" + t.NumChunks,-9} {t.Title}");
+            o.WriteLine($"{t.Id,-24} {Clock(t.Duration),-8} {t.ChunksReady.Count(x => x) + "/" + t.NumChunks,-9} {t.Title}{(t.Kept == true ? " (kept)" : "")}");
+        if (r.Space is { } space) { o.WriteLine(); Space(space, o); }
+    }
+
+    private static void Space(LibrarySpace s, TextWriter o) =>
+        o.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+            $"Kept: {s.KeptBytes / GiB:0.#} GB. Other songs: {s.OtherBytes / GiB:0.#} of {s.MaxBytes / GiB:0.#} GB."));
+
+    private const double GiB = 1024.0 * 1024 * 1024;
+
+    private static void Keep(KeepResult r, TextWriter o) =>
+        o.WriteLine(r.Kept ? $"{r.Id} is kept." : $"{r.Id} is no longer kept.");
+
+    private static void Apps(AppsListResult r, TextWriter o)
+    {
+        if (r.Apps.Count == 0) { o.WriteLine("No app may ask for splits."); return; }
+        foreach (var a in r.Apps) o.WriteLine($"{a.Id}  {a.Name}, allowed {a.Allowed.ToLocalTime():yyyy-MM-dd}");
     }
 
     private static void LibraryInfo(LibraryInfoResult r, TextWriter o)
@@ -84,6 +104,7 @@ internal static class Formatter
         o.WriteLine($"  length    {Clock(t.Duration)}");
         o.WriteLine($"  separated {t.ChunksReady.Count(x => x)} of {t.NumChunks} parts{(t.Complete ? " (complete)" : "")}");
         if (t.Used is { } used) o.WriteLine($"  last used {used.ToLocalTime():yyyy-MM-dd HH:mm}");
+        if (t.Kept == true) o.WriteLine("  kept      yes");
         if (r.Peaks is { } p) o.WriteLine($"  waveform  {p.Buckets} buckets");
     }
 

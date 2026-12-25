@@ -28,11 +28,11 @@ internal sealed record MacCallerRule(ApiCaller Caller, string Requirement, bool 
     /// debugger in, and PMO's switch library validation off, so <see cref="MustBeClosed"/> would refuse every one.
     /// </summary>
     internal static MacCallerRule Development { get; } = new(
-        new ApiCaller("com.playmusiconline.PlayMusicOnline.dev", Team, ApiCaller.PlayMusicOnlineDevelopment),
-        $"anchor apple generic and identifier \"com.playmusiconline.PlayMusicOnline.dev\" and certificate leaf[subject.OU] = \"{Team}\"",
+        new ApiCaller(ApiCaller.MacDevelopmentId, Team, ApiCaller.PlayMusicOnlineDevelopment),
+        $"anchor apple generic and identifier \"{ApiCaller.MacDevelopmentId}\" and certificate leaf[subject.OU] = \"{Team}\"",
         MustBeClosed: false);
 
-    internal static MacCallerRule PlayMusicOnline { get; } = Released("com.playmusiconline.PlayMusicOnline", ApiCaller.PlayMusicOnline);
+    internal static MacCallerRule PlayMusicOnline { get; } = Released(ApiCaller.MacId, ApiCaller.PlayMusicOnline);
 }
 
 /// <summary>

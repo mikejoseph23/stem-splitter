@@ -1,6 +1,7 @@
 using StemSplitter.Core.Commands.Shapes;
 using StemSplitter.Core.Jobs;
 using StemSplitter.Core.Library;
+using StemSplitter.Core.LocalApi;
 using StemSplitter.Core.Localization;
 using StemSplitter.Core.Settings;
 
@@ -10,13 +11,30 @@ namespace StemSplitter.Core.Commands.Handlers;
 public sealed class LibraryListHandler : CommandHandler<NoArgs, LibraryListResult>
 {
     private readonly StemLibrary _library;
+    private readonly ApprovedApps _apps;
 
-    public LibraryListHandler(StemLibrary library) : base(CommandNames.LibraryList) => _library = library;
+    public LibraryListHandler(StemLibrary library, ApprovedApps apps) : base(CommandNames.LibraryList)
+    {
+        _library = library;
+        _apps = apps;
+    }
 
     protected override Task<LibraryListResult> RunAsync(NoArgs args, CommandContext context)
     {
-        var tracks = _library.List().Select(t => CommandWire.Track(t, UsedOrNull(_library, t.Id))).ToList();
-        return Task.FromResult(new LibraryListResult(tracks, _library.Notice));
+        // In a plain folder no other app sees the songs. In the shared library any song may be in use in Play Music Online
+        // once that app is allowed; before that, only what it added or worked on.
+        bool everySong = _library.IsShared && _apps.Allowed().Count > 0;
+        var tracks = _library.List().Select(t =>
+        {
+            var marks = _library.MarksOf(t.Id);
+            return CommandWire.Track(t, UsedOrNull(_library, t.Id)) with
+            {
+                Kept = marks.Kept,
+                Shared = everySong || _library.IsShared && (marks.AddedByOtherApp || marks.HasOwnWork),
+                OwnWork = marks.HasOwnWork,
+            };
+        }).ToList();
+        return Task.FromResult(new LibraryListResult(tracks, _library.Notice, _library.Space()));
     }
 
     internal static DateTimeOffset? UsedOrNull(StemLibrary library, string id)
@@ -43,7 +61,8 @@ public sealed class LibraryInfoHandler : CommandHandler<LibraryInfoArgs, Library
             var p = _library.ReadPeaks(id);
             peaks = new PeaksResult(p.Buckets, p.Min, p.Max);
         }
-        return Task.FromResult(new LibraryInfoResult(CommandWire.Track(info, LibraryListHandler.UsedOrNull(_library, id)), peaks));
+        var track = CommandWire.Track(info, LibraryListHandler.UsedOrNull(_library, id)) with { Kept = _library.MarksOf(id).Kept };
+        return Task.FromResult(new LibraryInfoResult(track, peaks));
     }
 }
 
@@ -71,5 +90,26 @@ public sealed class LibraryDeleteHandler : CommandHandler<IdArgs, DeleteResult>
         _jobs.Value.DeleteTrack(id);
         _settings?.ForgetTrackTempo(id);
         return Task.FromResult(new DeleteResult(id));
+    }
+}
+
+/// <summary><c>library.keep</c>. A live session can't be given up: its stems are the only copy.</summary>
+public sealed class LibraryKeepHandler : CommandHandler<LibraryKeepArgs, KeepResult>
+{
+    private readonly StemLibrary _library;
+
+    public LibraryKeepHandler(StemLibrary library) : base(CommandNames.LibraryKeep) => _library = library;
+
+    protected override Task<KeepResult> RunAsync(LibraryKeepArgs args, CommandContext context)
+    {
+        string id = Need(args.Id, "A track id");
+        bool keep = args.On ?? true;
+        if (!_library.IsPresent(id)) throw new CommandException(CoreText.Format("Command.NoSuchTrack", id));
+        if (!keep && (SongIds.IsLiveSession(id) || _library.TryInfo(id) is { Kind: TrackKind.Capture }))
+            throw new CommandException(CoreText.Get("Library.LiveAlwaysKept"));
+        try { _library.SetKeep(id, keep); }
+        catch (TrackNotFoundException) { throw new CommandException(CoreText.Format("Command.NoSuchTrack", id)); }
+        catch (WriterLockHeldException) { throw new CommandException(CoreText.Get("Library.KeepBusy")); }
+        return Task.FromResult(new KeepResult(id, keep));
     }
 }

@@ -468,9 +468,21 @@ To agree and set it up, run: stem-splitter models install {0} --accept</value>
     <value>This song was added for another model than the one in use ({0}), so it can't be split.</value>
     <comment>Error when a song in the library belongs to another separation model than the one in use. {0} is the short technical name of the model in use, such as htdemucs.</comment>
   </data>
+  <data name="Library.LiveAlwaysKept" xml:space="preserve">
+    <value>A live session is always kept, because its stems are the only copy. Delete it if you don't need it any more.</value>
+    <comment>Error of the command line when somebody wants to stop keeping a recorded live session. Kept means: never removed automatically to make room.</comment>
+  </data>
+  <data name="Library.KeepBusy" xml:space="preserve">
+    <value>This song is being split by another program just now, so it stays kept. Try again when the split is done.</value>
+    <comment>Error when Keep is switched off for a song in the library while another program is splitting it. Kept means: never removed automatically to make room.</comment>
+  </data>
   <data name="Command.NoSuchTrack" xml:space="preserve">
     <value>There is no track "{0}" in the library. Run `stem-splitter library list` to see them.</value>
     <comment>Error. {0} a track id. Keep the command in backticks as is.</comment>
+  </data>
+  <data name="Command.NoSuchApp" xml:space="preserve">
+    <value>No app "{0}" may ask for splits. Run `stem-splitter apps list` to see those that may.</value>
+    <comment>Error of the command line when an app's permission to ask for splits is taken away but there is none. {0} is the app's identifier. Keep the command in backticks as is.</comment>
   </data>
   <data name="Command.NoFile" xml:space="preserve">
     <value>There is no file at {0}.</value>
@@ -1607,6 +1619,10 @@ To agree and set it up, run: stem-splitter models install {0} --accept</value>
   <data name="Api.AppOnly" xml:space="preserve">
     <value>Only the Stem Splitter window lets other apps ask for a split.</value>
     <comment>Why the local API is off in the command line and the tests. Not shown anywhere yet.</comment>
+  </data>
+  <data name="Attention.None" xml:space="preserve">
+    <value>This system has no way to point at a window that needs an answer.</value>
+    <comment>Why no signal (a bouncing Dock icon, a flashing taskbar button) is given on Linux. Not shown anywhere.</comment>
   </data>
   <data name="Control.AlreadyRunning" xml:space="preserve">
     <value>Another Stem Splitter is already running and listening at {0}. Close it, or send commands to it instead.</value>
