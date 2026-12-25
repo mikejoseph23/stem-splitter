@@ -40,7 +40,8 @@ public sealed record SettingsStoreOptions
 /// <see cref="Tempo.TrackTempo"/>; <c>loop</c> is the last loop set on the track, in seconds; defaults are left out, and
 /// keys this version does not know are kept), <c>loop.snap</c> (what loop edges snap to: <c>off</c>, <c>beat</c> or
 /// <c>bar</c>; default <c>beat</c>), <c>trainer.start</c>, <c>trainer.step</c>, <c>trainer.every</c> and
-/// <c>trainer.target</c> (the speed trainer's rules in percent and passes, as last started; defaults 70, 5, 2, 100), <c>ui.language</c>, <c>models.manifestUrl</c>, <c>engine.python.path</c>, <c>developer</c> (set by hand), and <c>tierCalibration</c> (written by
+/// <c>trainer.target</c> (the speed trainer's rules in percent and passes, as last started; defaults 70, 5, 2, 100), <c>ui.language</c>, <c>models.manifestUrl</c>, <c>engine.python.path</c>, <c>developer</c> (set by hand), <c>api.apps</c> (which apps
+/// may use the local API, <see cref="LocalApi.ApprovedApps"/>), and <c>tierCalibration</c> (written by
 /// <see cref="TierCalibrationStore"/>).</para>
 /// </remarks>
 public sealed class SettingsStore : IDisposable

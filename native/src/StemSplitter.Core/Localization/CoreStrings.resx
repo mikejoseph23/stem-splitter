@@ -1548,6 +1548,26 @@ To agree and set it up, run: stem-splitter models install {0} --accept</value>
     <value>The htdemucs model is not installed. Install it with `stem-splitter models install htdemucs`.</value>
     <comment>Error. Keep htdemucs and the command in backticks as is.</comment>
   </data>
+  <data name="Api.NotStarted" xml:space="preserve">
+    <value>Other apps can't ask Stem Splitter to split songs until it is running.</value>
+    <comment>Why the local API (how Play Music Online asks for a split) is off. Not shown anywhere yet.</comment>
+  </data>
+  <data name="Api.CouldNotStart" xml:space="preserve">
+    <value>Other apps can't ask Stem Splitter to split songs right now. Restart Stem Splitter to try again.</value>
+    <comment>The local API could not start. Not shown anywhere yet.</comment>
+  </data>
+  <data name="Api.NoneOnLinux" xml:space="preserve">
+    <value>Other apps can't ask Stem Splitter to split songs on Linux.</value>
+    <comment>Why the local API is off on Linux, where no app uses it. Not shown anywhere yet.</comment>
+  </data>
+  <data name="Api.PlainLibrary" xml:space="preserve">
+    <value>Other apps can't ask Stem Splitter to split songs while STEM_CACHE_DIR is set.</value>
+    <comment>Why the local API is off. STEM_CACHE_DIR is an environment variable's name; keep it.</comment>
+  </data>
+  <data name="Api.AppOnly" xml:space="preserve">
+    <value>Only the Stem Splitter window lets other apps ask for a split.</value>
+    <comment>Why the local API is off in the command line and the tests. Not shown anywhere yet.</comment>
+  </data>
   <data name="Control.AlreadyRunning" xml:space="preserve">
     <value>Another Stem Splitter is already running and listening at {0}. Close it, or send commands to it instead.</value>
     <comment>Startup error. {0} a socket path or pipe name. Do not translate Stem Splitter.</comment>

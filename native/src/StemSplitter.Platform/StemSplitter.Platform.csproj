@@ -2,6 +2,10 @@
   <ItemGroup>
     <ProjectReference Include="..\StemSplitter.Core\StemSplitter.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The local API's tests run over the real transports with a caller check of their own. -->
+    <InternalsVisibleTo Include="StemSplitter.Hosting.Tests" />
+  </ItemGroup>
 
   <!-- M9: libstemaudio, built by native/shim/stemaudio/build.sh into runtimes/<rid>/native/ (gitignored). The build
        for a RID copies that RID's library next to the assembly, where a plain DllImport("stemaudio") finds it with
