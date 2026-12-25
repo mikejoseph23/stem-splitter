@@ -1,6 +1,9 @@
 namespace StemSplitter.Core.LocalApi;
 
-/// <summary>A song's state in the API's words (<c>docs/local-api.md</c>, "Song states"), not the library's.</summary>
+/// <summary>
+/// A song's state in the API's words (<c>docs/local-api.md</c>, "Song states"). <see cref="Library.SongState"/> is something
+/// else: what a song's folder says, whoever is asking.
+/// </summary>
 public enum SongState
 {
     /// <summary>Waiting for its turn.</summary>
@@ -33,7 +36,7 @@ public sealed record SongProgress(string Song, SongState State, int Ready, int T
 /// <see cref="ApiCaller.Key"/>: requests belong to an app, not to a connection, so closing the app leaves them running.
 /// </summary>
 /// <remarks>
-/// Song ids arrive already checked against the pattern (<see cref="SongIds.IsValid"/>); whether the song exists is for the
+/// Song ids arrive already checked against the pattern (<see cref="Library.SongIds.IsSong"/>); whether the song exists is for the
 /// implementation to say. Calls refuse with <see cref="ApiRefusedException"/>; any other exception reaches the client as
 /// <c>internal</c>, without its text. Everything may be called from any thread and must answer within 5 seconds, so
 /// decoding and model loading happen after <see cref="RequestAsync"/> has answered.
@@ -68,25 +71,4 @@ public interface ISongSplitter
     /// thins the messages out; the implementation need not.
     /// </summary>
     event Action<string, SongProgress>? Progress;
-}
-
-/// <summary>Stands in until the shared library is connected: every request is refused, because there is no shared library yet.</summary>
-public sealed class NoSongSplitter : ISongSplitter
-{
-    /// <inheritdoc />
-    public ApiReason? NotReady => ApiReason.LibraryUnavailable;
-
-    /// <inheritdoc />
-    public IReadOnlyList<SongProgress> QueueOf(string asker) => [];
-
-    /// <inheritdoc />
-    public Task<SongProgress> RequestAsync(string asker, string song, CancellationToken ct) =>
-        Task.FromException<SongProgress>(new ApiRefusedException(ApiReason.LibraryUnavailable));
-
-    /// <inheritdoc />
-    public Task<SongProgress> CancelAsync(string asker, string song, CancellationToken ct) =>
-        Task.FromException<SongProgress>(new ApiRefusedException(ApiReason.SongNotFound));
-
-    /// <inheritdoc />
-    public event Action<string, SongProgress>? Progress { add { } remove { } }
 }

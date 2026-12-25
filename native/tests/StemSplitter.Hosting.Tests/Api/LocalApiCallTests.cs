@@ -183,7 +183,7 @@ public class LocalApiCallTests
     [InlineData("live7f3a9c1e5b20-htdemucs")]
     [InlineData("parts7f3a9c1e5b20-none")]
     [InlineData("9121de8acf83f7a9-A.b_c-d")]
-    public void The_documents_ids_are_ids(string id) => Assert.True(SongIds.IsValid(id));
+    public void The_documents_ids_are_ids(string id) => Assert.True(Core.Library.SongIds.IsSong(id));
 
     [Theory]
     [InlineData("library.delete")]

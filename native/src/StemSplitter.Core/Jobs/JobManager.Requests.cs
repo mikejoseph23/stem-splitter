@@ -27,6 +27,13 @@ public sealed partial class JobManager
             {
                 _jobs[songId] = job = new Job(songId);
                 _order.Insert(0, songId); // behind everything the person opened, and behind earlier requests
+                if (_thread is not null && _library.GetLockState(songId) == LockState.Other)
+                {
+                    // Another program is splitting it: watch that at once, not when its turn comes here.
+                    job.Reported = song.Split is { } split ? Enumerable.Range(0, split.NumChunks).Where(i => split.ChunksReady[i]).ToHashSet() : new();
+                    job.Following = true;
+                    EnsureFollowerLocked();
+                }
             }
             job.Askers.Add(asker);
             Monitor.PulseAll(_gate);
@@ -104,12 +111,12 @@ public sealed partial class JobManager
         {
             AudioException => SplitFailureKind.CannotReadAudio,
             SongLibraryException { Problem: LibraryProblem.DiskFull } => SplitFailureKind.DiskFull,
-            SongLibraryException => SplitFailureKind.Library,
+            SongLibraryException or UnauthorizedAccessException => SplitFailureKind.Library,
             EngineException or ModelStoreException => SplitFailureKind.ModelUnavailable,
             IOException when (ex.HResult & 0xFFFF) is 28 or 39 or 112 => SplitFailureKind.DiskFull, // ENOSPC, ERROR_HANDLE_DISK_FULL, ERROR_DISK_FULL
             _ => SplitFailureKind.Other,
         };
-        return new SplitFailure(kind, string.IsNullOrEmpty(ex.Message) ? ex.GetType().Name : ex.Message);
+        return new SplitFailure(kind, string.IsNullOrEmpty(ex.Message) ? ex.GetType().Name : ex.Message, (ex as SongLibraryException)?.Problem);
     }
 
     /// <summary>

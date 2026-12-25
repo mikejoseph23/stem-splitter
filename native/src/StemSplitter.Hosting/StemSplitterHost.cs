@@ -56,14 +56,15 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
 
         // Paths: the same code in tests and production; tests just point the roots at a temp folder.
         var env = AppPathsEnvironment.FromCurrentProcess() with { Os = os };
-        if (options.LibraryRoot is not null || options.DataRoot is not null)
+        if (options.LibraryRoot is not null || options.SharedLibraryRoot is not null || options.DataRoot is not null)
         {
             var inner = env.GetEnvironmentVariable;
             env = env with
             {
                 GetEnvironmentVariable = name => name switch
                 {
-                    "STEM_CACHE_DIR" when options.LibraryRoot is not null => options.LibraryRoot,
+                    "STEM_CACHE_DIR" when options.LibraryRoot is not null || options.SharedLibraryRoot is not null => options.LibraryRoot,
+                    "STEM_LIBRARY_DIR" when options.SharedLibraryRoot is not null => options.SharedLibraryRoot,
                     "STEM_DATA_DIR" when options.DataRoot is not null => options.DataRoot,
                     _ => inner(name),
                 },

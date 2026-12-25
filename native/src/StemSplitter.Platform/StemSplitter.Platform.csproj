@@ -5,6 +5,8 @@
   <ItemGroup>
     <!-- The local API's tests run over the real transports with a caller check of their own. -->
     <InternalsVisibleTo Include="StemSplitter.Hosting.Tests" />
+    <!-- The local API with the real model. -->
+    <InternalsVisibleTo Include="StemSplitter.Engine.Native.Tests" />
   </ItemGroup>
 
   <!-- M9: libstemaudio, built by native/shim/stemaudio/build.sh into runtimes/<rid>/native/ (gitignored). The build
