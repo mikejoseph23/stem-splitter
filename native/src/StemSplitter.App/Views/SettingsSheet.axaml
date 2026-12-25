@@ -180,7 +180,7 @@
                             <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
                             <TextBlock Text="{Binding AllowedText}" FontSize="14" Foreground="{StaticResource Ink3Brush}" TextWrapping="Wrap" />
                           </StackPanel>
-                          <Button Name="RemoveApp" Grid.Column="1" Theme="{StaticResource GearButton}" Classes="quiet" Content="{l:Tr Settings.RemoveApp}"
+                          <Button Name="RemoveApp" FocusAdorner="{StaticResource KeyFocusInside}" Grid.Column="1" Theme="{StaticResource GearButton}" Classes="quiet" Content="{l:Tr Settings.RemoveApp}"
                                   Command="{Binding RemoveCommand}" AutomationProperties.Name="{Binding RemoveName}" VerticalAlignment="Center" />
                         </Grid>
                       </DataTemplate>

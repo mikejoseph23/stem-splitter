@@ -38,11 +38,12 @@ public sealed partial class LibraryDrawer : UserControl
     private void OnDeleteQuestionChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
         if (e.Property != IsVisibleProperty || sender is not Border question) return;
-        // Whoever had the focus when the question closes: only the question's own buttons hand it back to the row.
         bool asks = question.IsVisible;
         Dispatcher.UIThread.Post(() =>
         {
             if (question.IsVisible != asks || !question.IsAttachedToVisualTree()) return;
+            // Asking about another song closes this question; the focus is on that one's Cancel then and stays there.
+            if (!asks && TopLevel.GetTopLevel(question)?.FocusManager?.GetFocusedElement() is Button { Name: "DeleteCancel" }) return;
             var row = question.GetVisualParent();
             var target = asks
                 ? question.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Name == "DeleteCancel")

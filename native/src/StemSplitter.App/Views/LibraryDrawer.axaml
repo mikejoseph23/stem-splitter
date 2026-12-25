@@ -82,8 +82,8 @@
                       <StackPanel Spacing="12">
                         <TextBlock Text="{Binding DeletePrompt}" TextWrapping="Wrap" FontSize="14" Foreground="#FFDCD6" />
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                          <Button Name="DeleteConfirm" Theme="{StaticResource GearButton}" Classes="danger" Height="48" HorizontalAlignment="Stretch" Content="{l:Tr Library.Delete}" Command="{Binding ConfirmDeleteCommand}" />
-                          <Button Name="DeleteCancel" Grid.Column="1" Theme="{StaticResource GearButton}" Classes="quiet" Height="48" HorizontalAlignment="Stretch" Content="{l:Tr Library.Cancel}" Command="{Binding CancelDeleteCommand}" />
+                          <Button Name="DeleteConfirm" FocusAdorner="{StaticResource KeyFocusInside}" Theme="{StaticResource GearButton}" Classes="danger" Height="48" HorizontalAlignment="Stretch" Content="{l:Tr Library.Delete}" Command="{Binding ConfirmDeleteCommand}" />
+                          <Button Name="DeleteCancel" FocusAdorner="{StaticResource KeyFocusInside}" Grid.Column="1" Theme="{StaticResource GearButton}" Classes="quiet" Height="48" HorizontalAlignment="Stretch" Content="{l:Tr Library.Cancel}" Command="{Binding CancelDeleteCommand}" />
                         </Grid>
                       </StackPanel>
                     </Border>

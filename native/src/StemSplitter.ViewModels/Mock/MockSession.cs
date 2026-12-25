@@ -1227,6 +1227,16 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
         _library.Add(NewTrack("e4d3c2b1a0f9e8d7-htdemucs", "Rehearsal take 3 (set opener)", 301.9, 1) with { LastUsed = now.AddDays(-19) });
     }
 
+    /// <summary>Changes a song of the library, for tests and pictures.</summary>
+    public void EditSong(string id, Func<TrackInfo, TrackInfo> change)
+    {
+        lock (_gate)
+        {
+            var at = _library.FindIndex(t => t.Id == id);
+            _library[at] = change(_library[at]);
+        }
+    }
+
     private static long MockBytes(IEnumerable<TrackInfo> tracks) => tracks.Sum(t => t.NumSamples * 4 * t.Sources.Count);
 
     private static TrackInfo NewTrack(string id, string title, double duration, double readyFraction)

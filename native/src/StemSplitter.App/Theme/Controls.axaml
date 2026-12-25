@@ -38,6 +38,11 @@
     <Border Margin="-3" BorderThickness="2" BorderBrush="{StaticResource FocusBrush}" CornerRadius="12" />
   </FocusAdornerTemplate>
 
+  <!-- The same ring inside the button, for a button that has the focus when it appears: Avalonia cuts the outer one to the button's bounds. -->
+  <FocusAdornerTemplate x:Key="KeyFocusInside">
+    <Border Margin="2" BorderThickness="2" BorderBrush="{StaticResource FocusBrush}" CornerRadius="8" />
+  </FocusAdornerTemplate>
+
   <!-- A raised key: the default button. Variants: primary (cream), large, quiet, danger. -->
   <ControlTheme x:Key="GearButton" TargetType="Button">
     <Setter Property="Background" Value="{StaticResource KeyFace}" />
