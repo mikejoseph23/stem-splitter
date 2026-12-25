@@ -12,6 +12,7 @@
     <InternalsVisibleTo Include="StemSplitter.Cli.Tests" />
     <!-- The local API with the real model. -->
     <InternalsVisibleTo Include="StemSplitter.Engine.Native.Tests" />
+    <InternalsVisibleTo Include="ApprovalProbe" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
