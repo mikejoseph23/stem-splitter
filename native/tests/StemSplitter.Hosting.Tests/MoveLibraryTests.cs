@@ -55,6 +55,8 @@ public sealed class MoveLibraryTests : IDisposable
         Assert.Equal(new[] { Id }, app.Library.List().Select(t => t.Id));
         Assert.True(File.Exists(Path.Combine(Shared, "songs", Id, "stems.i16")));
         Assert.False(Directory.Exists(Path.Combine(Older, Id)));
+        // The player drops the tempo of the song that is gone on its own thread, some time after the start.
+        for (var limit = DateTime.UtcNow.AddSeconds(10); app.Settings.TrackTempoIds().Count > 1 && DateTime.UtcNow < limit;) await Task.Delay(20);
         Assert.Equal(new[] { Id }, app.Settings.TrackTempoIds());
     }
 
