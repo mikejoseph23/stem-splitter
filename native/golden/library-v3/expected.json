@@ -1,0 +1,934 @@
+{
+ "about": "Written by scripts/make_golden_library_v3.py. See native/golden/README.md and docs/library-format.md.",
+ "reader_format": 3,
+ "mix_tolerance": 1e-06,
+ "libraries": {
+  "main": {
+   "open": "read_write",
+   "songs": {
+    "16aa127a38b6f965-htdemucs": {
+     "state": "added",
+     "state_with_live_lock": "splitting",
+     "title": "Re\u0301sume\u0301 \ud83c\udfb8\ud83d\udc69\u200d\ud83c\udfa4",
+     "artist": "\ud83d\udd25",
+     "source_name": "\ud83c\udfb8.wav",
+     "added_by": "pmo",
+     "created": 1798230000,
+     "kept": false,
+     "source_file": "source.wav",
+     "source_sha256": "16aa127a38b6f965079ca41d0a450c845089590f44d3a96044a610111c06e549",
+     "can_split": true,
+     "length_samples": null,
+     "decoder": "ffmpeg",
+     "split": null,
+     "parts": [],
+     "ignored_parts": [],
+     "mixes": [],
+     "ignored_mixes": []
+    },
+    "400c445f71d5e452-htdemucs": {
+     "state": "partly_split",
+     "state_with_live_lock": "splitting",
+     "title": "From a later version",
+     "artist": null,
+     "source_name": null,
+     "added_by": null,
+     "created": 1798229000,
+     "kept": false,
+     "source_file": "source.wav",
+     "source_sha256": "400c445f71d5e452a5cb3a1786b99cf13454036dc858d09d888e0074becf062d",
+     "can_split": false,
+     "length_samples": 2100,
+     "decoder": "ffmpeg",
+     "split": {
+      "format": 3,
+      "kind": "file",
+      "may_modify": false,
+      "sources": [
+       "drums",
+       "bass",
+       "other",
+       "vocals"
+      ],
+      "num_samples": 2100,
+      "chunk_samples": 700,
+      "chunks_ready": [
+       true,
+       false,
+       true
+      ],
+      "chunk_sha256": [
+       "37399e5c9b3151aff5914c592befa2c3271a521ac1822153c3f09b5b00db191c",
+       null,
+       "0a725a09ae89803d93fbb7118246fa91ce0015237218195a2c7d964520f43c55"
+      ]
+     },
+     "parts": [],
+     "ignored_parts": [],
+     "mixes": [],
+     "ignored_mixes": []
+    },
+    "58e9687399ae630a-htdemucs": {
+     "state": "split",
+     "state_with_live_lock": "split",
+     "title": "The Oldies - From before",
+     "artist": null,
+     "source_name": null,
+     "added_by": null,
+     "created": 1798229000,
+     "kept": false,
+     "source_file": "source.wav",
+     "source_sha256": "58e9687399ae630aca5c43e20e6f25fbdc9cbc13ee74d740a4fe286fde30b9fb",
+     "can_split": false,
+     "length_samples": 4000,
+     "decoder": "ffmpeg",
+     "split": {
+      "format": 1,
+      "kind": "file",
+      "may_modify": true,
+      "sources": [
+       "drums",
+       "bass",
+       "other",
+       "vocals"
+      ],
+      "num_samples": 4000,
+      "chunk_samples": 1500,
+      "chunks_ready": [
+       true,
+       true,
+       true
+      ],
+      "chunk_sha256": [
+       "df2196d3c4ce7d5e9cab90191c2e05ecaf4c57629a94af95f38bfa9d2eef8067",
+       "6c7d4fae223f8455eec589586afc509fe46f1388e3a95e7182409092d3a5cbcf",
+       "598752c15b3ebae36c6881a95655ad053b2305063dbe378a9f6c5ec9407cdd7c"
+      ]
+     },
+     "parts": [],
+     "ignored_parts": [],
+     "mixes": [],
+     "ignored_mixes": []
+    },
+    "76aa1c384b09faf2-htdemucs": {
+     "state": "split",
+     "state_with_live_lock": "split",
+     "title": "Title from meta.json",
+     "artist": null,
+     "source_name": null,
+     "added_by": null,
+     "created": 1798229000,
+     "kept": false,
+     "source_file": "source.wav",
+     "source_sha256": "76aa1c384b09faf28feeee751c4c5e60f84bed1e98e129a0e94a634d235f7706",
+     "can_split": false,
+     "length_samples": 2000,
+     "decoder": "ffmpeg",
+     "split": {
+      "format": 2,
+      "kind": "file",
+      "may_modify": true,
+      "sources": [
+       "drums",
+       "bass",
+       "other",
+       "vocals"
+      ],
+      "num_samples": 2000,
+      "chunk_samples": 2000,
+      "chunks_ready": [
+       true
+      ],
+      "chunk_sha256": [
+       "2a9d493abc6e67801b83e05fcad151fbe72d0aed9ae84e27d42fed348e04ca6b"
+      ]
+     },
+     "parts": [],
+     "ignored_parts": [],
+     "mixes": [],
+     "ignored_mixes": []
+    },
+    "9cdb116f5220bfd7-htdemucs": {
+     "state": "split",
+     "state_with_live_lock": "split",
+     "title": "Odd but fine",
+     "artist": null,
+     "source_name": "odd.wav",
+     "added_by": "pmo",
+     "created": 1798230000,
+     "kept": false,
+     "source_file": "source.wav",
+     "source_sha256": "9cdb116f5220bfd767062ac8684bb691fc716866c6394717b6637c3f4c2f2cc6",
+     "can_split": false,
+     "length_samples": 3000,
+     "decoder": "ffmpeg",
+     "split": {
+      "format": 2,
+      "kind": "file",
+      "may_modify": true,
+      "sources": [
+       "drums",
+       "bass",
+       "other",
+       "vocals"
+      ],
+      "num_samples": 3000,
+      "chunk_samples": 1000,
+      "chunks_ready": [
+       true,
+       true,
+       true
+      ],
+      "chunk_sha256": [
+       "c6901ccb6f6385d68c4f5ede15ab6ed383b76680decc57bf83c624f6bc409fb2",
+       "93210c1a818f7cf2653729359b05e218e1aacbdd9235bacbbc8b895cac90db51",
+       "67db45003f30025043a85862985c2aa571a3e3e54acb87a5d5eef306b52abfba"
+      ]
+     },
+     "parts": [
+      {
+       "id": "00000000000a",
+       "name": "Good",
+       "start": 100,
+       "frames": 800,
+       "created": 1798230001,
+       "sha256": "934ab0fae7b20c5ae6d111fa2b2d3bbee7c47e317285a3425412c67e291d4cbf"
+      }
+     ],
+     "ignored_parts": [
+      "0000000000c1",
+      "0000000000c2",
+      "0000000000c3",
+      "0000000000c4",
+      "0000000000c5",
+      "0000000000c6",
+      "0000000000c7"
+     ],
+     "mixes": [
+      {
+       "id": "0000000000d1",
+       "name": "Odd levels",
+       "created": 1798230001,
+       "gains": {
+        "stem:drums": 0.0,
+        "stem:bass": 1.9952623149688795,
+        "stem:other": 1.0,
+        "stem:vocals": 1.0,
+        "part:00000000000a": 1.0
+       },
+       "unused_levels": [
+        "bus:reverb",
+        "stem:kazoo"
+       ]
+      },
+      {
+       "id": "0000000000d2",
+       "name": "0000000000d2",
+       "created": 1798230002,
+       "gains": {
+        "stem:drums": 1.0,
+        "stem:bass": 1.0,
+        "stem:other": 1.0,
+        "stem:vocals": 1.0,
+        "part:00000000000a": 1.0
+       },
+       "unused_levels": []
+      }
+     ],
+     "ignored_mixes": [
+      "0000000000d3"
+     ]
+    },
+    "a641e28050d9a8f2-htdemucs": {
+     "state": "added",
+     "state_with_live_lock": "splitting",
+     "title": "\u304d\u3089\u304d\u3089\u661f",
+     "artist": "\u5c71\u7530\u592a\u90ce",
+     "source_name": "\u304d\u3089\u304d\u3089\u661f.wav",
+     "added_by": "pmo",
+     "created": 1798230000,
+     "kept": true,
+     "source_file": "source.wav",
+     "source_sha256": "a641e28050d9a8f22e50b591de2b84b7634e080c54ae458635d2966309432ef1",
+     "can_split": true,
+     "length_samples": null,
+     "decoder": "ffmpeg",
+     "split": null,
+     "parts": [],
+     "ignored_parts": [],
+     "mixes": [],
+     "ignored_mixes": []
+    },
+    "b98ed7ef3c957171-htdemucs": {
+     "state": "split",
+     "state_with_live_lock": "split",
+     "title": "Caf\u00e9 d\u00e9j\u00e0 vu",
+     "artist": "Zo\u00eb & Bj\u00f6rk",
+     "source_name": "Caf\u00e9 d\u00e9j\u00e0 vu.m4a",
+     "added_by": "pmo",
+     "created": 1798230000,
+     "kept": true,
+     "source_file": "source.wav",
+     "source_sha256": "b98ed7ef3c95717143648fcd2ccad8543719869f550273df1b4f7d9a635abf3f",
+     "can_split": false,
+     "length_samples": 7200,
+     "decoder": "ffmpeg",
+     "split": {
+      "format": 2,
+      "kind": "file",
+      "may_modify": true,
+      "sources": [
+       "drums",
+       "bass",
+       "other",
+       "vocals"
+      ],
+      "num_samples": 6000,
+      "chunk_samples": 2500,
+      "chunks_ready": [
+       true,
+       true,
+       true
+      ],
+      "chunk_sha256": [
+       "4d0b6211e37e95869c8ce16c61bfd0ed0d585c6ac76ee513a7639c6465e7a360",
+       "b0f91e023d47ba82fc56e92c58d24bdd7774a5d7091d3207613516d4d8ee5351",
+       "14fa80b57b7ba35aaf0f401273363832f6543cbb0d50ff9bf3491c1d6092ad00"
+      ]
+     },
+     "parts": [
+      {
+       "id": "4f2a91c07b3e",
+       "name": "Rhodes",
+       "start": 0,
+       "frames": 3000,
+       "created": 1798230001,
+       "sha256": "d6724800b0b21dc9fc6bc57ce825284910cb1491ea7052c357f3f5104d8ba6a0"
+      },
+      {
+       "id": "0c11aa22bb33",
+       "name": "Second guitar",
+       "start": 2200,
+       "frames": 5000,
+       "created": 1798230002,
+       "sha256": "7c59890b819c9454e348fbc49d74f4c94870c87e40423c2619c8533e14df3c60"
+      },
+      {
+       "id": "a0b1c2d3e4f5",
+       "name": "Outro",
+       "start": 6500,
+       "frames": 500,
+       "created": 1798230003,
+       "sha256": "2194e8b8758c56b87840fdee1a8f52e1022d91e1f189a77d5d0f478627f274ee"
+      }
+     ],
+     "ignored_parts": [],
+     "mixes": [
+      {
+       "id": "0000000000a1",
+       "name": "Everything",
+       "created": 1798230010,
+       "gains": {
+        "stem:drums": 1.0,
+        "stem:bass": 1.0,
+        "stem:other": 1.0,
+        "stem:vocals": 1.0,
+        "part:4f2a91c07b3e": 1.0,
+        "part:0c11aa22bb33": 1.0,
+        "part:a0b1c2d3e4f5": 1.0
+       },
+       "unused_levels": []
+      },
+      {
+       "id": "91c07b3e4f2a",
+       "name": "No bass",
+       "created": 1798230011,
+       "gains": {
+        "stem:drums": 1.0,
+        "stem:bass": 0.0,
+        "stem:other": 1.0,
+        "stem:vocals": 1.0,
+        "part:4f2a91c07b3e": 0.7079457843841379,
+        "part:0c11aa22bb33": 1.0,
+        "part:a0b1c2d3e4f5": 1.0
+       },
+       "unused_levels": []
+      },
+      {
+       "id": "0000000000a3",
+       "name": "Names a part that is gone",
+       "created": 1798230012,
+       "gains": {
+        "stem:drums": 1.0,
+        "stem:bass": 1.0,
+        "stem:other": 1.0,
+        "stem:vocals": 0.4216965034285822,
+        "part:4f2a91c07b3e": 1.2956866975170194,
+        "part:0c11aa22bb33": 1.0,
+        "part:a0b1c2d3e4f5": 1.0
+       },
+       "unused_levels": [
+        "part:deadbeef0000"
+       ]
+      },
+      {
+       "id": "0000000000a4",
+       "name": "Too loud",
+       "created": 1798230013,
+       "gains": {
+        "stem:drums": 1.9952623149688795,
+        "stem:bass": 1.9952623149688795,
+        "stem:other": 1.9952623149688795,
+        "stem:vocals": 1.9952623149688795,
+        "part:4f2a91c07b3e": 1.9952623149688795,
+        "part:0c11aa22bb33": 1.9952623149688795,
+        "part:a0b1c2d3e4f5": 1.9952623149688795
+       },
+       "unused_levels": []
+      },
+      {
+       "id": "0000000000a5",
+       "name": "Only the outro",
+       "created": 1798230013,
+       "gains": {
+        "stem:drums": 0.0,
+        "stem:bass": 0.0,
+        "stem:other": 0.0,
+        "stem:vocals": 0.0,
+        "part:4f2a91c07b3e": 0.0,
+        "part:0c11aa22bb33": 0.0,
+        "part:a0b1c2d3e4f5": 1.0
+       },
+       "unused_levels": []
+      }
+     ],
+     "ignored_mixes": []
+    },
+    "fcb4b6d74363de84-htdemucs": {
+     "state": "partly_split",
+     "state_with_live_lock": "splitting",
+     "title": "Half way",
+     "artist": null,
+     "source_name": "half way.wav",
+     "added_by": "stem-splitter",
+     "created": 1798230000,
+     "kept": false,
+     "source_file": "source.wav",
+     "source_sha256": "fcb4b6d74363de84798cbfd3e75639ffead767994691afdd4de9ee6cae6c0044",
+     "can_split": true,
+     "length_samples": 5000,
+     "decoder": "builtin",
+     "split": {
+      "format": 2,
+      "kind": "file",
+      "may_modify": true,
+      "sources": [
+       "drums",
+       "bass",
+       "other",
+       "vocals"
+      ],
+      "num_samples": 5000,
+      "chunk_samples": 1100,
+      "chunks_ready": [
+       true,
+       true,
+       false,
+       true,
+       false
+      ],
+      "chunk_sha256": [
+       "262f3897e51d67faa43195208bb4402fc4866aa70ad6e38da216914d4f758b6a",
+       "1e094ff2eaa5cd7e13d172e2d719da038fae25470b143fdfd144d0c41c1312ef",
+       null,
+       "19d6bc4dedca6aa1f3111630f5ac80618534ea80e006566a6d716b5b2c9f2b65",
+       null
+      ]
+     },
+     "parts": [],
+     "ignored_parts": [],
+     "mixes": [],
+     "ignored_mixes": []
+    },
+    "live7f3a9c1e5b20-htdemucs": {
+     "state": "split",
+     "state_with_live_lock": "split",
+     "title": "Live session",
+     "artist": null,
+     "source_name": null,
+     "added_by": null,
+     "created": 1798229000,
+     "kept": true,
+     "source_file": "source.wav",
+     "source_sha256": "b4faff72cbfd26bfdc066e2ecc85f8a83b6b993d5d0c73c6653259b0e4a9a5d5",
+     "can_split": false,
+     "length_samples": 2400,
+     "decoder": "ffmpeg",
+     "split": {
+      "format": 2,
+      "kind": "capture",
+      "may_modify": true,
+      "sources": [
+       "drums",
+       "bass",
+       "other",
+       "vocals"
+      ],
+      "num_samples": 2400,
+      "chunk_samples": 1200,
+      "chunks_ready": [
+       true,
+       true
+      ],
+      "chunk_sha256": [
+       "8142f3542b9486aee1e101679c819e9aca9e736eb0d24966f3d41da672544c3e",
+       "80193abd505862ae4ea8f9902a8196c4aa3c58cedc6f6d36fb1aa948962b3c6c"
+      ]
+     },
+     "parts": [],
+     "ignored_parts": [],
+     "mixes": [],
+     "ignored_mixes": []
+    },
+    "parts7f3a9c1e5b20-none": {
+     "state": "added",
+     "state_with_live_lock": "splitting",
+     "title": "Logic export",
+     "artist": "Me",
+     "source_name": null,
+     "added_by": "pmo",
+     "created": 1798230000,
+     "kept": true,
+     "source_file": null,
+     "source_sha256": null,
+     "can_split": false,
+     "length_samples": 3400,
+     "decoder": "ffmpeg",
+     "split": null,
+     "parts": [
+      {
+       "id": "000000000001",
+       "name": "Dr\u00fcms",
+       "start": 0,
+       "frames": 1200,
+       "created": 1798230001,
+       "sha256": "792ea4cbcf0fcd5eca9b6ae30e9366b9ecec5869291f018a6474f4738f24ac44"
+      },
+      {
+       "id": "000000000002",
+       "name": "Bass \ud83c\udfb8",
+       "start": 300,
+       "frames": 2000,
+       "created": 1798230002,
+       "sha256": "1848e0340e7b699467639bb99d6b2a8f0eba2f7315e823164e131342071e20fa"
+      },
+      {
+       "id": "000000000003",
+       "name": "\u6b4c",
+       "start": 1999,
+       "frames": 1,
+       "created": 1798230003,
+       "sha256": "9aa81725198b8c37a07f7627bc84f31ecf57eef830fb0310e62539c83a9a6801"
+      },
+      {
+       "id": "000000000004",
+       "name": "Keys",
+       "start": 1000,
+       "frames": 700,
+       "created": 1798230004,
+       "sha256": "7e1c4fccfb520e30d49c4691b6d3912d700c31eb18373ef145ca655a44c93c89"
+      },
+      {
+       "id": "000000000005",
+       "name": "Strings",
+       "start": 2500,
+       "frames": 900,
+       "created": 1798230005,
+       "sha256": "3f9f5219705062a1df0ba9a147504817dec97fe7d0fef60c66306f3447927b10"
+      },
+      {
+       "id": "000000000006",
+       "name": "Horns",
+       "start": 50,
+       "frames": 333,
+       "created": 1798230006,
+       "sha256": "1177cee053066c8197cdff47bc3ffc3cb6c7d14ebc7261c1d713f044780d0621"
+      }
+     ],
+     "ignored_parts": [],
+     "mixes": [
+      {
+       "id": "0000000000b1",
+       "name": "Quiet keys",
+       "created": 1798230000,
+       "gains": {
+        "part:000000000001": 1.0,
+        "part:000000000002": 0.0,
+        "part:000000000003": 1.0,
+        "part:000000000004": 0.23713737056616552,
+        "part:000000000005": 1.0,
+        "part:000000000006": 1.0
+       },
+       "unused_levels": []
+      }
+     ],
+     "ignored_mixes": []
+    }
+   },
+   "hidden": {
+    ".new-5d1e0c9b8a77": "not_a_song",
+    ".trash-6fcb6ac2a89055cb-htdemucs-1b2c3d4e": "not_a_song",
+    "21b760bcc01c1450-htdemucs": "damaged",
+    "6fcb6ac2a89055cb-htdemucs": "deleted",
+    "a641e28050d9a8f2-htdemucs copy": "not_a_song",
+    "empty-name": "not_a_song",
+    "stray.txt": "not_a_song"
+   }
+  },
+  "newer-writer": {
+   "open": "read_only",
+   "songs": {
+    "e49c0b0ae5a8f5ce-htdemucs": {
+     "state": "added",
+     "state_with_live_lock": "splitting",
+     "title": "Readable",
+     "artist": "Later version",
+     "source_name": "readable.wav",
+     "added_by": "pmo",
+     "created": 1798230000,
+     "kept": false,
+     "source_file": "source.wav",
+     "source_sha256": "e49c0b0ae5a8f5ce6bab005af81962e02488232106eb15c7900cc762454a2676",
+     "can_split": true,
+     "length_samples": null,
+     "decoder": "ffmpeg",
+     "split": null,
+     "parts": [],
+     "ignored_parts": [],
+     "mixes": [],
+     "ignored_mixes": []
+    }
+   },
+   "hidden": {}
+  },
+  "newer-reader": {
+   "open": "too_new",
+   "songs": {},
+   "hidden": {}
+  },
+  "damaged": {
+   "open": "damaged",
+   "songs": {},
+   "hidden": {}
+  }
+ },
+ "mix_sections": [
+  {
+   "name": "full-no-mix-first-chunks",
+   "song": "b98ed7ef3c957171-htdemucs",
+   "mix": null,
+   "start": 1900,
+   "count": 1000,
+   "file": "reference/full-no-mix-first-chunks.f32",
+   "sha256": "57720c7ef1e5ec41db349088f7d1c775f81e34564c6111816115dd8d2f2ec2ee",
+   "gains": {
+    "stem:drums": 1.0,
+    "stem:bass": 1.0,
+    "stem:other": 1.0,
+    "stem:vocals": 1.0,
+    "part:4f2a91c07b3e": 1.0,
+    "part:0c11aa22bb33": 1.0,
+    "part:a0b1c2d3e4f5": 1.0
+   },
+   "peak": 0.5365763902664185
+  },
+  {
+   "name": "full-no-bass",
+   "song": "b98ed7ef3c957171-htdemucs",
+   "mix": "91c07b3e4f2a",
+   "start": 2600,
+   "count": 800,
+   "file": "reference/full-no-bass.f32",
+   "sha256": "8795418cda826f209d3fd3bae27b73a98b9f7879f0be1402effb8507b553cddb",
+   "gains": {
+    "stem:drums": 1.0,
+    "stem:bass": 0.0,
+    "stem:other": 1.0,
+    "stem:vocals": 1.0,
+    "part:4f2a91c07b3e": 0.7079457843841379,
+    "part:0c11aa22bb33": 1.0,
+    "part:a0b1c2d3e4f5": 1.0
+   },
+   "peak": 0.7951902151107788
+  },
+  {
+   "name": "full-missing-part",
+   "song": "b98ed7ef3c957171-htdemucs",
+   "mix": "0000000000a3",
+   "start": 0,
+   "count": 600,
+   "file": "reference/full-missing-part.f32",
+   "sha256": "bbd056eeba9b93651dd50b978e527ac37d3165f1959eefb6bae6d3a1803ba505",
+   "gains": {
+    "stem:drums": 1.0,
+    "stem:bass": 1.0,
+    "stem:other": 1.0,
+    "stem:vocals": 0.4216965034285822,
+    "part:4f2a91c07b3e": 1.2956866975170194,
+    "part:0c11aa22bb33": 1.0,
+    "part:a0b1c2d3e4f5": 1.0
+   },
+   "peak": 0.7120117545127869
+  },
+  {
+   "name": "full-end-of-split",
+   "song": "b98ed7ef3c957171-htdemucs",
+   "mix": "0000000000a1",
+   "start": 5700,
+   "count": 1700,
+   "file": "reference/full-end-of-split.f32",
+   "sha256": "c457650bb3d659869db6a292ff4843c2ed9e4e6eacd99d55305c77cc80e99b35",
+   "gains": {
+    "stem:drums": 1.0,
+    "stem:bass": 1.0,
+    "stem:other": 1.0,
+    "stem:vocals": 1.0,
+    "part:4f2a91c07b3e": 1.0,
+    "part:0c11aa22bb33": 1.0,
+    "part:a0b1c2d3e4f5": 1.0
+   },
+   "peak": 0.4380016326904297
+  },
+  {
+   "name": "full-too-loud",
+   "song": "b98ed7ef3c957171-htdemucs",
+   "mix": "0000000000a4",
+   "start": 2200,
+   "count": 800,
+   "file": "reference/full-too-loud.f32",
+   "sha256": "618e397954d3a9de30667f356edf9f7980aaa85bc48fabf07610c270dd0f7618",
+   "gains": {
+    "stem:drums": 1.9952623149688795,
+    "stem:bass": 1.9952623149688795,
+    "stem:other": 1.9952623149688795,
+    "stem:vocals": 1.9952623149688795,
+    "part:4f2a91c07b3e": 1.9952623149688795,
+    "part:0c11aa22bb33": 1.9952623149688795,
+    "part:a0b1c2d3e4f5": 1.9952623149688795
+   },
+   "peak": 1.5611600875854492
+  },
+  {
+   "name": "full-only-outro",
+   "song": "b98ed7ef3c957171-htdemucs",
+   "mix": "0000000000a5",
+   "start": 6300,
+   "count": 800,
+   "file": "reference/full-only-outro.f32",
+   "sha256": "83d975aa9925013665ca14f333c145f7f9e2bd8174fb2ba287ed354eb45583c3",
+   "gains": {
+    "stem:drums": 0.0,
+    "stem:bass": 0.0,
+    "stem:other": 0.0,
+    "stem:vocals": 0.0,
+    "part:4f2a91c07b3e": 0.0,
+    "part:0c11aa22bb33": 0.0,
+    "part:a0b1c2d3e4f5": 1.0
+   },
+   "peak": 0.24414807558059692
+  },
+  {
+   "name": "parts-no-mix",
+   "song": "parts7f3a9c1e5b20-none",
+   "mix": null,
+   "start": 0,
+   "count": 1100,
+   "file": "reference/parts-no-mix.f32",
+   "sha256": "a832620b2a0248e4cc1408a9aa96a48668973f940db84f6b168004d559acadcb",
+   "gains": {
+    "part:000000000001": 1.0,
+    "part:000000000002": 1.0,
+    "part:000000000003": 1.0,
+    "part:000000000004": 1.0,
+    "part:000000000005": 1.0,
+    "part:000000000006": 1.0
+   },
+   "peak": 1.000030517578125
+  },
+  {
+   "name": "parts-quiet-keys",
+   "song": "parts7f3a9c1e5b20-none",
+   "mix": "0000000000b1",
+   "start": 900,
+   "count": 2600,
+   "file": "reference/parts-quiet-keys.f32",
+   "sha256": "a2d018d615d7efd4f9eea12d5ad3f800860c2a2b56b41d9b838eb25a20f0feec",
+   "gains": {
+    "part:000000000001": 1.0,
+    "part:000000000002": 0.0,
+    "part:000000000003": 1.0,
+    "part:000000000004": 0.23713737056616552,
+    "part:000000000005": 1.0,
+    "part:000000000006": 1.0
+   },
+   "peak": 0.27466657757759094
+  },
+  {
+   "name": "odd-levels",
+   "song": "9cdb116f5220bfd7-htdemucs",
+   "mix": "0000000000d1",
+   "start": 700,
+   "count": 700,
+   "file": "reference/odd-levels.f32",
+   "sha256": "5dd4801caee63a1eb91002b6f8aec7373a8537ed29ddb09530d7da8236e0ffcd",
+   "gains": {
+    "stem:drums": 0.0,
+    "stem:bass": 1.9952623149688795,
+    "stem:other": 1.0,
+    "stem:vocals": 1.0,
+    "part:00000000000a": 1.0
+   },
+   "peak": 0.4121848940849304
+  },
+  {
+   "name": "partial-ready-chunks",
+   "song": "fcb4b6d74363de84-htdemucs",
+   "mix": null,
+   "start": 1000,
+   "count": 1200,
+   "file": "reference/partial-ready-chunks.f32",
+   "sha256": "d845518b205dc7cf971579f07cba40159f251a3170cd404c3bce43faebf9f795",
+   "gains": {
+    "stem:drums": 1.0,
+    "stem:bass": 1.0,
+    "stem:other": 1.0,
+    "stem:vocals": 1.0
+   },
+   "peak": 0.5490584969520569
+  }
+ ],
+ "files": {
+  ".gitattributes": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da",
+  "damaged/library.json": "2ddfc767e3f7c312ef754be9d52cabb86380cc591424a867406600aec7c5b3eb",
+  "main/.moving/58e9687399ae630a-htdemucs/source.wav": "a40ff3d5900fb7698b8c865041347cb49eccedc8f93945f89629ad104aaecce4",
+  "main/Read me.txt": "e8076fea77b1e126f4b7e436ae62af3567df3398daa511cb07d3d968302beb32",
+  "main/library.json": "28376c0c392e3af7d68c35477bc28aba188bb7f19ff1dc91704f8ea85995a6ff",
+  "main/songs/.new-5d1e0c9b8a77/keep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "main/songs/.new-5d1e0c9b8a77/song.json": "b787c3c90f54eeed11659347828a070569ee12d8ec85d1e51b9477984f38edf5",
+  "main/songs/.trash-6fcb6ac2a89055cb-htdemucs-1b2c3d4e/deleted": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "main/songs/.trash-6fcb6ac2a89055cb-htdemucs-1b2c3d4e/song.json": "ec1cec4eef824fbd66db88004350227b2996bf4673be2bbed44f23ded6db9250",
+  "main/songs/16aa127a38b6f965-htdemucs/song.json": "f8d158fe9612e4044e0e25a4f4a937801adfab1e8e10aecee7f79c1375cf3e89",
+  "main/songs/16aa127a38b6f965-htdemucs/source.wav": "16aa127a38b6f965079ca41d0a450c845089590f44d3a96044a610111c06e549",
+  "main/songs/21b760bcc01c1450-htdemucs/song.json": "7ccfa1fbf3940e6f0c0375d87c0f9235a50514e14cb427bdfaf5077987b26ccf",
+  "main/songs/21b760bcc01c1450-htdemucs/source.wav": "21b760bcc01c145065e0c241386e12d2185774f825fa82efc0d48d57c08a5f4f",
+  "main/songs/400c445f71d5e452-htdemucs/meta.json": "d3ca7593d59147239e8180b4c0241cab7a87168ed5382e515acebba98daa0703",
+  "main/songs/400c445f71d5e452-htdemucs/source.wav": "400c445f71d5e452a5cb3a1786b99cf13454036dc858d09d888e0074becf062d",
+  "main/songs/400c445f71d5e452-htdemucs/stems.i16": "09ac3da2d70e1c5b3bb9a2cfdfb0720ca1f62f00c003c667bfdce4cb19aa7b51",
+  "main/songs/400c445f71d5e452-htdemucs/used": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "main/songs/58e9687399ae630a-htdemucs/meta.json": "f807de84622ae098a917aefa61e5ea176db04691bae30926286348fe7234038a",
+  "main/songs/58e9687399ae630a-htdemucs/source.wav": "58e9687399ae630aca5c43e20e6f25fbdc9cbc13ee74d740a4fe286fde30b9fb",
+  "main/songs/58e9687399ae630a-htdemucs/stems.i16": "f513d7e1e72b2129a8ae4c3bb89bfb5e326624f3f7a0ce45375763d87e00a99e",
+  "main/songs/6fcb6ac2a89055cb-htdemucs/deleted": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "main/songs/6fcb6ac2a89055cb-htdemucs/keep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "main/songs/6fcb6ac2a89055cb-htdemucs/song.json": "a7ad371580df7b576b66c8f7cd4465aacdd0804fa919ae7c94e8961913c3852e",
+  "main/songs/6fcb6ac2a89055cb-htdemucs/source.wav": "6fcb6ac2a89055cb5e478467a8478b7fd40e2b39914adfad271bccc5c6db511a",
+  "main/songs/76aa1c384b09faf2-htdemucs/meta.json": "3f7088897909d586865260f976d42fd192a167314117b67a837e864d3154452f",
+  "main/songs/76aa1c384b09faf2-htdemucs/song.json": "330a75c089e11df5104316861a86e8ce94e32bbbe7c185b99aff700a01e0dc1a",
+  "main/songs/76aa1c384b09faf2-htdemucs/source.wav": "76aa1c384b09faf28feeee751c4c5e60f84bed1e98e129a0e94a634d235f7706",
+  "main/songs/76aa1c384b09faf2-htdemucs/stems.i16": "2a9d493abc6e67801b83e05fcad151fbe72d0aed9ae84e27d42fed348e04ca6b",
+  "main/songs/76aa1c384b09faf2-htdemucs/used": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "main/songs/9cdb116f5220bfd7-htdemucs/extras/more.bin": "be45cb2605bf36bebde684841a28f0fd43c69850a3dce5fedba69928ee3a8991",
+  "main/songs/9cdb116f5220bfd7-htdemucs/meta.json": "2dd93f96252e09bd9ab883e0f0e580bf094acbd1e41b60e12c26769acd92cef8",
+  "main/songs/9cdb116f5220bfd7-htdemucs/mixes/0000000000d1.json": "3b9f76bc4b8051d0db2c061945f9461bf568f3b336381d0f9849211a2bcc919e",
+  "main/songs/9cdb116f5220bfd7-htdemucs/mixes/0000000000d2.json": "3026b6129fb51d29bf1954c4e2157a66821c987817f6f66390281cad3ecf2d64",
+  "main/songs/9cdb116f5220bfd7-htdemucs/mixes/0000000000d3.json": "c99f9687ce3b965ef3c3b2470b4b3e541006a77cf7e457d7d2a3001e653c0a7b",
+  "main/songs/9cdb116f5220bfd7-htdemucs/notes.txt": "e1ecc67090509b35a6d0a47dab05da4f594acbdf80b9714b43e4283e0b5c73c5",
+  "main/songs/9cdb116f5220bfd7-htdemucs/parts/00000000000a copy.json": "9cd33a7d541d5b193fe334f0e4e29572cb6fcb586671335daeae45ffdc1cd5cc",
+  "main/songs/9cdb116f5220bfd7-htdemucs/parts/00000000000a.json": "9cd33a7d541d5b193fe334f0e4e29572cb6fcb586671335daeae45ffdc1cd5cc",
+  "main/songs/9cdb116f5220bfd7-htdemucs/parts/00000000000a.wav": "c1d7c7446c8b91b898a03780af0882d2f215d2ada8d9276fd090d874361ef61b",
+  "main/songs/9cdb116f5220bfd7-htdemucs/parts/0000000000c1.json": "c986478327a22d8d9d362c26ffa4f168d9b45cabcd57db1336df01d539905a48",
+  "main/songs/9cdb116f5220bfd7-htdemucs/parts/0000000000c2.json": "95e5689b8c399a62b38bf9de39125c4b23f53ea97e045f8ace5f5b2e0d3f6923",
+  "main/songs/9cdb116f5220bfd7-htdemucs/parts/0000000000c2.wav": "31aab002ab766278a1fa826bbfcb54ac20968431f804ecf812cfec6ab5f3ed99",
+  "main/songs/9cdb116f5220bfd7-htdemucs/parts/0000000000c3.json": "1fed64a949d8fbb75d19ca627ddcd563ec2a987d7b1ff69fd809ba00ab004eff",
+  "main/songs/9cdb116f5220bfd7-htdemucs/parts/0000000000c3.wav": "e02e24bd2954e7c149526e431785e9711d7310dbb666c78f9e3396f9e2f5c36c",
+  "main/songs/9cdb116f5220bfd7-htdemucs/parts/0000000000c4.json": "00c276106f016bfed16cf142bdd211957a58cc857505915869495e13483c87fd",
+  "main/songs/9cdb116f5220bfd7-htdemucs/parts/0000000000c4.wav": "e02e24bd2954e7c149526e431785e9711d7310dbb666c78f9e3396f9e2f5c36c",
+  "main/songs/9cdb116f5220bfd7-htdemucs/parts/0000000000c5.json": "9dc1a0d58454f4813b381ba7f00eb8f73d74f792196df02a97926f851f6a8d9d",
+  "main/songs/9cdb116f5220bfd7-htdemucs/parts/0000000000c5.wav": "a40ff3d5900fb7698b8c865041347cb49eccedc8f93945f89629ad104aaecce4",
+  "main/songs/9cdb116f5220bfd7-htdemucs/parts/0000000000c6.json": "d214314aefa10d06300a1a7f198c4f666d4c9cca74b0bb42d53563e9b1ac5e97",
+  "main/songs/9cdb116f5220bfd7-htdemucs/parts/0000000000c6.wav": "e02e24bd2954e7c149526e431785e9711d7310dbb666c78f9e3396f9e2f5c36c",
+  "main/songs/9cdb116f5220bfd7-htdemucs/parts/0000000000c7.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "main/songs/9cdb116f5220bfd7-htdemucs/parts/0000000000c7.wav": "e02e24bd2954e7c149526e431785e9711d7310dbb666c78f9e3396f9e2f5c36c",
+  "main/songs/9cdb116f5220bfd7-htdemucs/parts/0000000000c8.wav": "e02e24bd2954e7c149526e431785e9711d7310dbb666c78f9e3396f9e2f5c36c",
+  "main/songs/9cdb116f5220bfd7-htdemucs/parts/0000000000c9.wav.77.aa.tmp": "7bb06250463fb7189154021efe716209910e227ddb58e9a4e15738843e5a4b08",
+  "main/songs/9cdb116f5220bfd7-htdemucs/song.json": "aae3e5a700247b83b3979f95a3eb5b2b5a5195518625fc5be8e2fcaa86cfc87c",
+  "main/songs/9cdb116f5220bfd7-htdemucs/source.wav": "9cdb116f5220bfd767062ac8684bb691fc716866c6394717b6637c3f4c2f2cc6",
+  "main/songs/9cdb116f5220bfd7-htdemucs/stems.i16": "37ef22055c86890fb8cb9bc9084de1d4ad98acf02f0dfa0d0f44bb007ee6cc9d",
+  "main/songs/9cdb116f5220bfd7-htdemucs/used": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "main/songs/a641e28050d9a8f2-htdemucs copy/song.json": "552690592d25343fb726354eb79556a3a17e6ded3b0e53393b38fcf876654e85",
+  "main/songs/a641e28050d9a8f2-htdemucs/keep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "main/songs/a641e28050d9a8f2-htdemucs/song.json": "b15ea7f443531da3a38f67f2be0e43930a766fdabea275f345f77a612be71195",
+  "main/songs/a641e28050d9a8f2-htdemucs/source.wav": "a641e28050d9a8f22e50b591de2b84b7634e080c54ae458635d2966309432ef1",
+  "main/songs/b98ed7ef3c957171-htdemucs/keep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "main/songs/b98ed7ef3c957171-htdemucs/meta.json": "9ec38ac9b705a183ef61453165084f92cb97ff6a080733adc983c76322b29d7e",
+  "main/songs/b98ed7ef3c957171-htdemucs/mixes/0000000000a1.json": "ceddc9338981a9ab4e7f0b51755b61437dbea1ca8baf92c3c0a74a7e694e3bbb",
+  "main/songs/b98ed7ef3c957171-htdemucs/mixes/0000000000a3.json": "7ce66c823ffc530edfeee1bc889f04fb6828a7dc365f49a4ac47ca4143f612d4",
+  "main/songs/b98ed7ef3c957171-htdemucs/mixes/0000000000a4.json": "d3686bc03c3bf2dacb412e653720b289bf27fe9e2c479276f373a062beca76f0",
+  "main/songs/b98ed7ef3c957171-htdemucs/mixes/0000000000a5.json": "00a0dc3cdc09cfdf32a01ab45da2049ca7591cdca8e1efea6d8edeedfaf0e0de",
+  "main/songs/b98ed7ef3c957171-htdemucs/mixes/91c07b3e4f2a.json": "dc37a5322e73d1f1986ca5407f5ccdddfa71c109fa455fe51e4046aa9b4f5ba4",
+  "main/songs/b98ed7ef3c957171-htdemucs/parts/0c11aa22bb33.json": "844532e62cb9fe57ccefae270658a40bf294edfadc88a1c18bdde6e9f0b31868",
+  "main/songs/b98ed7ef3c957171-htdemucs/parts/0c11aa22bb33.wav": "fe16c8a39bece824a3fbc8d0564bff238c0a62f35fe16e504e2b499639839cc6",
+  "main/songs/b98ed7ef3c957171-htdemucs/parts/4f2a91c07b3e.json": "09102faca815238375ea33c91d02d2b40ace1f9fad43e7a2dafb819134ecc1c3",
+  "main/songs/b98ed7ef3c957171-htdemucs/parts/4f2a91c07b3e.wav": "2f8ab2062308e4bf68a7f550b602c13534e278b241f088b2abed9840e68ab463",
+  "main/songs/b98ed7ef3c957171-htdemucs/parts/a0b1c2d3e4f5.json": "b67dfd872fe1d87f77a8412209e526c95aa5ed116f23cf01a10797fcadb2773a",
+  "main/songs/b98ed7ef3c957171-htdemucs/parts/a0b1c2d3e4f5.wav": "429732e912530cc7b96b8fd3bd46cc2806093556b48770ff2391a4af6c0916e0",
+  "main/songs/b98ed7ef3c957171-htdemucs/song.json": "6c2aa989428bd66c675053ff6ebd3abb790957b6702a9853c5b98369814af57a",
+  "main/songs/b98ed7ef3c957171-htdemucs/source.wav": "b98ed7ef3c95717143648fcd2ccad8543719869f550273df1b4f7d9a635abf3f",
+  "main/songs/b98ed7ef3c957171-htdemucs/stems.i16": "ae99298631030ac74f0bf3238d38b150f5d5030088e34cde9e6ba3ae4148d789",
+  "main/songs/b98ed7ef3c957171-htdemucs/used": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "main/songs/empty-name/note.txt": "ccdc1adf2dc5a17799ec354b59eea6618f70c6b45b05c4ed5d2265e3d4030c74",
+  "main/songs/fcb4b6d74363de84-htdemucs/decoder": "0df8e5d664b4fd53b2403fd4f0d4e528fa651b3804fae13c9f09d8828024268d",
+  "main/songs/fcb4b6d74363de84-htdemucs/meta.json": "35a8b4b0d93340ff17f7111690405b294815148ff29fd37cd07a8690d6321c6d",
+  "main/songs/fcb4b6d74363de84-htdemucs/meta.json.4242.0badf00d.tmp": "2a44628169af179bc7c14670e367d75fa382195ec9fa319b81e14a9cf88f9608",
+  "main/songs/fcb4b6d74363de84-htdemucs/song.json": "6a3681fbb318c2718c8564fb5c288a88603681855e8122475d1bd00313f31b48",
+  "main/songs/fcb4b6d74363de84-htdemucs/source.wav": "fcb4b6d74363de84798cbfd3e75639ffead767994691afdd4de9ee6cae6c0044",
+  "main/songs/fcb4b6d74363de84-htdemucs/stems.i16": "ff255554ddfd98f7881a30e715c27c04e8e834439d741d429e710362d5259cd0",
+  "main/songs/fcb4b6d74363de84-htdemucs/used": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "main/songs/live7f3a9c1e5b20-htdemucs/meta.json": "a1a3130aaf89c807212cd6c087b6d21aa9f696c4a28c843b85d2102341ab2da3",
+  "main/songs/live7f3a9c1e5b20-htdemucs/source.wav": "b4faff72cbfd26bfdc066e2ecc85f8a83b6b993d5d0c73c6653259b0e4a9a5d5",
+  "main/songs/live7f3a9c1e5b20-htdemucs/stems.i16": "1648aee63f7baebb784651d36db361f6a9f2c71291b466d38977076b34fbad95",
+  "main/songs/live7f3a9c1e5b20-htdemucs/used": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "main/songs/parts7f3a9c1e5b20-none/keep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "main/songs/parts7f3a9c1e5b20-none/mixes/0000000000b1.json": "a102edc1705e5c1fe145bbdefd3637fa557b226cffff612a8b09215d1576c682",
+  "main/songs/parts7f3a9c1e5b20-none/parts/000000000001.json": "3e2704680dcda33d348c5a64d939c35472fecebfc244f0d951fedfab40bfe2e8",
+  "main/songs/parts7f3a9c1e5b20-none/parts/000000000001.wav": "859daa0e57fff20412bfd4d4bda2f440f81d5c8af3cb19a5a916860bde660056",
+  "main/songs/parts7f3a9c1e5b20-none/parts/000000000002.json": "179c54907d554ebd24c9b979f6a894b9e045f5192a0e3f259d1edbc5c8916464",
+  "main/songs/parts7f3a9c1e5b20-none/parts/000000000002.wav": "e5169949e03fa7f036f1d646ad6934eea57355a8390556aec07880733d9526eb",
+  "main/songs/parts7f3a9c1e5b20-none/parts/000000000003.json": "36b8e7d6e7ceec18592e6ab30e73fd91bc110a3a1c6be2b76cafc581e6315102",
+  "main/songs/parts7f3a9c1e5b20-none/parts/000000000003.wav": "abd3ac8222630e3dc3e0f2d80ef001854536fbe5173aab346918623c9c430b07",
+  "main/songs/parts7f3a9c1e5b20-none/parts/000000000004.json": "ffd4ab55204801ddba6aa932d53a0ae59c8100d4832ec2ad877517f597d026b5",
+  "main/songs/parts7f3a9c1e5b20-none/parts/000000000004.wav": "90d37590b277978d02c881a7be34dbd3cf88357419fb296a458bc663899855dc",
+  "main/songs/parts7f3a9c1e5b20-none/parts/000000000005.json": "8ce39e01c2ac621118cbae3ec7d32bf0feb83bdb14473d339edf0da481d1c7a5",
+  "main/songs/parts7f3a9c1e5b20-none/parts/000000000005.wav": "7a2da6a913c6ea5dfeb403bb5bc17cae4f9001332d7fa848dee93cce90bf9f8b",
+  "main/songs/parts7f3a9c1e5b20-none/parts/000000000006.json": "46ceddb4dd89a3a5ee37be46c705de8bf5222c2470bceb96e1b3deea061d084b",
+  "main/songs/parts7f3a9c1e5b20-none/parts/000000000006.wav": "87e3841e8059dbe82a0ef79900850ded24499471e69e39c6dd766fe14252a07b",
+  "main/songs/parts7f3a9c1e5b20-none/song.json": "69100f79b4b589595ad216184b89098420bffbfeef3a8bf92f4a55c0cf68609f",
+  "main/songs/stray.txt": "ccdc1adf2dc5a17799ec354b59eea6618f70c6b45b05c4ed5d2265e3d4030c74",
+  "newer-reader/library.json": "f09ae12d55ffaf9dae138003b08de778e09ba426638de852a4c19b376909fd83",
+  "newer-reader/songs/d92b88ac4f407acf-htdemucs/song.json": "67ffa75fcb7c82cb3a2bcc5b1016580dfa582fa51ee7e1e1be41465967657b80",
+  "newer-reader/songs/d92b88ac4f407acf-htdemucs/source.wav": "d92b88ac4f407acfe53ee5d46028cc8f05cbd07dbc01b279f4ab45030b6ddc7f",
+  "newer-writer/library.json": "90bce19a028430255a7a8bd37c8776b8bbb919f942ea818bb40d1f0283dab665",
+  "newer-writer/songs/e49c0b0ae5a8f5ce-htdemucs/song.json": "a1ed32d5f6e0bb06a2e1e5a68ba697970de6d3a63366921eb3c4ffb3452a8e15",
+  "newer-writer/songs/e49c0b0ae5a8f5ce-htdemucs/source.wav": "e49c0b0ae5a8f5ce6bab005af81962e02488232106eb15c7900cc762454a2676",
+  "reference/full-end-of-split.f32": "c457650bb3d659869db6a292ff4843c2ed9e4e6eacd99d55305c77cc80e99b35",
+  "reference/full-missing-part.f32": "bbd056eeba9b93651dd50b978e527ac37d3165f1959eefb6bae6d3a1803ba505",
+  "reference/full-no-bass.f32": "8795418cda826f209d3fd3bae27b73a98b9f7879f0be1402effb8507b553cddb",
+  "reference/full-no-mix-first-chunks.f32": "57720c7ef1e5ec41db349088f7d1c775f81e34564c6111816115dd8d2f2ec2ee",
+  "reference/full-only-outro.f32": "83d975aa9925013665ca14f333c145f7f9e2bd8174fb2ba287ed354eb45583c3",
+  "reference/full-too-loud.f32": "618e397954d3a9de30667f356edf9f7980aaa85bc48fabf07610c270dd0f7618",
+  "reference/odd-levels.f32": "5dd4801caee63a1eb91002b6f8aec7373a8537ed29ddb09530d7da8236e0ffcd",
+  "reference/partial-ready-chunks.f32": "d845518b205dc7cf971579f07cba40159f251a3170cd404c3bce43faebf9f795",
+  "reference/parts-no-mix.f32": "a832620b2a0248e4cc1408a9aa96a48668973f940db84f6b168004d559acadcb",
+  "reference/parts-quiet-keys.f32": "a2d018d615d7efd4f9eea12d5ad3f800860c2a2b56b41d9b838eb25a20f0feec"
+ }
+}

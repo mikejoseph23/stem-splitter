@@ -1,0 +1,1 @@
+{"id": "live7f3a9c1e5b20-htdemucs", "title": "Live session", "model": "htdemucs", "sources": ["drums", "bass", "other", "vocals"], "samplerate": 44100, "channels": 2, "num_samples": 2400, "chunk_samples": 1200, "num_chunks": 2, "chunks_ready": [true, true], "source_ext": ".wav", "created": 1798229000.0, "last_used": 1798229500.0, "format": 2, "kind": "capture", "pinned": true}

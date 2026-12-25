@@ -5,6 +5,7 @@ Language-neutral test vectors. Python (`stem_splitter/engine.py`) is the referen
 | Folder | In git | What |
 |---|---|---|
 | `library/` | yes | A tiny library both versions must read (written by `scripts/make_golden_library.py`, described in `docs/library-format.md`) |
+| `library-v3/` | yes, about 0.7 MB | Four small format 3 libraries, reference mixes and what a reader must find in them, from `scripts/make_golden_library_v3.py` (below). Also for Play Music Online. Format 3 is not implemented yet |
 | `engine/` | yes, about 1.5 MB | Engine vectors from `scripts/make_golden.py --small` (below) |
 | `mixer/` | yes, about 190 KB | Mixer vectors from `scripts/make_golden_mixer.mjs`, produced by running the web player's `mixer-logic.js` (below) |
 | `model-template/` | yes, about 5 KB | A tiny synthetic model template, mapping and checkpoint and the filled result, from `scripts/make_golden_template.py` (below); no Meta data |
@@ -30,11 +31,68 @@ node scripts/make_golden_mixer.mjs --check    # regenerate in memory and compare
 .venv/bin/python -I scripts/make_golden_template.py --check   # rebuild in a temp folder and compare
 ```
 
+```bash
+.venv/bin/python scripts/make_golden_library_v3.py            # rewrite native/golden/library-v3/
+.venv/bin/python scripts/make_golden_library_v3.py --check    # rebuild in a temp folder and compare
+```
+
 ## File formats
 
 - **Raw audio** (`*.f32`): little-endian IEEE float32, C order, no header. Shapes are planar: `[channels][samples]` for a mix, `[stems][channels][samples]` for stems. The sample rate is always 44100 and channels always 2.
 - **JSON** (`*.json`): UTF-8. Numbers are written so that doubles round-trip exactly. Integers are sample counts or indexes.
 - Stem order is the model's: `drums`, `bass`, `other`, `vocals`.
+
+## `library-v3/` (committed)
+
+The rules are Part 2 of `docs/library-format.md`. Four implementations run the same checks: Python, Stem Splitter's C#, and Play Music Online's Swift and C#. `tests/test_library_v3_golden.py` holds a small reader written from the document alone, as an example.
+
+| Path | What |
+|---|---|
+| `main/` | A library with every kind of song: from today's version (no `song.json`), a finished split with parts and saved versions, a partial split made by the built-in decoder, added without a split, made only of parts, deleted, a damaged `song.json` with and without a split, unknown files and values, a kept live session, a `meta.json` from a later format. Also a `.new-*`, a `.trash-*` and a `.moving/` folder, unfinished `.tmp` files, and folders that aren't songs |
+| `newer-writer/` | `min_writer` is 4: opens read-only |
+| `newer-reader/` | `min_reader` is 4: must not be opened, and its song must not be listed |
+| `damaged/` | A cut-off `library.json`: must not be opened |
+| `reference/*.f32` | Reference mixes, float32 `[2][count]`: all of the left channel, then all of the right |
+| `expected.json` | What a reader must find |
+| `.gitattributes` | Stops Git changing line ends. Keep it in every copy |
+
+### `expected.json`
+
+- `reader_format`: the number the reader under test uses for itself, 3.
+- `mix_tolerance`: the largest allowed difference of any mixed sample.
+- `libraries.<name>.open`: `read_write`, `read_only`, `too_new` or `damaged`.
+- `libraries.<name>.songs.<id>`: exactly the songs a reader lists, in no particular order (the real order depends on file times).
+- `libraries.<name>.hidden`: every other entry of `songs/`, with the reason: `deleted`, `damaged` or `not_a_song`.
+- `files`: the SHA-256 of every file except `expected.json` itself, by path. A copy in another repo is checked against this list, so nobody edits it by hand.
+
+Each song has:
+
+| Key | Meaning |
+|---|---|
+| `state` | `added`, `partly_split` or `split`, as the files are. They hold no `writer.lock` |
+| `state_with_live_lock` | The state after the test creates a `writer.lock` with the current time. With one 61 seconds old, it is `state` again |
+| `title`, `artist`, `source_name`, `added_by`, `created` | After the rules for missing and damaged values. `null` for none |
+| `kept` | `keep` exists or `pinned` is true |
+| `source_file`, `source_sha256` | The original, or `null` |
+| `can_split` | Whether Stem Splitter could split it or finish it |
+| `length_samples` | `null` when the original must be decoded to know |
+| `decoder` | `ffmpeg` when there is no `decoder` file |
+| `split` | `null`, or `format`, `kind`, `sources`, `num_samples`, `chunk_samples`, `chunks_ready`, `may_modify` (false for a format above 2) and `chunk_sha256` |
+| `parts` | The usable parts in list order: `id`, `name`, `start`, `created`, `frames` (from the WAV) and `sha256` |
+| `ignored_parts`, `ignored_mixes` | Ids of descriptions that must be passed over, sorted |
+| `mixes` | The saved versions in list order: `id`, `name`, `created`, `gains` (one per part that exists) and `unused_levels` (names in the file that fit no part, sorted) |
+
+- **`chunk_sha256`** is as in `library/`: the int16 samples of the chunk for each source, for each channel, in order; `null` for a chunk that isn't ready. Those chunks hold wrong samples on purpose.
+- **A part's `sha256`** is of its samples as stored: interleaved int16, little-endian, whole samples only, without any header.
+- **`mix_sections[]`**: mix the song `song` in `main/` with the saved version `mix` (`null`: everything at 0 dB) from position `start` for `count` samples. Compare with `file`. `gains` are the gains to use, `peak` is the loudest reference sample, and `sha256` is of the reference file, not something a mixer has to reach.
+
+### Running the checks
+
+- Copy the library to a temp folder first. Opening a song touches `used`.
+- Git keeps no file times, so none are expected here. A test sets the ones it needs.
+- Compare text by its UTF-8 bytes. One title is in decomposed form (`e` and a combining accent), and Swift's `==` calls it equal to the composed one.
+- File names are plain ASCII. Accents, emoji and Japanese are inside the JSON.
+- Skip `.DS_Store` files, which Finder adds.
 
 ## `engine/` (committed)
 
@@ -98,6 +156,9 @@ One set per clip, from the real `htdemucs` on this machine: `synthetic-20s` (a f
 
 | Quantity | Tolerance |
 |---|---|
+| `library-v3/`: chunks and parts read as int16 | exact |
+| `library-v3/`: gains of a saved version | relative 1e-12 in float64 |
+| `library-v3/`: mixed sections | maximum absolute difference 1e-6. Exact results differ with the order of adding, fused multiply-add and the system's power function |
 | Plans, bounds, window geometry, indexes | exact |
 | `mean`, `std` | relative 1e-12 (the C# core matches exactly; a port that sums differently needs the slack) |
 | Normalized and restored samples | maximum absolute difference 1e-6 (the C# core matches exactly) |

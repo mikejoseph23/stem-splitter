@@ -1,0 +1,1 @@
+{"version": 1, "id": "0000000000a3", "name": "Names a part that is gone", "created": 1798230012, "levels": {"part:deadbeef0000": {"gain_db": -6, "muted": true}, "stem:vocals": {"gain_db": -7.5, "muted": false}, "part:4f2a91c07b3e": {"gain_db": 2.25, "muted": false}}}

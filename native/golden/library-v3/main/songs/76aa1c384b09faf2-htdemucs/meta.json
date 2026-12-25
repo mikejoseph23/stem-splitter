@@ -1,0 +1,1 @@
+{"id": "76aa1c384b09faf2-htdemucs", "title": "Title from meta.json", "model": "htdemucs", "sources": ["drums", "bass", "other", "vocals"], "samplerate": 44100, "channels": 2, "num_samples": 2000, "chunk_samples": 2000, "num_chunks": 1, "chunks_ready": [true], "source_ext": ".wav", "created": 1798229000.0, "last_used": 1798229500.0, "format": 2, "kind": "file", "pinned": false}

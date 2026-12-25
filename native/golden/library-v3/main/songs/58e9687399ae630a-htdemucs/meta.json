@@ -1,0 +1,1 @@
+{"id": "58e9687399ae630a-htdemucs", "title": "The Oldies - From before", "model": "htdemucs", "sources": ["drums", "bass", "other", "vocals"], "samplerate": 44100, "channels": 2, "num_samples": 4000, "chunk_samples": 1500, "num_chunks": 3, "chunks_ready": [true, true, true], "source_ext": ".wav", "created": 1798229000.0, "last_used": 1798229500.0}

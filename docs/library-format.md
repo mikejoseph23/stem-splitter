@@ -1,10 +1,23 @@
 # Library Format
 
-The on-disk contract for the stem library. The Python web version (`stem_splitter/cache.py`, `jobs.py`) and the native app both read and write it, so a track started in one can be played, followed or finished in the other, and the owner never has to think about which one made it. This document is meant to be enough to write a reader or a writer without looking at any code.
+The on-disk contract for the song library. The Python web version (`stem_splitter/cache.py`, `jobs.py`) and the native app both read and write it, so a track started in one can be played, followed or finished in the other, and the owner never has to think about which one made it. This document is meant to be enough to write a reader or a writer without looking at any code.
 
-The key words MUST, SHOULD and MAY are used in their usual sense.
+The key words MUST, SHOULD and MAY are used in their usual sense. "Song" and "track" mean the same thing.
+
+## Status
+
+This document has two parts.
+
+- **[Part 1, format 2](#part-1-format-2):** what Stem Splitter 2.1.1 and the web version do today. Implemented.
+- **[Part 2, format 3](#part-2-format-3-the-shared-library):** the library Stem Splitter shares with Play Music Online (PMO). **Agreed, not implemented yet.** Planned for Stem Splitter 2.2.0. Until then no released program reads or writes any of it.
+
+Format 3 is about the library: where it is, and new small files beside the old ones. The song description `meta.json` and the audio in `stems.i16` keep their format 2 form exactly, and `meta.json` still says `"format": 2`. Where Part 2 says something different from Part 1, Part 2 is right for a format 3 library.
 
 ## Contents
+
+- [Status](#status)
+
+Part 1, format 2:
 
 - [Overview](#overview)
 - [Library root](#library-root)
@@ -13,6 +26,7 @@ The key words MUST, SHOULD and MAY are used in their usual sense.
 - [meta.json](#metajson)
 - [stems.i16](#stemsi16)
 - [peaks.json](#peaksjson)
+- [decoder](#decoder)
 - [Atomic writes and crash safety](#atomic-writes-and-crash-safety)
 - [used](#used)
 - [writer.lock](#writerlock)
@@ -24,6 +38,32 @@ The key words MUST, SHOULD and MAY are used in their usual sense.
 - [Versions](#versions)
 - [Mixed versions and older processes](#mixed-versions-and-older-processes)
 - [Golden library](#golden-library)
+
+Part 2, format 3 (not implemented yet):
+
+- [Words](#words)
+- [Where the shared library is](#where-the-shared-library-is)
+- [Layout](#layout)
+- [Song ids](#song-ids)
+- [library.json](#libraryjson)
+- [Rules for the small files](#rules-for-the-small-files)
+- [song.json](#songjson)
+- [Added parts](#added-parts)
+- [Saved versions](#saved-versions)
+- [Reading a song](#reading-a-song)
+- [Mixing](#mixing)
+- [Who may write what](#who-may-write-what)
+- [Adding a song](#adding-a-song)
+- [Splitting an added song](#splitting-an-added-song)
+- [Two apps, one song](#two-apps-one-song)
+- [Keeping a song](#keeping-a-song)
+- [Deleting a song](#deleting-a-song)
+- [Cleaning up](#cleaning-up)
+- [Moving older libraries](#moving-older-libraries)
+- [Format numbers and older apps](#format-numbers-and-older-apps)
+- [Test files for format 3](#test-files-for-format-3)
+
+## Part 1: format 2
 
 ## Overview
 
@@ -56,6 +96,7 @@ The root is created if missing. Immediate children whose names start with a dot 
     source.<ext>   the original audio file, byte for byte
     stems.i16      all separated audio, int16
     peaks.json     waveform overview of the original mix (optional until written)
+    decoder        which decoder the samples came from (only when it was not ffmpeg)
     used           empty file; its modification time is the last-used time (format 2)
     writer.lock    present only while some process is separating the track (format 2)
 ```
@@ -66,6 +107,7 @@ The root is created if missing. Immediate children whose names start with a dot 
 | `source.<ext>` | the creator | `<ext>` is the original file name's extension, lower-cased, including the dot (`.m4a`, `.wav`), or `.bin` when it has none. Also recorded as `source_ext`. Kept so an interrupted track can be resumed. |
 | `stems.i16` | the writer-lock holder only | Pre-allocated at full size when the track is created. |
 | `peaks.json` | any process | Atomic replace. Contents are a pure function of the decoded audio, so concurrent writers produce the same data. |
+| `decoder` | the writer-lock holder only | See [decoder](#decoder). |
 | `used` | any process | Created or touched on use. |
 | `writer.lock` | see [writer.lock](#writerlock) | |
 
@@ -150,6 +192,19 @@ Algorithm (`compute_peaks`), exactly:
 6. Each value is rounded to 4 decimal places (round half to even on the float32 value widened to double, as Python's `round(float(v), 4)` does) and written as a JSON number.
 
 Peaks are display data. A reader uses the file as is. A writer MUST follow steps 1 to 5 exactly and SHOULD match step 6; a difference of one in the fourth decimal place is tolerated by every consumer.
+
+## decoder
+
+Two decoders can start the same MP3 or M4A a few hundred samples apart. All chunks of a song must therefore come from the same one. `decoder` records which.
+
+- **Content:** one ASCII word and a line feed. `builtin` is the operating system's own decoder (miniaudio on Linux), which the C# version uses by default. `ffmpeg` is the command in [Decode](#decode). A reader removes white space around the word and ignores case.
+- **A missing file means `ffmpeg`.** That is every song from the web version, and every song older than the built-in decoder. The C# version writes the file only for `builtin`, and removes it for `ffmpeg`.
+- **To play or show a song**, ignore this file. The samples in `stems.i16` are right whatever it says.
+- **To finish a song that has at least one ready chunk**, the writer MUST decode with the decoder named here. If it can't (it has no such decoder, or doesn't know the word), it MUST NOT commit any chunk. It leaves the song as it is and says which app can finish it.
+- **When no chunk is ready yet**, a writer may use any decoder. Holding `writer.lock`, it corrects the file (written atomically, or deleted for `ffmpeg`) before it commits the first chunk.
+- Once a chunk is ready the file MUST NOT change.
+
+**Today:** only the C# version follows this. It writes the file right after `meta.json`, and reads an unknown word as `ffmpeg`. The Python version ignores the file and always uses ffmpeg, so a song half split by the built-in decoder and finished in the web version can be slightly out of step from there on. Both are to be corrected with format 3.
 
 ## Atomic writes and crash safety
 
@@ -238,7 +293,7 @@ If anything fails before step 8, delete the folder.
 
 ## Decode
 
-Both versions decode with the user's `ffmpeg` (a separate program, never bundled) so that a track started in one can be resumed in the other and every chunk lines up.
+The web version always decodes with the user's `ffmpeg` (a separate program, never bundled). The C# version uses the operating system's decoder by default and `ffmpeg` when asked to, or when the built-in one can't open the file; the [decoder](#decoder) file records which. This section is the `ffmpeg` decode, which both versions do the same way so that every chunk lines up.
 
 **Command.** `<ffmpeg>` is found on `PATH` (a GUI app also tries `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin`):
 
@@ -275,7 +330,7 @@ Deleting a track removes its folder recursively. A user-initiated delete is allo
 
 - A missing `format` means 1. Format 1 and format 2 are **both readable and writable** by any implementation. Format 2 added: the optional `meta.json` keys `format`, `kind` and `pinned`, the `used` file and the `writer.lock` file. Nothing else differs.
 - Changes after this are **additions only**: new optional keys, new files. Readers MUST ignore unknown keys and unknown files; writers MUST preserve unknown keys when they rewrite `meta.json`.
-- A reader that meets a `format` higher than it knows SHOULD still read the keys it understands, and MUST NOT modify that track.
+- A reader that meets a `format` higher than it knows SHOULD still read the keys it understands, and MUST NOT modify that track. (The Python version does not check this yet; to be corrected with format 3.)
 - A change that cannot be an addition would bump `format` and be recorded here first.
 
 ## Mixed versions and older processes
@@ -299,3 +354,396 @@ The format 2 additions are designed so that a process that predates them keeps w
 `native/golden/library/expected.json` lists, per track id: the TrackInfo (`info`), `format`, `kind`, `pinned`, `chunk_sha256` (the SHA-256, in hex, of that chunk's int16 samples read as the little-endian bytes of the `[S][channels][n]` slice: for each source, for each channel, the chunk's run, in order; `null` for a chunk that is not ready), `stems_file_sha256`, `source_file` and `source_file_sha256`. The file track ids are the real hash prefixes of their `source.wav`.
 
 Tests MUST copy the library to a temp folder before opening it, because opening a track touches its `used` file. `scripts/make_golden_library.py` regenerates it (`--check` verifies the committed copy is reproducible); it uses fixed timestamps and formulas, no random numbers, and leaves no lock files.
+
+## Part 2: format 3, the shared library
+
+**Not implemented yet.** Everything from here to the end is the agreed contract for Stem Splitter 2.2.0 and for PMO's Library, not a description of a released program.
+
+## Words
+
+- **Stem Splitter** means its app, its command line and the Python web version. They follow the same rules here.
+- **PMO** is Play Music Online, on Mac and Windows.
+- **Split parts** are the stems in `stems.i16`. **Added parts** are recordings a person put beside them.
+- **The original** is `source.<ext>`.
+
+## Where the shared library is
+
+| OS | Library folder |
+|---|---|
+| macOS | `~/Music/Shared Song Library/` |
+| Windows | `%LOCALAPPDATA%\Shared Song Library\` (not the Music folder, which OneDrive may sync) |
+| Linux | `$XDG_DATA_HOME/shared-song-library/` (if unset, `~/.local/share/shared-song-library/`) |
+
+On a Mac, ask the system for the Music folder. From inside the sandbox that gives the real one, not the app's container.
+
+Two environment variables change this:
+
+1. `STEM_CACHE_DIR`, if set and not empty: **a plain folder of songs**, as in format 2. The song folders are directly in it. There is no `library.json`, no `songs/`, no `.moving/` and no `.api/`. Nothing is moved into it and the local API is off. The files inside a song folder follow Part 2 all the same.
+2. Otherwise `STEM_LIBRARY_DIR`, if set and not empty: a format 3 library in that folder instead of the usual one. Nothing is moved into it automatically.
+3. Otherwise the folder in the table.
+
+`STEM_CACHE_DIR` wins when both are set, because tests set it to stay away from the real library. PMO ignores `STEM_CACHE_DIR` and MAY honour `STEM_LIBRARY_DIR`. A leading `~` is expanded in both.
+
+Don't share a plain folder with Stem Splitter 2.1.1 or older: it takes a song without `meta.json` for leftovers and deletes it when the same file is split.
+
+## Layout
+
+```text
+Shared Song Library/
+  library.json              format numbers for the whole library
+  Read me.txt               for people: what this folder is, and not to edit it
+  .api/endpoint.json        Mac: where the local API is listening (docs/local-api.md)
+  .moving/                  songs being copied here from another drive
+  songs/
+    <song id>/
+      song.json             title, artist, original file name
+      source.<ext>          the original file, if there is one
+      keep                  empty; present means never clean up
+      deleted               empty; present means the song is gone
+      used                  empty; its modification time is the last use
+      parts/<part id>.wav   an added part
+      parts/<part id>.json  its name and start position
+      mixes/<mix id>.json   a saved version
+      meta.json, stems.i16, peaks.json, decoder, writer.lock    as in Part 1
+    .new-<random>/          a song being added
+    .trash-<song id>-<random>/   a song being removed
+    .live-<song id>/        a live session being recorded (Stem Splitter only)
+```
+
+- Every file and folder is optional except where a rule below needs it. A missing `songs/`, `parts/` or `mixes/` is an empty one.
+- The first app to need the library creates the folder, `library.json` and `Read me.txt`. An existing `Read me.txt` is never rewritten.
+- **`<random>`** is 12 lower-case hex characters for an id and at least 8 for a temporary name, from a secure random source.
+- **`keep`, `deleted` and `used`** are empty when written. Only their presence counts (and `used`'s time). A reader never looks inside.
+
+**What is a song.** An immediate subfolder of `songs/` whose name is a [song id](#song-ids). Everything else in `songs/` is passed over: other names, loose files, names starting with a dot, and copies made by hand such as `9121de8acf83f7a9-htdemucs copy`.
+
+**Unknown things.** A reader MUST ignore files, folders and JSON keys it doesn't know, and MUST NOT delete them, except by deleting the whole song.
+
+## Song ids
+
+| Song | Id | Example |
+|---|---|---|
+| From a file | first 16 lower-case hex characters of the file's SHA-256, `-`, model id | `9121de8acf83f7a9-htdemucs` |
+| From a live session | `live`, 12 random hex characters, `-`, model id | `live7f3a9c1e5b20-htdemucs` |
+| Made only of added parts | `parts`, 12 random hex characters, `-none` | `parts7f3a9c1e5b20-none` |
+
+The whole id must match one of these patterns:
+
+```text
+^([0-9a-f]{16}|live[0-9a-f]{12})-[A-Za-z0-9][A-Za-z0-9._-]{0,63}$
+^parts[0-9a-f]{12}-none$
+```
+
+PMO always uses the model id `htdemucs`. The same file added in either app has the same id, so it is stored once. (In a plain `STEM_CACHE_DIR` folder, a folder with a usable `meta.json` is a song whatever its name, as in Part 1.)
+
+Part ids and mix ids are 12 lower-case hex characters: `^[0-9a-f]{12}$`.
+
+## library.json
+
+```json
+{"library_format": 3, "min_reader": 3, "min_writer": 3}
+```
+
+An app knows one number, the newest library format it was written for. For this document that is **3**. On opening the library:
+
+| What it finds | What it does |
+|---|---|
+| No `library.json` | Creates it as above, also when `songs/` already has songs. |
+| `min_reader` higher than its number | Doesn't open the library. Lists nothing, writes nothing. |
+| `min_writer` higher than its number | Opens it **read-only**. |
+| Otherwise | Reads and writes. |
+| The file is not a JSON object, or one of the three numbers is missing or not a whole number | Doesn't open the library and doesn't change the file. Says that the library can't be read. |
+
+- **Read-only means no writes at all:** not `used`, not `keep`, no clean-up, no move. The one exception in every case is `.api/`, which has its own version number.
+- In both refusals the app says which app needs updating.
+- An app looks at `library.json` again whenever it lists the library, and before it writes if the file changed.
+- A later format raises these numbers. Nobody ever lowers them. Unknown keys are kept.
+
+## Rules for the small files
+
+These hold for `library.json`, `song.json`, `parts/*.json` and `mixes/*.json`.
+
+**Writing:**
+
+- One JSON object, UTF-8, no byte order mark.
+- Write the whole file under a temporary name in the same folder (`<final name>.<random>.tmp`), flush it to disk, and rename it over the target. On Windows, if the rename is refused because a reader has the file open, try again for up to a second.
+- To change a file, read it fresh, change only your own keys, and write back every other key as it was.
+- No lock is needed. If two apps change the same file, the last one wins. That is accepted: each item is its own file, so two apps rarely meet.
+- Text is stored exactly as the person typed it. Don't convert it to another Unicode normal form.
+- Times are Unix seconds, UTC. Whole numbers are enough.
+
+**Reading:**
+
+- **Damaged** means: not valid UTF-8 JSON, or not a JSON object. What then happens is said for each file below. A damaged file is never deleted automatically.
+- A key with a value of the wrong type counts as missing, unless a rule below says more.
+- A whole number may be written as `5` or `5.0`. Both mean 5. `true` and `false` are not numbers, and `1` is not `true`.
+- A missing `version` means 1. A file with a higher `version` than the app knows is read as far as possible and MUST NOT be changed. It may be deleted if the person asks.
+- "The file can't be opened just now" is not "damaged" and not "missing". Try again; don't replace it.
+
+## song.json
+
+```json
+{"version": 1, "title": "Song", "artist": "Band", "source": "source.m4a", "source_name": "Song.m4a", "added_by": "pmo", "created": 1798230000}
+```
+
+| Key | Type | Meaning |
+|---|---|---|
+| `version` | integer | 1. |
+| `title` | string | Title to show. Not empty. |
+| `artist` | string, optional | Shown separately from the title. |
+| `source` | string, optional | File name of the original in this folder: `source` plus the original extension in lower case, or `source.bin` when it has none. Left out when there is no original. |
+| `source_name` | string, optional | What the original file was called on the person's disk, without its folder. |
+| `added_by` | string | `pmo` or `stem-splitter`. For information. |
+| `created` | number | When the song was added. |
+
+- **A song without `song.json`** is valid if it has a usable `meta.json`. Every song from before format 3 is like that. An app creates `song.json` when the person changes the title or artist, and fills in `source` when there is an original.
+- **Title:** `title` if it is a string that is not empty, else `meta.json`'s `title`, else `source_name` without its extension, else the song id. (`meta.json`'s title often holds "Artist - Title". Don't take it apart.)
+- **`created`:** from `song.json`, else from `meta.json`, else 0.
+- **The original:** the file named by `source`, if that is `source.` followed by letters and digits only and the file exists. Else `source` plus `meta.json`'s `source_ext`, if that file exists. Else there is none.
+- **Damaged:** read the song as if `song.json` were missing. With a usable `meta.json` it is shown under that title. Without one it isn't shown.
+
+## Added parts
+
+A part is two files with the same id, `parts/<part id>.wav` and `parts/<part id>.json`:
+
+```json
+{"version": 1, "id": "4f2a91c07b3e", "name": "Rhodes", "start": 0, "samples": 9261000, "created": 1798230000}
+```
+
+| Key | Type | Meaning |
+|---|---|---|
+| `version` | integer | 1. |
+| `id` | string | Equals the file name without `.json`. |
+| `name` | string | Name to show. If missing or empty, the id is shown. |
+| `start` | integer, 0 or more | Song position of the part's first sample, counted at 44,100 a second. |
+| `samples` | integer | Length in samples per channel. For information: the WAV file decides. |
+| `created` | number | When it was added. If missing, 0. |
+
+**A part is usable** if its file name is a part id plus `.json`, the JSON isn't damaged, `id` matches the file name, `start` is a whole number of 0 or more, and the WAV exists and can be read as below. Any other part is passed over: it is not shown and not played, and it stays on disk.
+
+**Order.** Parts are listed and mixed by `created`, then by id (plain character order). Saved versions are listed the same way.
+
+There can be any number of parts, of any length. A part may start after the split parts end, and may end after them.
+
+### The WAV file
+
+**Written** by the app that adds the part, once, in exactly this form: a 44-byte header (`RIFF`, size, `WAVE`, a 16-byte `fmt ` chunk, `data`, size), then the samples. PCM (format tag 1), 2 channels, 44,100 Hz, 16 bits, interleaved left and right, little-endian.
+
+- If the person's file already is 16-bit stereo at 44,100 Hz, copy its samples unchanged.
+- Otherwise decode it to float, copy a mono file to both sides without a level change, convert the rate to 44,100 Hz, and convert to 16-bit as in [Float to int16 and back](#float-to-int16-and-back).
+- A part needs at least one sample. The audio must stay below 4 GiB, the most a WAV file can describe (over 6 hours).
+- The person's own file is only read.
+
+**Read.** A reader MUST accept, whoever wrote the file:
+
+- Chunks it doesn't know, before `fmt `, between `fmt ` and `data`, and after `data`. A chunk with an odd size is followed by one extra byte.
+- A `fmt ` chunk of 16, 18 or 40 bytes: format tag 1, or tag `0xFFFE` (extensible) whose sub-format starts with the two bytes `01 00`.
+- A wrong size in the `RIFF` header. Ignore it.
+- A `data` size that is larger than what is left of the file, such as `0xFFFFFFFF`. Use what is there.
+- A `data` size that is not a multiple of 4. Drop the last incomplete sample.
+
+The first `data` chunk is the audio, and `fmt ` must come before it. Anything other than 2 channels, 44,100 Hz and 16 bits, or a file with no complete sample, makes the part unusable. Don't convert it while playing.
+
+### Adding, changing and removing a part
+
+- **Add:** create `keep` if it is missing. Write the WAV under a temporary name, flush, rename. Then write the JSON, last. A WAV without JSON is invisible.
+- **Rename or shift:** rewrite the JSON. The WAV never changes; a new recording is a new part.
+- **Remove for good:** delete the JSON first, then the WAV. Saved versions that name the part are left alone. (Leaving a part out of the mix is a mute in a saved version, not a removal.)
+
+## Saved versions
+
+`mixes/<mix id>.json`:
+
+```json
+{"version": 1, "id": "91c07b3e4f2a", "name": "No bass", "created": 1798230000,
+ "levels": {"stem:bass": {"gain_db": 0, "muted": true}, "part:4f2a91c07b3e": {"gain_db": -3, "muted": false}}}
+```
+
+- `id` equals the file name without `.json`. A saved version that is damaged, or whose id doesn't match, is passed over and left on disk.
+- `name`: as for a part. `created`: as for a part.
+- **`levels`** holds one object per part. The key is `stem:<name>` for a split part, with the name from `meta.json`'s `sources`, or `part:<part id>` for an added part.
+- `gain_db` is a number, held to the range -60 to +6. **-60 or lower is silence.** Missing or not a number: 0.
+- `muted` is `true` or `false`. Missing or anything else: `false`.
+- **A split or added part that `levels` doesn't name plays at 0 dB, not muted.** The same goes for an entry that isn't an object, and for all parts when `levels` is missing or isn't an object.
+- An entry for a part that doesn't exist, or with an unknown key, has no effect. Keep it when rewriting the file: the part may come back.
+- With no saved version chosen, everything plays at 0 dB.
+- There is no level for the original in version 1. The key `original` is reserved.
+
+An app that saves a version also creates `keep` if it is missing.
+
+## Reading a song
+
+Look at the song in this order. The first line that fits is its state.
+
+| State | When |
+|---|---|
+| gone | `deleted` exists. Not shown, whatever else is there. |
+| split | `meta.json` is usable and every chunk is ready. |
+| splitting | `writer.lock` is live. If `meta.json` isn't usable yet, the number of chunks is not known. |
+| partly split | `meta.json` is usable and some chunk is not ready, including when none is. |
+| added | `song.json` is not damaged. |
+| damaged | None of these. Not shown, never removed automatically. |
+
+- **`meta.json` is usable** as Part 1 says: it parses, `id` equals the folder name, and `stems.i16` exists. A reader SHOULD also check that `stems.i16` has the full size. If it isn't usable, the song is read as if `meta.json` were missing.
+- **A live lock** is a `writer.lock` whose modification time is 60 seconds old or less.
+- **A song can be split** if it has an original, some chunk is not ready, its id doesn't end in `-none`, and `meta.json` isn't in a format newer than 2.
+- **`meta.json` with a `format` above 2:** play it, but don't change it.
+- **Kept** means `keep` exists **or** `meta.json` has `"pinned": true`.
+- **Length** in samples is the largest of `num_samples` and `start` + length of each usable part. A song that has an original but isn't split has no known length until the original is decoded.
+
+Audio files are opened so that others can still write, rename and delete them: on Windows with read, write and delete sharing.
+
+## Mixing
+
+All positions are whole samples at 44,100 a second. Position 0 is the first sample of the split parts. Keep positions in 64-bit integers and never add up seconds.
+
+For song position `p`:
+
+- Split part `s`, channel `c`: sample `p` of `stems.i16`, if `0 <= p < num_samples` and chunk `p / chunk_samples` (rounded down) is ready.
+- Added part: sample `p - start` of its WAV, if `0 <= p - start < length`.
+- Outside its own range a part is silent. Parts are never stretched, repeated or lined up in any other way.
+
+The order of operations:
+
+1. **To float:** the 16-bit value divided by 32767, in 32-bit float. This holds for split and added parts. (-32768, which a copied file can hold, gives slightly less than -1. Leave it.)
+2. **Level to gain:** muted, or -60 dB or lower: 0. Otherwise `10 ^ (gain_db / 20)`, computed in 64-bit float after holding `gain_db` to -60 to +6, then rounded to 32-bit.
+3. **Add up:** start from 0. For each split part in `sources` order, then each added part in list order, add sample times gain. Left and right are separate. There is no pan and no other processing.
+4. **Whatever the app does next:** its own volume, speed, limiter, conversion to the device's rate. Not part of this contract.
+5. **Clip last:** hold the final result to -1 to +1 only where it leaves as sound or as a file. Don't clip the sum in step 3, so that a master volume can bring a loud mix back.
+
+Mix at 44,100 Hz and convert the one stereo result. Converting each part by itself can put them out of step.
+
+An app that changes a level while playing fades it over a few milliseconds. The reference results are for levels that stand still.
+
+**How exact.** The sum in step 3 must be within **0.000001 (1e-6)** of the reference, sample by sample. A hash of the mixed result is not required, because it can't be promised across languages: `10 ^ x` may differ in the last digit between systems, and fast audio code multiplies and adds in one step or in another order. The test files therefore hold the reference samples themselves. The tolerance is about a thirtieth of one 16-bit step, so it can't be heard, and it still catches a real mistake such as dividing by 32768. Reading is different: the 16-bit samples of a chunk or a part are the same everywhere, so those are compared by SHA-256.
+
+**A song that isn't split yet** plays its original in place of the split parts, at 0 dB, with the added parts beside it. This is not covered by the reference files, because decoders differ.
+
+## Who may write what
+
+| File | Stem Splitter | PMO |
+|---|---|---|
+| `library.json`, `Read me.txt` | creates if missing | creates if missing |
+| `song.json`, `parts/`, `mixes/` | yes | yes |
+| `keep` | creates, removes | creates, removes |
+| `deleted` | creates | creates |
+| `used` | touches | touches |
+| `source.<ext>` | when adding | when adding |
+| `meta.json`, `stems.i16`, `decoder` | holding `writer.lock` | **never** |
+| `writer.lock` | under Part 1's rules | **never** |
+| `peaks.json` | yes | **never** |
+| `.new-*` | its own | its own |
+| `.trash-*`, finishing a deletion | yes | yes |
+| `.moving/`, `.live-*`, `.api/` | yes | **never** |
+| Cleaning up to save space | yes | **never** |
+
+`deleted` is final. Nobody removes that file; it goes with the folder.
+
+## Adding a song
+
+1. Work out the id. If `songs/<id>/` exists, go to step 5.
+2. Build the song in `songs/.new-<random>/`: `source.<ext>`, `song.json`, `used`, any parts, and `keep` if it is to be kept. PMO always adds `keep`.
+3. Flush the files to disk.
+4. Rename `.new-<random>` to `<id>`. Done. If the rename fails because `<id>` now exists, somebody else was faster: delete your `.new-` folder and go on.
+5. Use the song that is there:
+   - If it has `deleted`, wait until the folder is gone, then start again at step 2. After 10 seconds [finish the deletion](#deleting-a-song) yourself. If that isn't possible, tell the person to try again later.
+   - Otherwise create `keep` if the song is to be kept. Leave the title, parts and saved versions as they are.
+   - If the song is damaged, or has neither a usable `song.json` nor a usable `meta.json`, repair it: put `source.<ext>` in place (temporary name, then rename) if it is missing, then write `song.json`. Never delete the folder.
+   - If the folder disappears meanwhile, start again at step 2.
+
+A half-added song is never visible, because readers pass over names that start with a dot. No lock is needed. `source.<ext>` is a full copy or a copy-on-write clone, never a link to the person's file.
+
+**A song made only of parts** is added the same way under a new random id, with `keep` and without `source`.
+
+## Splitting an added song
+
+Stem Splitter only. In a format 3 library a new file is first [added](#adding-a-song), then split. The format 2 rule in [Creating a track](#creating-a-track), to delete a folder that has no `meta.json`, **does not apply**: such a folder is an added song.
+
+1. If `deleted` exists, stop. Take `writer.lock`. Look for `deleted` again, and read `meta.json` again.
+2. If `meta.json` is usable, go on with the missing chunks. Mind [decoder](#decoder).
+3. Otherwise decode the original, create `stems.i16` at full size, write `decoder` if needed, and write `meta.json` last, with all flags false. `title` is a copy for older readers: "Artist - Title", or the title alone.
+4. Commit chunks as in Part 1. **Before each chunk, check that `deleted` doesn't exist.** If it does, commit nothing more, release the lock and drop the song.
+5. If something fails before `meta.json` is written, remove only `stems.i16`, `decoder` and your own temporary files, and release the lock. The song stays an added song.
+
+## Two apps, one song
+
+- **Following a split.** PMO reads `meta.json` twice a second while the song plays or is shown, and plays only chunks marked ready. A ready chunk never changes. See [Following a track another process is writing](#following-a-track-another-process-is-writing), but PMO never takes the lock over.
+- **From original to split parts.** PMO plays the original until the parts are ready, then changes over at the next play or jump, or with a short fade. The two decodes may differ by a few hundred samples, so an instant swap could click.
+- **In use.** An app that has a song open for playing touches `used` when it opens it and once a minute after that, also while paused.
+- **Gone.** An app that has a song open looks for `deleted`, and for the folder itself, twice a second.
+- **Changes by the other app.** Read the list again when the window comes to the front, and when `songs/` or an open song's folder changes.
+
+## Keeping a song
+
+- **Keep:** create `keep`. It needs no lock, so it also works during a split. If the folder is no longer there, the song was just removed: add it again.
+- **Stop keeping:** delete `keep`. If `meta.json` has `"pinned": true`, Stem Splitter also sets that to `false`, which needs `writer.lock`. PMO can't do that part, so the song stays kept.
+- `pinned` still counts and is still written for what it means today. New code uses `keep`.
+- Whoever adds a part or saves a version also creates `keep`, so that a person's own work is never cleaned up.
+
+## Deleting a song
+
+1. **Ask:** "Delete this song from Play Music Online and Stem Splitter? Its parts and saved versions are deleted too. If it's playing in the other app, it stops there."
+2. **Mark:** create `deleted`. From then on the song is gone for both apps.
+3. **The other app lets go.** A splitting app stops before its next commit. A playing app fades out and closes its files within about a second.
+4. **After three seconds, remove:** rename the folder to `songs/.trash-<song id>-<random>`, then delete it.
+5. **If the rename or the removal is refused** (on Windows, a file is still open), leave it. `deleted` stays, so the song stays gone.
+
+**Finishing.** At each start, every app looks for songs whose `deleted` file is over three seconds old and does step 4, and deletes every `.trash-*` folder. "Not found" along the way is fine: the other app did it.
+
+There is no "remove from one app only".
+
+## Cleaning up
+
+**To save space: Stem Splitter only**, after a split finishes. The rules in [Eviction and deletion](#eviction-and-deletion) hold, with these changes:
+
+- **Kept songs don't count** towards the 20 GB limit and are never removed. Show what they use.
+- A song's size is the sum of all its files, including those in `parts/` and `mixes/`.
+- Never removed: a kept song, a song with anything in `parts/` or `mixes/`, one with a live `writer.lock`, one used in the last five minutes, one the app itself protects, a damaged one, and one whose `meta.json` is in a format above 2.
+- **Removing one:** check all of that again. Rename the folder to `.trash-<song id>-<random>`. Look for `keep` once more, now inside the renamed folder. If it appeared meanwhile, rename the folder back; otherwise delete it. If the rename is refused, skip the song.
+
+**Leftovers.** Only a program that may write the library removes them:
+
+| What | When | Who |
+|---|---|---|
+| Files ending in `.tmp` in a song's folder, `parts/` or `mixes/` | over a day old | Stem Splitter |
+| `.new-*` | the folder's modification time is over a day old | either app |
+| `.trash-*` | at each start | either app |
+| `.moving/<song id>` | see the next section | Stem Splitter |
+| A WAV in `parts/` with no JSON | over a day old | Stem Splitter |
+
+Nothing else is ever removed automatically. A program may delete its own temporary files at any time.
+
+## Moving older libraries
+
+Only Stem Splitter moves songs. PMO's sandbox can't see the old folder, which is the default library folder of [Part 1](#library-root). Nothing is moved when `STEM_CACHE_DIR` or `STEM_LIBRARY_DIR` is set, or when the library is read-only. Tests give the program both folders themselves.
+
+1. At every start, look in the old folder. An older version may have added songs since last time.
+2. First finish the recovery of interrupted live sessions (`.live-*`) there.
+3. For each song with a usable `meta.json`, take its `writer.lock` in the old folder. If another program holds it, skip the song and try again a minute later.
+4. **Same drive (normal):** rename the folder to `songs/<song id>`. This is done or not done, never half.
+5. **Another drive:** delete any `.moving/<song id>` left from before. Copy the song there, without `writer.lock`. Check every file's size, flush to disk, rename it to `songs/<song id>`, then delete the original.
+6. Release the lock, which on the same drive has moved with the folder.
+
+Folders without a usable `meta.json` stay where they are.
+
+**When things go wrong:**
+
+- **Interrupted:** the original is deleted last, so nothing is lost. The next start goes on. A `.moving/<song id>` with no original in the old folder is deleted once it is over a day old.
+- **The song is in both places:** the copy with more ready chunks gives the split; on a tie, the new place. Its `keep`, parts, saved versions and `song.json` always stay. If the old copy wins: hold both locks, copy its `source.<ext>` (if missing), `stems.i16`, `peaks.json` and `decoder` into the song's folder under temporary names, delete the `meta.json` there, rename the copies into place (removing a `decoder` or `peaks.json` the old copy doesn't have), and write the old `meta.json` last. If the new place wins and the old copy was `pinned`, create `keep`. Then delete the old copy. If the song in the new place is `deleted`, wait until it is gone, then move as usual.
+- **Too little space:** only another drive needs space. Before starting, check for the full size plus 2 GB. If it doesn't fit, move nothing, keep using the old folder, tell the person, and answer `library_unavailable` in the local API.
+- **An older app is running:** a second window app won't start beside it. An old command line or web player is covered by the lock.
+- **A file is open on Windows:** the rename fails and the song stays. Try again a minute later.
+
+Song ids don't change, so saved tempos and loops still match. Moved songs are not marked `keep`.
+
+## Format numbers and older apps
+
+- The library is format 3. `meta.json` stays at format 2.
+- Small additions (new files, new optional keys) don't raise a number. Readers ignore what they don't know.
+- A change that would make an older app write something wrong raises `min_writer`. One that would make it read something wrong also raises `min_reader`. Either is written here first.
+- **Stem Splitter 2.1.1 and older** never look in the new place. They show an empty library, and what they split goes to the old folder, to be moved next time the new version starts.
+- The Python web version moves to the new place in the same release as the C# version.
+
+## Test files for format 3
+
+`native/golden/library-v3/` holds four small libraries, reference mixes and `expected.json`. Python, Stem Splitter's C#, and PMO's Swift and C# run the same checks. `native/golden/README.md` describes every field and says how to run them.
