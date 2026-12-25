@@ -61,6 +61,16 @@ public static class Format
         return when.ToLocalTime().ToString(UiText.Get("Format.MonthDay"), CultureInfo.CurrentCulture);
     }
 
+    /// <summary>
+    /// Disk space in gigabytes of 1024 x 1024 x 1024 bytes, as the library's limit is counted: "6.2", "20". Whatever is
+    /// there at all shows as at least "0.1".
+    /// </summary>
+    public static string Gigabytes(long bytes)
+    {
+        var gb = bytes / (1024.0 * 1024 * 1024);
+        return (gb is > 0 and < 0.1 ? 0.1 : gb).ToString("0.#", CultureInfo.CurrentCulture);
+    }
+
     /// <summary>A date as the model setup and the library say it: "2 Dec 2026".</summary>
     public static string Day(DateTimeOffset when) => when.ToLocalTime().ToString(UiText.Get("Format.Day"), CultureInfo.CurrentCulture);
 

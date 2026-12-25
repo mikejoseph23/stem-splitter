@@ -99,8 +99,11 @@ public sealed record HostOptions
     /// <summary>Tests: serve the local API over this instead of the system's own transport.</summary>
     internal ILocalApiTransport? LocalApiTransport { get; init; }
 
-    /// <summary>Tests: who answers the approval question. The app has no such option.</summary>
-    internal IApprovalPrompt? ApprovalPrompt { get; init; }
+    /// <summary>
+    /// Makes what shows the approval question of the local API. The window app sets it; without it nothing can be shown and
+    /// every app is told no.
+    /// </summary>
+    public Func<IServiceProvider, IApprovalPrompt>? ApprovalPrompt { get; init; }
 
     /// <summary>Real seams for this OS, paths from the environment (the CLI, MCP and the headless host).</summary>
     public static HostOptions Production { get; } = new();

@@ -296,6 +296,30 @@
     <value>Sucht einmal täglich nach einer neuen Version und fragt vor der Installation nach. Updates, die Sie selbstständig laden lassen, werden beim Beenden installiert, nie während einer Sitzung.</value>
     <comment>Settings: explanation under Check for updates automatically.</comment>
   </data>
+  <data name="Settings.AppsSection" xml:space="preserve">
+    <value>Apps, die Songs trennen dürfen</value>
+    <comment>Settings, General: section heading over the apps the user has allowed to ask Stem Splitter for splits. Only shown while there is one.</comment>
+  </data>
+  <data name="Settings.RemoveApp" xml:space="preserve">
+    <value>Entfernen</value>
+    <comment>Settings, Apps that can split songs: button beside an app; it then has to ask again. Short.</comment>
+  </data>
+  <data name="Approval.ChangeLater" xml:space="preserve">
+    <value>Sie können das später in den Einstellungen ändern.</value>
+    <comment>First line under the question whether another app may split songs with Stem Splitter.</comment>
+  </data>
+  <data name="Approval.NoAnswer" xml:space="preserve">
+    <value>Ohne Antwort schließt sich dieses Fenster nach einer Minute, und nichts wird erlaubt.</value>
+    <comment>Second line under the question whether another app may split songs with Stem Splitter: the window closes by itself.</comment>
+  </data>
+  <data name="Approval.DontAllow" xml:space="preserve">
+    <value>Nicht erlauben</value>
+    <comment>Button: the other app may not split songs with Stem Splitter.</comment>
+  </data>
+  <data name="Approval.Allow" xml:space="preserve">
+    <value>Erlauben</value>
+    <comment>Button: the other app may split songs with Stem Splitter.</comment>
+  </data>
   <data name="Settings.CheckNow" xml:space="preserve">
     <value>Jetzt nach Updates suchen</value>
     <comment>Settings, Updates group: button that checks for a new version right away (and its accessibility name). Linux has no application menu with Check for Updates, so this is the only way there.</comment>
@@ -396,6 +420,10 @@
     <value>Live-Sitzung</value>
     <comment>Small red tag on a library row recorded from a live session. Short, about 12 characters.</comment>
   </data>
+  <data name="Library.Kept" xml:space="preserve">
+    <value>Wird behalten</value>
+    <comment>Library row: beside a small check mark, this song is never removed to make room. Short.</comment>
+  </data>
   <data name="Library.PartSeparated" xml:space="preserve">
     <value>teilweise getrennt</value>
     <comment>Library row: next to a small progress bar, the song is only partly separated so far. Lower case, short.</comment>
@@ -408,13 +436,21 @@
     <value>Aus der Mediathek löschen</value>
     <comment>Tooltip on a library row's delete (trash) button.</comment>
   </data>
+  <data name="Library.Keep" xml:space="preserve">
+    <value>Behalten</value>
+    <comment>A library song's right-click menu, with a check mark when it is on: never remove this song to make room.</comment>
+  </data>
+  <data name="Library.KeepTip" xml:space="preserve">
+    <value>Ein behaltener Song wird nie entfernt, um Platz zu schaffen.</value>
+    <comment>Tooltip of Keep in a library song's right-click menu.</comment>
+  </data>
+  <data name="Library.Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+    <comment>Button that closes the question whether to delete a song from the library, without deleting it. Short. Not the word used for Keep.</comment>
+  </data>
   <data name="Library.Delete" xml:space="preserve">
     <value>Löschen</value>
     <comment>Button that confirms deleting a song from the library. Short.</comment>
-  </data>
-  <data name="Library.KeepIt" xml:space="preserve">
-    <value>Behalten</value>
-    <comment>Button that cancels deleting a song from the library. Short.</comment>
   </data>
   <data name="Recorder.ToggleName" xml:space="preserve">
     <value>Aufnahme starten oder beenden</value>

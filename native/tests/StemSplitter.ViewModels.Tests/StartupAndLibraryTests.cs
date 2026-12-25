@@ -35,6 +35,7 @@ public class StartupAndLibraryTests
             object result = name switch
             {
                 "library.list" => new { tracks = Tracks, notice = Notice },
+                "apps.list" => new { apps = Array.Empty<object>() },
                 "settings.get" => new { firstRunDone = FirstRunDone },
                 "doctor" => new
                 {

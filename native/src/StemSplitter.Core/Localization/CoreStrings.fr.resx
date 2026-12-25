@@ -468,9 +468,21 @@ Pour accepter et configurer, exécutez : stem-splitter models install {0} --ac
     <value>Ce morceau a été ajouté pour un autre modèle que celui utilisé ({0}) : il ne peut pas être séparé.</value>
     <comment>Error when a song in the library belongs to another separation model than the one in use. {0} is the short technical name of the model in use, such as htdemucs.</comment>
   </data>
+  <data name="Library.LiveAlwaysKept" xml:space="preserve">
+    <value>Une session en direct est toujours conservée, car ses stems en sont l'unique copie. Supprimez-la si vous n'en avez plus besoin.</value>
+    <comment>Error of the command line when somebody wants to stop keeping a recorded live session. Kept means: never removed automatically to make room.</comment>
+  </data>
+  <data name="Library.KeepBusy" xml:space="preserve">
+    <value>Un autre programme sépare ce morceau en ce moment, il reste donc conservé. Réessayez une fois la séparation terminée.</value>
+    <comment>Error when Keep is switched off for a song in the library while another program is splitting it. Kept means: never removed automatically to make room.</comment>
+  </data>
   <data name="Command.NoSuchTrack" xml:space="preserve">
     <value>Il n'y a aucun morceau « {0} » dans la bibliothèque. Exécutez `stem-splitter library list` pour les voir.</value>
     <comment>Error. {0} a track id. Keep the command in backticks as is.</comment>
+  </data>
+  <data name="Command.NoSuchApp" xml:space="preserve">
+    <value>Aucune application « {0} » ne peut demander de séparation. Exécutez `stem-splitter apps list` pour voir celles qui le peuvent.</value>
+    <comment>Error of the command line when an app's permission to ask for splits is taken away but there is none. {0} is the app's identifier. Keep the command in backticks as is.</comment>
   </data>
   <data name="Command.NoFile" xml:space="preserve">
     <value>Il n'y a aucun fichier à l'emplacement {0}.</value>
@@ -1587,6 +1599,30 @@ Pour accepter et configurer, exécutez : stem-splitter models install {0} --ac
   <data name="Engine.HtdemucsMissing" xml:space="preserve">
     <value>Le modèle htdemucs n'est pas installé. Installez-le avec `stem-splitter models install htdemucs`.</value>
     <comment>Error. Keep htdemucs and the command in backticks as is.</comment>
+  </data>
+  <data name="Api.NotStarted" xml:space="preserve">
+    <value>Les autres applications ne peuvent pas demander à Stem Splitter de séparer des morceaux tant qu'il n'est pas ouvert.</value>
+    <comment>Why the local API (how Play Music Online asks for a split) is off. Not shown anywhere yet.</comment>
+  </data>
+  <data name="Api.CouldNotStart" xml:space="preserve">
+    <value>Les autres applications ne peuvent pas demander à Stem Splitter de séparer des morceaux pour l'instant. Redémarrez Stem Splitter pour réessayer.</value>
+    <comment>The local API could not start. Not shown anywhere yet.</comment>
+  </data>
+  <data name="Api.NoneOnLinux" xml:space="preserve">
+    <value>Sous Linux, les autres applications ne peuvent pas demander à Stem Splitter de séparer des morceaux.</value>
+    <comment>Why the local API is off on Linux, where no app uses it. Not shown anywhere yet.</comment>
+  </data>
+  <data name="Api.PlainLibrary" xml:space="preserve">
+    <value>Les autres applications peuvent seulement demander à Stem Splitter de séparer des morceaux de la bibliothèque partagée.</value>
+    <comment>Why the local API is off: Stem Splitter uses a plain folder of songs. Not shown anywhere yet.</comment>
+  </data>
+  <data name="Api.AppOnly" xml:space="preserve">
+    <value>Seule la fenêtre de Stem Splitter permet aux autres applications de demander une séparation.</value>
+    <comment>Why the local API is off in the command line and the tests. Not shown anywhere yet.</comment>
+  </data>
+  <data name="Attention.None" xml:space="preserve">
+    <value>Ce système ne permet pas de signaler une fenêtre qui attend une réponse.</value>
+    <comment>Why no signal (a bouncing Dock icon, a flashing taskbar button) is given on Linux. Not shown anywhere.</comment>
   </data>
   <data name="Control.AlreadyRunning" xml:space="preserve">
     <value>Un autre Stem Splitter est déjà en cours d'exécution et écoute sur {0}. Fermez-le, ou envoyez-lui plutôt des commandes.</value>

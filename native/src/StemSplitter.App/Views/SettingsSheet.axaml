@@ -169,6 +169,25 @@
                              Text="{Binding Updates.UnavailableReason}" IsVisible="{Binding !Updates.IsAvailable}" />
                 </StackPanel>
 
+                <!-- Apps the person has allowed to ask for splits (docs/local-api.md). Not there while there is none. -->
+                <StackPanel Name="AppsGroup" Spacing="10" IsVisible="{Binding Settings.HasAllowedApps}">
+                  <TextBlock Classes="section" Text="{l:Tr Settings.AppsSection}" />
+                  <ItemsControl ItemsSource="{Binding Settings.AllowedApps}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:AllowedAppViewModel">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,0,0,8">
+                          <StackPanel Spacing="4" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding AllowedText}" FontSize="14" Foreground="{StaticResource Ink3Brush}" TextWrapping="Wrap" />
+                          </StackPanel>
+                          <Button Name="RemoveApp" FocusAdorner="{StaticResource KeyFocusInside}" Grid.Column="1" Theme="{StaticResource GearButton}" Classes="quiet" Content="{l:Tr Settings.RemoveApp}"
+                                  Command="{Binding RemoveCommand}" AutomationProperties.Name="{Binding RemoveName}" VerticalAlignment="Center" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+
                 <!-- Help: the online guide (the way in on Windows and Linux, which have no Help menu). -->
                 <StackPanel Name="HelpGroup" Spacing="8">
                   <TextBlock Classes="section" Text="{l:Tr Settings.HelpSection}" />

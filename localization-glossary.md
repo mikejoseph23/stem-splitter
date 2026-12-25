@@ -11,6 +11,7 @@ First-party names stay as written in every language; inflect around them, never 
 | Term | What it is (for translators; never shown in the UI) |
 | --- | --- |
 | Stem Splitter | The product name. |
+| Play Music Online | Another app by the same publisher; it shares the song library and can ask for splits. |
 | Interapp Development, Inc. | The publisher's company name, as Windows shows it on the installer. |
 | Alexandre Défossez | The author of Demucs, quoted in the model setup. |
 

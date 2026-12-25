@@ -155,6 +155,31 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public string DoneText => IsFirstRun ? UiText.Get("Settings.Start") : UiText.Get("Settings.Done");
 
+    // ---------------------------------------------------------------- apps that may ask for splits
+
+    /// <summary>The apps the person has allowed; the section is only there while there is one.</summary>
+    public ObservableCollection<AllowedAppViewModel> AllowedApps { get; } = [];
+
+    /// <summary>There is an allowed app.</summary>
+    [ObservableProperty]
+    private bool _hasAllowedApps;
+
+    /// <summary>Reads the allowed apps again: when the sheet opens, and when an answer was given or taken away while it is open.</summary>
+    public async Task RefreshApps()
+    {
+        var result = await _bus.RunAsync<AppsListResult>(UiCommandNames.AppsList);
+        if (!result.Ok) { _onError(result.Error!); return; }
+        AllowedApps.Clear();
+        foreach (var app in result.Value!.Apps) AllowedApps.Add(new AllowedAppViewModel(app, RemoveApp));
+        HasAllowedApps = AllowedApps.Count > 0;
+    }
+
+    private async Task RemoveApp(AllowedAppViewModel app)
+    {
+        if (await _bus.RunAsync(UiCommandNames.AppsRemove, new { id = app.Id }) is { } error) _onError(error);
+        await RefreshApps();
+    }
+
     // ---------------------------------------------------------------- language
 
     /// <summary>
@@ -240,7 +265,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         Pane = pane;
         IsOpen = true;
+        var apps = RefreshApps();
         await Check();
+        await apps;
     }
 
     /// <summary>
@@ -399,4 +426,23 @@ public sealed record DecoderChoice(string Code, string Name)
 public sealed record LanguageChoice(string Code, string Name)
 {
     public override string ToString() => Name;
+}
+
+/// <summary>One app in Settings, "Apps that can split songs".</summary>
+public sealed partial class AllowedAppViewModel(AllowedAppInfo app, Func<AllowedAppViewModel, Task> remove) : ObservableObject
+{
+    internal string Id => app.Id;
+
+    /// <summary>Its name.</summary>
+    public string Name => app.Name;
+
+    /// <summary>"Allowed on 25 Dec 2026".</summary>
+    public string AllowedText => UiText.Format("Settings.AppAllowedOn", Display.Format.Day(app.Allowed));
+
+    /// <summary>The button's accessibility name: "Remove Play Music Online".</summary>
+    public string RemoveName => UiText.Format("Settings.RemoveAppName", Name);
+
+    /// <summary>Takes the permission away at once, without a second question.</summary>
+    [RelayCommand]
+    private Task Remove() => remove(this);
 }

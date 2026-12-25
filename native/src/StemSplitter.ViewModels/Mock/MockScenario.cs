@@ -32,6 +32,9 @@ public sealed class MockScenario
     /// <summary>When set, app and system capture are not supported here, for this reason.</summary>
     public string? CaptureUnsupportedReason { get; set; }
 
+    /// <summary>The apps that may ask for splits; none to begin with.</summary>
+    public List<Commands.AllowedAppInfo> AllowedApps { get; } = [];
+
     /// <summary>Show the first-run sheet on start.</summary>
     public bool FirstRun { get; set; }
 

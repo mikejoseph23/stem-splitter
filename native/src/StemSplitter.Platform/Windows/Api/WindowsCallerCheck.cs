@@ -18,7 +18,7 @@ public sealed record WindowsCallerRules(ApiCaller Caller, WindowsSigner Signer, 
     /// in. That is decided here, when it is compiled: every released build is a Release build, and nothing in it can turn this on.
     /// </summary>
     public static WindowsCallerRules PlayMusicOnline { get; } = new(
-        new ApiCaller("PlayMusicOnline.exe", WindowsSigner.InterappDevelopment.Organization, ApiCaller.PlayMusicOnline),
+        new ApiCaller(ApiCaller.WindowsId, WindowsSigner.InterappDevelopment.Organization, ApiCaller.PlayMusicOnline),
         WindowsSigner.InterappDevelopment,
 #if DEBUG
         AllowUnsignedDevelopmentBuild: true);
@@ -166,7 +166,7 @@ public sealed class WindowsCallerCheck
         }
         if (_rules.AllowUnsignedDevelopmentBuild && InstalledCopy.FinalPath(file) is { } path
             && string.Equals(InstalledCopy.FileName(path), _rules.Caller.Id, StringComparison.OrdinalIgnoreCase))
-            return new CallerVerdict(new ApiCaller(_rules.Caller.Id, "development build", ApiCaller.PlayMusicOnlineDevelopment));
+            return new CallerVerdict(new ApiCaller(_rules.Caller.Id, ApiCaller.WindowsDevelopmentSigner, ApiCaller.PlayMusicOnlineDevelopment));
         return CallerVerdict.Refuse(refusal);
     }
 }

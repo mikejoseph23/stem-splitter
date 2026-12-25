@@ -900,8 +900,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (Export.IsOpen) { Export.Close(); return; }
         if (Trainer.IsOpen) { Trainer.Close(); return; }
         if (Shortcuts.IsOpen) { Shortcuts.Close(); return; }
-        var confirming = Library.Items.FirstOrDefault(i => i.IsConfirmingDelete);
-        if (confirming is not null) { confirming.IsConfirmingDelete = false; return; }
+        if (Library.CancelDelete()) return;
         if (Library.IsOpen) { Library.Close(); return; }
         if (Live.IsPickerOpen) { Live.ClosePicker(); return; }
         if (Guide.IsOpen) { Guide.Close(); return; }

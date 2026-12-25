@@ -296,6 +296,30 @@
     <value>每天检查一次新版本，安装前会先询问你。你允许自动下载的更新会在退出时安装，绝不会在会话期间安装。</value>
     <comment>Settings: explanation under Check for updates automatically.</comment>
   </data>
+  <data name="Settings.AppsSection" xml:space="preserve">
+    <value>可以分离歌曲的应用</value>
+    <comment>Settings, General: section heading over the apps the user has allowed to ask Stem Splitter for splits. Only shown while there is one.</comment>
+  </data>
+  <data name="Settings.RemoveApp" xml:space="preserve">
+    <value>移除</value>
+    <comment>Settings, Apps that can split songs: button beside an app; it then has to ask again. Short.</comment>
+  </data>
+  <data name="Approval.ChangeLater" xml:space="preserve">
+    <value>你之后可以在“设置”中更改。</value>
+    <comment>First line under the question whether another app may split songs with Stem Splitter.</comment>
+  </data>
+  <data name="Approval.NoAnswer" xml:space="preserve">
+    <value>如果没有回答，此窗口会在一分钟后关闭，不会允许任何操作。</value>
+    <comment>Second line under the question whether another app may split songs with Stem Splitter: the window closes by itself.</comment>
+  </data>
+  <data name="Approval.DontAllow" xml:space="preserve">
+    <value>不允许</value>
+    <comment>Button: the other app may not split songs with Stem Splitter.</comment>
+  </data>
+  <data name="Approval.Allow" xml:space="preserve">
+    <value>允许</value>
+    <comment>Button: the other app may split songs with Stem Splitter.</comment>
+  </data>
   <data name="Settings.CheckNow" xml:space="preserve">
     <value>立即检查更新</value>
     <comment>Settings, Updates group: button that checks for a new version right away (and its accessibility name). Linux has no application menu with Check for Updates, so this is the only way there.</comment>
@@ -396,6 +420,10 @@
     <value>实时会话</value>
     <comment>Small red tag on a library row recorded from a live session. Short, about 12 characters.</comment>
   </data>
+  <data name="Library.Kept" xml:space="preserve">
+    <value>已保留</value>
+    <comment>Library row: beside a small check mark, this song is never removed to make room. Short.</comment>
+  </data>
   <data name="Library.PartSeparated" xml:space="preserve">
     <value>部分已分离</value>
     <comment>Library row: next to a small progress bar, the song is only partly separated so far. Lower case, short.</comment>
@@ -408,13 +436,21 @@
     <value>从资料库中删除</value>
     <comment>Tooltip on a library row's delete (trash) button.</comment>
   </data>
+  <data name="Library.Keep" xml:space="preserve">
+    <value>保留</value>
+    <comment>A library song's right-click menu, with a check mark when it is on: never remove this song to make room.</comment>
+  </data>
+  <data name="Library.KeepTip" xml:space="preserve">
+    <value>保留的歌曲绝不会为腾出空间而被移除。</value>
+    <comment>Tooltip of Keep in a library song's right-click menu.</comment>
+  </data>
+  <data name="Library.Cancel" xml:space="preserve">
+    <value>取消</value>
+    <comment>Button that closes the question whether to delete a song from the library, without deleting it. Short. Not the word used for Keep.</comment>
+  </data>
   <data name="Library.Delete" xml:space="preserve">
     <value>删除</value>
     <comment>Button that confirms deleting a song from the library. Short.</comment>
-  </data>
-  <data name="Library.KeepIt" xml:space="preserve">
-    <value>保留</value>
-    <comment>Button that cancels deleting a song from the library. Short.</comment>
   </data>
   <data name="Recorder.ToggleName" xml:space="preserve">
     <value>录音或停止录音</value>

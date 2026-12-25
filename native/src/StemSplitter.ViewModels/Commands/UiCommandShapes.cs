@@ -38,6 +38,9 @@ public static class UiCommandNames
     public const string LibraryList = "library.list";
     public const string LibraryInfo = "library.info";
     public const string LibraryDelete = "library.delete";
+    public const string LibraryKeep = "library.keep";
+    public const string AppsList = "apps.list";
+    public const string AppsRemove = "apps.remove";
     public const string ModelsInstall = "models.install";
     public const string ModelsList = "models.list";
     public const string Doctor = "doctor";
@@ -77,7 +80,16 @@ public sealed record BenchShareResult(StemSplitter.Core.Hardware.BenchmarkShareM
 // ---- results ----
 
 /// <summary><c>library.list</c>: every track, most recently used first, and one sentence when something is wrong with the library.</summary>
-public sealed record LibraryListResult(IReadOnlyList<TrackInfo> Tracks, string? Notice = null);
+public sealed record LibraryListResult(IReadOnlyList<TrackInfo> Tracks, string? Notice = null, LibrarySpaceInfo? Space = null);
+
+/// <summary>What the songs use on disk, in bytes; only the songs that are not kept count towards the limit.</summary>
+public sealed record LibrarySpaceInfo(long KeptBytes, long OtherBytes, long MaxBytes);
+
+/// <summary>One app that may ask for splits.</summary>
+public sealed record AllowedAppInfo(string Id, string Name, DateTimeOffset Allowed);
+
+/// <summary><c>apps.list</c>.</summary>
+public sealed record AppsListResult(IReadOnlyList<AllowedAppInfo> Apps);
 
 /// <summary>The waveform overview of a track's mix (as <c>peaks.json</c>).</summary>
 public sealed record PeaksData(int Buckets, IReadOnlyList<float> Min, IReadOnlyList<float> Max);

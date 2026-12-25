@@ -10,7 +10,7 @@ namespace StemSplitter.ViewModels;
 
 /// <summary>
 /// The library drawer: recent tracks, click to open, delete with an in-window confirmation; a song's right-click menu
-/// exports its stems, shows its file, or deletes it.
+/// keeps it, exports its stems, shows its file, or deletes it.
 /// </summary>
 public sealed partial class LibraryViewModel : ObservableObject
 {
@@ -40,15 +40,32 @@ public sealed partial class LibraryViewModel : ObservableObject
     private bool _isOpen;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Heading), nameof(HeadingTip))]
     private bool _isEmpty = true;
 
     /// <summary>There is something for the empty screen's "Open again" row.</summary>
     [ObservableProperty]
     private bool _hasRecent;
 
-    /// <summary>What is wrong with the library as a whole, in the place of the drawer's introduction; null when all is well.</summary>
+    /// <summary>What is wrong with the library as a whole, at the top of the drawer; null when all is well.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Heading), nameof(HeadingTip))]
     private string? _notice;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Heading), nameof(HeadingTip))]
+    private LibrarySpaceInfo? _space;
+
+    /// <summary>
+    /// The line at the top of the drawer: what is wrong, else what the songs use, else (an empty library) null, and the
+    /// view shows the introduction.
+    /// </summary>
+    public string? Heading => Notice ?? (ShowsSpace ? UiText.Format("Library.Space", Format.Gigabytes(Space!.KeptBytes), Format.Gigabytes(Space.OtherBytes), Format.Gigabytes(Space.MaxBytes)) : null);
+
+    /// <summary>What happens at the limit, as the space line's tooltip.</summary>
+    public string? HeadingTip => ShowsSpace && Notice is null ? UiText.Format("Library.SpaceTip", Format.Gigabytes(Space!.MaxBytes)) : null;
+
+    private bool ShowsSpace => !IsEmpty && Space is not null;
 
     /// <summary>The id of the track that is open now, so the drawer can mark it.</summary>
     public string? ActiveId { get; private set; }
@@ -82,7 +99,12 @@ public sealed partial class LibraryViewModel : ObservableObject
 
     private double _sinceRefresh;
     private bool _refreshing;
-    private string _signature = string.Empty;
+
+    // Counts what this window changes itself. A reading that began before a change says how things were, so it is read again.
+    private int _changes;
+
+    // Songs being deleted: gone from the list at once, although the command waits for a split to stop.
+    private readonly HashSet<string> _deleting = new(StringComparer.Ordinal);
 
     /// <summary>Called once per frame: while the drawer is open, reads the library again every <see cref="RefreshSeconds"/>.</summary>
     public void OnFrame(double dt)
@@ -102,27 +124,53 @@ public sealed partial class LibraryViewModel : ObservableObject
         _refreshing = true;
         try
         {
-            var result = await _bus.RunAsync<LibraryListResult>(UiCommandNames.LibraryList);
-            if (!result.Ok) { _onError(result.Error!); return; }
-            Notice = UiText.CoreOrNull(result.Value!.Notice);
-            Show(result.Value.Tracks);
+            while (true)
+            {
+                int before = _changes;
+                var result = await _bus.RunAsync<LibraryListResult>(UiCommandNames.LibraryList);
+                if (!result.Ok) { _onError(result.Error!); return; }
+                if (before != _changes) continue;
+                Notice = UiText.CoreOrNull(result.Value!.Notice);
+                Show(result.Value.Tracks);
+                Space = result.Value.Space;
+                return;
+            }
         }
         finally { _refreshing = false; }
     }
 
+    /// <summary>
+    /// Brings the rows up to date. A song keeps its row, so a scrolled list, an open menu, a delete question and the focus
+    /// stay where they are while a split goes on.
+    /// </summary>
     private void Show(IReadOnlyList<TrackInfo> tracks)
     {
         var now = _now();
-        // Nothing changed since the last reading: leave the rows alone, so a scrolled list and an open delete prompt stay put.
-        var signature = ActiveId + "#" + string.Join('|', tracks.Select(t => $"{t.Id}:{t.ChunksReady.Count(r => r)}/{t.NumChunks}:{t.LastUsed?.ToUnixTimeSeconds()}:{t.Title}"));
-        if (signature == _signature && Items.Count == tracks.Count) return;
-        _signature = signature;
-        var confirming = Items.FirstOrDefault(i => i.IsConfirmingDelete)?.Track.Id;
-        Items.Clear();
-        foreach (var t in tracks) Items.Add(new LibraryItemViewModel(t, now, this) { IsConfirmingDelete = t.Id == confirming });
-        Recent.Clear();
-        foreach (var item in Items.Where(i => i.Track.Id != ActiveId).Take(4)) Recent.Add(item);
+        var shown = tracks.Where(t => !_deleting.Contains(t.Id)).ToList();
+        for (int i = 0; i < shown.Count; i++)
+        {
+            int at = i;
+            while (at < Items.Count && Items[at].Track.Id != shown[i].Id) at++;
+            if (at == Items.Count) Items.Insert(i, new LibraryItemViewModel(shown[i], now, this));
+            else
+            {
+                if (at != i) Items.Move(at, i);
+                Items[i].Update(shown[i], now);
+            }
+        }
+        while (Items.Count > shown.Count) Items.RemoveAt(Items.Count - 1);
         MarkActive(ActiveId);
+        ShowRecent();
+    }
+
+    private void ShowRecent()
+    {
+        var recent = Items.Where(i => i.Track.Id != ActiveId).Take(4).ToList();
+        if (!recent.SequenceEqual(Recent))
+        {
+            Recent.Clear();
+            foreach (var item in recent) Recent.Add(item);
+        }
         IsEmpty = Items.Count == 0;
         HasRecent = Recent.Count > 0;
     }
@@ -142,17 +190,37 @@ public sealed partial class LibraryViewModel : ObservableObject
 
     internal async Task Delete(LibraryItemViewModel item)
     {
-        var error = await _bus.RunAsync(UiCommandNames.LibraryDelete, new { id = item.Track.Id });
+        string id = item.Track.Id;
+        item.IsConfirmingDelete = false;
+        int at = Items.IndexOf(item);
+        if (at < 0 || !_deleting.Add(id)) return;
+        _changes++;
+        Items.RemoveAt(at);
+        ShowRecent();
+        var error = await _bus.RunAsync(UiCommandNames.LibraryDelete, new { id });
+        _deleting.Remove(id);
+        _changes++;
         if (error is not null)
         {
-            item.IsConfirmingDelete = false;
             _onError(error);
-            return;
+            if (Items.All(i => i.Track.Id != id)) Items.Insert(Math.Min(at, Items.Count), item);
+            ShowRecent();
         }
-        Items.Remove(item);
-        Recent.Remove(item);
-        IsEmpty = Items.Count == 0;
-        HasRecent = Recent.Count > 0;
+        await Refresh();
+    }
+
+    internal async Task Keep(LibraryItemViewModel item, bool keep)
+    {
+        _changes++;
+        item.IsKept = keep;
+        var error = await _bus.RunAsync(UiCommandNames.LibraryKeep, new { id = item.Track.Id, on = keep });
+        _changes++;
+        if (error is not null)
+        {
+            item.IsKept = !keep;
+            _onError(error);
+        }
+        await Refresh();
     }
 
     internal Task Export(LibraryItemViewModel item) => ExportTrack is null ? Task.CompletedTask : ExportTrack(item.Track);
@@ -166,6 +234,14 @@ public sealed partial class LibraryViewModel : ObservableObject
     {
         foreach (var other in Items) other.IsConfirmingDelete = ReferenceEquals(other, item);
     }
+
+    /// <summary>Takes back an open delete question (Esc). False when there is none.</summary>
+    public bool CancelDelete()
+    {
+        if (Items.FirstOrDefault(i => i.IsConfirmingDelete) is not { } asking) return false;
+        asking.IsConfirmingDelete = false;
+        return true;
+    }
 }
 
 /// <summary>One row in the library drawer.</summary>
@@ -175,14 +251,22 @@ public sealed partial class LibraryItemViewModel : ObservableObject
 
     public LibraryItemViewModel(TrackInfo track, DateTimeOffset now, LibraryViewModel owner)
     {
-        Track = track;
         _owner = owner;
-        var ready = track.ChunksReady.Count(r => r);
-        Progress = track.Complete || track.NumChunks == 0 ? 1 : (double)ready / track.NumChunks;
-        Age = track.LastUsed is { } used ? Format.Ago(used, now) : string.Empty;
+        _track = track;
+        Update(track, now);
     }
 
-    public TrackInfo Track { get; }
+    internal void Update(TrackInfo track, DateTimeOffset now)
+    {
+        Age = track.LastUsed is { } used ? Format.Ago(used, now) : string.Empty;
+        IsKept = track.Kept;
+        Track = track;
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Title), nameof(Length), nameof(IsComplete), nameof(Progress), nameof(DeletePrompt), nameof(ExportTip))]
+    [NotifyCanExecuteChangedFor(nameof(ExportCommand))]
+    private TrackInfo _track;
 
     /// <summary>The title from the file's tags, or the file name.</summary>
     public string Title => Track.Title;
@@ -191,21 +275,42 @@ public sealed partial class LibraryItemViewModel : ObservableObject
     public string Length => Format.Time(Track.Duration);
 
     /// <summary>When it was last opened, as "14 minutes ago".</summary>
-    public string Age { get; }
+    [ObservableProperty]
+    private string _age = string.Empty;
 
     /// <summary>A kept live session rather than a file.</summary>
     public bool IsCapture => Track.IsCapture;
+
+    /// <summary>The menu has a Keep item. Live sessions are always kept, so theirs has none.</summary>
+    public bool CanKeep => !IsCapture;
+
+    /// <summary>Never removed to make room: the tick in the menu.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsKept))]
+    private bool _isKept;
+
+    /// <summary>The row says "Kept".</summary>
+    public bool ShowsKept => IsKept && CanKeep;
 
     /// <summary>Every chunk separated.</summary>
     public bool IsComplete => Track.Complete;
 
     /// <summary>Fraction separated, for an unfinished track's small bar.</summary>
-    public double Progress { get; }
+    public double Progress => Track.Complete || Track.NumChunks == 0 ? 1 : (double)Track.ChunksReady.Count(r => r) / Track.NumChunks;
 
-    /// <summary>What the delete confirmation says.</summary>
-    public string DeletePrompt => IsCapture
-        ? UiText.Format("Library.DeleteCapture", Title)
-        : UiText.Format("Library.DeleteTrack", Title);
+    /// <summary>
+    /// What the delete question says. A song that is also in Play Music Online says so, and names the person's own work when
+    /// there is any; everybody else reads the short text.
+    /// </summary>
+    public string DeletePrompt => UiText.Format((IsCapture, Track.Shared, Track.OwnWork) switch
+    {
+        (false, false, _) => "Library.DeleteTrack",
+        (false, true, false) => "Library.DeleteShared",
+        (false, true, true) => "Library.DeleteSharedWork",
+        (true, false, _) => "Library.DeleteCapture",
+        (true, true, false) => "Library.DeleteCaptureShared",
+        (true, true, true) => "Library.DeleteCaptureSharedWork",
+    }, Title);
 
     [ObservableProperty]
     private bool _isActive;
@@ -231,6 +336,10 @@ public sealed partial class LibraryItemViewModel : ObservableObject
     /// <summary>The Export item's tooltip when the song is still separating.</summary>
     public string? ExportTip => IsComplete ? null : UiText.Get("Main.ExportNotSeparated");
 
+    /// <summary>Keeps the song, or stops keeping it.</summary>
+    [RelayCommand]
+    private Task Keep() => _owner.Keep(this, !IsKept);
+
     /// <summary>Asks for confirmation in the row.</summary>
     [RelayCommand]
     private void AskDelete() => _owner.AskDelete(this);
@@ -239,7 +348,7 @@ public sealed partial class LibraryItemViewModel : ObservableObject
     [RelayCommand]
     private Task ConfirmDelete() => _owner.Delete(this);
 
-    /// <summary>Keeps the track.</summary>
+    /// <summary>Deletes nothing.</summary>
     [RelayCommand]
     private void CancelDelete() => IsConfirmingDelete = false;
 }

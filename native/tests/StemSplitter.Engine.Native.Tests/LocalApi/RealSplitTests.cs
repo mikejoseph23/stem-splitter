@@ -22,14 +22,14 @@ namespace StemSplitter.Engine.Native.Tests.LocalApi;
 /// the Music folder, and this one through an exception for the temporary folder, so nothing is written into the real Music
 /// folder. It has an identifier of its own (see <c>MacCallerSigningTests</c>).
 /// </remarks>
-public sealed class RealSplitFixture : IAsyncLifetime
+public class RealSplitFixture : IAsyncLifetime
 {
     private const string Certificate = "Developer ID Application: INTERAPP DEVELOPMENT, INC. (UU626VCLYW)";
     internal const string First = "net.iadev.stem-splitter.api-test", Second = "net.iadev.stem-splitter.api-test-two";
     internal static readonly string[] Clips = ["short.wav", "leave.wav", "cancel.wav", "shared.wav", "delete.wav", "restart.wav"];
 
     // /var is a link; the sandbox wants the real place.
-    private readonly string _temp = "/private" + Directory.CreateTempSubdirectory("stem-api-real").FullName;
+    protected readonly string _temp = "/private" + Directory.CreateTempSubdirectory("stem-api-real").FullName;
     private readonly List<ClientApp> _clients = new();
 
     internal string? Missing { get; private set; }
@@ -73,7 +73,7 @@ public sealed class RealSplitFixture : IAsyncLifetime
         SharedLibraryRoot = Library,
         DataRoot = Path.Combine(_temp, "data"),
         RecordingsRoot = Path.Combine(_temp, "recordings"),
-        ApprovalPrompt = Prompt,
+        ApprovalPrompt = _ => Prompt,
         LocalApiTransport = new LoopbackTransport(Path.Combine(Library, ".api"),
             new MacCallerCheck(() => true, MacCallerRule.Released(First, "First"), MacCallerRule.Released(Second, "Second")).Check, Capability.Yes),
     };
@@ -89,7 +89,7 @@ public sealed class RealSplitFixture : IAsyncLifetime
     }
 
     /// <summary>Starts Stem Splitter as its window does.</summary>
-    internal async Task StartApp()
+    internal virtual async Task StartApp()
     {
         App = AppHost.Create(Options);
         await App.StartWithControlAsync();
@@ -155,7 +155,7 @@ public sealed class RealSplitFixture : IAsyncLifetime
         return await output;
     }
 
-    public async ValueTask DisposeAsync()
+    public virtual async ValueTask DisposeAsync()
     {
         foreach (var client in _clients) client.Dispose();
         if (App is not null) await App.DisposeAsync();

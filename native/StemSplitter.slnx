@@ -23,6 +23,7 @@
     <Project Path="tests/StemSplitter.ViewModels.Tests/StemSplitter.ViewModels.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/tools/">
+    <Project Path="tests/tools/ApprovalProbe/ApprovalProbe.csproj" />
     <Project Path="tests/tools/LibraryProbe/LibraryProbe.csproj" />
     <Project Path="tests/tools/TempoBench/TempoBench.csproj" />
     <Project Path="tests/tools/LoopSeamBench/LoopSeamBench.csproj" />

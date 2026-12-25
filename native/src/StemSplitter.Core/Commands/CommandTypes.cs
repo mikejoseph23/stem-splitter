@@ -68,6 +68,15 @@ public sealed record TrackWire
 
     /// <summary>When the track was last used (UTC), or null when unknown.</summary>
     [JsonPropertyName("used")] public DateTimeOffset? Used { get; init; }
+
+    /// <summary>Never removed to make room. Only in what the <c>library</c> commands return.</summary>
+    [JsonPropertyName("kept")] public bool? Kept { get; init; }
+
+    /// <summary>As far as known here, the song is in use in Play Music Online too, so deleting it affects both. Only in <c>library.list</c>.</summary>
+    [JsonPropertyName("shared")] public bool? Shared { get; init; }
+
+    /// <summary>The song has added parts or saved versions, which deleting it deletes too. Only in <c>library.list</c>.</summary>
+    [JsonPropertyName("own_work")] public bool? OwnWork { get; init; }
 }
 
 /// <summary>The player state as <c>status</c> returns it: the core snapshot with the track in the web contract's shape.</summary>
@@ -174,7 +183,8 @@ public sealed record ExportArgs
 /// <summary><c>library.list</c>.</summary>
 /// <param name="Tracks">Every track, most recently used first.</param>
 /// <param name="Notice">One sentence when something is wrong with the library as a whole, else null.</param>
-public sealed record LibraryListResult(IReadOnlyList<TrackWire> Tracks, string? Notice = null);
+/// <param name="Space">What the songs use.</param>
+public sealed record LibraryListResult(IReadOnlyList<TrackWire> Tracks, string? Notice = null, Library.LibrarySpace? Space = null);
 
 /// <summary><c>library.info</c>.</summary>
 public sealed record LibraryInfoArgs
@@ -198,6 +208,39 @@ public sealed record IdArgs
     [CommandArg("The id.", Position = 0, Required = true)]
     public string? Id { get; init; }
 }
+
+/// <summary><c>library.keep</c>.</summary>
+public sealed record LibraryKeepArgs
+{
+    [CommandArg("The track id.", Position = 0, Required = true)]
+    public string? Id { get; init; }
+
+    [CommandArg("on or off; on when left out.")]
+    public bool? On { get; init; }
+}
+
+/// <summary><c>library.keep</c>: the song and whether it is kept now.</summary>
+public sealed record KeepResult(string Id, bool Kept);
+
+/// <summary>One app that may ask for splits.</summary>
+/// <param name="Id">Its identifier (Mac) or program file (Windows).</param>
+/// <param name="Signer">Who signed it.</param>
+/// <param name="Name">Its name.</param>
+/// <param name="Allowed">When it was allowed (UTC).</param>
+public sealed record AllowedAppWire(string Id, string Signer, string Name, DateTimeOffset Allowed);
+
+/// <summary><c>apps.list</c>.</summary>
+public sealed record AppsListResult(IReadOnlyList<AllowedAppWire> Apps);
+
+/// <summary><c>apps.remove</c>.</summary>
+public sealed record AppsRemoveArgs
+{
+    [CommandArg("The app's id (see apps list).", Position = 0, Required = true)]
+    public string? Id { get; init; }
+}
+
+/// <summary><c>apps.remove</c>.</summary>
+public sealed record AppsRemoveResult(string Id);
 
 /// <summary><c>library.delete</c>.</summary>
 public sealed record DeleteResult(string Id);

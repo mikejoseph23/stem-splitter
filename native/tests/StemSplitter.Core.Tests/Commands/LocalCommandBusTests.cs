@@ -147,7 +147,7 @@ public class LocalCommandBusTests
         }
         Assert.Contains(CommandCatalog.All, s => s.Scope == CommandScope.Batch);
         Assert.Equal(
-            new[] { "split", "export", "library.list", "library.info", "library.delete", "models.list", "models.install", "bench", "doctor" },
+            new[] { "split", "export", "library.list", "library.info", "library.delete", "library.keep", "apps.list", "apps.remove", "models.list", "models.install", "bench", "doctor" },
             CommandCatalog.All.Where(s => s.Scope == CommandScope.Batch).Select(s => s.Name));
     }
 

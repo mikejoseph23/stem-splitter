@@ -140,10 +140,11 @@ public class WindowFeatureViewTests
         ui.Settle(0.3);
         Shot(ui, "201-library-menu");
         var items = menu.Items.OfType<MenuItem>().Select(m => m.Header as string).ToList();
-        Assert.Equal(3, items.Count);
-        Assert.Equal("Export Stems…", items[0]);
-        Assert.StartsWith("Show in ", items[1]);
-        Assert.Equal("Delete", items[2]);
+        Assert.Equal(4, items.Count);
+        Assert.Equal("Keep", items[0]);
+        Assert.Equal("Export Stems…", items[1]);
+        Assert.StartsWith("Show in ", items[2]);
+        Assert.Equal("Delete", items[3]);
         Assert.Contains(row.GetVisualDescendants().OfType<Button>(), b => b.Classes.Contains("delete"));
         menu.Close();
     }

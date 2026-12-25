@@ -2,7 +2,7 @@
 
 How Play Music Online (PMO) asks Stem Splitter, on the same computer, to split a song. This document is meant to be enough to write either side without looking at any code.
 
-**Status: approved (Mike, 2026-12-25).** Not released yet. **Implemented in Stem Splitter:** the server with every call, both transports, the caller checks, the links and the connection to the shared library. **Not yet:** the approval question (until it has a window, every app is told `denied`) and the default shared library folder (until then the API runs only with `STEM_LIBRARY_DIR` set). Planned for Stem Splitter 2.2.0. The Windows rules follow the experiments in `shared-library-windows-experiments.md` (2026-12-25, Windows 10). What those didn't settle is marked "provisional" or listed under [Still open on Windows](#still-open-on-windows). This is not the channel the `stem-splitter` command line uses, which stays as it is.
+**Status: approved (Mike, 2026-12-25).** Not released yet. **Implemented in Stem Splitter:** the server with every call, both transports, the caller checks, the links, the connection to the shared library, and the approval question (a small window of its own; allowed apps are listed in Settings, General). Planned for Stem Splitter 2.2.0. The Windows rules follow the experiments in `shared-library-windows-experiments.md` (2026-12-25, Windows 10). What those didn't settle is marked "provisional" or listed under [Still open on Windows](#still-open-on-windows). This is not the channel the `stem-splitter` command line uses, which stays as it is.
 
 The key words MUST, SHOULD and MAY are used in their usual sense. "The server" is the Stem Splitter window app. "The client" is PMO.
 

@@ -12,6 +12,27 @@ public sealed record ApiCaller(string Id, string Signer, string Name)
     /// <summary>What a development build is called, so nobody takes it for the released one.</summary>
     public const string PlayMusicOnlineDevelopment = "Play Music Online (development)";
 
+    /// <summary>The identifier of the released Mac app.</summary>
+    public const string MacId = "com.playmusiconline.PlayMusicOnline";
+
+    /// <summary>The identifier of a Mac development build.</summary>
+    public const string MacDevelopmentId = "com.playmusiconline.PlayMusicOnline.dev";
+
+    /// <summary>The program file on Windows, released and development build alike.</summary>
+    public const string WindowsId = "PlayMusicOnline.exe";
+
+    /// <summary>What stands for the signer of a Windows development build, which has none.</summary>
+    public const string WindowsDevelopmentSigner = "development build";
+
+    /// <summary>The name to show for a stored answer: ours for the apps we know, else the identifier.</summary>
+    public static string NameOf(string id, string signer) => id switch
+    {
+        MacId => PlayMusicOnline,
+        MacDevelopmentId => PlayMusicOnlineDevelopment,
+        WindowsId => signer == WindowsDevelopmentSigner ? PlayMusicOnlineDevelopment : PlayMusicOnline,
+        _ => id,
+    };
+
     /// <summary>Names the app in the queue and the approvals: identifier and signer, not a version or a connection.</summary>
     public string Key => Id + "\n" + Signer;
 }

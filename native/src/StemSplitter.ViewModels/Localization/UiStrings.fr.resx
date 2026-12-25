@@ -336,6 +336,30 @@
     <value>Supprimer les stems de « {0} » ? Le fichier d'origine n'est pas touché, et le rouvrir le sépare de nouveau.</value>
     <comment>Library drawer: confirmation before deleting a song's separated stems. {0} is the song title. Use your language's quotation marks.</comment>
   </data>
+  <data name="Library.DeleteShared" xml:space="preserve">
+    <value>Supprimer « {0} » de Stem Splitter et de Play Music Online ? Si le morceau est en cours de lecture dans l'une des applications, il s'arrête.</value>
+    <comment>Library drawer: confirmation before deleting a song that both apps use. {0} is the song title. Use your language's quotation marks. Play Music Online and Stem Splitter are app names; do not translate them.</comment>
+  </data>
+  <data name="Library.DeleteSharedWork" xml:space="preserve">
+    <value>Supprimer « {0} » de Stem Splitter et de Play Music Online ? Les parties que vous avez ajoutées et vos versions enregistrées sont supprimées aussi. Si le morceau est en cours de lecture dans l'une des applications, il s'arrête.</value>
+    <comment>Library drawer: as Library.DeleteShared, for a song with the user's own work: parts are recordings the user added beside the stems, saved versions are saved mixer settings. {0} is the song title. Use your language's quotation marks. Play Music Online and Stem Splitter are app names; do not translate them.</comment>
+  </data>
+  <data name="Library.DeleteCaptureShared" xml:space="preserve">
+    <value>Supprimer la session enregistrée « {0} » de Stem Splitter et de Play Music Online ? Ses stems en sont l'unique copie.</value>
+    <comment>Library drawer: confirmation before deleting a kept live session that both apps use. {0} is its title. Use your language's quotation marks. Play Music Online and Stem Splitter are app names; do not translate them.</comment>
+  </data>
+  <data name="Library.DeleteCaptureSharedWork" xml:space="preserve">
+    <value>Supprimer la session enregistrée « {0} » de Stem Splitter et de Play Music Online ? Les parties que vous avez ajoutées et vos versions enregistrées sont supprimées aussi. Ses stems en sont l'unique copie.</value>
+    <comment>Library drawer: as Library.DeleteCaptureShared, for a session with parts the user added or saved versions. {0} is its title. Use your language's quotation marks. Play Music Online and Stem Splitter are app names; do not translate them.</comment>
+  </data>
+  <data name="Library.Space" xml:space="preserve">
+    <value>Conservés : {0} Go. Autres morceaux : {1} sur {2} Go.</value>
+    <comment>One line at the top of the library drawer: how much disk space the songs use. Kept songs are those the user chose to keep; the others may be removed when they reach the limit {2}. {0} and {1} are numbers such as 6.2, {2} is 20.</comment>
+  </data>
+  <data name="Library.SpaceTip" xml:space="preserve">
+    <value>Quand les autres morceaux atteignent {0} Go, ceux que vous n'avez pas ouverts depuis le plus longtemps sont supprimés. Les morceaux conservés ne le sont jamais.</value>
+    <comment>Tooltip of Library.Space. {0} is the limit, 20.</comment>
+  </data>
   <data name="Debug.MenuTitle" xml:space="preserve">
     <value>Débogage</value>
     <comment>Developers only (hidden from users, macOS): title of the Debug menu in the menu bar.</comment>
@@ -551,6 +575,18 @@
   <data name="Settings.LanguageSystem" xml:space="preserve">
     <value>Comme l'ordinateur</value>
     <comment>Settings, Language menu: the first choice, follow the computer's language. The other choices are language names written in their own language.</comment>
+  </data>
+  <data name="Settings.AppAllowedOn" xml:space="preserve">
+    <value>Autorisée le {0}</value>
+    <comment>Settings, Apps that can split songs: under an app's name, the day the user allowed it. {0} is a date such as 25 Dec 2026.</comment>
+  </data>
+  <data name="Settings.RemoveAppName" xml:space="preserve">
+    <value>Retirer {0}</value>
+    <comment>Accessibility name of the Remove button beside an app in Settings, Apps that can split songs. {0} is the app's name.</comment>
+  </data>
+  <data name="Approval.Question" xml:space="preserve">
+    <value>Autoriser {0} à séparer des morceaux avec Stem Splitter ?</value>
+    <comment>The question in a small window of its own when another app asks for the first time. {0} is the app's name, Play Music Online. The buttons are Don't allow and Allow. Stem Splitter is an app name.</comment>
   </data>
   <data name="ModelSetup.StepDownload" xml:space="preserve">
     <value>Télécharger</value>

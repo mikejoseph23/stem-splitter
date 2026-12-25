@@ -468,9 +468,21 @@
     <value>この曲は使用中のモデル（{0}）とは別のモデル用に追加されているため、分離できません。</value>
     <comment>Error when a song in the library belongs to another separation model than the one in use. {0} is the short technical name of the model in use, such as htdemucs.</comment>
   </data>
+  <data name="Library.LiveAlwaysKept" xml:space="preserve">
+    <value>ライブセッションのステムはほかにコピーがないため、常に保持されます。不要になったら削除してください。</value>
+    <comment>Error of the command line when somebody wants to stop keeping a recorded live session. Kept means: never removed automatically to make room.</comment>
+  </data>
+  <data name="Library.KeepBusy" xml:space="preserve">
+    <value>この曲は現在ほかのプログラムが分離しているため、保持されたままです。分離が終わってからもう一度お試しください。</value>
+    <comment>Error when Keep is switched off for a song in the library while another program is splitting it. Kept means: never removed automatically to make room.</comment>
+  </data>
   <data name="Command.NoSuchTrack" xml:space="preserve">
     <value>ライブラリに「{0}」というトラックはありません。`stem-splitter library list`を実行すると一覧を表示できます。</value>
     <comment>Error. {0} a track id. Keep the command in backticks as is.</comment>
+  </data>
+  <data name="Command.NoSuchApp" xml:space="preserve">
+    <value>分離を依頼できるアプリ「{0}」はありません。`stem-splitter apps list`を実行すると、依頼できるアプリを確認できます。</value>
+    <comment>Error of the command line when an app's permission to ask for splits is taken away but there is none. {0} is the app's identifier. Keep the command in backticks as is.</comment>
   </data>
   <data name="Command.NoFile" xml:space="preserve">
     <value>{0}にファイルがありません。</value>
@@ -1587,6 +1599,30 @@
   <data name="Engine.HtdemucsMissing" xml:space="preserve">
     <value>htdemucsモデルがインストールされていません。`stem-splitter models install htdemucs`でインストールしてください。</value>
     <comment>Error. Keep htdemucs and the command in backticks as is.</comment>
+  </data>
+  <data name="Api.NotStarted" xml:space="preserve">
+    <value>ほかのアプリがStem Splitterに曲の分離を依頼できるのは、Stem Splitterの実行中だけです。</value>
+    <comment>Why the local API (how Play Music Online asks for a split) is off. Not shown anywhere yet.</comment>
+  </data>
+  <data name="Api.CouldNotStart" xml:space="preserve">
+    <value>現在、ほかのアプリはStem Splitterに曲の分離を依頼できません。Stem Splitterを再起動してもう一度お試しください。</value>
+    <comment>The local API could not start. Not shown anywhere yet.</comment>
+  </data>
+  <data name="Api.NoneOnLinux" xml:space="preserve">
+    <value>Linuxでは、ほかのアプリからStem Splitterに曲の分離を依頼できません。</value>
+    <comment>Why the local API is off on Linux, where no app uses it. Not shown anywhere yet.</comment>
+  </data>
+  <data name="Api.PlainLibrary" xml:space="preserve">
+    <value>ほかのアプリがStem Splitterに分離を依頼できるのは、共有ライブラリの曲だけです。</value>
+    <comment>Why the local API is off: Stem Splitter uses a plain folder of songs. Not shown anywhere yet.</comment>
+  </data>
+  <data name="Api.AppOnly" xml:space="preserve">
+    <value>ほかのアプリからの分離の依頼を受け付けるのは、Stem Splitterのウインドウだけです。</value>
+    <comment>Why the local API is off in the command line and the tests. Not shown anywhere yet.</comment>
+  </data>
+  <data name="Attention.None" xml:space="preserve">
+    <value>このシステムには、応答が必要なウインドウを知らせる方法がありません。</value>
+    <comment>Why no signal (a bouncing Dock icon, a flashing taskbar button) is given on Linux. Not shown anywhere.</comment>
   </data>
   <data name="Control.AlreadyRunning" xml:space="preserve">
     <value>別のStem Splitterがすでに実行中で、{0}で待ち受けています。それを閉じるか、代わりにそちらにコマンドを送ってください。</value>

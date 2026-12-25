@@ -8,6 +8,7 @@ using StemSplitter.Core.Platform;
 using StemSplitter.Core.Settings;
 using StemSplitter.Hosting.Api;
 using StemSplitter.Platform;
+using StemSplitter.Platform.Mac;
 using StemSplitter.Platform.Mac.Api;
 using StemSplitter.Platform.Windows;
 using StemSplitter.Platform.Windows.Api;
@@ -20,8 +21,12 @@ public sealed partial class StemSplitterHost
     private static void RegisterLocalApi(IServiceCollection services, HostOptions options, PlatformKind os, AppPathsEnvironment env)
     {
         services.AddSingleton<ApprovedApps>();
-        // Until the question has a design (S5): nothing is shown and every app is told no, so the API can't be used by accident.
-        services.AddSingleton<IApprovalPrompt>(options.ApprovalPrompt ?? new NoApprovalPrompt());
+        // Only the window app can ask the person. A program without a window answers no and stores nothing.
+        services.AddSingleton<IApprovalPrompt>(options.ApprovalPrompt ?? (_ => new NoApprovalPrompt()));
+        services.AddSingleton<IAttention>(_ => options.UseFakes ? new NoAttention()
+            : OperatingSystem.IsMacOS() ? new MacAttention()
+            : OperatingSystem.IsWindows() ? new WindowsAttention()
+            : new NoAttention());
         services.AddSingleton(sp => new ApprovalDesk(sp.GetRequiredService<ApprovedApps>(), sp.GetRequiredService<IApprovalPrompt>(),
             logger: sp.GetService<ILogger<ApprovalDesk>>()));
         services.AddSingleton<ISongSplitter>(sp => new LibrarySongSplitter(

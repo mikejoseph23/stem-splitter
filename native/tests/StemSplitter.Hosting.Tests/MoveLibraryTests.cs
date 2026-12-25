@@ -116,7 +116,8 @@ public sealed class MoveLibraryTests : IDisposable
         MakeSong();
         const string problem = "Not enough room.";
         using var library = new StemLibrary(Older, new StemLibraryOptions { PlaceProblem = problem });
-        var result = await new Core.Commands.Handlers.LibraryListHandler(library).HandleAsync(default, new CommandContext(null, CancellationToken.None));
+        await using var host = StemSplitterHost.Create(HostOptions.ForTests(Path.Combine(Path.GetDirectoryName(Older)!, "other")));
+        var result = await new Core.Commands.Handlers.LibraryListHandler(library, host.Get<Core.LocalApi.ApprovedApps>()).HandleAsync(default, new CommandContext(null, CancellationToken.None));
         Assert.Contains(problem, System.Text.Json.JsonSerializer.Serialize(result, CommandJson.Options));
     }
 }

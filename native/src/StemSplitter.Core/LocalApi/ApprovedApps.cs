@@ -20,7 +20,11 @@ public enum ApprovalState
 }
 
 /// <summary>One stored answer.</summary>
-public sealed record ApprovedApp(string Id, string Signer, bool Allowed, DateTimeOffset AnsweredUtc);
+public sealed record ApprovedApp(string Id, string Signer, bool Allowed, DateTimeOffset AnsweredUtc)
+{
+    /// <summary>The name to show, from our own list.</summary>
+    public string Name => ApiCaller.NameOf(Id, Signer);
+}
 
 /// <summary>
 /// The user's answers, in Stem Splitter's own settings (<c>api.apps</c>, a list): one per app identifier and signer.
@@ -42,7 +46,14 @@ public sealed class ApprovedApps
         _clock = clock;
     }
 
-    /// <summary>Every stored answer (for a list in Settings). Entries that can't be understood are left out.</summary>
+    /// <summary>An answer was stored or forgotten here; raised on the thread that did it.</summary>
+    public event Action? Changed;
+
+    /// <summary>The apps the user has allowed, for the list in Settings. Those that were refused are not in it.</summary>
+    public IReadOnlyList<ApprovedApp> Allowed() =>
+        All().GroupBy(a => (a.Id, a.Signer)).Where(g => g.All(a => a.Allowed)).Select(g => g.Last()).ToList();
+
+    /// <summary>Every stored answer. Entries that can't be understood are left out.</summary>
     public IReadOnlyList<ApprovedApp> All() =>
         (_settings.GetNode(SettingsKey) as JsonArray)?.Select(Read).OfType<ApprovedApp>().ToList() ?? [];
 
@@ -79,6 +90,7 @@ public sealed class ApprovedApps
             if (entry is not null) kept.Add(entry);
             _settings.WriteNow(SettingsKey, kept.Count == 0 ? null : kept);
         }
+        Changed?.Invoke();
     }
 
     private static ApprovedApp? Read(JsonNode? node)

@@ -57,6 +57,8 @@ public class SnapshotShapeTests
         // The UI's TrackInfo is the web contract's (kind as a string, last-used as LastUsed); the core's carries the same facts.
         var ui = Props(typeof(Ui.TrackInfo)).Select(n => n == "LastUsed" ? "Used" : n).Order().ToArray();
         var core = Props(typeof(PlayerTrack));
-        Assert.Empty(ui.Except(core));
+        // Kept, Shared and OwnWork are only in what library.list returns (TrackWire), not in the player's track.
+        Assert.Empty(ui.Except(core).Except(["Kept", "Shared", "OwnWork"]));
+        Assert.Empty(ui.Except(Props(typeof(StemSplitter.Core.Commands.Shapes.TrackWire))));
     }
 }

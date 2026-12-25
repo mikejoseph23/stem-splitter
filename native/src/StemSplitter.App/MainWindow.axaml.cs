@@ -314,7 +314,7 @@ public sealed partial class MainWindow : Window
         if (e.KeyModifiers.HasFlag(KeyModifiers.Meta) || e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Alt)) return;
         // An open list (a device selector) has the keys: Esc closes the list, not the sheet under it, and digits and
         // arrows act on the list, not the mixer.
-        if (InOpenDropDown(FocusManager?.GetFocusedElement())) return;
+        if (InOpenDropDown(FocusManager?.GetFocusedElement()) || InMenu(e.Source) || InMenu(FocusManager?.GetFocusedElement())) return;
 
         var shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
         if (e.KeySymbol == "?") { if (vm.HandleShortcut(Shortcut.ShowShortcuts)) e.Handled = true; return; }
@@ -355,6 +355,16 @@ public sealed partial class MainWindow : Window
         for (var e = focused as ILogical; e is not null; e = e.LogicalParent)
         {
             if (e is ComboBox { IsDropDownOpen: true }) return true;
+        }
+        return false;
+    }
+
+    /// <summary>A right-click menu is open and has the key: Esc closes the menu, not the drawer under it.</summary>
+    private static bool InMenu(object? element)
+    {
+        for (var e = element as ILogical; e is not null; e = e.LogicalParent)
+        {
+            if (e is ContextMenu) return true;
         }
         return false;
     }
