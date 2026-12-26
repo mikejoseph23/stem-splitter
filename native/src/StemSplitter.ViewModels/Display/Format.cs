@@ -71,6 +71,15 @@ public static class Format
         return (gb is > 0 and < 0.1 ? 0.1 : gb).ToString("0.#", CultureInfo.CurrentCulture);
     }
 
+    /// <summary>One song's size on disk, counted the same way: "2.8 GB", "724 MB". A song that uses anything shows at least 1 MB.</summary>
+    public static string DiskSize(long bytes)
+    {
+        const double mb = 1024 * 1024, gb = 1024 * mb;
+        return bytes >= 0.95 * gb
+            ? UiText.Format("Format.Gigabytes", Gigabytes(bytes))
+            : UiText.Format("Format.Megabytes", Math.Max(bytes > 0 ? 1 : 0, Math.Round(bytes / mb)).ToString("0", CultureInfo.CurrentCulture));
+    }
+
     /// <summary>A date as the model setup and the library say it: "2 Dec 2026".</summary>
     public static string Day(DateTimeOffset when) => when.ToLocalTime().ToString(UiText.Get("Format.Day"), CultureInfo.CurrentCulture);
 

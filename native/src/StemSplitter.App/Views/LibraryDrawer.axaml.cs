@@ -34,11 +34,51 @@ public sealed partial class LibraryDrawer : UserControl
         }
     }
 
+    /// <summary>
+    /// The review begins or ends at the top of the list. The focus stays on the link; when the link is gone afterwards
+    /// (the kept songs use less by now), the first song has it.
+    /// </summary>
+    private void OnReviewLinkClick(object? sender, RoutedEventArgs e)
+    {
+        var how = MethodOf(ReviewLink);
+        Dispatcher.UIThread.Post(() =>
+        {
+            LibraryScroll.Offset = default;
+            if (!ReviewLink.IsEffectivelyVisible) FocusSong(0, how);
+        }, DispatcherPriority.Loaded);
+    }
+
+    /// <summary>A deleted song takes the focus with it, so the song in its place gets it.</summary>
+    private void OnDeleteConfirmed(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: { } song } button || LibraryList.ContainerFromItem(song) is not { } container) return;
+        int at = LibraryList.IndexFromContainer(container);
+        var how = MethodOf(button);
+        Dispatcher.UIThread.Post(() => FocusSong(at, how), DispatcherPriority.Loaded);
+    }
+
+    /// <summary>Focuses the song at a place in the list, else the last one, else the link above.</summary>
+    private void FocusSong(int at, NavigationMethod how)
+    {
+        var row = LibraryList.ContainerFromIndex(Math.Min(at, LibraryList.ItemCount - 1));
+        var target = row?.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Classes.Contains("row")) ?? ReviewLink;
+        target.Focus(how);
+    }
+
+    /// <summary>The ring shows on the next control only when it showed on this one: for the keyboard, not after a click.</summary>
+    private static NavigationMethod MethodOf(Control from) => from.Classes.Contains(":focus-visible") ? NavigationMethod.Tab : NavigationMethod.Unspecified;
+
+    // The question that is open. A row that is only being built also reports its question as hidden, and must not take the focus.
+    private Border? _asking;
+
     /// <summary>The delete question has the focus on Cancel, so Return deletes nothing; afterwards the row has it again.</summary>
     private void OnDeleteQuestionChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
         if (e.Property != IsVisibleProperty || sender is not Border question) return;
         bool asks = question.IsVisible;
+        if (asks) _asking = question;
+        else if (_asking != question) return;
+        else _asking = null;
         Dispatcher.UIThread.Post(() =>
         {
             if (question.IsVisible != asks || !question.IsAttachedToVisualTree()) return;

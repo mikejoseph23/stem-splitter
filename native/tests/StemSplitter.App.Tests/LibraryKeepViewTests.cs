@@ -125,6 +125,121 @@ public class LibraryKeepViewTests
         Assert.Same(In<Button>(row, "DeleteCancel"), ui.Window.FocusManager.GetFocusedElement());
     }
 
+    private const string Album = "e4d3c2b1a0f9e8d7-htdemucs";
+
+    /// <summary>The drawer with 24.7 GB of kept songs: two songs, one with the person's own work, and a live session.</summary>
+    private static async Task<(UiHarness Ui, LibraryDrawer Drawer)> FullDrawer()
+    {
+        var (ui, drawer) = await Drawer();
+        ui.Mock.EditSong(Kept, t => t with { Title = "Marcus Bell - Radio Hour", Bytes = 28L << 27, Duration = 4190 });
+        ui.Mock.EditSong(Album, t => t with { Title = "Hana Ode - Garden Session", Kept = true, Bytes = 724L << 20, Duration = 1045 });
+        ui.Mock.EditSong(Worked, t => t with { Title = "The Lantern Room - Mill Street Concert", Kept = true, Bytes = 12L << 30, Duration = 5790 });
+        ui.Mock.EditSong(Live, t => t with { Title = "Live: Winter Concert, Both Sets", Shared = false, OwnWork = false, Bytes = 17L << 29, Duration = 8460 });
+        await ui.Vm.Library.Refresh();
+        ui.Settle(0.1);
+        return (ui, drawer);
+    }
+
+    private static string[] Rows(LibraryDrawer drawer) => drawer.GetVisualDescendants().OfType<Border>()
+        .Where(b => b.Classes.Contains("libitem")).OrderBy(b => b.TranslatePoint(default, drawer)!.Value.Y)
+        .Select(b => ((ViewModels.LibraryItemViewModel)b.DataContext!).Track.Id).ToArray();
+
+    [AvaloniaFact]
+    public async Task The_review_works_from_the_keyboard_and_the_focus_stays_where_it_helps()
+    {
+        var (ui, drawer) = await FullDrawer();
+        var link = ui.Find<Button>("ReviewLink");
+        object? Focused() => ui.Window.FocusManager!.GetFocusedElement();
+        Assert.True(link.IsEffectivelyVisible);
+        Assert.Equal("Review songs", Avalonia.Automation.AutomationProperties.GetName(link));
+        Assert.Equal("Shows your kept songs, largest first.", Avalonia.Automation.AutomationProperties.GetHelpText(link));
+        Assert.False(In<TextBlock>(Row(drawer, Kept), "SongSize").IsVisible);
+
+        link.Focus(NavigationMethod.Tab);
+        Press(ui, PhysicalKey.Enter);
+        Assert.Equal([Worked, Live, Kept, Album], Rows(drawer));
+        Assert.Same(link, Focused());
+        Assert.Contains(":focus-visible", link.Classes);
+        Assert.Equal("Show all songs", Avalonia.Automation.AutomationProperties.GetName(link));
+        Assert.True(ui.Find<TextBlock>("ReviewHint").IsEffectivelyVisible);
+        Assert.True(In<TextBlock>(Row(drawer, Live), "ReviewMark").IsVisible);
+        Assert.Equal("8.5 GB, live session, only copy.", Avalonia.Automation.AutomationProperties.GetHelpText(Song(Row(drawer, Live))));
+
+        // Stop keeping from the row's menu: the focus stays on the song.
+        if (OperatingSystem.IsMacOS())
+        {
+            var row = Row(drawer, Worked);
+            Song(row).Focus(NavigationMethod.Tab);
+            Press(ui, PhysicalKey.Enter, RawInputModifiers.Control);
+            Press(ui, PhysicalKey.ArrowDown);
+            Press(ui, PhysicalKey.Enter);
+            Assert.Same(Song(row), Focused());
+        }
+        else await ui.Vm.Library.Rows[0].KeepCommand.ExecuteAsync(null);
+        ui.Settle(0.1);
+        Assert.Equal("Not kept, but has your own work", In<TextBlock>(Row(drawer, Worked), "ReviewMark").Text);
+        Assert.Equal([Worked, Live, Kept, Album], Rows(drawer));
+
+        // Delete with the keyboard: Esc takes back the question only; afterwards the song in its place has the focus.
+        ui.Vm.Library.Rows[2].AskDeleteCommand.Execute(null);
+        ui.Settle(0.1);
+        Press(ui, PhysicalKey.Escape);
+        Assert.True(ui.Vm.Library.IsReviewing);
+        ui.Vm.Library.Rows[2].AskDeleteCommand.Execute(null);
+        ui.Settle(0.1);
+        In<Button>(Row(drawer, Kept), "DeleteConfirm").Focus(NavigationMethod.Tab);
+        Press(ui, PhysicalKey.Enter);
+        Assert.Equal([Worked, Live, Album], Rows(drawer));
+        Assert.Same(Song(Row(drawer, Album)), Focused());
+
+        // Back: the kept songs are under the limit now, so the link is gone and the first song has the focus.
+        link.Focus(NavigationMethod.Tab);
+        Press(ui, PhysicalKey.Enter);
+        Assert.False(link.IsVisible);
+        Assert.Same(Song(Row(drawer, Rows(drawer)[0])), Focused());
+        Press(ui, PhysicalKey.Escape);
+        Assert.False(ui.Vm.Library.IsOpen);
+    }
+
+    [AvaloniaTheory]
+    [MemberData(nameof(PracticeFitTests.Languages), MemberType = typeof(PracticeFitTests))]
+    public async Task The_review_fits_in_every_language(string lang)
+    {
+        var before = CultureInfo.CurrentUICulture;
+        var formats = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(lang);
+            if (lang != "qps-ploc") CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(lang);
+            var (ui, drawer) = await FullDrawer();
+            var line = ui.Find<TextBlock>("LibraryHeading");
+            var link = ui.Find<Button>("ReviewLink");
+            void OneLine()
+            {
+                // The link follows on the same line in the languages people read.
+                if (lang is "en" or "de") Assert.Equal(line.TranslatePoint(new Point(0, line.Bounds.Height / 2), drawer)!.Value.Y, ui.CenterOf(link).Y, 2.0);
+            }
+            Whole(drawer, lang);
+            OneLine();
+            Shot(ui, $"line-{lang}");
+            link.Focus(NavigationMethod.Tab);
+            Shot(ui, $"line-focus-{lang}");
+            Press(ui, PhysicalKey.Enter);
+            Whole(drawer, lang);
+            OneLine();
+            Shot(ui, $"review-{lang}");
+            foreach (var item in ui.Vm.Library.Rows.Where(i => i.Track.Id is Kept or Worked).ToList()) await item.KeepCommand.ExecuteAsync(null);
+            ui.Settle(0.1);
+            Whole(drawer, lang);
+            Shot(ui, $"stopped-{lang}");
+            ui.Vm.Library.Rows.Single(i => i.Track.Id == Live).AskDeleteCommand.Execute(null);
+            ui.Settle(0.15);
+            Whole(drawer, lang);
+            Shot(ui, $"live-delete-{lang}");
+        }
+        finally { CultureInfo.CurrentUICulture = before; CultureInfo.CurrentCulture = formats; }
+    }
+
     [AvaloniaTheory]
     [MemberData(nameof(PracticeFitTests.Languages), MemberType = typeof(PracticeFitTests))]
     public async Task The_words_fit_in_every_language(string lang)

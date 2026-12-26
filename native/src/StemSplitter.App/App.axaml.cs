@@ -207,6 +207,10 @@ public sealed class App : Application
             case "settings": await vm.Settings.Open(); break;
             case "picker": await vm.Live.OpenPicker(); break;
             case "library": await vm.Library.Toggle(); break;
+            case "library-review":
+                await vm.Library.Open();
+                if (vm.Library.ShowsHeadingLink) vm.Library.ToggleReviewCommand.Execute(null);
+                break;
             case "settings-audio": await vm.Settings.OpenAt(SettingsPane.Audio); break;
             case "shortcuts": vm.Shortcuts.Open(); break;
             case "export": vm.ExportCurrent(); break;
