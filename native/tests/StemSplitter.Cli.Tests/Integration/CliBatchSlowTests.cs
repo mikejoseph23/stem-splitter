@@ -165,8 +165,8 @@ public class CliBatchSlowTests(IntegrationEnvironment env, ITestOutputHelper out
             // Every field the CLI reports is the Python server's value, byte for byte once parsed.
             foreach (var property in native[i].EnumerateObject())
             {
-                // The native list's additions, which the web contract doesn't have: kind, last-used time, and what Keep and Delete need.
-                if (property.Name is "kind" or "used" or "kept" or "shared" or "own_work") continue;
+                // The native list's additions, which the web contract doesn't have: kind, last-used time, what Keep and Delete need, and the size.
+                if (property.Name is "kind" or "used" or "kept" or "shared" or "own_work" or "bytes") continue;
                 Assert.True(python[i].TryGetProperty(property.Name, out var other), $"the Python server has no \"{property.Name}\"");
                 Assert.True(JsonEquals(property.Value, other), $"track {i} \"{property.Name}\": the CLI says {property.Value}, the Python server {other}");
             }

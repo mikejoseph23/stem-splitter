@@ -35,6 +35,20 @@ public class KeepAndAppsCommandTests
     }
 
     [Fact]
+    public async Task Every_listed_song_has_the_size_the_totals_count()
+    {
+        await using var rig = await CommandRig.StartAsync();
+        string[] ids = [rig.MakeTrack("one").Id, rig.MakeTrack("two").Id];
+        using (var sparse = File.OpenWrite(Path.Combine(rig.App.Library.Root, ids[0], "source.wav"))) sparse.SetLength(3L << 30); // lengths count, not blocks
+        await rig.Ok<KeepResult>("library.keep", new { id = ids[0] });
+        var list = await rig.Ok<LibraryListResult>("library.list");
+        var bytes = list.Tracks.ToDictionary(t => t.Id, t => t.Bytes);
+        Assert.Equal(list.Space!.KeptBytes, bytes[ids[0]]);
+        Assert.Equal(list.Space.OtherBytes, bytes[ids[1]]);
+        Assert.True(bytes[ids[0]] >= 3L << 30 && bytes[ids[1]] > 0);
+    }
+
+    [Fact]
     public async Task A_live_session_stays_kept()
     {
         await using var rig = await CommandRig.StartAsync();

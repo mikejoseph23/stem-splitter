@@ -24,7 +24,9 @@ public sealed class LibraryListHandler : CommandHandler<NoArgs, LibraryListResul
         // In a plain folder no other app sees the songs. In the shared library any song may be in use in Play Music Online
         // once that app is allowed; before that, only what it added or worked on.
         bool everySong = _library.IsShared && _apps.Allowed().Count > 0;
-        var tracks = _library.List().Select(t =>
+        var listed = _library.List();
+        var usage = _library.Usage(); // reads every file's size, so once for the rows and the totals
+        var tracks = listed.Select(t =>
         {
             var marks = _library.MarksOf(t.Id);
             return CommandWire.Track(t, UsedOrNull(_library, t.Id)) with
@@ -32,9 +34,10 @@ public sealed class LibraryListHandler : CommandHandler<NoArgs, LibraryListResul
                 Kept = marks.Kept,
                 Shared = everySong || _library.IsShared && (marks.AddedByOtherApp || marks.HasOwnWork),
                 OwnWork = marks.HasOwnWork,
+                Bytes = usage.SongBytes.TryGetValue(t.Id, out long bytes) ? bytes : 0,
             };
         }).ToList();
-        return Task.FromResult(new LibraryListResult(tracks, _library.Notice, _library.Space()));
+        return Task.FromResult(new LibraryListResult(tracks, _library.Notice, usage.Space));
     }
 
     internal static DateTimeOffset? UsedOrNull(StemLibrary library, string id)

@@ -77,6 +77,9 @@ public sealed record TrackWire
 
     /// <summary>The song has added parts or saved versions, which deleting it deletes too. Only in <c>library.list</c>.</summary>
     [JsonPropertyName("own_work")] public bool? OwnWork { get; init; }
+
+    /// <summary>What the song uses on disk: the lengths of all its files. Only in <c>library.list</c>.</summary>
+    [JsonPropertyName("bytes")] public long? Bytes { get; init; }
 }
 
 /// <summary>The player state as <c>status</c> returns it: the core snapshot with the track in the web contract's shape.</summary>

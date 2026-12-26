@@ -87,6 +87,9 @@ public sealed record TrackInfo
     /// <summary>It has added parts or saved versions (<c>library.list</c> only).</summary>
     [JsonPropertyName("own_work")] public bool OwnWork { get; init; }
 
+    /// <summary>What it uses on disk (<c>library.list</c> only).</summary>
+    [JsonPropertyName("bytes")] public long Bytes { get; init; }
+
     /// <summary>Seconds of audio per chunk.</summary>
     [JsonIgnore] public double ChunkSeconds => SampleRate > 0 ? (double)ChunkSamples / SampleRate : 10;
 
