@@ -10,7 +10,8 @@ namespace StemSplitter.ViewModels;
 
 /// <summary>
 /// The library drawer: recent tracks, click to open, delete with an in-window confirmation; a song's right-click menu
-/// keeps it, exports its stems, shows its file, or deletes it.
+/// keeps it, exports its stems, shows its file, or deletes it. When the kept songs use more than the limit for the
+/// others, a review lists only them, largest first.
 /// </summary>
 public sealed partial class LibraryViewModel : ObservableObject
 {
@@ -40,7 +41,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     private bool _isOpen;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Heading), nameof(HeadingTip))]
+    [NotifyPropertyChangedFor(nameof(Heading), nameof(HeadingTip), nameof(ShowsHeadingLink))]
     private bool _isEmpty = true;
 
     /// <summary>There is something for the empty screen's "Open again" row.</summary>
@@ -49,23 +50,115 @@ public sealed partial class LibraryViewModel : ObservableObject
 
     /// <summary>What is wrong with the library as a whole, at the top of the drawer; null when all is well.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Heading), nameof(HeadingTip))]
+    [NotifyPropertyChangedFor(nameof(Heading), nameof(HeadingTip), nameof(ReviewNotice))]
     private string? _notice;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Heading), nameof(HeadingTip))]
+    [NotifyPropertyChangedFor(nameof(Heading), nameof(HeadingTip), nameof(ShowsHeadingLink))]
     private LibrarySpaceInfo? _space;
 
     /// <summary>
-    /// The line at the top of the drawer: what is wrong, else what the songs use, else (an empty library) null, and the
-    /// view shows the introduction.
+    /// The line at the top of the drawer. In the review: what the kept songs use. Otherwise what is wrong, else that the
+    /// kept songs use a lot, else what the songs use, else (an empty library) null, and the view shows the introduction.
     /// </summary>
-    public string? Heading => Notice ?? (ShowsSpace ? UiText.Format("Library.Space", Format.Gigabytes(Space!.KeptBytes), Format.Gigabytes(Space.OtherBytes), Format.Gigabytes(Space.MaxBytes)) : null);
+    public string? Heading =>
+        IsReviewing ? UiText.Format("Library.ReviewSpace", Format.Gigabytes(Space?.KeptBytes ?? 0))
+        : Notice ?? (!ShowsSpace ? null : KeepsTooMuch ? UiText.Format("Library.KeptSpace", Format.Gigabytes(Space!.KeptBytes)) : SpaceLine);
 
-    /// <summary>What happens at the limit, as the space line's tooltip.</summary>
-    public string? HeadingTip => ShowsSpace && Notice is null ? UiText.Format("Library.SpaceTip", Format.Gigabytes(Space!.MaxBytes)) : null;
+    /// <summary>The line's tooltip: what happens at the limit, after the figures when the line doesn't give them itself.</summary>
+    public string? HeadingTip
+    {
+        get
+        {
+            if (!ShowsSpace || IsReviewing || Notice is not null) return null;
+            string limit = UiText.Format("Library.SpaceTip", Format.Gigabytes(Space!.MaxBytes));
+            return KeepsTooMuch ? SpaceLine + " " + limit : limit;
+        }
+    }
+
+    private string SpaceLine => UiText.Format("Library.Space", Format.Gigabytes(Space!.KeptBytes), Format.Gigabytes(Space.OtherBytes), Format.Gigabytes(Space.MaxBytes));
 
     private bool ShowsSpace => !IsEmpty && Space is not null;
+
+    /// <summary>The kept songs alone use more than the limit for the others. They don't count towards it, so nothing else says so.</summary>
+    private bool KeepsTooMuch => ShowsSpace && Space!.KeptBytes > Space.MaxBytes;
+
+    // ---- the review of the kept songs ----
+
+    /// <summary>
+    /// The drawer shows the kept songs, largest first. It lasts until the person ends it or closes the drawer, whatever
+    /// happens to the songs meanwhile.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Rows), nameof(Heading), nameof(HeadingTip), nameof(ReviewNotice), nameof(ShowsHeadingLink), nameof(HeadingLink), nameof(HeadingLinkTip))]
+    private bool _isReviewing;
+
+    /// <summary>
+    /// The review's songs. A row keeps its place, also when its song is no longer kept, so a slip is easy to undo; it
+    /// leaves only with its song.
+    /// </summary>
+    private readonly ObservableCollection<LibraryItemViewModel> _reviewed = [];
+
+    /// <summary>The songs the drawer lists.</summary>
+    public ObservableCollection<LibraryItemViewModel> Rows => IsReviewing ? _reviewed : Items;
+
+    /// <summary>What is wrong with the library, above the review's own line.</summary>
+    public string? ReviewNotice => IsReviewing ? Notice : null;
+
+    /// <summary>How to free space: in the review, while it has songs.</summary>
+    [ObservableProperty]
+    private bool _showsReviewHint;
+
+    /// <summary>There is a link after the line: into the review, or out of it. What is wrong with the library doesn't hide it, since too little room is one of those things.</summary>
+    public bool ShowsHeadingLink => IsReviewing || KeepsTooMuch;
+
+    /// <summary>"Review songs" or "Show all songs".</summary>
+    public string HeadingLink => UiText.Get(IsReviewing ? "Library.ShowAll" : "Library.Review");
+
+    /// <summary>What the link does.</summary>
+    public string HeadingLinkTip => UiText.Get(IsReviewing ? "Library.ShowAllTip" : "Library.ReviewTip");
+
+    /// <summary>Begins the review, or goes back to all songs.</summary>
+    [RelayCommand]
+    private void ToggleReview() => Review(!IsReviewing);
+
+    private void Review(bool on)
+    {
+        if (on == IsReviewing) return;
+        foreach (var item in Items)
+        {
+            item.IsConfirmingDelete = false;
+            item.IsReviewed = on;
+        }
+        _reviewed.Clear();
+        if (on)
+            foreach (var item in Items.Where(i => i.IsKept).OrderByDescending(i => i.Track.Bytes)) _reviewed.Add(item);
+        IsReviewing = on;
+        ShowsReviewHint = _reviewed.Count > 0;
+    }
+
+    partial void OnIsOpenChanged(bool value)
+    {
+        if (!value) Review(false);
+    }
+
+    /// <summary>Takes gone songs out of the review and puts newly kept ones in by their size. Nothing else moves.</summary>
+    private void UpdateReview()
+    {
+        if (!IsReviewing) return;
+        var there = Items.ToHashSet();
+        for (int i = _reviewed.Count - 1; i >= 0; i--)
+            if (!there.Contains(_reviewed[i])) _reviewed.RemoveAt(i);
+        foreach (var item in Items)
+        {
+            item.IsReviewed = true;
+            if (!item.IsKept || _reviewed.Contains(item)) continue;
+            int at = 0;
+            while (at < _reviewed.Count && _reviewed[at].Track.Bytes >= item.Track.Bytes) at++;
+            _reviewed.Insert(at, item);
+        }
+        ShowsReviewHint = _reviewed.Count > 0;
+    }
 
     /// <summary>The id of the track that is open now, so the drawer can mark it.</summary>
     public string? ActiveId { get; private set; }
@@ -159,6 +252,7 @@ public sealed partial class LibraryViewModel : ObservableObject
             }
         }
         while (Items.Count > shown.Count) Items.RemoveAt(Items.Count - 1);
+        UpdateReview();
         MarkActive(ActiveId);
         ShowRecent();
     }
@@ -195,7 +289,9 @@ public sealed partial class LibraryViewModel : ObservableObject
         int at = Items.IndexOf(item);
         if (at < 0 || !_deleting.Add(id)) return;
         _changes++;
+        int reviewedAt = _reviewed.IndexOf(item);
         Items.RemoveAt(at);
+        UpdateReview();
         ShowRecent();
         var error = await _bus.RunAsync(UiCommandNames.LibraryDelete, new { id });
         _deleting.Remove(id);
@@ -203,7 +299,13 @@ public sealed partial class LibraryViewModel : ObservableObject
         if (error is not null)
         {
             _onError(error);
-            if (Items.All(i => i.Track.Id != id)) Items.Insert(Math.Min(at, Items.Count), item);
+            if (Items.All(i => i.Track.Id != id))
+            {
+                Items.Insert(Math.Min(at, Items.Count), item);
+                if (IsReviewing && reviewedAt >= 0) _reviewed.Insert(Math.Min(reviewedAt, _reviewed.Count), item); // its old place, kept or not
+                item.IsReviewed = IsReviewing;
+                UpdateReview();
+            }
             ShowRecent();
         }
         await Refresh();
@@ -222,6 +324,9 @@ public sealed partial class LibraryViewModel : ObservableObject
         }
         await Refresh();
     }
+
+    /// <summary>The limit for the songs that are not kept, as "20".</summary>
+    internal string LimitText => Format.Gigabytes(Space?.MaxBytes ?? 0);
 
     internal Task Export(LibraryItemViewModel item) => ExportTrack is null ? Task.CompletedTask : ExportTrack(item.Track);
 
@@ -264,7 +369,7 @@ public sealed partial class LibraryItemViewModel : ObservableObject
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Title), nameof(Length), nameof(IsComplete), nameof(Progress), nameof(DeletePrompt), nameof(ExportTip))]
+    [NotifyPropertyChangedFor(nameof(Title), nameof(Length), nameof(IsComplete), nameof(Progress), nameof(DeletePrompt), nameof(ExportTip), nameof(Size), nameof(ReviewMark), nameof(ReviewMarkTip), nameof(ReviewHelp))]
     [NotifyCanExecuteChangedFor(nameof(ExportCommand))]
     private TrackInfo _track;
 
@@ -286,11 +391,38 @@ public sealed partial class LibraryItemViewModel : ObservableObject
 
     /// <summary>Never removed to make room: the tick in the menu.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowsKept))]
+    [NotifyPropertyChangedFor(nameof(ShowsKept), nameof(ReviewMark), nameof(ReviewMarkTip), nameof(ReviewHelp))]
     private bool _isKept;
 
     /// <summary>The row says "Kept".</summary>
     public bool ShowsKept => IsKept && CanKeep;
+
+    /// <summary>The drawer shows the review of the kept songs, where a row says more.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ReviewMark), nameof(ReviewMarkTip), nameof(ReviewHelp))]
+    private bool _isReviewed;
+
+    /// <summary>What it uses on disk, as "2.8 GB".</summary>
+    public string Size => Format.DiskSize(Track.Bytes);
+
+    // Stopping to keep a song with the person's own work frees nothing: the clean-up never takes it.
+    private bool HasOwnWorkOnly => !IsKept && Track.OwnWork;
+
+    /// <summary>In the review: a live session is the only copy; a song no longer kept says what can happen to it. Null for a kept song.</summary>
+    public string? ReviewMark => !IsReviewed ? null
+        : IsCapture ? UiText.Get("Library.OnlyCopy")
+        : IsKept ? null
+        : UiText.Get(HasOwnWorkOnly ? "Library.OwnWork" : "Library.MayGo");
+
+    /// <summary>The words' tooltip.</summary>
+    public string? ReviewMarkTip => !IsReviewed || IsCapture || IsKept ? null
+        : HasOwnWorkOnly ? UiText.Get("Library.OwnWorkTip") : UiText.Format("Library.MayGoTip", _owner.LimitText);
+
+    /// <summary>In the review, what a screen reader says after the row's name.</summary>
+    public string? ReviewHelp => !IsReviewed ? null
+        : IsCapture ? UiText.Format("Library.ReviewLiveHelp", Size)
+        : IsKept ? UiText.Format("Library.ReviewKeptHelp", Size)
+        : UiText.Format("Library.ReviewStoppedHelp", Size, ReviewMark!, ReviewMarkTip!);
 
     /// <summary>Every chunk separated.</summary>
     public bool IsComplete => Track.Complete;

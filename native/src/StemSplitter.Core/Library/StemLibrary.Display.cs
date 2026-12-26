@@ -6,6 +6,11 @@ namespace StemSplitter.Core.Library;
 /// <param name="MaxBytes">The limit for the other songs.</param>
 public sealed record LibrarySpace(long KeptBytes, long OtherBytes, long MaxBytes);
 
+/// <summary>What the songs use, altogether and one by one, from one reading of the files.</summary>
+/// <param name="Space">The totals.</param>
+/// <param name="SongBytes">Each song's size by its id.</param>
+public sealed record LibraryUsage(LibrarySpace Space, IReadOnlyDictionary<string, long> SongBytes);
+
 /// <summary>What a list says about a song besides its split.</summary>
 /// <param name="Kept">Never cleaned up to save space.</param>
 /// <param name="AddedByOtherApp">Play Music Online put it into the library.</param>
@@ -21,17 +26,18 @@ public sealed partial class StemLibrary
     public bool IsShared => Options.Layout == LibraryLayout.Shared;
 
     /// <summary>What the songs use now. Reads the size of every file, so ask for it when somebody looks.</summary>
-    public LibrarySpace Space()
+    public LibraryUsage Usage()
     {
         lock (_gate)
         {
             long kept = 0, other = 0;
-            foreach (var (id, bytes) in SongSizes(_ => true))
+            var sizes = SongSizes(_ => true);
+            foreach (var (id, bytes) in sizes)
             {
                 if (IsKept(id)) kept += bytes;
                 else other += bytes;
             }
-            return new LibrarySpace(kept, other, Options.MaxBytes);
+            return new LibraryUsage(new LibrarySpace(kept, other, Options.MaxBytes), sizes);
         }
     }
 

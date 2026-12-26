@@ -424,6 +424,10 @@
     <value>Conservé</value>
     <comment>Library row: beside a small check mark, this song is never removed to make room. Short.</comment>
   </data>
+  <data name="Library.ReviewHint" xml:space="preserve">
+    <value>Pour libérer de l'espace, supprimez un morceau. Ou faites un clic droit dessus et désactivez « Conserver » : il pourra alors être supprimé plus tard.</value>
+    <comment>Library drawer, the list of kept songs that opens from 'Review songs': the sentence at the top. Keep is the menu item Library.Keep; use the same word, in your language's quotation marks if that reads better.</comment>
+  </data>
   <data name="Library.PartSeparated" xml:space="preserve">
     <value>séparé en partie</value>
     <comment>Library row: next to a small progress bar, the song is only partly separated so far. Lower case, short.</comment>

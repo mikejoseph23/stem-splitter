@@ -360,6 +360,62 @@
     <value>その他の曲が{0} GBに達すると、最も長く開いていない曲から削除されます。保持した曲は削除されません。</value>
     <comment>Tooltip of Library.Space. {0} is the limit, 20.</comment>
   </data>
+  <data name="Library.KeptSpace" xml:space="preserve">
+    <value>保持した曲が{0} GBを使用しています。</value>
+    <comment>Line at the top of the library drawer, instead of Library.Space, when the songs the user chose to keep use more than 20 GB. {0} is a number such as 23.5. The link Library.Review follows it on the same line, if there is room.</comment>
+  </data>
+  <data name="Library.Review" xml:space="preserve">
+    <value>曲を確認</value>
+    <comment>Link after Library.KeptSpace: shows only the kept songs, largest first. Short.</comment>
+  </data>
+  <data name="Library.ReviewTip" xml:space="preserve">
+    <value>保持した曲をサイズの大きい順に表示します。</value>
+    <comment>Tooltip of Library.Review.</comment>
+  </data>
+  <data name="Library.ReviewSpace" xml:space="preserve">
+    <value>保持した曲（サイズの大きい順）：{0} GB。</value>
+    <comment>Library drawer, the list of kept songs that opens from 'Review songs': its line at the top. {0} is what the kept songs use, such as 23.5. The link Library.ShowAll follows it on the same line, if there is room.</comment>
+  </data>
+  <data name="Library.ShowAll" xml:space="preserve">
+    <value>すべての曲を表示</value>
+    <comment>Link after Library.ReviewSpace: goes back to the whole library. Short.</comment>
+  </data>
+  <data name="Library.ShowAllTip" xml:space="preserve">
+    <value>最近開いた順の通常の表示に戻ります。</value>
+    <comment>Tooltip of Library.ShowAll.</comment>
+  </data>
+  <data name="Library.MayGo" xml:space="preserve">
+    <value>削除されることがあります</value>
+    <comment>Library drawer, the list of kept songs that opens from 'Review songs': on the row of a song the user just stopped keeping. It may be removed later to make room. Short.</comment>
+  </data>
+  <data name="Library.MayGoTip" xml:space="preserve">
+    <value>保持をやめたため、その他の曲として数えられます。その他の曲が{0} GBに達すると、最も長く開いていない曲から削除されます。</value>
+    <comment>Tooltip of Library.MayGo. {0} is the limit, 20. Use the words of Library.SpaceTip.</comment>
+  </data>
+  <data name="Library.OwnWork" xml:space="preserve">
+    <value>保持していませんが、追加した内容があります</value>
+    <comment>Library drawer, the list of kept songs that opens from 'Review songs': instead of Library.MayGo, for a song with parts the user added or saved versions. Short.</comment>
+  </data>
+  <data name="Library.OwnWorkTip" xml:space="preserve">
+    <value>追加したパートや保存したバージョンがある曲は、自動では削除されません。空き容量を増やすには、曲を削除してください。</value>
+    <comment>Tooltip of Library.OwnWork. Parts are recordings the user added beside the stems, saved versions are saved mixer settings.</comment>
+  </data>
+  <data name="Library.OnlyCopy" xml:space="preserve">
+    <value>ほかにコピーなし</value>
+    <comment>Library drawer, the list of kept songs that opens from 'Review songs': on the row of a live session. Its stems exist nowhere else. Short.</comment>
+  </data>
+  <data name="Library.ReviewKeptHelp" xml:space="preserve">
+    <value>{0}、保持。</value>
+    <comment>Library drawer, the list of kept songs that opens from 'Review songs': what a screen reader says after the name of a kept song. {0} is its size, such as 2.8 GB.</comment>
+  </data>
+  <data name="Library.ReviewLiveHelp" xml:space="preserve">
+    <value>{0}、ライブセッション、ほかにコピーなし。</value>
+    <comment>Library drawer, the list of kept songs that opens from 'Review songs': what a screen reader says after the name of a live session. {0} is its size, such as 3.7 GB. Use the words of Library.OnlyCopy.</comment>
+  </data>
+  <data name="Library.ReviewStoppedHelp" xml:space="preserve">
+    <value>{0}。{1}。{2}</value>
+    <comment>Library drawer, the list of kept songs that opens from 'Review songs': what a screen reader says after the name of a song that is no longer kept. {0} is its size, {1} is Library.MayGo or Library.OwnWork, {2} is the tooltip of that, a whole sentence. Only punctuation to translate.</comment>
+  </data>
   <data name="Debug.MenuTitle" xml:space="preserve">
     <value>デバッグ</value>
     <comment>Developers only (hidden from users, macOS): title of the Debug menu in the menu bar.</comment>

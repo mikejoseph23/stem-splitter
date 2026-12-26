@@ -424,6 +424,10 @@
     <value>已保留</value>
     <comment>Library row: beside a small check mark, this song is never removed to make room. Short.</comment>
   </data>
+  <data name="Library.ReviewHint" xml:space="preserve">
+    <value>要释放空间，请删除歌曲。或者右键点按歌曲并关闭“保留”，之后它可能会被移除。</value>
+    <comment>Library drawer, the list of kept songs that opens from 'Review songs': the sentence at the top. Keep is the menu item Library.Keep; use the same word, in your language's quotation marks if that reads better.</comment>
+  </data>
   <data name="Library.PartSeparated" xml:space="preserve">
     <value>部分已分离</value>
     <comment>Library row: next to a small progress bar, the song is only partly separated so far. Lower case, short.</comment>

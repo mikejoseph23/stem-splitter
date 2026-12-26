@@ -649,8 +649,8 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 return (null, true);
 
             case UiCommandNames.LibraryList:
-                return (new LibraryListResult(_library.OrderByDescending(t => t.LastUsed).ToList(), Space: new LibrarySpaceInfo(
-                    MockBytes(_library.Where(t => t.Kept)), MockBytes(_library.Where(t => !t.Kept)), 20L << 30)), false);
+                return (new LibraryListResult(_library.OrderByDescending(t => t.LastUsed).Select(t => t with { Bytes = MockBytes(t) }).ToList(), Space: new LibrarySpaceInfo(
+                    _library.Where(t => t.Kept).Sum(MockBytes), _library.Where(t => !t.Kept).Sum(MockBytes), 20L << 30)), false);
 
             case UiCommandNames.LibraryKeep:
             {
@@ -1237,7 +1237,8 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
         }
     }
 
-    private static long MockBytes(IEnumerable<TrackInfo> tracks) => tracks.Sum(t => t.NumSamples * 4 * t.Sources.Count);
+    /// <summary>A song's size: what a test gave it, else that of its stems.</summary>
+    private static long MockBytes(TrackInfo track) => track.Bytes > 0 ? track.Bytes : track.NumSamples * 4 * track.Sources.Count;
 
     private static TrackInfo NewTrack(string id, string title, double duration, double readyFraction)
     {

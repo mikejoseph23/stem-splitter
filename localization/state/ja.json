@@ -2050,6 +2050,62 @@
       "source": "Delete the stems of “{0}”? The original file is not touched, and opening it again separates it again.",
       "state": "needs_review"
     },
+    "Library.KeptSpace": {
+      "source": "Your kept songs take up {0} GB.",
+      "state": "needs_review"
+    },
+    "Library.MayGo": {
+      "source": "May be cleaned up",
+      "state": "needs_review"
+    },
+    "Library.MayGoTip": {
+      "source": "No longer kept, so it now counts as one of your other songs. When those reach {0} GB, the ones you haven't opened for longest are removed.",
+      "state": "needs_review"
+    },
+    "Library.OnlyCopy": {
+      "source": "Only copy",
+      "state": "needs_review"
+    },
+    "Library.OwnWork": {
+      "source": "Not kept, but has your own work",
+      "state": "needs_review"
+    },
+    "Library.OwnWorkTip": {
+      "source": "Songs with parts you added or saved versions are never cleaned up. To free the space, delete the song.",
+      "state": "needs_review"
+    },
+    "Library.Review": {
+      "source": "Review songs",
+      "state": "needs_review"
+    },
+    "Library.ReviewKeptHelp": {
+      "source": "{0}, kept.",
+      "state": "needs_review"
+    },
+    "Library.ReviewLiveHelp": {
+      "source": "{0}, live session, only copy.",
+      "state": "needs_review"
+    },
+    "Library.ReviewSpace": {
+      "source": "Your kept songs, largest first: {0} GB.",
+      "state": "needs_review"
+    },
+    "Library.ReviewStoppedHelp": {
+      "source": "{0}. {1}. {2}",
+      "state": "needs_review"
+    },
+    "Library.ReviewTip": {
+      "source": "Shows your kept songs, largest first.",
+      "state": "needs_review"
+    },
+    "Library.ShowAll": {
+      "source": "Show all songs",
+      "state": "needs_review"
+    },
+    "Library.ShowAllTip": {
+      "source": "Back to the usual order, last opened first.",
+      "state": "needs_review"
+    },
     "Library.ShowIn": {
       "source": "Show in {0}",
       "state": "needs_review"
@@ -3250,6 +3306,10 @@
     },
     "Library.PartSeparated": {
       "source": "part separated",
+      "state": "needs_review"
+    },
+    "Library.ReviewHint": {
+      "source": "To free space, delete a song. Or right-click it and turn off Keep: then it may be cleaned up later.",
       "state": "needs_review"
     },
     "Library.Title": {

@@ -5,6 +5,12 @@
              xmlns:l="using:StemSplitter.App.Localization"
              x:Class="StemSplitter.App.Views.LibraryDrawer"
              x:DataType="vm:MainWindowViewModel">
+  <UserControl.Styles>
+    <!-- A screen reader says these when they change: the total and what became of a song, in the review only. -->
+    <Style Selector="TextBlock.announced">
+      <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
+    </Style>
+  </UserControl.Styles>
   <Border Name="Drawer" Classes="drawer" Classes.open="{Binding Library.IsOpen}" Width="440"
           Background="{StaticResource DrawerBackground}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1,0,0,0"
           BoxShadow="-24 0 50 0 #73000000" IsHitTestVisible="{Binding Library.IsOpen}">
@@ -16,21 +22,37 @@
         </Button>
       </Grid>
       <Border Grid.Row="1" BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="0,0,0,1" Padding="24,0,24,16">
-        <!-- One line: what is wrong, else what the songs use; an empty library introduces itself. -->
-        <Panel>
+        <!-- One line: what is wrong, else what the songs use; an empty library introduces itself. When the kept songs use a lot, a link follows. -->
+        <StackPanel Spacing="8">
           <TextBlock TextWrapping="Wrap" FontSize="14" Foreground="{StaticResource Ink3Brush}"
                      Text="{l:Tr Library.Intro}" IsVisible="{Binding Library.Heading, Converter={x:Static ObjectConverters.IsNull}}" />
-          <TextBlock Name="LibraryHeading" TextWrapping="Wrap" FontSize="14" Foreground="{StaticResource Ink2Brush}" Background="Transparent"
-                     Text="{Binding Library.Heading}" IsVisible="{Binding Library.Heading, Converter={x:Static ObjectConverters.IsNotNull}}"
-                     ToolTip.Tip="{Binding Library.HeadingTip}" AutomationProperties.HelpText="{Binding Library.HeadingTip}" />
-        </Panel>
+          <TextBlock Name="ReviewNotice" TextWrapping="Wrap" FontSize="14" Foreground="{StaticResource Ink2Brush}"
+                     Text="{Binding Library.ReviewNotice}" IsVisible="{Binding Library.ReviewNotice, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <WrapPanel ItemSpacing="10" LineSpacing="6" IsVisible="{Binding Library.Heading, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Name="LibraryHeading" Classes.announced="{Binding Library.IsReviewing}" TextWrapping="Wrap" FontSize="14" Foreground="{StaticResource Ink2Brush}" Background="Transparent"
+                       Text="{Binding Library.Heading}" ToolTip.Tip="{Binding Library.HeadingTip}" AutomationProperties.HelpText="{Binding Library.HeadingTip}" />
+            <!-- One button for both ways, so the focus stays in place. The padding is room for the focus ring. -->
+            <Button Name="ReviewLink" Classes="link" Padding="4,1" Margin="-4,-1" FontSize="14" Command="{Binding Library.ToggleReviewCommand}" Click="OnReviewLinkClick"
+                    IsVisible="{Binding Library.ShowsHeadingLink}" ToolTip.Tip="{Binding Library.HeadingLinkTip}"
+                    AutomationProperties.Name="{Binding Library.HeadingLink}" AutomationProperties.HelpText="{Binding Library.HeadingLinkTip}">
+              <Button.FocusAdorner>
+                <FocusAdornerTemplate>
+                  <Border BorderThickness="2" BorderBrush="{StaticResource FocusBrush}" CornerRadius="5" />
+                </FocusAdornerTemplate>
+              </Button.FocusAdorner>
+              <TextBlock Text="{Binding Library.HeadingLink}" TextDecorations="Underline" />
+            </Button>
+          </WrapPanel>
+          <TextBlock Name="ReviewHint" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource Ink2Brush}"
+                     Text="{l:Tr Library.ReviewHint}" IsVisible="{Binding Library.ShowsReviewHint}" />
+        </StackPanel>
       </Border>
 
       <Grid Grid.Row="2">
         <TextBlock Text="{l:Tr Library.Empty}" IsVisible="{Binding Library.IsEmpty}"
                    Foreground="{StaticResource Ink3Brush}" HorizontalAlignment="Center" Margin="14,32" />
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-          <ItemsControl Name="LibraryList" ItemsSource="{Binding Library.Items}" Margin="12,10,12,24">
+        <ScrollViewer Name="LibraryScroll" VerticalScrollBarVisibility="Auto">
+          <ItemsControl Name="LibraryList" ItemsSource="{Binding Library.Rows}" Margin="12,10,12,24">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:LibraryItemViewModel">
                 <Border Classes="libitem" Classes.active="{Binding IsActive}">
@@ -47,7 +69,7 @@
                   </Border.ContextMenu>
                   <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto">
                     <Button Classes="row" Command="{Binding LoadCommand}" Padding="16,12,8,12" MinHeight="70"
-                            AutomationProperties.Name="{Binding Title, StringFormat={l:Tr Library.OpenName}}">
+                            AutomationProperties.Name="{Binding Title, StringFormat={l:Tr Library.OpenName}}" AutomationProperties.HelpText="{Binding ReviewHelp}">
                       <StackPanel Spacing="6">
                         <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                         <WrapPanel ItemSpacing="10" LineSpacing="4">
@@ -57,12 +79,15 @@
                               <TextBlock Text="{l:Tr Library.LiveSession}" FontSize="11.5" FontWeight="SemiBold" Foreground="#FFB3AA" />
                             </StackPanel>
                           </Border>
+                          <TextBlock Name="SongSize" Text="{Binding Size}" IsVisible="{Binding IsReviewed}" Classes="gear" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" />
                           <TextBlock Text="{Binding Length}" Classes="gear" FontSize="13" Foreground="{StaticResource Ink3Brush}" VerticalAlignment="Center" />
                           <TextBlock Text="{Binding Age}" FontSize="13" Foreground="{StaticResource Ink4Brush}" VerticalAlignment="Center" />
                           <StackPanel Name="KeptMark" Orientation="Horizontal" Spacing="4" IsVisible="{Binding ShowsKept}" VerticalAlignment="Center">
                             <c:StrokeIcon Data="{StaticResource IconCheck}" Width="13" Height="13" StrokeThickness="2.6" Foreground="{StaticResource Ink2Brush}" VerticalAlignment="Center" />
                             <TextBlock Text="{l:Tr Library.Kept}" FontSize="13" Foreground="{StaticResource Ink2Brush}" />
                           </StackPanel>
+                          <TextBlock Name="ReviewMark" Classes="announced" Text="{Binding ReviewMark}" IsVisible="{Binding ReviewMark, Converter={x:Static ObjectConverters.IsNotNull}}" ToolTip.Tip="{Binding ReviewMarkTip}"
+                                     FontSize="13" Foreground="{StaticResource Ink2Brush}" Background="Transparent" VerticalAlignment="Center" />
                           <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding !IsComplete}" VerticalAlignment="Center">
                             <ProgressBar Width="54" MinWidth="0" Height="4" MinHeight="4" CornerRadius="2" Minimum="0" Maximum="1" Value="{Binding Progress}"
                                          Foreground="{StaticResource OkBrush}" Background="#3A3F46" />
@@ -82,7 +107,7 @@
                       <StackPanel Spacing="12">
                         <TextBlock Text="{Binding DeletePrompt}" TextWrapping="Wrap" FontSize="14" Foreground="#FFDCD6" />
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                          <Button Name="DeleteConfirm" FocusAdorner="{StaticResource KeyFocusInside}" Theme="{StaticResource GearButton}" Classes="danger" Height="48" HorizontalAlignment="Stretch" Content="{l:Tr Library.Delete}" Command="{Binding ConfirmDeleteCommand}" />
+                          <Button Name="DeleteConfirm" FocusAdorner="{StaticResource KeyFocusInside}" Theme="{StaticResource GearButton}" Classes="danger" Height="48" HorizontalAlignment="Stretch" Content="{l:Tr Library.Delete}" Command="{Binding ConfirmDeleteCommand}" Click="OnDeleteConfirmed" />
                           <Button Name="DeleteCancel" FocusAdorner="{StaticResource KeyFocusInside}" Grid.Column="1" Theme="{StaticResource GearButton}" Classes="quiet" Height="48" HorizontalAlignment="Stretch" Content="{l:Tr Library.Cancel}" Command="{Binding CancelDeleteCommand}" />
                         </Grid>
                       </StackPanel>
