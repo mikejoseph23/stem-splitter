@@ -181,13 +181,15 @@ internal sealed class ApiConnection
     {
         RequireApproval();
         var (notReady, queue) = await InTime(_ => Task.FromResult((_songs.NotReady, _songs.QueueOf(Caller!.Key)))).ConfigureAwait(false);
+        var problem = notReady is null ? null : await ErrorOf(notReady.Value).ConfigureAwait(false);
         return ApiWriter.Result(id, w =>
         {
-            w.WriteBoolean("ready", notReady is null);
-            if (notReady is { } reason)
+            w.WriteBoolean("ready", problem is null);
+            if (problem is not null)
             {
-                w.WriteString("reason", ApiError.Of(reason).Reason);
-                w.WriteString("message", ApiError.Of(reason).Message);
+                w.WriteString("reason", problem.Reason);
+                w.WriteString("message", problem.Message);
+                if (problem.Why is not null) w.WriteString("why", problem.Why);
             }
             w.WriteStartArray("queue");
             foreach (var song in queue.Take(ApiProtocol.MaxQueueListed))
@@ -221,10 +223,23 @@ internal sealed class ApiConnection
             var reason = (ex as ApiRefusedException)?.Reason ?? ApiReason.Internal;
             if (reason == ApiReason.Internal) _log.LogError(ex, "The local API call {Method} failed for {Song}", message.Method, song);
             else _log.LogInformation("Local API: {Method} {Song} refused: {Reason}", message.Method, song, ApiError.Of(reason).Reason);
-            Send(ApiWriter.Error(id, ApiError.Of(reason)), isAnswer: true);
+            Send(ApiWriter.Error(id, await ErrorOf(reason).ConfigureAwait(false)), isAnswer: true);
             return null;
         }
         finally { Release(song!); }
+    }
+
+    /// <summary>The error for a reason. For <c>sharing_off</c> it also says why, as things are at this moment.</summary>
+    private async Task<ApiError> ErrorOf(ApiReason reason)
+    {
+        var error = ApiError.Of(reason);
+        if (reason != ApiReason.SharingOff) return error;
+        try { return error with { Why = await InTime(_ => Task.FromResult(_songs.WhySharingIsOff())).ConfigureAwait(false) }; }
+        catch (Exception ex)
+        {
+            _log.LogWarning(ex, "Why sharing is off could not be found out");
+            return error with { Why = "off" };
+        }
     }
 
     private void RequireApproval()

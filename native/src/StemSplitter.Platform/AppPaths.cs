@@ -11,8 +11,8 @@ namespace StemSplitter.Platform;
 /// <c>STEM_DATA_DIR</c> overrides the data root; all are used as given (a leading <c>~</c> in the first two is the home
 /// folder). <c>STEM_RECORDINGS_DIR</c> overrides where recordings go; without it, a set <c>STEM_DATA_DIR</c> puts them in
 /// <c>&lt;data&gt;/recordings</c>, so an experiment that moves the data never writes into the real Music folder.
-/// With only <c>STEM_DATA_DIR</c>, songs are in a plain folder there. Without any of the three, they are in the shared library's usual folder or still in the older one; that is decided when
-/// it is first asked for. Nothing else here touches the disk.
+/// With only <c>STEM_DATA_DIR</c>, songs are in a plain folder there. Without any of the three, they are in the usual folder of versions up to 2.1.1, or in the shared library's usual folder
+/// once the person shares them; that is decided when it is first asked for. Nothing else here touches the disk.
 /// </summary>
 /// <remarks>
 /// Paths are joined with the separator of the OS they are for (<c>\</c> for Windows, <c>/</c> otherwise), not the one this
@@ -38,7 +38,7 @@ public sealed class AppPaths : IAppPaths
     /// <param name="env">The environment.</param>
     /// <param name="choose">
     /// Decides between the shared library's usual folder and the older one, given in this order. Never called when a variable
-    /// names a folder. Null: the shared one, without looking.
+    /// names a folder. Null: the older one, without looking.
     /// </param>
     public AppPaths(AppPathsEnvironment env, Func<string, string, LibraryPlace>? choose = null)
     {
@@ -80,7 +80,7 @@ public sealed class AppPaths : IAppPaths
         _library = plain is not null ? new(new LibraryPlace(plain, false))
             : shared is not null ? new(new LibraryPlace(shared, true))
             : Env("STEM_DATA_DIR") is { } data ? new(new LibraryPlace(Join(data, "library"), false)) // an experiment stays away from the real one
-            : new(() => choose?.Invoke(defaultLibrary, olderLibrary) ?? new LibraryPlace(defaultLibrary, true, olderLibrary));
+            : new(() => choose?.Invoke(defaultLibrary, olderLibrary) ?? new LibraryPlace(olderLibrary, false, Usual: defaultLibrary));
         DataRoot = Env("STEM_DATA_DIR") ?? defaultData;
         RecordingsRoot = Env("STEM_RECORDINGS_DIR") ?? (Env("STEM_DATA_DIR") is not null ? Join(DataRoot, "recordings") : defaultRecordings);
         ModelsRoot = Join(DataRoot, "models");
@@ -100,6 +100,9 @@ public sealed class AppPaths : IAppPaths
 
     /// <inheritdoc />
     public string? SharedLibraryRoot => Library.SharedRoot;
+
+    /// <inheritdoc />
+    public bool SharingIsOn => Library.Sharing || Library.IsShared;
 
     /// <inheritdoc />
     public string DataRoot { get; }

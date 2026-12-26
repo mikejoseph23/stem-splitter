@@ -60,7 +60,7 @@ public class KeepAndAppsCommandTests
     }
 
     [Fact]
-    public async Task A_song_belongs_to_both_apps_when_the_other_one_added_it_or_worked_on_it_or_is_allowed()
+    public async Task While_sharing_is_on_every_song_belongs_to_both_apps_whoever_is_allowed()
     {
         string temp = Directory.CreateTempSubdirectory("ssk").FullName;
         try
@@ -74,8 +74,6 @@ public class KeepAndAppsCommandTests
             File.WriteAllText(source, "x");
             foreach (string id in ids) library.CreateTrack(new NewTrack(id, id, "htdemucs", CommandRig.Stems, 1000, source, 1000));
             string songs = Path.GetDirectoryName(Path.GetDirectoryName(Directory.GetFiles(temp, "song.json", SearchOption.AllDirectories)[0]))!;
-            string added = Path.Combine(songs, ids[1], "song.json");
-            File.WriteAllText(added, File.ReadAllText(added).Replace("\"stem-splitter\"", "\"pmo\"", StringComparison.Ordinal));
             string mixes = Path.Combine(songs, ids[2], "mixes");
             Directory.CreateDirectory(mixes);
             File.WriteAllText(Path.Combine(mixes, "one.json"), "{}");
@@ -83,12 +81,10 @@ public class KeepAndAppsCommandTests
             async Task<LibraryListResult> List() => (LibraryListResult)System.Text.Json.JsonSerializer.Deserialize(
                 await app.Commands.ExecuteAsync("library.list", default, null, default), typeof(LibraryListResult), Core.Commands.CommandJson.Options)!;
             var tracks = (await List()).Tracks.ToDictionary(t => t.Id);
-            Assert.Equal((false, false), (tracks[ids[0]].Shared, tracks[ids[0]].OwnWork));
+            Assert.Equal((true, false), (tracks[ids[0]].Shared, tracks[ids[0]].OwnWork));
             Assert.Equal((true, false), (tracks[ids[1]].Shared, tracks[ids[1]].OwnWork));
             Assert.Equal((true, true), (tracks[ids[2]].Shared, tracks[ids[2]].OwnWork));
-
-            app.Host.Get<ApprovedApps>().Answer(Pmo, true);
-            Assert.All((await List()).Tracks, t => Assert.True(t.Shared));
+            Assert.Empty(app.Host.Get<ApprovedApps>().Allowed());
         }
         finally { Directory.Delete(temp, recursive: true); }
     }

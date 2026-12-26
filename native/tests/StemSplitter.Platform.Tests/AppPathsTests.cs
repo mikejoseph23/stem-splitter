@@ -12,8 +12,9 @@ public class AppPathsTests
     public void Mac_roots_match_the_contract()
     {
         var p = For(PlatformKind.MacOS, "/Users/m");
-        Assert.Equal("/Users/m/Music/Shared Song Library", p.LibraryRoot);
-        Assert.Equal("/Users/m/Library/Caches/stem-splitter", p.Library.OtherSongs);
+        Assert.Equal("/Users/m/Library/Caches/stem-splitter", p.LibraryRoot); // until the person shares the songs
+        Assert.Equal("/Users/m/Music/Shared Song Library", p.SharedLibraryRoot);
+        Assert.False(p.SharingIsOn);
         Assert.Equal("/Users/m/Library/Application Support/stem-splitter", p.DataRoot);
         Assert.Equal("/Users/m/Music/Stem Splitter", p.RecordingsRoot);
         Assert.Equal("/Users/m/Library/Application Support/stem-splitter/ctl.sock", p.ControlEndpoint);
@@ -40,8 +41,8 @@ public class AppPathsTests
     public void Linux_roots_honour_xdg_variables_and_fall_back_to_home()
     {
         var plain = For(PlatformKind.Linux, "/home/m");
-        Assert.Equal("/home/m/.local/share/shared-song-library", plain.LibraryRoot);
-        Assert.Equal("/home/m/.cache/stem-splitter", plain.Library.OtherSongs);
+        Assert.Equal("/home/m/.cache/stem-splitter", plain.LibraryRoot);
+        Assert.Equal("/home/m/.local/share/shared-song-library", plain.SharedLibraryRoot);
         Assert.Equal("/home/m/.local/share/stem-splitter", plain.DataRoot);
         Assert.Equal("/home/m/Music/Stem Splitter", plain.RecordingsRoot);
 
@@ -49,8 +50,8 @@ public class AppPathsTests
         {
             ["XDG_CACHE_HOME"] = "/c", ["XDG_DATA_HOME"] = "/d", ["XDG_MUSIC_DIR"] = "/mus",
         });
-        Assert.Equal("/d/shared-song-library", xdg.LibraryRoot);
-        Assert.Equal("/c/stem-splitter", xdg.Library.OtherSongs);
+        Assert.Equal("/c/stem-splitter", xdg.LibraryRoot);
+        Assert.Equal("/d/shared-song-library", xdg.SharedLibraryRoot);
         Assert.Equal("/d/stem-splitter", xdg.DataRoot);
         Assert.Equal("/mus/Stem Splitter", xdg.RecordingsRoot);
     }
@@ -59,8 +60,8 @@ public class AppPathsTests
     public void Windows_roots_match_the_contract_with_backslashes_on_every_machine()
     {
         var p = For(PlatformKind.Windows, @"C:\Users\m", new() { ["LOCALAPPDATA"] = @"C:\Users\m\AppData\Local", ["USERPROFILE"] = @"C:\Users\m" }, uid: "S-1-5-21-1");
-        Assert.Equal(@"C:\Users\m\AppData\Local\Shared Song Library", p.LibraryRoot);
-        Assert.Equal(@"C:\Users\m\AppData\Local\stem-splitter\cache", p.Library.OtherSongs);
+        Assert.Equal(@"C:\Users\m\AppData\Local\Shared Song Library", p.SharedLibraryRoot);
+        Assert.Equal(@"C:\Users\m\AppData\Local\stem-splitter\cache", p.LibraryRoot);
         Assert.Equal(@"C:\Users\m\AppData\Local\stem-splitter\data", p.DataRoot);
         Assert.Equal(@"C:\Users\m\AppData\Local\stem-splitter\data\models", p.ModelsRoot);
         Assert.Equal(@"C:\Users\m\AppData\Local\stem-splitter\data\settings.json", p.SettingsFile);
@@ -68,7 +69,7 @@ public class AppPathsTests
 
         // With LOCALAPPDATA unset: the profile's AppData\Local (docs/library-format.md).
         var bare = For(PlatformKind.Windows, @"C:\Users\m", new() { ["USERPROFILE"] = @"C:\Users\m" });
-        Assert.Equal(@"C:\Users\m\AppData\Local\Shared Song Library", bare.LibraryRoot);
+        Assert.Equal(@"C:\Users\m\AppData\Local\Shared Song Library", bare.SharedLibraryRoot);
     }
 
     [Fact]
@@ -98,11 +99,11 @@ public class AppPathsTests
     }
 
     [Fact]
-    public void A_plain_folder_wins_over_a_shared_library_and_the_default_is_the_shared_one()
+    public void A_plain_folder_wins_over_a_shared_library_and_the_default_is_the_older_one()
     {
         (string, bool) Library(PlatformKind os, string home, Dictionary<string, string> env) =>
             For(os, home, env) is var p ? (p.LibraryRoot, p.LibraryIsShared) : default;
-        Assert.Equal(("/Users/m/Music/Shared Song Library", true), Library(PlatformKind.MacOS, "/Users/m", new()));
+        Assert.Equal(("/Users/m/Library/Caches/stem-splitter", false), Library(PlatformKind.MacOS, "/Users/m", new()));
         Assert.Equal(("/tmp/shared", true), Library(PlatformKind.MacOS, "/Users/m", new() { ["STEM_LIBRARY_DIR"] = "/tmp/shared" }));
         Assert.Equal(("/tmp/lib", false),
             Library(PlatformKind.MacOS, "/Users/m", new() { ["STEM_LIBRARY_DIR"] = "/tmp/shared", ["STEM_CACHE_DIR"] = "/tmp/lib" }));

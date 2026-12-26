@@ -13,15 +13,11 @@ public sealed record LibraryUsage(LibrarySpace Space, IReadOnlyDictionary<string
 
 /// <summary>What a list says about a song besides its split.</summary>
 /// <param name="Kept">Never cleaned up to save space.</param>
-/// <param name="AddedByOtherApp">Play Music Online put it into the library.</param>
 /// <param name="HasOwnWork">It has added parts or saved versions.</param>
-public sealed record SongMarks(bool Kept, bool AddedByOtherApp, bool HasOwnWork);
+public sealed record SongMarks(bool Kept, bool HasOwnWork);
 
 public sealed partial class StemLibrary
 {
-    /// <summary>The word for Play Music Online in <c>added_by</c>.</summary>
-    private const string OtherApp = "pmo";
-
     /// <summary>Other apps can use this library too (a format 3 library, not a plain folder).</summary>
     public bool IsShared => Options.Layout == LibraryLayout.Shared;
 
@@ -46,12 +42,10 @@ public sealed partial class StemLibrary
     {
         lock (_gate)
         {
-            if (!IsPresent(id)) return new SongMarks(false, false, false);
+            if (!IsPresent(id)) return new SongMarks(false, false);
             string folder = Dir(id);
-            JsonFile.Read(Path.Combine(folder, LibraryFormat.SongFile), out var song);
             return new SongMarks(
                 IsKept(id),
-                JsonFile.Text(song?["added_by"]) == OtherApp,
                 HasAnything(Path.Combine(folder, LibraryFormat.PartsFolder)) || HasAnything(Path.Combine(folder, LibraryFormat.MixesFolder)));
         }
     }

@@ -133,7 +133,7 @@ public sealed class LocalApiHostTests : IDisposable
     {
         if (!OperatingSystem.IsMacOS()) return;
         var env = new AppPathsEnvironment(PlatformKind.MacOS, Path.Combine(_temp, "home"), _ => null, "501");
-        var paths = new AppPaths(env, (shared, older) => new LibraryPlace(older, false, Path.Combine(shared, "songs"), Problem: "Not enough room."));
+        var paths = new AppPaths(env, (shared, older) => new LibraryPlace(older, false, Path.Combine(shared, "songs"), Problem: "Not enough room.", Usual: shared, Sharing: true));
         await using var app = AppHost.Create(HostOptions.ForTests(_temp));
         var transport = StemSplitterHost.Transport(new PathsOnly(paths, app.Host.Services), true, PlatformKind.MacOS, env);
         string library = Path.Combine(_temp, "home", "Music", "Shared Song Library");

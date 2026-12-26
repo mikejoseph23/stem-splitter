@@ -63,7 +63,9 @@ internal static class McpToolBuilder
         given ??= new Dictionary<string, JsonElement>();
 
         foreach (string name in given.Keys)
-            if (!fields.ContainsKey(name))
+            if (IsPersonOnly(spec, name))
+                throw new McpArgumentException($"\"{name}\" of {ToolName(spec.Name)} is for the person to give, in the app or in a terminal.");
+            else if (!fields.ContainsKey(name))
                 throw new McpArgumentException($"{ToolName(spec.Name)} has no argument named \"{name}\"." + (fields.Count == 0 ? " It takes no arguments." : $" It takes: {string.Join(", ", fields.Keys)}."));
 
         var bound = new JsonObject();
@@ -147,9 +149,12 @@ internal static class McpToolBuilder
     private static IEnumerable<(PropertyInfo Property, CommandArgAttribute Attr)> Arguments(CommandSpec spec) =>
         spec.Args.GetProperties()
             .Select(p => (Property: p, Attr: p.GetCustomAttribute<CommandArgAttribute>()))
-            .Where(x => x.Attr is not null)
+            .Where(x => x.Attr is { PersonOnly: false })
             .Select(x => (x.Property, x.Attr!))
             .OrderBy(x => x.Item2.Position < 0 ? int.MaxValue : x.Item2.Position);
+
+    private static bool IsPersonOnly(CommandSpec spec, string name) =>
+        spec.Args.GetProperties().Any(p => JsonName(p) == name && p.GetCustomAttribute<CommandArgAttribute>() is { PersonOnly: true });
 
     private static string JsonName(PropertyInfo property) => JsonNamingPolicy.CamelCase.ConvertName(property.Name);
 

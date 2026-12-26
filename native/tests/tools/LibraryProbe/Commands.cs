@@ -165,6 +165,8 @@ internal static class Commands
             Emit(Event("waiting"));
             Console.In.ReadLine();
         }
+        Directory.CreateDirectory(root);
+        File.WriteAllBytes(Path.Combine(root, LibraryFormat.SharingFile), []); // the person has turned sharing on
         using var mover = new LibraryMover(new LibraryPlace(root, true, older, MoveFrom: older), o.Flag("copy") ? new OtherDrive() : new PortableLibraryFiles())
         {
             AfterStep = step =>

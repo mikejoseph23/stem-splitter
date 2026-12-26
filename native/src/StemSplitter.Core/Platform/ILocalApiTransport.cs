@@ -18,6 +18,9 @@ public interface ILocalApiListener : IDisposable
 {
     /// <summary>The next client, not yet checked.</summary>
     Task<ILocalApiConnection> AcceptAsync(CancellationToken ct);
+
+    /// <summary>Makes the endpoint known if that was not possible at the start, because the shared folder was not there yet. Safe to repeat.</summary>
+    void Announce() { }
 }
 
 /// <summary>One client's connection. Disposing closes it; whatever was already written still arrives.</summary>

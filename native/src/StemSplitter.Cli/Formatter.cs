@@ -18,6 +18,7 @@ internal static class Formatter
             case CommandNames.LibraryList: LibraryList(Read<LibraryListResult>(result), output); break;
             case CommandNames.LibraryInfo: LibraryInfo(Read<LibraryInfoResult>(result), output); break;
             case CommandNames.LibraryKeep: Keep(Read<KeepResult>(result), output); break;
+            case CommandNames.LibraryShare: Share(Read<LibraryShareResult>(result), output); break;
             case CommandNames.AppsList: Apps(Read<AppsListResult>(result), output); break;
             case CommandNames.AppsRemove: output.WriteLine($"Removed {Read<AppsRemoveResult>(result).Id}. It has to ask again."); break;
             case CommandNames.LibraryDelete: output.WriteLine($"Removed {Read<DeleteResult>(result).Id}."); break;
@@ -87,6 +88,24 @@ internal static class Formatter
 
     private static void Keep(KeepResult r, TextWriter o) =>
         o.WriteLine(r.Kept ? $"{r.Id} is kept." : $"{r.Id} is no longer kept.");
+
+    private static void Share(LibraryShareResult r, TextWriter o)
+    {
+        string songs = r.Songs == 1 ? "1 song" : $"{r.Songs} songs";
+        o.WriteLine(r.Status switch
+        {
+            LibraryShareResult.Unsupported => "There is no Play Music Online on Linux, so there is nothing to share with.",
+            LibraryShareResult.FolderNamed => $"The song folder was set outside the app: {r.Folder}",
+            LibraryShareResult.TurnedOn => "Sharing with Play Music Online is on. " + (r.Restarts
+                ? "Stem Splitter restarts and moves your songs as soon as nothing is playing, being split or recorded."
+                : "Your songs move the next time Stem Splitter starts."),
+            LibraryShareResult.On => $"Sharing with Play Music Online is on. Your songs are in {r.Folder}",
+            _ => $"Your songs are not shared with Play Music Online.\n"
+                + $"--accept turns it on: {songs} ({(r.Bytes / (1024.0 * 1024 * 1024)).ToString("0.0", CultureInfo.InvariantCulture)} GB) move to {r.Folder}. This can't be turned off again.",
+        });
+        if (r.Moving) o.WriteLine($"Moving: {r.MoveDone} of {r.MoveTotal}.");
+        else if (r.Waiting > 0) o.WriteLine($"Still in use, to be moved later: {r.Waiting}.");
+    }
 
     private static void Apps(AppsListResult r, TextWriter o)
     {

@@ -238,7 +238,9 @@ def test_which_folder_is_used(monkeypatch, tmp_path):
     monkeypatch.delenv("STEM_DATA_DIR", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
-    assert default_library() == (cache_mod.default_shared_root(), True)
+    for name in ("LOCALAPPDATA", "XDG_CACHE_HOME", "XDG_DATA_HOME"):
+        monkeypatch.delenv(name, raising=False)
+    assert default_library() == (cache_mod.default_cache_root(), False)
     monkeypatch.setenv("STEM_DATA_DIR", str(tmp_path / "data"))
     assert default_library() == (tmp_path / "data" / "library", False)
     monkeypatch.setenv("STEM_LIBRARY_DIR", "~/shared")
@@ -264,7 +266,7 @@ def test_the_shared_librarys_usual_folder(monkeypatch, tmp_path):
 
 
 def test_songs_the_app_has_not_moved_yet_are_not_hidden(monkeypatch, tmp_path):
-    """The folder with more split songs is used, and looking makes or moves nothing."""
+    """While sharing is on the folder with more split songs is used, and looking makes or moves nothing."""
     monkeypatch.delenv("STEM_CACHE_DIR")
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
@@ -280,14 +282,46 @@ def test_songs_the_app_has_not_moved_yet_are_not_hidden(monkeypatch, tmp_path):
         cache.close()
 
     (tmp_path / "x.mp3").write_bytes(b"x")
+    shared.mkdir(parents=True)
+    (shared / "sharing-on").touch()
     split(StemCache(older), "a")
     (older / ("b" * 16 + "-test")).mkdir()  # not a song
     assert default_library() == (older, False)
-    assert not shared.exists()
+    assert [f.name for f in shared.iterdir()] == ["sharing-on"]
     assert [t["id"] for t in StemCache().list_tracks()] == ["a" * 16 + "-test"]
 
     split(StemCache(shared, shared=True), "c")
     assert default_library() == (shared, True)  # as many in each: the shared one
+
+
+@pytest.mark.parametrize("platform", ["darwin", "win32", "linux"])
+@pytest.mark.parametrize("there, sharing", [("nothing", False), ("folder", False), ("added", False), ("file", True), ("split", True)])
+def test_the_shared_library_is_used_only_while_sharing_is_on(monkeypatch, tmp_path, platform, there, sharing):
+    """The same cases as LibrarySharingTests in C#. Choosing makes nothing."""
+    monkeypatch.delenv("STEM_CACHE_DIR", raising=False)
+    for name in ("STEM_LIBRARY_DIR", "STEM_DATA_DIR", "LOCALAPPDATA", "XDG_CACHE_HOME", "XDG_DATA_HOME"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    monkeypatch.setattr(sys, "platform", platform)
+    shared, older = cache_mod.default_shared_root(), cache_mod.default_cache_root()
+    (tmp_path / "x.mp3").write_bytes(b"x")
+    if there == "folder":
+        (shared / "songs").mkdir(parents=True)
+    elif there == "file":
+        shared.mkdir(parents=True)
+        (shared / "sharing-on").touch()
+    elif there != "nothing":
+        cache = StemCache(shared, shared=True)
+        if there == "added":
+            cache.add_song("a" * 16 + "-test", title="From another app", source_path=tmp_path / "x.mp3")
+        else:
+            cache.create_track("a" * 16 + "-test", title="a", model="test", sources=["a", "b"], num_samples=10,
+                               source_path=tmp_path / "x.mp3", chunk_samples=10)
+        cache.close()
+    before = sorted(tmp_path.rglob("*"))
+    assert default_library() == ((shared, True) if sharing else (older, False))
+    assert sorted(tmp_path.rglob("*")) == before
 
 
 # ---------------------------------------------------------------------- adding and splitting

@@ -21,6 +21,17 @@ public sealed class LocalCommandBus : ICommandBus
 {
     private readonly Dictionary<string, ICommandHandler> _handlers;
     private readonly ILogger _log;
+    private int _working;
+
+    /// <summary>The commands that do work somebody would lose, or have to wait for again, if the app ended now.</summary>
+    private static readonly HashSet<string> Work = new(StringComparer.Ordinal)
+    {
+        CommandNames.Split, CommandNames.Export, CommandNames.ModelsInstall, CommandNames.Bench, CommandNames.Load,
+        CommandNames.RecordStop, CommandNames.CaptureStart, CommandNames.CaptureStop,
+    };
+
+    /// <summary>One of the commands that must not be interrupted is running: a split, an export, a model's setup, the end of a recording.</summary>
+    public bool IsWorking => Volatile.Read(ref _working) > 0;
 
     /// <summary>Builds the bus over every registered handler.</summary>
     public LocalCommandBus(IEnumerable<ICommandHandler> handlers, ILogger<LocalCommandBus>? logger = null)
@@ -43,6 +54,8 @@ public sealed class LocalCommandBus : ICommandBus
     {
         if (!_handlers.TryGetValue(name, out var handler))
             return CommandJson.Error(CoreText.Format("Command.Unknown", name));
+        bool work = Work.Contains(name);
+        if (work) Interlocked.Increment(ref _working);
         try
         {
             ct.ThrowIfCancellationRequested();
@@ -60,6 +73,10 @@ public sealed class LocalCommandBus : ICommandBus
         catch (Exception ex)
         {
             return CommandJson.Error(Sentence(name, ex));
+        }
+        finally
+        {
+            if (work) Interlocked.Decrement(ref _working);
         }
     }
 

@@ -41,7 +41,7 @@ public class RealSplitFixture : IAsyncLifetime
     internal sealed class AllowingPrompt : IApprovalPrompt
     {
         public List<string> Asked { get; } = new();
-        public Task<ApprovalAnswer> AskAsync(ApiCaller app, CancellationToken close)
+        public Task<ApprovalAnswer> AskAsync(ApiCaller app, string? movesTo, CancellationToken close)
         {
             lock (Asked) Asked.Add(app.Id);
             return Task.FromResult(ApprovalAnswer.Allow);

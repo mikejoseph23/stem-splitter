@@ -23,4 +23,11 @@ public class MacAppRelauncherTests
         Assert.Equal(["-c", MacAppRelauncher.Script, "relaunch", "42", "-n", "/Apps/S.app",
             "--env", "STEM_DATA_DIR=/tmp/d", "--env", "STEM_LANGUAGE=en"], args);
     }
+
+    [Fact]
+    public void After_Allow_it_opens_behind_the_app_the_person_is_in()
+    {
+        var args = MacAppRelauncher.Arguments(42, "/Apps/S.app", new Dictionary<string, string> { ["HOME"] = "/tmp/h" }, new Dictionary<string, string?>(), behind: true);
+        Assert.Equal(["-n", "/Apps/S.app", "--env", "HOME=/tmp/h", "-g", "--args", "--behind"], args.Skip(4));
+    }
 }

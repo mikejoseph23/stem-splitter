@@ -1,11 +1,14 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using StemSplitter.Core.Audio;
+using StemSplitter.Core.Commands;
 using StemSplitter.Core.Engine;
 using StemSplitter.Core.Jobs;
 using StemSplitter.Core.Library;
+using StemSplitter.Core.LocalApi;
 using StemSplitter.Core.Models;
 using StemSplitter.Core.Platform;
+using StemSplitter.Core.Player;
 using StemSplitter.Core.Settings;
 
 namespace StemSplitter.Hosting;
@@ -33,6 +36,12 @@ public sealed partial class StemSplitterHost
             sp.GetRequiredService<ILibraryFiles>(),
             sp.GetRequiredService<IClock>(),
             sp.GetRequiredService<ILogger<LibraryMover>>()));
+        // Sharing with Play Music Online is turned on by the person; the songs move when the app has started again.
+        services.AddSingleton(sp => new SharingRestart(
+            sp.GetRequiredService<LibrarySharing>(),
+            sp.GetRequiredService<IAppRelauncher>(),
+            () => IsBusy(sp),
+            logger: sp.GetRequiredService<ILogger<SharingRestart>>()));
         services.AddSingleton(sp => new StemLibrary(
             sp.GetRequiredService<IAppPaths>().LibraryRoot,
             sp.GetRequiredService<StemLibraryOptions>(),
@@ -76,5 +85,15 @@ public sealed partial class StemSplitterHost
             sp.GetRequiredService<ILogger<JobManager>>()));
         services.AddSingleton<IJobManager>(sp => sp.GetRequiredService<JobManager>());
         services.AddSingleton<ISplitRequests>(sp => sp.GetRequiredService<JobManager>());
+    }
+
+    /// <summary>True while a restart would interrupt something: sound, a split, a recording, an export, a question that waits.</summary>
+    private static bool IsBusy(IServiceProvider sp)
+    {
+        if (sp.GetRequiredService<LocalCommandBus>().IsWorking || sp.GetRequiredService<ApprovalDesk>().IsAsking) return true;
+        if (sp.GetRequiredService<JobManager>().SplitQueue().Count > 0) return true;
+        var now = sp.GetRequiredService<IPlayer>().Current;
+        return now.Status is PlayerStatus.Loading or PlayerStatus.Splitting or PlayerStatus.Playing or PlayerStatus.Buffering
+            || now.Live is not null || now.Mode == PlayerMode.Live || now.Recording.Active || now.Monitor.On;
     }
 }

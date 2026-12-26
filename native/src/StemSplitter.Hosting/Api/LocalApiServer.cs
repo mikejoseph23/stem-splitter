@@ -80,6 +80,15 @@ public sealed class LocalApiServer : IAsyncDisposable
         _log.LogInformation("The local API is listening");
     }
 
+    /// <summary>Somebody looks for the API (<c>stem-splitter://start</c>): makes sure that it can be found. Never throws.</summary>
+    public void Announce()
+    {
+        ILocalApiListener? listener;
+        lock (_gate) listener = _listener;
+        try { listener?.Announce(); }
+        catch (Exception ex) { _log.LogWarning(ex, "The local API's endpoint could not be written"); }
+    }
+
     private async Task AcceptAsync(ILocalApiListener listener)
     {
         while (!_stop.IsCancellationRequested)

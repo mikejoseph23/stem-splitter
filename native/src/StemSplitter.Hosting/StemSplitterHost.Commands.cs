@@ -46,6 +46,7 @@ public sealed partial class StemSplitterHost
         services.AddSingleton<ICommandHandler, LibraryInfoHandler>();
         services.AddSingleton<ICommandHandler, LibraryDeleteHandler>();
         services.AddSingleton<ICommandHandler, LibraryKeepHandler>();
+        services.AddSingleton<ICommandHandler, LibraryShareHandler>();
         services.AddSingleton<ICommandHandler, AppsListHandler>();
         services.AddSingleton<ICommandHandler, AppsRemoveHandler>();
         services.AddSingleton<ICommandHandler, ModelsListHandler>();
@@ -93,7 +94,8 @@ public sealed partial class StemSplitterHost
         services.AddSingleton<ICommandHandler, RecordStopHandler>();
         RegisterRecording(services, options, os);
 
-        services.AddSingleton<ICommandBus, LocalCommandBus>();
+        services.AddSingleton<LocalCommandBus>();
+        services.AddSingleton<ICommandBus>(sp => sp.GetRequiredService<LocalCommandBus>());
 
         // The control socket. Nothing listens until a head (the app, `stem-splitter host`) calls StartAsync.
         services.AddSingleton(sp => new ControlServer(

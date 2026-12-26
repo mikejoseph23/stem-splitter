@@ -20,8 +20,14 @@ public interface IAppPaths
     /// </summary>
     bool LibraryIsShared => false;
 
-    /// <summary>Where other apps look for this one (<see cref="Library.LibraryPlace.SharedRoot"/>), or null: then there is no local API.</summary>
+    /// <summary>Where other apps look for this one (<see cref="Library.LibraryPlace.SharedRoot"/>), shared or not; null means that there is no local API.</summary>
     string? SharedLibraryRoot => LibraryIsShared ? LibraryRoot : null;
+
+    /// <summary>
+    /// True when the songs are shared, or a variable named a shared library. False: the shared library's folder is another
+    /// app's, and nothing may be made there.
+    /// </summary>
+    bool SharingIsOn => LibraryIsShared;
 
     /// <summary>Settings, models, logs and the control socket live under here.</summary>
     string DataRoot { get; }

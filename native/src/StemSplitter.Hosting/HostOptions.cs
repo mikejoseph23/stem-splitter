@@ -67,7 +67,8 @@ public sealed record HostOptions
 
     /// <summary>
     /// The heads that move the songs of older versions into the shared library: the window app and the headless host. Only one
-    /// of them runs at a time, and it stays open. Still nothing moves unless <see cref="BuildSettings.MayMoveSongs"/> agrees.
+    /// of them runs at a time, and it stays open. Still nothing moves unless <see cref="BuildSettings.MayMoveSongs"/> agrees and
+    /// the person has turned sharing on (<see cref="StemSplitter.Core.Library.LibrarySharing"/>).
     /// </summary>
     public bool MovesSongs { get; init; }
 
@@ -98,6 +99,9 @@ public sealed record HostOptions
 
     /// <summary>Tests: serve the local API over this instead of the system's own transport.</summary>
     internal ILocalApiTransport? LocalApiTransport { get; init; }
+
+    /// <summary>With <see cref="UseFakes"/>: what stands for restarting the app; null for one that says it can't.</summary>
+    internal IAppRelauncher? Relauncher { get; init; }
 
     /// <summary>
     /// Makes what shows the approval question of the local API. The window app sets it; without it nothing can be shown and

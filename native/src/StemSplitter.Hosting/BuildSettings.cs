@@ -15,12 +15,12 @@ public static class BuildSettings
     /// <summary>The metadata key and MSBuild property that mark a release. Only the three packaging scripts set it.</summary>
     public const string ReleaseBuildKey = "StemReleaseBuild";
 
-    /// <summary>The environment variable that lets any other build move the older song library: <c>1</c>.</summary>
+    /// <summary>The environment variable that lets any other build turn sharing on and move the older songs: <c>1</c>.</summary>
     public const string MoveLibraryVariable = "STEM_MOVE_LIBRARY";
 
     /// <summary>
-    /// Whether this build may move the songs of older versions into the shared library. A release does. A build from source
-    /// must be told to, because the older library on a developer's computer is a real one.
+    /// Whether this build may turn sharing on and move the older songs. Neither happens before the person says so. A release
+    /// may. A build from source must be told to, because the older library on a developer's computer is a real one.
     /// </summary>
     public static bool MayMoveSongs(Func<string, string?> env) => IsRelease(typeof(BuildSettings).Assembly) || env(MoveLibraryVariable) == "1";
 

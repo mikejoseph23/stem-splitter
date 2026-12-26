@@ -44,8 +44,17 @@ public class LibraryMoverTests : IDisposable
     private StemLibrary OpenOlder(Pair p) => new(p.Older, clock: _clock);
     private StemLibrary OpenShared(Pair p) => new(p.Shared, new StemLibraryOptions { Layout = LibraryLayout.Shared }, _clock);
 
-    private LibraryMover Mover(Pair p, bool copy = false, Action<string>? afterStep = null, ILibraryFiles? files = null) =>
-        new(p.Place, files ?? new Drive { Same = !copy }, _clock) { AfterStep = afterStep };
+    private LibraryMover Mover(Pair p, bool copy = false, Action<string>? afterStep = null, ILibraryFiles? files = null)
+    {
+        TurnOn(p);
+        return new(p.Place, files ?? new Drive { Same = !copy }, _clock) { AfterStep = afterStep };
+    }
+
+    private static void TurnOn(Pair p)
+    {
+        Directory.CreateDirectory(p.Shared);
+        File.WriteAllBytes(Path.Combine(p.Shared, "sharing-on"), []);
+    }
 
     private static void Split(StemLibrary library, string id, int seed, params int[] chunks)
     {
@@ -100,7 +109,7 @@ public class LibraryMoverTests : IDisposable
 
         Assert.Equal(before, Contents(Path.Combine(p.Shared, "songs")));
         Assert.Equal(new[] { ".uploads", D, "9121de8acf83f7a9-htdemucs copy" }.Order(StringComparer.Ordinal), Names(p.Older));
-        Assert.Equal(new[] { "Read me.txt", "library.json", "songs" }, Names(p.Shared));
+        Assert.Equal(new[] { "Read me.txt", "library.json", "sharing-on", "songs" }, Names(p.Shared));
         using var library = OpenShared(p);
         Assert.Equal(new[] { A, B, C }.Order(), library.List().Select(t => t.Id).Order());
         Assert.False(library.FindSong(A)!.Kept);
@@ -251,6 +260,7 @@ public class LibraryMoverTests : IDisposable
         using var other = OpenOlder(p);
         Assert.True(other.AcquireWriter(B));
         var waits = new List<TimeSpan>();
+        TurnOn(p);
         using var mover = new LibraryMover(p.Place, new Drive { Same = !copy }, _clock)
         {
             Wait = (time, _) =>
@@ -452,12 +462,13 @@ public class LibraryMoverTests : IDisposable
     {
         var p = NewPair();
         LibraryPlace Choose() => LibraryPlace.Choose(p.Shared, p.Older, moves: false, new Drive());
-        Assert.Equal(new LibraryPlace(p.Shared, true, p.Older), Choose());
-        Assert.False(Directory.Exists(p.Shared)); // looking makes nothing
+        TurnOn(p);
+        Assert.Equal(new LibraryPlace(p.Shared, true, p.Older, Usual: p.Shared, Sharing: true), Choose());
+        Assert.Equal(new[] { "sharing-on" }, Names(p.Shared)); // looking makes nothing
 
         Fill(p);
-        Assert.Equal(new LibraryPlace(p.Older, false, Path.Combine(p.Shared, "songs")), Choose());
-        Assert.Null(Choose().SharedRoot);
+        Assert.Equal(new LibraryPlace(p.Older, false, Path.Combine(p.Shared, "songs"), Usual: p.Shared, Sharing: true), Choose());
+        Assert.Equal(p.Shared, Choose().SharedRoot);
         using (var shared = OpenShared(p)) shared.AddSong(new NewSong(D, LibraryKit.WriteSource(_temp.Path, "d.mp3", "d"), "From another app"));
         Assert.False(Choose().IsShared); // added songs that nobody split don't count
 
@@ -471,6 +482,7 @@ public class LibraryMoverTests : IDisposable
     {
         var p = NewPair();
         Fill(p);
+        TurnOn(p);
         long songs = Directory.EnumerateFiles(p.Older, "*", SearchOption.AllDirectories).Sum(f => new FileInfo(f).Length);
         long enough = songs + LibraryPlace.SpareBytes;
         LibraryPlace Choose(bool same, long free) => LibraryPlace.Choose(p.Shared, p.Older, moves: true, new Drive { Same = same, Free = free });
@@ -480,7 +492,7 @@ public class LibraryMoverTests : IDisposable
         Assert.Contains("0.1 GB", full.Problem);
         Assert.Equal(p.Shared, full.SharedRoot); // other apps still find this one, to be told
         using (var mover = new LibraryMover(full)) Assert.Empty(mover.RunOnce(TestContext.Current.CancellationToken).Moved);
-        Assert.False(Directory.Exists(p.Shared));
+        Assert.Equal(new[] { "sharing-on" }, Names(p.Shared));
         using (var library = new StemLibrary(full.Root, new StemLibraryOptions { OtherSongs = full.OtherSongs, PlaceProblem = full.Problem }))
             Assert.Equal((3, full.Problem), (library.List().Count, library.Notice));
 
@@ -523,6 +535,8 @@ public class LibraryMoverTests : IDisposable
             var before = Contents(older.Older);
             string shared = Path.Combine(mount, "Shared Song Library");
             var files = new PortableLibraryFiles();
+            Directory.CreateDirectory(shared);
+            File.WriteAllBytes(Path.Combine(shared, "sharing-on"), []);
             Assert.False(files.SameDrive(older.Older, mount));
             Assert.True(files.FreeBytes(mount) < 70_000_000);
             Assert.NotNull(LibraryPlace.Choose(shared, older.Older, true, files).Problem); // no 2 GB to spare on it

@@ -45,11 +45,13 @@ internal sealed class FakePrompt : IApprovalPrompt
     public int Open => _open;
     public int MostAtOnce { get; private set; }
     public ApiCaller? About { get; private set; }
+    public string? MovesTo { get; private set; }
 
-    public async Task<ApprovalAnswer> AskAsync(ApiCaller app, CancellationToken close)
+    public async Task<ApprovalAnswer> AskAsync(ApiCaller app, string? movesTo, CancellationToken close)
     {
         Asked++;
         About = app;
+        MovesTo = movesTo;
         MostAtOnce = Math.Max(MostAtOnce, Interlocked.Increment(ref _open));
         var answer = _answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
         _shown.Release();
@@ -137,7 +139,7 @@ internal sealed class ApiRig : IAsyncDisposable
     private readonly string _pipe = "stem-splitter-api-test-" + Guid.NewGuid().ToString("N")[..12];
     private readonly List<ApiClient> _clients = new();
 
-    public ApiRig(IApprovalPrompt? prompt = null, bool allowed = true)
+    public ApiRig(IApprovalPrompt? prompt = null, bool allowed = true, Core.Library.LibrarySharing? sharing = null, ISongSplitter? songs = null)
     {
         Temp = Directory.CreateTempSubdirectory("stem-api").FullName;
         var env = AppPathsEnvironment.FromCurrentProcess() with { GetEnvironmentVariable = n => n == "STEM_DATA_DIR" ? Path.Combine(Temp, "data") : null };
@@ -146,8 +148,8 @@ internal sealed class ApiRig : IAsyncDisposable
         if (allowed) Apps.Answer(Pmo, true);
         Transport = OperatingSystem.IsWindows()
             ? new WindowsPipeTransport(_pipe, _ => Identify())
-            : new LoopbackTransport(EndpointFolder, (_, _) => Identify(), Capability.Yes);
-        Server = new LocalApiServer(Transport, Songs, new ApprovalDesk(Apps, prompt ?? Prompt, Time), "2.2.0", Time);
+            : new LoopbackTransport(EndpointFolder, (_, _) => Identify(), Capability.Yes, makesLibrary: sharing is null);
+        Server = new LocalApiServer(Transport, songs ?? Songs, new ApprovalDesk(Apps, prompt ?? Prompt, Time, sharing: sharing), "2.2.0", Time);
     }
 
     public string Temp { get; }
