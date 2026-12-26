@@ -743,7 +743,7 @@ There is no "remove from one app only".
 **To save space: Stem Splitter only**, after a split finishes. The rules in [Eviction and deletion](#eviction-and-deletion) hold, with these changes:
 
 - **Kept songs don't count** towards the 20 GB limit and are never removed. Show what they use.
-- A song's size is the sum of the lengths of all its files, including those in `parts/` and `mixes/`. The length counts, also for a sparse file.
+- A song's size is the sum of the lengths of all its files, including those in `parts/` and `mixes/`. The length counts, also for a sparse file. The limit and every size shown to a person use this rule, and 1 GB is 1024 x 1024 x 1024 bytes.
 - Never removed: a kept song, a song with anything in `parts/` or `mixes/`, one with a live `writer.lock`, one used in the last five minutes, one the app itself protects, a damaged one, and one whose `meta.json` is in a format above 2.
 - **Removing one:** check all of that again. Rename the folder to `.trash-<song id>-<random>`. Look for `keep` once more, now inside the renamed folder. If it appeared meanwhile, rename the folder back; otherwise delete it. If the rename is refused, skip the song and take the next one. Don't delete it where it stands.
 
