@@ -1,10 +1,10 @@
 {
   "format": 1,
-  "version": "2.1.1",
-  "build": 8,
-  "url": "https://www.iadev.net/stem-splitter/StemSplitter-2.1.1-x64.msi",
-  "sha256": "00926cc951f9bba906bab2f2d713d22639401bb15af4810143903ea364c6787c",
-  "size": 75194368,
+  "version": "2.2.0",
+  "build": 9,
+  "url": "https://www.iadev.net/stem-splitter/StemSplitter-2.2.0-x64.msi",
+  "sha256": "26cd28fecc7d0a6d3bc725409226ab6d93e270b33f1743169aefb1a48da1a801",
+  "size": 75390976,
   "minimumOsVersion": "10.0.19041",
-  "published": "2026-12-17T16:25:06Z"
+  "published": "2026-12-26T04:46:38Z"
 }
