@@ -373,7 +373,7 @@
     <comment>Tooltip of Library.Review.</comment>
   </data>
   <data name="Library.ReviewSpace" xml:space="preserve">
-    <value>Vos morceaux conservés, les plus volumineux en premier : {0} Go.</value>
+    <value>Morceaux conservés, par taille : {0} Go.</value>
     <comment>Library drawer, the list of kept songs that opens from 'Review songs': its line at the top. {0} is what the kept songs use, such as 23.5. The link Library.ShowAll follows it on the same line, if there is room.</comment>
   </data>
   <data name="Library.ShowAll" xml:space="preserve">
