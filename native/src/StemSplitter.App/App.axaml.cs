@@ -235,6 +235,7 @@ public sealed class App : Application
                 if (vm.Library.ShowsHeadingLink) vm.Library.ToggleReviewCommand.Execute(null);
                 break;
             case "settings-audio": await vm.Settings.OpenAt(SettingsPane.Audio); break;
+            case "settings-songs": await vm.Settings.OpenAt(SettingsPane.ModelAndSongs); break;
             case "shortcuts": vm.Shortcuts.Open(); break;
             case "export": vm.ExportCurrent(); break;
             case "guide" when Environment.GetEnvironmentVariable("STEM_SHOW_FILE") is { Length: > 0 } file: await vm.OpenPaths([file]); break;
