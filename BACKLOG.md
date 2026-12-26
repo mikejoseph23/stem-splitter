@@ -9,6 +9,7 @@
   - Tests: point Core ML at a temp cache or clean the e5 bundle cache in teardown, so the test runners stop leaving GBs behind.
   - Settings: show how much the library cache and the Core ML cache use, a "Clear cache" button, and a size cap (oldest tracks' stems evicted first).
   - Uninstall notes (README, Linux too) list every cache folder, including the per-process Core ML ones.
+- Windows without a visible desktop: the app keeps starting threads (thousands within seconds), because Avalonia seems to make a new graphics device for every frame when Windows refuses it a drawing surface. The same in 2.1.1; normal in a real or Remote Desktop session. Try software drawing when there is no desktop (`Program.cs`), and report the retry to Avalonia. Found 2026-12-25.
 - Menu bar on Windows and Linux: neither shows one (`NativeMenu` without a `NativeMenuBar`), so File, Practice and Help are invisible, and Help > Run Benchmark has no other way in. Found in the 2.1.0 work (B11).
 - Windows: Alt+Shift (snap bypass during a Shift-drag) is the default input-language switch; pick another bypass there.
 - Windows AZERTY: `-` arrives as D6 and mutes strip 6 instead of slowing down; `=`/`+` and `[` `]` likely similar. Map 2.0 keys by layout, as 2.1.0 does for the loop keys.
