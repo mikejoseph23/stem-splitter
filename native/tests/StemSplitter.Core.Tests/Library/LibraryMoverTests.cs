@@ -53,7 +53,8 @@ public class LibraryMoverTests : IDisposable
     private static void TurnOn(Pair p)
     {
         Directory.CreateDirectory(p.Shared);
-        File.WriteAllBytes(Path.Combine(p.Shared, "sharing-on"), []);
+        string file = Path.Combine(p.Shared, "sharing-on");
+        if (!File.Exists(file)) File.WriteAllBytes(file, []);
     }
 
     private static void Split(StemLibrary library, string id, int seed, params int[] chunks)
@@ -290,6 +291,7 @@ public class LibraryMoverTests : IDisposable
             var p = NewPair("round" + round);
             Fill(p);
             var before = Contents(p.Older);
+            TurnOn(p); // not in both at once: Windows may refuse one of them, and the other would wait for it forever
             using var start = new Barrier(2);
             var results = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => Task.Run(() =>
             {
