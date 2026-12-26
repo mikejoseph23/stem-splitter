@@ -1884,4 +1884,36 @@ To agree and set it up, run: stem-splitter models install {0} --accept</value>
     <value>The start and target speeds are the same, so there is nothing to train.</value>
     <comment>Error when the speed trainer's start speed equals its target speed.</comment>
   </data>
+  <data name="Sharing.NoOtherApp" xml:space="preserve">
+    <value>There is no Play Music Online for this system, so there is nothing to share songs with.</value>
+    <comment>Error on Linux when somebody tries to turn on sharing songs. Play Music Online is an app name.</comment>
+  </data>
+  <data name="Sharing.FolderNamed" xml:space="preserve">
+    <value>The song folder was set outside the app, so sharing can't be changed here.</value>
+    <comment>Error when an environment variable decides the song folder and somebody tries to turn on sharing songs.</comment>
+  </data>
+  <data name="Sharing.SourceBuild" xml:space="preserve">
+    <value>This is a test build. It turns sharing on only when it is started with STEM_MOVE_LIBRARY=1.</value>
+    <comment>Error in a developer build when somebody tries to turn on sharing songs. STEM_MOVE_LIBRARY=1 stays as it is.</comment>
+  </data>
+  <data name="Sharing.NoSpace" xml:space="preserve">
+    <value>There isn't enough free space on the drive with your Music folder. Free up {0:0.0} GB.</value>
+    <comment>Shown under "Share songs with Play Music Online" in Settings when sharing can't be turned on now. {0:0.0} is a number of gigabytes, such as 3.2.</comment>
+  </data>
+  <data name="Sharing.NoSpaceWindows" xml:space="preserve">
+    <value>There isn't enough free space on the drive with the shared folder. Free up {0:0.0} GB.</value>
+    <comment>Shown under "Share songs with Play Music Online" in Settings when sharing can't be turned on now. Windows, where the shared folder is not in the Music folder. {0:0.0} is a number of gigabytes, such as 3.2.</comment>
+  </data>
+  <data name="Sharing.Newer" xml:space="preserve">
+    <value>A newer app has updated this folder. Update Stem Splitter first.</value>
+    <comment>Shown under "Share songs with Play Music Online" in Settings when sharing can't be turned on now. The folder is the shared song folder.</comment>
+  </data>
+  <data name="Sharing.NoAccess" xml:space="preserve">
+    <value>Stem Splitter can't write to this folder. Check its permissions.</value>
+    <comment>Shown under "Share songs with Play Music Online" in Settings when sharing can't be turned on now. The folder is the shared song folder.</comment>
+  </data>
+  <data name="Relaunch.NotAProgram" xml:space="preserve">
+    <value>This copy was not started as an app of its own, so it cannot restart itself.</value>
+    <comment>Why the app cannot start itself again (Windows, a developer build).</comment>
+  </data>
 </root>

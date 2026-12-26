@@ -27,6 +27,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         _onError = onError;
         ModelSetup = new ModelSetupViewModel(bus, dispatcher ?? new ImmediateDispatcher(), onError, () => IsOpen);
         ModelSetup.Finished += () => _ = Check();
+        Sharing = new SharingViewModel(bus, onError);
+        Sharing.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(SharingViewModel.IsShown)) OnPropertyChanged(nameof(ShowsSharing)); };
     }
 
     #region Model (D8)
@@ -36,13 +38,19 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     #endregion
 
+    /// <summary>"Shared songs" on Model and songs: sharing with Play Music Online.</summary>
+    public SharingViewModel Sharing { get; }
+
     [ObservableProperty]
     private bool _isOpen;
 
     /// <summary>The first launch: the sheet greets, and its button says "Start".</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Heading), nameof(DoneText), nameof(PaneHeading))]
+    [NotifyPropertyChangedFor(nameof(Heading), nameof(DoneText), nameof(PaneHeading), nameof(ShowsSharing))]
     private bool _isFirstRun;
+
+    /// <summary>The first launch doesn't bring sharing up; there is enough to do in that sheet.</summary>
+    public bool ShowsSharing => !IsFirstRun && Sharing.IsShown;
 
     // ---------------------------------------------------------------- panes
 
@@ -169,14 +177,27 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         var result = await _bus.RunAsync<AppsListResult>(UiCommandNames.AppsList);
         if (!result.Ok) { _onError(result.Error!); return; }
-        AllowedApps.Clear();
-        foreach (var app in result.Value!.Apps) AllowedApps.Add(new AllowedAppViewModel(app, RemoveApp));
+        var allowed = result.Value!.Apps;
+        // Rows that still hold stay as they are, so the focus does too. An app removed here says so until the sheet closes,
+        // unless it was allowed again meanwhile.
+        foreach (var row in AllowedApps.Where(r => r.IsRemoved ? allowed.Any(a => a.Id == r.Id) && !_removing.Contains(r.Id) : !allowed.Contains(r.App)).ToList()) AllowedApps.Remove(row);
+        foreach (var app in allowed)
+            if (AllowedApps.All(r => r.Id != app.Id)) AllowedApps.Add(new AllowedAppViewModel(app, RemoveApp));
         HasAllowedApps = AllowedApps.Count > 0;
     }
 
+    private readonly HashSet<string> _removing = [];
+
     private async Task RemoveApp(AllowedAppViewModel app)
     {
-        if (await _bus.RunAsync(UiCommandNames.AppsRemove, new { id = app.Id }) is { } error) _onError(error);
+        app.MarkRemoved(Sharing.IsOn); // first: the list is read again while the command still runs
+        _removing.Add(app.Id);
+        if (await _bus.RunAsync(UiCommandNames.AppsRemove, new { id = app.Id }) is { } error)
+        {
+            app.Undo();
+            _onError(error);
+        }
+        _removing.Remove(app.Id);
         await RefreshApps();
     }
 
@@ -266,8 +287,10 @@ public sealed partial class SettingsViewModel : ObservableObject
         Pane = pane;
         IsOpen = true;
         var apps = RefreshApps();
+        var sharing = Sharing.Open();
         await Check();
         await apps;
+        await sharing;
     }
 
     /// <summary>
@@ -296,6 +319,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     public async Task Close()
     {
         IsOpen = false;
+        foreach (var row in AllowedApps.Where(r => r.IsRemoved).ToList()) AllowedApps.Remove(row);
+        HasAllowedApps = AllowedApps.Count > 0;
+        Sharing.CancelCommand.Execute(null);
         if (IsFirstRun)
         {
             IsFirstRun = false;
@@ -431,6 +457,27 @@ public sealed record LanguageChoice(string Code, string Name)
 /// <summary>One app in Settings, "Apps that can split songs".</summary>
 public sealed partial class AllowedAppViewModel(AllowedAppInfo app, Func<AllowedAppViewModel, Task> remove) : ObservableObject
 {
+    private bool _stillShared;
+
+    /// <summary>What the list said about it.</summary>
+    internal AllowedAppInfo App => app;
+
+    /// <summary>The permission was taken away a moment ago. The row stays, without its button, and says what that means.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StatusText))]
+    private bool _isRemoved;
+
+    /// <summary>When it was allowed, or that it isn't any more.</summary>
+    public string StatusText => !IsRemoved ? AllowedText : UiText.Get(_stillShared ? "Settings.AppRemovedShared" : "Settings.AppRemoved");
+
+    internal void MarkRemoved(bool stillShared)
+    {
+        _stillShared = stillShared;
+        IsRemoved = true;
+    }
+
+    internal void Undo() => IsRemoved = false;
+
     internal string Id => app.Id;
 
     /// <summary>Its name.</summary>

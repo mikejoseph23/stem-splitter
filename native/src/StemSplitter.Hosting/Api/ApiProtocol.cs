@@ -158,6 +158,7 @@ internal static class ApiWriter
         w.WriteStartObject("data");
         w.WriteString("reason", error.Reason);
         w.WriteBoolean("retry", error.Retry);
+        if (error.Why is not null) w.WriteString("why", error.Why);
         w.WriteEndObject();
         w.WriteEndObject();
     }

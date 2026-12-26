@@ -660,6 +660,15 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                 return (null, false);
             }
 
+            case UiCommandNames.LibraryShare:
+            {
+                bool accept = Bool(a, "accept") == true;
+                if (Scenario.Sharing.Status == "off" && (accept || Bool(a, "check") == true) && Scenario.SharingProblem is { } problem)
+                    throw new MockCommandException(problem);
+                if (accept && Scenario.Sharing.Status == "off") Scenario.Sharing = new SharingInfo("on", Scenario.Sharing.Folder);
+                return (Scenario.Sharing, false);
+            }
+
             case UiCommandNames.AppsList:
                 return (new AppsListResult(Scenario.AllowedApps.ToList()), false);
 
@@ -1335,6 +1344,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             (UiCommandNames.LibraryInfo, "Describe one library track.", CommandScope.Batch),
             (UiCommandNames.LibraryDelete, "Delete a track from the library.", CommandScope.Batch),
             (UiCommandNames.LibraryKeep, "Keep a song or stop keeping it.", CommandScope.Batch),
+            (UiCommandNames.LibraryShare, "Show or turn on sharing songs.", CommandScope.Batch),
             (UiCommandNames.AppsList, "List the apps that may ask for splits.", CommandScope.Batch),
             (UiCommandNames.AppsRemove, "Take away an app's permission.", CommandScope.Batch),
             (UiCommandNames.ModelsList, "List the models.", CommandScope.Batch),

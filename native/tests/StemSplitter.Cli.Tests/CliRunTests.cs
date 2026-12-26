@@ -236,7 +236,7 @@ public class CliHostTests : IDisposable
     }
 
     [Fact]
-    public async Task Host_moves_the_songs_of_an_older_version_and_a_single_command_only_lists_them()
+    public async Task Host_moves_the_songs_only_once_the_person_shared_them_and_a_single_command_never_does()
     {
         string id = _rig.MakeTrack("my song"); // in <temp>/library, which becomes the older usual folder of a made-up home
         string older = Path.Combine(_rig.Temp, "home", "Library", "Caches", "stem-splitter");
@@ -258,13 +258,24 @@ public class CliHostTests : IDisposable
         Assert.Contains("my song", list.ToString());
         Assert.True(Directory.Exists(Path.Combine(older, id)));
 
-        var hostOut = new StringWriter();
-        using var stop = new CancellationTokenSource();
-        var host = new CliApp(Cli(TextWriter.Synchronized(hostOut))).RunAsync(["host"], stop.Token);
-        await WaitFor(() => hostOut.ToString().Contains("is running"));
-        await WaitFor(() => Directory.Exists(moved) && !Directory.Exists(Path.Combine(older, id)));
-        stop.Cancel();
-        Assert.Equal(0, await host.WaitAsync(TimeSpan.FromSeconds(30)));
+        await Host(async () => await Task.Delay(500)); // sharing is off: a host changes nothing
+        Assert.True(Directory.Exists(Path.Combine(older, id)));
+        Assert.False(Directory.Exists(Path.Combine(_rig.Temp, "home", "Music", "Shared Song Library")));
+
+        Assert.Equal(0, await new CliApp(Cli(new StringWriter())).RunAsync(["library", "share", "--accept"]));
+        Assert.True(Directory.Exists(Path.Combine(older, id))); // the command only says yes
+        await Host(() => WaitFor(() => Directory.Exists(moved) && !Directory.Exists(Path.Combine(older, id))));
+
+        async Task Host(Func<Task> whileRunning)
+        {
+            var hostOut = new StringWriter();
+            using var stop = new CancellationTokenSource();
+            var host = new CliApp(Cli(TextWriter.Synchronized(hostOut))).RunAsync(["host"], stop.Token);
+            await WaitFor(() => hostOut.ToString().Contains("is running"));
+            await whileRunning();
+            stop.Cancel();
+            Assert.Equal(0, await host.WaitAsync(TimeSpan.FromSeconds(30)));
+        }
 
         list = new StringWriter();
         Assert.Equal(0, await new CliApp(Cli(list)).RunAsync(["library", "list"]));

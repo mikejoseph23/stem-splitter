@@ -70,12 +70,13 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
                 },
             };
         }
-        bool moves = options.MovesSongs && !options.Demo && BuildSettings.MayMoveSongs(env.GetEnvironmentVariable);
+        bool mayMove = !options.Demo && BuildSettings.MayMoveSongs(env.GetEnvironmentVariable), moves = options.MovesSongs && mayMove;
         ILibraryFiles files = OperatingSystem.IsWindows() ? new WindowsLibraryFiles() : new PortableLibraryFiles();
         var paths = new AppPaths(env, (shared, older) => LibraryPlace.Choose(shared, older, moves, files));
         services.AddSingleton<IAppPaths>(paths);
         services.AddSingleton(files);
         services.AddSingleton(_ => paths.Library); // decided when first asked for, not while the window opens
+        services.AddSingleton(sp => new LibrarySharing(paths.Library, os != PlatformKind.Linux, mayMove, files, sp.GetRequiredService<ILogger<LibrarySharing>>()));
 
         // Licensing: a no-op in v1, in every mode. Updates: the app's updater, or NoUpdates (RegisterUpdates).
         services.AddSingleton<ILicenseService, AlwaysLicensed>();
@@ -114,7 +115,7 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
         else services.AddSingleton<ICaptureProvider>(new UnsupportedCaptureProvider("Capture is switched off in tests."));
         services.AddSingleton<IPermissions>(new UnsupportedPermissions("Permission prompts are switched off in tests."));
         services.AddSingleton<IShellIntegration>(new UnsupportedShellIntegration("The file manager and browser are switched off in tests."));
-        services.AddSingleton<IAppRelauncher>(new UnsupportedAppRelauncher("Restarting the app is switched off in tests."));
+        services.AddSingleton<IAppRelauncher>(options.Relauncher ?? new UnsupportedAppRelauncher("Restarting the app is switched off in tests."));
         services.AddSingleton<IWindowModel>(_ => new FakeWindowModel());
         // Tests that decode do it with ffmpeg (or a fake one) unless they build the built-in decoder themselves.
         services.AddSingleton<IPlatformDecoder>(new UnsupportedPlatformDecoder("The built-in decoder is switched off in tests."));
@@ -178,7 +179,7 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
                 services.AddSingleton<ICaptureProvider, WindowsCaptureProvider>();
                 services.AddSingleton<IPermissions, WindowsPermissions>();
                 services.AddSingleton<IShellIntegration, WindowsShellIntegration>();
-                services.AddSingleton<IAppRelauncher>(new UnsupportedAppRelauncher("Only the Mac app restarts itself."));
+                services.AddSingleton<IAppRelauncher>(new WindowsAppRelauncher());
                 services.AddSingleton<IPlatformDecoder>(new ShimPlatformDecoder(PlatformKind.Windows));
                 services.AddSingleton<IPlatformEncoder>(new ShimPlatformEncoder(PlatformKind.Windows));
                 services.AddSingleton<IAppIcons, WindowsAppIcons>();
@@ -188,7 +189,7 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
                 services.AddSingleton<ICaptureProvider, LinuxCaptureProvider>();
                 services.AddSingleton<IPermissions, LinuxPermissions>();
                 services.AddSingleton<IShellIntegration, LinuxShellIntegration>();
-                services.AddSingleton<IAppRelauncher>(new UnsupportedAppRelauncher("Only the Mac app restarts itself."));
+                services.AddSingleton<IAppRelauncher>(new UnsupportedAppRelauncher("The Linux app does not restart itself."));
                 services.AddSingleton<IPlatformDecoder>(new ShimPlatformDecoder(PlatformKind.Linux));
                 services.AddSingleton<IPlatformEncoder>(new ShimPlatformEncoder(PlatformKind.Linux));
                 services.AddSingleton<IAppIcons>(new UnsupportedAppIcons(CoreText.Get("Icons.NoneOnLinux")));

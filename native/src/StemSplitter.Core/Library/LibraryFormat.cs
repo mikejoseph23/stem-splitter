@@ -33,6 +33,9 @@ public static class LibraryFormat
     /// <summary>Format numbers of a whole library.</summary>
     public const string LibraryFile = "library.json";
 
+    /// <summary>Empty file in the shared library; present means the person shares this library and Stem Splitter uses it.</summary>
+    public const string SharingFile = "sharing-on";
+
     /// <summary>For people who open the library's folder.</summary>
     public const string ReadMeFile = "Read me.txt";
 

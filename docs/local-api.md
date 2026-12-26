@@ -29,6 +29,7 @@ The key words MUST, SHOULD and MAY are used in their usual sense. "The server" i
 - There are five calls (`hello`, `approve`, `status`, `split`, `cancel`) and one notification (`progress`).
 - **The folder is the truth.** `progress` tells the client when to look. Which chunks are ready is read from `meta.json`.
 - Only the window app has this API: not the command line, not the web version. It is off when Stem Splitter doesn't use a shared library, so also when `STEM_CACHE_DIR` is set, or `STEM_DATA_DIR` without `STEM_LIBRARY_DIR`. One exception: when the older songs could not be moved for lack of space, it is on and answers `library_unavailable`.
+- While [sharing](library-format.md#sharing) is off the API is on, but no song can be split. **Allow** turns sharing on.
 
 ## Transport
 
@@ -60,6 +61,7 @@ The server writes `.api/endpoint.json` in the shared library folder ([Where the 
 - After a crash an old file can stay behind. A refused connection, or no answer to `hello` within 5 seconds, means "not running".
 - If the file names another process that is still running and still accepts connections on that port, a second Stem Splitter leaves the file alone and keeps its API off.
 - Unknown keys are ignored. A client that doesn't know the `transport` number says that PMO needs an update.
+- While sharing is off it is written only if the shared folder exists. Stem Splitter never makes the folder then, so PMO makes it first (it adds a song there anyway). `stem-splitter://start` makes a running app look again.
 - The file is written even when the library's format is too new for this Stem Splitter, so that it can say so.
 
 ### Windows: the pipe
@@ -206,6 +208,9 @@ The first time, the user is asked in Stem Splitter: "Allow Play Music Online to 
 - The answer is stored in Stem Splitter's settings for that app (its identifier and signer; on Windows the program's file name and signer), not for one version or one connection. It can be removed there.
 - After **Don't allow**, `approve` asks again. So the client calls it only when the user presses something like "Ask again".
 - One question at a time. A second `approve` while the question is open waits for the same answer.
+- While sharing is off, the question also says that the songs move, and **Allow** turns sharing on. `approve` then asks even if the app is already allowed. No answer changes nothing: an app that was allowed still is.
+- The answer to `approve` comes before Stem Splitter restarts to move the songs. If sharing couldn't be turned on, the app is allowed all the same, and `status` says why.
+- A build that may not move songs only allows, and its question doesn't mention a move.
 - If the approval is taken away, the next call gets `not_approved`. Splits that PMO asked for go on.
 
 | `approval` | Meaning |
@@ -215,6 +220,17 @@ The first time, the user is asked in Stem Splitter: "Allow Play Music Online to 
 | `denied` | The user said **Don't allow**. |
 
 A client treats a value it doesn't know as `needed`.
+
+What the calls say while sharing is turned on:
+
+| When | `hello` | `status`, `split` |
+|---|---|---|
+| Before the question, or after **Don't allow** | `needed`, `denied` | `not_approved` |
+| After **Allow**, until Stem Splitter restarts | `allowed` | `library_moving` |
+| After the restart | `allowed` | `starting`, then as usual |
+| Allowed, but sharing is off | `allowed` | `sharing_off` |
+
+`library_moving` and `sharing_off` come before every other reason, also before `starting`.
 
 ## Calls
 
@@ -251,7 +267,7 @@ Shows the question and answers when the user does.
 {"jsonrpc":"2.0","id":2,"result":{"approval":"allowed"}}
 ```
 
-If it was already allowed, it answers at once. If nobody answers in 60 seconds, the question closes and the result is `needed`. If the client's connection closes while the question is open, the question closes too.
+If it was already allowed and sharing is on, or was just turned on, it answers at once. If nobody answers in 60 seconds, the question closes and the result is `needed`. If the client's connection closes while the question is open, the question closes too.
 
 ### status
 
@@ -269,7 +285,7 @@ If it was already allowed, it answers at once. If nobody answers in 60 seconds, 
 
 (The second answer is shown on several lines here. On the connection it is one line.)
 
-- `ready` is `true` when a `split` sent now would be accepted. When it is `false`, `reason` and `message` say why, with one of `starting`, `model_missing`, `live_busy`, `library_unavailable`, `library_too_new`.
+- `ready` is `true` when a `split` sent now would be accepted. When it is `false`, `reason` and `message` say why, with one of `starting`, `model_missing`, `live_busy`, `library_unavailable`, `library_too_new`, `library_moving`, `sharing_off`. With `sharing_off` there is also `why`, as in [Errors](#errors).
 - `queue` holds the songs this client asked for that are `queued` or `splitting`, in the order they will be done, at most the first 300. Songs the user opened in Stem Splitter are not listed.
 - To wait until `ready`, ask every 2 seconds.
 
@@ -286,7 +302,7 @@ If it was already allowed, it answers at once. If nobody answers in 60 seconds, 
 - After connecting again, send `split` again for each song that is still wanted. That also brings back its `progress`.
 - **Closing PMO doesn't stop a split.**
 
-Errors: `not_approved`, `starting`, `model_missing`, `live_busy`, `library_unavailable`, `library_too_new`, `song_not_found`, `no_source`, `disk_full`, `invalid_request`, `internal`.
+Errors: `not_approved`, `library_moving`, `sharing_off`, `starting`, `model_missing`, `live_busy`, `library_unavailable`, `library_too_new`, `song_not_found`, `no_source`, `disk_full`, `invalid_request`, `internal`.
 
 ### cancel
 
@@ -354,6 +370,25 @@ An error has a fixed `reason` for the client's own wording, a plain English sent
 | `library_too_new` | -32019 | false | A newer app raised the library's format | Says that Stem Splitter needs an update |
 | `api_too_old` | -32020 | false | The client's `api` is below `min_api` | Says that PMO needs an update |
 | `internal` | -32021 | true | Anything else | Says that it didn't work; tries again when the user asks, not by itself |
+| `library_moving` | -32022 | true | Sharing was just turned on and Stem Splitter is about to restart | Keeps the songs waiting and asks `status` every 2 seconds; see [step 7](#what-a-client-does-start-to-finish) |
+| `sharing_off` | -32023 | false | Sharing is off | Offers `approve`, with a sentence that fits `why` |
+
+**`library_moving` can last.** Stem Splitter restarts only when nothing is playing, being split, recorded or exported. Until then `status` and `split` keep giving this answer.
+
+**`why`** is one more key in the `data` of `sharing_off`, and beside `reason` in `status`. It says what stands in the way of turning sharing on at this moment, from the same check that Stem Splitter's Settings uses:
+
+```json
+{"jsonrpc":"2.0","id":5,"error":{"code":-32023,"message":"The user hasn't turned on sharing songs in Stem Splitter.","data":{"reason":"sharing_off","retry":false,"why":"disk_full"}}}
+```
+
+| `why` | Meaning |
+|---|---|
+| `disk_full` | Not enough free space on the drive of the shared folder |
+| `no_access` | The shared folder can't be written |
+| `newer_format` | A newer app has updated the shared folder |
+| `off` | Nothing special, or anything else: nobody has turned it on, or the folder was deleted later |
+
+A client treats a missing or unknown `why` like `off`.
 
 Mistakes in the message itself use JSON-RPC's own codes, all with the reason `invalid_request` and `retry` `false`:
 
@@ -380,7 +415,7 @@ Stem Splitter registers the link type `stem-splitter`. PMO needs it on a Mac bec
 
 | Link | What it does |
 |---|---|
-| `stem-splitter://start` | Starts the app if it isn't running. A running app does nothing. |
+| `stem-splitter://start` | Starts the app if it isn't running. A running app writes the endpoint file if it is missing. |
 | `stem-splitter://setup` | Starts the app if needed, comes to the front and shows set-up. If set-up is finished, it only comes to the front. |
 
 - PMO opens `start` in the background, then looks for the endpoint for up to 30 seconds.
@@ -429,7 +464,8 @@ Stem Splitter registers the link type `stem-splitter`. PMO needs it on a Mac bec
 1. Add the song to the shared library, with `keep`.
 2. Find Stem Splitter. Not installed: offer the download. Older than 2.2.0: offer the update.
 3. Connect: on a Mac through the endpoint file, on Windows to the pipe, and there [check the server](#pmo-checks-the-server-windows). If that fails, open `stem-splitter://start` and try for up to 30 seconds.
-4. Send the preface and `hello`. If `approval` isn't `allowed`, send `approve`.
+4. Send the preface and `hello`. If `approval` isn't `allowed`, send `approve`. On `sharing_off` in the next step, offer `approve` again.
 5. Send `split`. On `starting`, `model_missing` or `live_busy`, keep the song waiting and ask `status` every 2 seconds.
 6. On each `progress`, read `meta.json`. While a split runs, read it twice a second anyway.
-7. If the connection closes, connect again and send `split` for every song still waiting. If Stem Splitter was quit, don't reopen it by yourself: offer a button.
+7. After `library_moving` a closed connection is expected. The restart can come long after **Allow**, so count from the moment the connection closes: connect again for up to 30 seconds, then open `stem-splitter://start`, and send `split` for every song still waiting.
+8. If the connection closes at any other time, connect again and send `split` for every song still waiting. If Stem Splitter was quit, don't reopen it by yourself: offer a button.

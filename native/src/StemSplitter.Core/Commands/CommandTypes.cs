@@ -37,6 +37,12 @@ public sealed class CommandArgAttribute : Attribute
 
     /// <summary>The only values accepted, or null for any.</summary>
     public string[]? Choices { get; init; }
+
+    /// <summary>
+    /// A yes only a person can give, by typing it in a terminal or pressing it in the app. The MCP tool doesn't have it, so an
+    /// assistant can't say it for them.
+    /// </summary>
+    public bool PersonOnly { get; init; }
 }
 
 /// <summary>A command that takes no arguments.</summary>
@@ -224,6 +230,45 @@ public sealed record LibraryKeepArgs
 
 /// <summary><c>library.keep</c>: the song and whether it is kept now.</summary>
 public sealed record KeepResult(string Id, bool Kept);
+
+/// <summary><c>library.share</c>. Without arguments it only shows where things stand.</summary>
+public sealed record LibraryShareArgs
+{
+    [CommandArg("Turn sharing on. Your split songs and live sessions move to the shared folder, where Play Music Online can use them too. This can't be turned off again. A running app restarts for it.", PersonOnly = true)]
+    public bool Accept { get; init; }
+
+    [CommandArg("Also check whether sharing could be turned on now (space, permissions), without changing anything.")]
+    public bool Check { get; init; }
+}
+
+/// <summary><c>library.share</c>.</summary>
+/// <param name="Status">One of <see cref="LibraryShareResult"/>'s words.</param>
+/// <param name="Folder">The folder the songs are in, or would be in once sharing is on.</param>
+/// <param name="Songs">While off: how many songs would move.</param>
+/// <param name="Bytes">While off: their size.</param>
+/// <param name="Restarts">With <see cref="TurnedOn"/>: the app restarts by itself when it is quiet. Otherwise somebody has to start it again.</param>
+/// <param name="MoveTotal">While on and moving: the songs there were to move.</param>
+/// <param name="MoveDone">How many of them have moved.</param>
+/// <param name="Moving">The move is going on.</param>
+/// <param name="Waiting">Songs that are in use and move later.</param>
+public sealed record LibraryShareResult(string Status, string Folder, int Songs = 0, long Bytes = 0, bool Restarts = false,
+    int MoveTotal = 0, int MoveDone = 0, bool Moving = false, int Waiting = 0)
+{
+    /// <summary>There is no Play Music Online on this system.</summary>
+    public const string Unsupported = "unsupported";
+
+    /// <summary>A variable named the song folder.</summary>
+    public const string FolderNamed = "folder_named";
+
+    /// <summary>Not shared.</summary>
+    public const string Off = "off";
+
+    /// <summary>Turned on; the songs move at the next start.</summary>
+    public const string TurnedOn = "turned_on";
+
+    /// <summary>Shared.</summary>
+    public const string On = "on";
+}
 
 /// <summary>One app that may ask for splits.</summary>
 /// <param name="Id">Its identifier (Mac) or program file (Windows).</param>

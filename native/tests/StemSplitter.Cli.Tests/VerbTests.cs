@@ -101,6 +101,18 @@ public class VerbTests : IDisposable
     }
 
     [Fact]
+    public void Sharing_is_turned_on_in_a_terminal_but_an_MCP_client_can_only_look()
+    {
+        Assert.Equal("""{"accept":true}""", Compact(_rig.Bind("library", "share", "--accept").Args));
+        var spec = CommandCatalog.Find("library.share")!;
+        var properties = StemSplitter.Cli.Mcp.McpToolBuilder.ToTool(spec).InputSchema.GetProperty("properties").EnumerateObject().Select(p => p.Name);
+        Assert.Equal(["check"], properties);
+        var refused = Assert.Throws<StemSplitter.Cli.Mcp.McpArgumentException>(() => StemSplitter.Cli.Mcp.McpToolBuilder.BindArguments(spec,
+            new Dictionary<string, JsonElement> { ["accept"] = JsonSerializer.SerializeToElement(true) }, _rig.Temp));
+        Assert.Contains("for the person to give", refused.Message);
+    }
+
+    [Fact]
     public void Models_install_takes_an_explicit_accept_and_rebuild_and_defaults_to_the_default_model()
     {
         // D8: the same setup flow as the app's consent step; agreeing is a flag the user types, never a default.

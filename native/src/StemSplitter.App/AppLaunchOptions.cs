@@ -1,4 +1,5 @@
 using StemSplitter.Core.LocalApi;
+using StemSplitter.Core.Platform;
 
 namespace StemSplitter.App;
 
@@ -14,13 +15,16 @@ public sealed record AppLaunchOptions(bool Mock, bool FirstRun, bool CpuTier, bo
     public const string SimulateEnvironmentVariable = "STEM_SIMULATE_SOURCE";
 
     /// <summary>
-    /// Testing only: <c>STEM_SHOW=settings</c>, <c>picker</c>, <c>library</c>, <c>library-review</c> or <c>guide</c> (with <c>STEM_SHOW_FILE</c>) opens that sheet or drawer once the window
+    /// Testing only: <c>STEM_SHOW=settings</c>, <c>settings-songs</c>, <c>picker</c>, <c>library</c>, <c>library-review</c> or <c>guide</c> (with <c>STEM_SHOW_FILE</c>) opens that sheet or drawer once the window
     /// is ready, so a screenshot of it needs no clicking (<c>open -n --env STEM_SHOW=picker …</c>).
     /// </summary>
     public const string ShowEnvironmentVariable = "STEM_SHOW";
 
     /// <summary>What <see cref="ShowEnvironmentVariable"/> asks to open, or null.</summary>
     public string? Show { get; init; }
+
+    /// <summary>The window opens without coming to the front: the app restarted itself while the person was in another one.</summary>
+    public bool Behind { get; init; }
 
     /// <summary>The <c>stem-splitter://</c> link Windows started the app with, or null. (macOS delivers links as events.)</summary>
     public AppLink? Link { get; init; }
@@ -35,6 +39,7 @@ public sealed record AppLaunchOptions(bool Mock, bool FirstRun, bool CpuTier, bo
         args.Contains("--cpu"),
         args.Contains("--simulate-source") || Environment.GetEnvironmentVariable(SimulateEnvironmentVariable) == "1")
     {
+        Behind = args.Contains(AppRestart.BehindSwitch),
         Show = Environment.GetEnvironmentVariable(ShowEnvironmentVariable) is { Length: > 0 } show ? show : null,
     };
 }

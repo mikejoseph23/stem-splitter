@@ -27,6 +27,7 @@ LOCK_STALE_SECONDS = 60.0
 
 LIBRARY_FILE = "library.json"
 READ_ME_FILE = "Read me.txt"
+SHARING_FILE = "sharing-on"  # empty; written by the app when the person turns sharing on, never here
 READ_ME = (
     "Shared Song Library\n\nStem Splitter and Play Music Online keep your songs here.\n"
     "Please don't rename, move or edit anything in this folder. Use the apps instead.\n"

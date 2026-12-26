@@ -36,6 +36,12 @@ public enum ApiReason
     /// <summary>The client's API number is below the lowest one supported.</summary>
     ApiTooOld,
 
+    /// <summary>Sharing was just turned on, and the app is about to restart.</summary>
+    LibraryMoving,
+
+    /// <summary>The user doesn't share the songs, so there is no library to split in.</summary>
+    SharingOff,
+
     /// <summary>Anything else.</summary>
     Internal,
 }
@@ -45,7 +51,8 @@ public enum ApiReason
 /// <param name="Reason">The fixed word the client goes by.</param>
 /// <param name="Message">A plain English sentence for the client's log. Not shown to a user, so not translated.</param>
 /// <param name="Retry">True when the same call can work later without the user changing the song or updating an app.</param>
-public sealed record ApiError(int Code, string Reason, string Message, bool Retry)
+/// <param name="Why">With <see cref="ApiReason.SharingOff"/>: what stands in the way of turning sharing on, in one fixed word.</param>
+public sealed record ApiError(int Code, string Reason, string Message, bool Retry, string? Why = null)
 {
     /// <summary>The reason of every mistake in a message itself.</summary>
     public const string InvalidRequestReason = "invalid_request";
@@ -76,6 +83,8 @@ public sealed record ApiError(int Code, string Reason, string Message, bool Retr
         ApiReason.LibraryUnavailable => new(-32018, "library_unavailable", "The shared library can't be used right now.", true),
         ApiReason.LibraryTooNew => new(-32019, "library_too_new", "The shared library was made by a newer app. Stem Splitter needs an update.", false),
         ApiReason.ApiTooOld => new(-32020, "api_too_old", "This app is too old for this Stem Splitter.", false),
+        ApiReason.LibraryMoving => new(-32022, "library_moving", "Sharing was just turned on. Stem Splitter restarts to move the songs.", true),
+        ApiReason.SharingOff => new(-32023, "sharing_off", "The user hasn't turned on sharing songs in Stem Splitter.", false),
         _ => new(-32021, "internal", "Something went wrong in Stem Splitter.", true),
     };
 }

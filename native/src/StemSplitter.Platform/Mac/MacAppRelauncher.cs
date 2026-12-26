@@ -8,7 +8,8 @@ namespace StemSplitter.Platform.Mac;
 /// <summary>
 /// Starts the app again after it quits: a small shell waits for this process to exit, then opens the same bundle with
 /// <c>open -n</c>. A copy started by <c>open</c> does not inherit this one's environment, so every <c>STEM_*</c>
-/// variable (the data and library folders, the language) is handed on with <c>--env</c>, changed as asked.
+/// variable (the data and library folders, the language) is handed on with <c>--env</c>, changed as asked. So is
+/// <c>HOME</c>, which decides every usual folder: a copy started with a made-up home must not come back in the real one.
 /// </summary>
 public sealed class MacAppRelauncher : IAppRelauncher
 {
@@ -27,11 +28,11 @@ public sealed class MacAppRelauncher : IAppRelauncher
     public Capability Supported => _bundle is null ? Capability.No(CoreText.Get("Relaunch.NotABundle")) : Capability.Yes;
 
     /// <inheritdoc />
-    public void RelaunchAfterExit(IReadOnlyDictionary<string, string?> changes)
+    public void RelaunchAfterExit(IReadOnlyDictionary<string, string?> changes, bool behind = false)
     {
         if (_bundle is null) throw new NotSupportedException(CoreText.Get("Relaunch.NotABundle"));
         var psi = new ProcessStartInfo("/bin/sh") { UseShellExecute = false };
-        foreach (var arg in Arguments(Environment.ProcessId, _bundle, CurrentStemEnvironment(), changes)) psi.ArgumentList.Add(arg);
+        foreach (var arg in Arguments(Environment.ProcessId, _bundle, CurrentStemEnvironment(), changes, behind)) psi.ArgumentList.Add(arg);
         foreach (var name in changes.Keys) psi.Environment.Remove(name); // nothing removed may leak through inheritance
         Process.Start(psi)?.Dispose();
     }
@@ -49,7 +50,7 @@ public sealed class MacAppRelauncher : IAppRelauncher
     }
 
     /// <summary>The arguments for <c>/bin/sh</c>: the script, the pid to wait for, then <c>open -n &lt;bundle&gt; --env K=V …</c>.</summary>
-    public static IReadOnlyList<string> Arguments(int pid, string bundle, IReadOnlyDictionary<string, string> current, IReadOnlyDictionary<string, string?> changes)
+    public static IReadOnlyList<string> Arguments(int pid, string bundle, IReadOnlyDictionary<string, string> current, IReadOnlyDictionary<string, string?> changes, bool behind = false)
     {
         var env = new SortedDictionary<string, string>(current.ToDictionary(), StringComparer.Ordinal);
         foreach (var (name, value) in changes)
@@ -59,6 +60,7 @@ public sealed class MacAppRelauncher : IAppRelauncher
         }
         var args = new List<string> { "-c", Script, "relaunch", pid.ToString(System.Globalization.CultureInfo.InvariantCulture), "-n", bundle };
         foreach (var (name, value) in env) { args.Add("--env"); args.Add($"{name}={value}"); }
+        if (behind) args.AddRange(["-g", "--args", AppRestart.BehindSwitch]); // open doesn't bring it forward, and the window doesn't ask for it
         return args;
     }
 
@@ -66,7 +68,7 @@ public sealed class MacAppRelauncher : IAppRelauncher
     {
         var env = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (DictionaryEntry e in Environment.GetEnvironmentVariables())
-            if (e.Key is string name && name.StartsWith("STEM_", StringComparison.Ordinal) && e.Value is string value) env[name] = value;
+            if (e.Key is string name && (name == "HOME" || name.StartsWith("STEM_", StringComparison.Ordinal)) && e.Value is string value) env[name] = value;
         return env;
     }
 }

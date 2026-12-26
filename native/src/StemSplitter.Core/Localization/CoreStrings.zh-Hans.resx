@@ -1884,4 +1884,36 @@
     <value>起始速度和目标速度相同，没有可训练的内容。</value>
     <comment>Error when the speed trainer's start speed equals its target speed.</comment>
   </data>
+  <data name="Sharing.NoOtherApp" xml:space="preserve">
+    <value>此系统没有 Play Music Online，因此没有可以共享歌曲的应用。</value>
+    <comment>Error on Linux when somebody tries to turn on sharing songs. Play Music Online is an app name.</comment>
+  </data>
+  <data name="Sharing.FolderNamed" xml:space="preserve">
+    <value>歌曲文件夹是在应用之外设置的，因此无法在这里更改共享。</value>
+    <comment>Error when an environment variable decides the song folder and somebody tries to turn on sharing songs.</comment>
+  </data>
+  <data name="Sharing.SourceBuild" xml:space="preserve">
+    <value>这是测试版本。只有使用 STEM_MOVE_LIBRARY=1 启动时，它才能打开共享。</value>
+    <comment>Error in a developer build when somebody tries to turn on sharing songs. STEM_MOVE_LIBRARY=1 stays as it is.</comment>
+  </data>
+  <data name="Sharing.NoSpace" xml:space="preserve">
+    <value>“音乐”文件夹所在的磁盘可用空间不足。请腾出 {0:0.0} GB。</value>
+    <comment>Shown under "Share songs with Play Music Online" in Settings when sharing can't be turned on now. {0:0.0} is a number of gigabytes, such as 3.2.</comment>
+  </data>
+  <data name="Sharing.NoSpaceWindows" xml:space="preserve">
+    <value>共享文件夹所在的磁盘可用空间不足。请腾出 {0:0.0} GB。</value>
+    <comment>Shown under "Share songs with Play Music Online" in Settings when sharing can't be turned on now. Windows, where the shared folder is not in the Music folder. {0:0.0} is a number of gigabytes, such as 3.2.</comment>
+  </data>
+  <data name="Sharing.Newer" xml:space="preserve">
+    <value>较新的应用已更新此文件夹。请先更新 Stem Splitter。</value>
+    <comment>Shown under "Share songs with Play Music Online" in Settings when sharing can't be turned on now. The folder is the shared song folder.</comment>
+  </data>
+  <data name="Sharing.NoAccess" xml:space="preserve">
+    <value>Stem Splitter 无法写入此文件夹。请检查它的权限。</value>
+    <comment>Shown under "Share songs with Play Music Online" in Settings when sharing can't be turned on now. The folder is the shared song folder.</comment>
+  </data>
+  <data name="Relaunch.NotAProgram" xml:space="preserve">
+    <value>此副本不是作为独立应用启动的，因此无法自行重新启动。</value>
+    <comment>Why the app cannot start itself again (Windows, a developer build).</comment>
+  </data>
 </root>

@@ -10,6 +10,17 @@ namespace StemSplitter.Core.Library;
 /// <param name="Waiting">Names of folders that can't be moved just now: in use, locked, or refused. They are tried again.</param>
 public sealed record MoveResult(IReadOnlyList<string> Moved, IReadOnlyList<string> Waiting);
 
+/// <summary>How far the move of the older songs is.</summary>
+/// <param name="Total">Songs this look at the older library found.</param>
+/// <param name="Done">How many of them were moved.</param>
+/// <param name="Moving">The look is still going on.</param>
+/// <param name="Waiting">After the look: songs in use elsewhere, tried again every minute.</param>
+public sealed record MoveProgress(int Total, int Done, bool Moving, int Waiting)
+{
+    /// <summary>Nothing to move.</summary>
+    public static MoveProgress None { get; } = new(0, 0, false, 0);
+}
+
 /// <summary>
 /// Moves the songs of versions up to 2.1.1 into the shared library, in the background, by the rules of
 /// <c>docs/library-format.md</c>, "Moving older libraries". The original always goes last, so a move that stops anywhere
@@ -60,6 +71,19 @@ public sealed class LibraryMover : IDisposable
     /// <summary>Completes when nothing is left to move, or after <see cref="Stop"/>. Never fails.</summary>
     public Task Finished => _work;
 
+    /// <summary>How far the move is. All zero while there is nothing to move.</summary>
+    public MoveProgress Progress { get; private set; } = MoveProgress.None;
+
+    /// <summary><see cref="Progress"/> changed. Raised on the mover's own thread.</summary>
+    public event Action? Changed;
+
+    private void Tell(MoveProgress progress)
+    {
+        if (progress == Progress) return;
+        Progress = progress;
+        Changed?.Invoke();
+    }
+
     /// <summary>Starts moving in the background, if this run is to move anything.</summary>
     public void Start()
     {
@@ -93,6 +117,7 @@ public sealed class LibraryMover : IDisposable
                 catch (Exception e) when (IsTrouble(e))
                 {
                     _log.LogWarning(e, "the older song library could not be looked through");
+                    Tell(Progress with { Moving = false });
                     again = true;
                 }
                 _firstLook.TrySetResult();
@@ -111,6 +136,11 @@ public sealed class LibraryMover : IDisposable
         var moved = new List<string>();
         var waiting = new List<string>();
         if (_place.MoveFrom is not { } older) return new MoveResult(moved, waiting);
+        if (!LibraryPlace.IsSharingOn(_place.Root)) // the person removed the shared folder: it is not made again behind their back
+        {
+            Tell(MoveProgress.None);
+            return new MoveResult(moved, waiting);
+        }
 
         using var to = new StemLibrary(_place.Root, new StemLibraryOptions { Layout = LibraryLayout.Shared }, _clock, files: _files);
         if (to.Access != LibraryAccess.ReadWrite) return new MoveResult(moved, waiting); // a newer app's library, or a damaged one
@@ -124,13 +154,15 @@ public sealed class LibraryMover : IDisposable
         if (live.Skipped is { } busy) waiting.AddRange(busy);
 
         var ids = from.List().Where(t => SongIds.IsSong(t.Id) && t.Format <= LibraryFormat.FormatVersion).Select(t => t.Id).ToList(); // the most recently used first
+        ids.RemoveAll(id => HasTheOnlyOriginal(from, to, id));
+        // Trying a song in use again is not worth a new line on the screen every minute.
+        if (ids.Count == 0 || Progress.Waiting == 0) Tell(new MoveProgress(ids.Count, 0, ids.Count > 0, 0));
         if (ids.Count == 0) return new MoveResult(moved, waiting);
         Directory.CreateDirectory(to.SongsRoot);
         bool sameDrive = _files.SameDrive(from.SongsRoot, to.SongsRoot);
         foreach (string id in ids)
         {
             ct.ThrowIfCancellationRequested();
-            if (HasTheOnlyOriginal(from, to, id)) continue;
             bool done = false;
             try
             {
@@ -140,7 +172,9 @@ public sealed class LibraryMover : IDisposable
             }
             catch (Exception e) when (IsTrouble(e)) { _log.LogInformation(e, "{Song} stays in the older library for now", id); }
             (done ? moved : waiting).Add(id);
+            if (Progress.Moving) Tell(Progress with { Done = moved.Count });
         }
+        Tell(new MoveProgress(ids.Count, moved.Count, false, ids.Count - moved.Count));
         RemoveOldCopies(copies, older); // and the folder itself, now that it is empty
         _log.LogInformation("older song library: {Moved} songs moved, {Waiting} to try again", moved.Count, waiting.Count);
         return new MoveResult(moved, waiting);
@@ -220,7 +254,8 @@ public sealed class LibraryMover : IDisposable
         {
             if (OlderIsBetter(from, to, id))
             {
-                if (_clock.UtcNow - LastUse(target) < InUse || !to.TryLockFolder(id)) return false;
+                // Only a split can be playing from the files that change. An added song keeps its original, so it may be open.
+                if (SongReader.HasUsableMeta(target) && _clock.UtcNow - LastUse(target) < InUse || !to.TryLockFolder(id)) return false;
                 if (OlderIsBetter(from, to, id) && !TakeOlderSplit(from, to, id, ct)) return false;
             }
             var original = MissingOriginal(source, target);

@@ -1,7 +1,6 @@
 using StemSplitter.Core.Commands.Shapes;
 using StemSplitter.Core.Jobs;
 using StemSplitter.Core.Library;
-using StemSplitter.Core.LocalApi;
 using StemSplitter.Core.Localization;
 using StemSplitter.Core.Settings;
 
@@ -11,19 +10,11 @@ namespace StemSplitter.Core.Commands.Handlers;
 public sealed class LibraryListHandler : CommandHandler<NoArgs, LibraryListResult>
 {
     private readonly StemLibrary _library;
-    private readonly ApprovedApps _apps;
 
-    public LibraryListHandler(StemLibrary library, ApprovedApps apps) : base(CommandNames.LibraryList)
-    {
-        _library = library;
-        _apps = apps;
-    }
+    public LibraryListHandler(StemLibrary library) : base(CommandNames.LibraryList) => _library = library;
 
     protected override Task<LibraryListResult> RunAsync(NoArgs args, CommandContext context)
     {
-        // In a plain folder no other app sees the songs. In the shared library any song may be in use in Play Music Online
-        // once that app is allowed; before that, only what it added or worked on.
-        bool everySong = _library.IsShared && _apps.Allowed().Count > 0;
         var listed = _library.List();
         var usage = _library.Usage(); // reads every file's size, so once for the rows and the totals
         var tracks = listed.Select(t =>
@@ -32,7 +23,7 @@ public sealed class LibraryListHandler : CommandHandler<NoArgs, LibraryListResul
             return CommandWire.Track(t, UsedOrNull(_library, t.Id)) with
             {
                 Kept = marks.Kept,
-                Shared = everySong || _library.IsShared && (marks.AddedByOtherApp || marks.HasOwnWork),
+                Shared = _library.IsShared, // Play Music Online lists every song then; in a plain folder it sees none
                 OwnWork = marks.HasOwnWork,
                 Bytes = usage.SongBytes.TryGetValue(t.Id, out long bytes) ? bytes : 0,
             };
@@ -44,6 +35,49 @@ public sealed class LibraryListHandler : CommandHandler<NoArgs, LibraryListResul
     {
         try { return library.LastUsed(id); }
         catch (TrackNotFoundException) { return null; }
+    }
+}
+
+/// <summary>
+/// <c>library.share</c>: shows whether the songs are shared, and turns it on for a person who said yes (Settings, or
+/// <c>--accept</c> typed in a terminal). The songs don't move here but at the next start.
+/// </summary>
+public sealed class LibraryShareHandler : CommandHandler<LibraryShareArgs, LibraryShareResult>
+{
+    private readonly LibrarySharing _sharing;
+    private readonly SharingRestart _restart;
+    private readonly LibraryMover _mover;
+
+    public LibraryShareHandler(LibrarySharing sharing, SharingRestart restart, LibraryMover mover) : base(CommandNames.LibraryShare)
+    {
+        _sharing = sharing;
+        _restart = restart;
+        _mover = mover;
+    }
+
+    // Not on the caller's thread: it reads folders and may ask another drive.
+    protected override Task<LibraryShareResult> RunAsync(LibraryShareArgs args, CommandContext context) => Task.Run(() => Run(args), context.Ct);
+
+    private LibraryShareResult Run(LibraryShareArgs args)
+    {
+        try
+        {
+            if (args.Accept) _sharing.TurnOn();
+            else if (args.Check) _sharing.Check();
+        }
+        catch (SharingRefusedException ex) { throw new CommandException(ex.Message, ex) { Code = ex.Code }; }
+
+        string folder = _sharing.Folder;
+        var move = _mover.Progress;
+        var (songs, bytes) = _sharing.ToMove();
+        return _sharing.State switch
+        {
+            SharingState.Unsupported => new LibraryShareResult(LibraryShareResult.Unsupported, folder),
+            SharingState.FolderNamed => new LibraryShareResult(LibraryShareResult.FolderNamed, folder),
+            SharingState.Off => new LibraryShareResult(LibraryShareResult.Off, folder, songs, bytes),
+            SharingState.TurnedOn => new LibraryShareResult(LibraryShareResult.TurnedOn, folder, Restarts: _restart.Plan == RestartPlan.WhenQuiet),
+            _ => new LibraryShareResult(LibraryShareResult.On, _sharing.InUse, MoveTotal: move.Total, MoveDone: move.Done, Moving: move.Moving, Waiting: move.Waiting),
+        };
     }
 }
 

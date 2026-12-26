@@ -28,8 +28,9 @@
 # feed." and "Check for Updates…" stays disabled. Both kinds carry Sparkle's defaults (automatic checks on, once a day);
 # the feed, the public EdDSA key and Sparkle itself are added only to a release.
 #
-# Songs of older versions: only a release moves them into the shared library by itself (StemReleaseBuild, see
-# Directory.Build.props). A dev build does it only with STEM_MOVE_LIBRARY=1 in its environment.
+# Sharing songs with Play Music Online: only a release lets the person turn it on, and then moves the songs of older
+# versions into the shared library (StemReleaseBuild, see Directory.Build.props). A dev build needs STEM_MOVE_LIBRARY=1
+# in its environment for both.
 #
 # Updates in a release: libstemupdater (native/shim/stemupdater-mac) beside the program, where DllImport finds it;
 # Sparkle.framework (native/build/fetch-sparkle.sh) in Contents/Frameworks with its XPC services removed (they are for

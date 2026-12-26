@@ -53,7 +53,7 @@ public sealed partial class StemLibrary
             var read = JsonFile.Read(path, out var numbers);
             if (read == JsonRead.Missing && attempt < 3)
             {
-                CreateLibraryFiles(path);
+                CreateLibraryFiles(Root);
                 continue;
             }
             if (read == JsonRead.Busy && _access is not null) return; // keep what was known
@@ -61,6 +61,10 @@ public sealed partial class StemLibrary
             return;
         }
     }
+
+    /// <summary>What this version may do with the library in a folder, or null when there is no <c>library.json</c>. Only reads.</summary>
+    internal static LibraryAccess? AccessOf(string root) =>
+        JsonFile.Read(Path.Combine(root, LibraryFormat.LibraryFile), out var numbers) == JsonRead.Missing ? null : Judge(numbers);
 
     private static LibraryAccess Judge(JsonObject? numbers)
     {
@@ -71,12 +75,13 @@ public sealed partial class StemLibrary
     }
 
     /// <summary>Makes the library, never writing over a file another app made at the same moment.</summary>
-    private void CreateLibraryFiles(string path)
+    internal static void CreateLibraryFiles(string root)
     {
-        Directory.CreateDirectory(Root);
+        string path = Path.Combine(root, LibraryFormat.LibraryFile);
+        Directory.CreateDirectory(root);
         int n = LibraryFormat.LibraryVersion;
         CreateNew(path, new JsonObject { ["library_format"] = n, ["min_reader"] = n, ["min_writer"] = n }.ToJsonString());
-        CreateNew(Path.Combine(Root, LibraryFormat.ReadMeFile), LibraryFormat.ReadMe);
+        CreateNew(Path.Combine(root, LibraryFormat.ReadMeFile), LibraryFormat.ReadMe);
 
         static void CreateNew(string path, string text)
         {

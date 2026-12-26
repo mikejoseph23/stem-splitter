@@ -12,6 +12,7 @@ public static class CommandNames
     public const string LibraryInfo = "library.info";
     public const string LibraryDelete = "library.delete";
     public const string LibraryKeep = "library.keep";
+    public const string LibraryShare = "library.share";
     public const string AppsList = "apps.list";
     public const string AppsRemove = "apps.remove";
     public const string ModelsList = "models.list";
@@ -75,6 +76,7 @@ public static class CommandCatalog
         new(CommandNames.LibraryInfo, "Show one track in the library.", CommandScope.Batch, typeof(LibraryInfoArgs), typeof(LibraryInfoResult)),
         new(CommandNames.LibraryDelete, "Remove a track from the library.", CommandScope.Batch, typeof(IdArgs), typeof(DeleteResult)),
         new(CommandNames.LibraryKeep, "Keep a song, so that it is never removed to make room, or stop keeping it (--on false). Live sessions are always kept.", CommandScope.Batch, typeof(LibraryKeepArgs), typeof(KeepResult)),
+        new(CommandNames.LibraryShare, "Show whether your songs are shared with Play Music Online. In a terminal, --accept turns it on: your split songs and live sessions move to the shared folder at the next start, and that can't be undone.", CommandScope.Batch, typeof(LibraryShareArgs), typeof(LibraryShareResult)),
         new(CommandNames.AppsList, "List the apps that may ask Stem Splitter to split songs.", CommandScope.Batch, typeof(NoArgs), typeof(AppsListResult)),
         new(CommandNames.AppsRemove, "Take away an app's permission to ask for splits. It has to ask again; a split it already asked for goes on.", CommandScope.Batch, typeof(AppsRemoveArgs), typeof(AppsRemoveResult)),
         new(CommandNames.ModelsList, "List the models and whether each is installed.", CommandScope.Batch, typeof(NoArgs), typeof(ModelsListResult)),

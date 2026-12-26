@@ -286,6 +286,8 @@ public class LibraryKeepViewTests
             Shot(ui, $"settings-{lang}");
             await ui.Vm.Settings.AllowedApps[0].RemoveCommand.ExecuteAsync(null);
             ui.Pump();
+            Whole(group, lang); // the row stays and says what that means
+            await ui.Vm.Settings.Close();
             Assert.False(group.IsVisible);
         }
         finally { CultureInfo.CurrentUICulture = before; }

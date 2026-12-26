@@ -56,7 +56,7 @@ internal sealed class Person(IApprovalPrompt question, string[] plan, Action<str
 {
     private int _asked;
 
-    public async Task<ApprovalAnswer> AskAsync(ApiCaller caller, CancellationToken close)
+    public async Task<ApprovalAnswer> AskAsync(ApiCaller caller, string? movesTo, CancellationToken close)
     {
         string[] step = plan[Math.Min(_asked++, plan.Length - 1)].Split(':');
         var main = await Dispatcher.UIThread.InvokeAsync(() =>
@@ -66,7 +66,7 @@ internal sealed class Person(IApprovalPrompt question, string[] plan, Action<str
             return window;
         });
         if (step[0] == "minimized") await Task.Delay(1500, CancellationToken.None); // it takes a moment to reach the Dock
-        var answer = question.AskAsync(caller, close);
+        var answer = question.AskAsync(caller, movesTo, close);
         await Task.Delay(1500, CancellationToken.None);
         await Dispatcher.UIThread.InvokeAsync(() =>
         {

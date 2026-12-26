@@ -44,6 +44,7 @@ public sealed class MoveLibraryTests : IDisposable
     public async Task The_app_moves_the_songs_at_its_start_and_their_tempos_and_loops_stay()
     {
         MakeSong();
+        TurnOn();
         await using var app = AppHost.Create(Options());
         app.Settings.SetTrackTempo(Id, new TrackTempo(Bpm: 93));
         app.Settings.SetTrackTempo("gone-htdemucs", new TrackTempo(Bpm: 80));
@@ -60,6 +61,13 @@ public sealed class MoveLibraryTests : IDisposable
         Assert.Equal(new[] { Id }, app.Settings.TrackTempoIds());
     }
 
+    /// <summary>What <c>library.share --accept</c>, Settings and Allow leave behind.</summary>
+    private void TurnOn()
+    {
+        Directory.CreateDirectory(Shared);
+        File.WriteAllBytes(Path.Combine(Shared, "sharing-on"), []);
+    }
+
     [Theory]
     [InlineData(false, "1", null)] // a single command, the MCP server
     [InlineData(true, null, null)] // a build from source
@@ -68,11 +76,12 @@ public sealed class MoveLibraryTests : IDisposable
     public async Task Anything_else_leaves_them_and_hides_none(bool moves, string? allowed, string? variable)
     {
         MakeSong();
+        TurnOn();
         await using var app = AppHost.Create(Options(moves, allowed, variable));
         await app.StartAsync();
         await app.Host.Get<LibraryMover>().Finished;
         Assert.True(Directory.Exists(Path.Combine(Older, Id)));
-        Assert.False(Directory.Exists(Shared));
+        Assert.Equal(new[] { "sharing-on" }, Directory.GetFileSystemEntries(Shared).Select(Path.GetFileName));
         Assert.Equal(variable is null ? 1 : 0, app.Library.List().Count);
         Assert.Equal(variable is null ? Older : Path.Combine(_home, "named"), app.Library.Root);
     }
@@ -100,6 +109,7 @@ public sealed class MoveLibraryTests : IDisposable
     public async Task A_song_that_cannot_be_moved_yet_does_not_hold_up_the_start_and_keeps_its_tempo()
     {
         MakeSong();
+        TurnOn();
         using var other = new StemLibrary(Older);
         Assert.True(other.AcquireWriter(Id));
         await using var app = AppHost.Create(Options());
@@ -118,8 +128,7 @@ public sealed class MoveLibraryTests : IDisposable
         MakeSong();
         const string problem = "Not enough room.";
         using var library = new StemLibrary(Older, new StemLibraryOptions { PlaceProblem = problem });
-        await using var host = StemSplitterHost.Create(HostOptions.ForTests(Path.Combine(Path.GetDirectoryName(Older)!, "other")));
-        var result = await new Core.Commands.Handlers.LibraryListHandler(library, host.Get<Core.LocalApi.ApprovedApps>()).HandleAsync(default, new CommandContext(null, CancellationToken.None));
+        var result = await new Core.Commands.Handlers.LibraryListHandler(library).HandleAsync(default, new CommandContext(null, CancellationToken.None));
         Assert.Contains(problem, System.Text.Json.JsonSerializer.Serialize(result, CommandJson.Options));
     }
 }

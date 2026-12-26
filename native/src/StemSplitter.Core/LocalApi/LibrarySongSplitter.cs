@@ -18,6 +18,8 @@ public sealed class LibrarySongSplitter : ISongSplitter, IDisposable
     private readonly Func<StemLibrary> _library;
     private readonly Func<JobManager> _jobs;
     private readonly Func<ApiReason?> _engine;
+    private readonly Func<ApiReason?> _sharing;
+    private readonly Func<string> _whyOff;
     // Held while a request is passed on and while a change is told, so a change from before a request is never taken for
     // the end of it. The worker is never called back from under its own lock, so the order is always this one, then its.
     private readonly object _gate = new();
@@ -27,8 +29,15 @@ public sealed class LibrarySongSplitter : ISongSplitter, IDisposable
     /// <param name="library">The library.</param>
     /// <param name="jobs">The worker.</param>
     /// <param name="engine">Null when a model is loaded, otherwise <see cref="ApiReason.Starting"/> or <see cref="ApiReason.ModelMissing"/>.</param>
-    public LibrarySongSplitter(Func<StemLibrary> library, Func<JobManager> jobs, Func<ApiReason?> engine)
+    /// <param name="sharing">
+    /// Null when sharing is on, otherwise <see cref="ApiReason.SharingOff"/> or <see cref="ApiReason.LibraryMoving"/>. Neither
+    /// changes before the app starts again, so they come before everything else, also while the app is starting.
+    /// </param>
+    /// <param name="whyOff">What stands in the way of turning sharing on, looked up when asked (<see cref="LibrarySharing.WhyOff"/>).</param>
+    public LibrarySongSplitter(Func<StemLibrary> library, Func<JobManager> jobs, Func<ApiReason?> engine, Func<ApiReason?>? sharing = null, Func<string>? whyOff = null)
     {
+        _whyOff = whyOff ?? (() => "off");
+        _sharing = sharing ?? (() => null);
         _library = library;
         _jobs = jobs;
         _engine = engine;
@@ -42,11 +51,15 @@ public sealed class LibrarySongSplitter : ISongSplitter, IDisposable
     {
         get
         {
+            if (_sharing() is { } sharing) return sharing;
             var engine = _engine();
             if (engine == ApiReason.Starting) return engine;
             return LibraryProblemNow() ?? engine ?? (_jobs().IsPaused ? ApiReason.LiveBusy : null);
         }
     }
+
+    /// <inheritdoc />
+    public string WhySharingIsOff() => _whyOff();
 
     /// <summary>
     /// Why the shared library as a whole can't be used, or null. This is the one place for it: whatever keeps every song
@@ -66,13 +79,13 @@ public sealed class LibrarySongSplitter : ISongSplitter, IDisposable
     }
 
     /// <summary>
-    /// This run still uses the older, plain folder. The songs there are not the ones other apps see, so it answers for none.
+    /// This run still uses the older, plain folder although sharing is on. The songs there are not the ones other apps see, so it answers for none.
     /// </summary>
     private bool NotMoved => _library().Options.Layout == LibraryLayout.Plain;
 
     /// <inheritdoc />
     public IReadOnlyList<SongProgress> QueueOf(string asker) =>
-        _engine() == ApiReason.Starting ? []
+        _sharing() is not null || _engine() == ApiReason.Starting ? []
             : _jobs().SplitQueue(asker).Select(Translate).Where(p => p.State is SongState.Queued or SongState.Splitting).ToList();
 
     /// <inheritdoc />
@@ -80,6 +93,7 @@ public sealed class LibrarySongSplitter : ISongSplitter, IDisposable
 
     private SongProgress Request(string asker, string song)
     {
+        if (_sharing() is { } sharing) throw new ApiRefusedException(sharing);
         if (_engine() == ApiReason.Starting) throw new ApiRefusedException(ApiReason.Starting);
         var jobs = _jobs();
         if (NotMoved) throw new ApiRefusedException(ApiReason.LibraryUnavailable);

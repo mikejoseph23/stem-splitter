@@ -50,6 +50,12 @@ public interface ISongSplitter
     /// </summary>
     ApiReason? NotReady { get; }
 
+    /// <summary>
+    /// With <see cref="ApiReason.SharingOff"/>: <c>disk_full</c>, <c>no_access</c>, <c>newer_format</c>, or <c>off</c> for everything
+    /// else, as things are now. It looks at the disk.
+    /// </summary>
+    string WhySharingIsOff() => "off";
+
     /// <summary>The songs <paramref name="asker"/> asked for that are queued or splitting, in the order they will be done.</summary>
     IReadOnlyList<SongProgress> QueueOf(string asker);
 

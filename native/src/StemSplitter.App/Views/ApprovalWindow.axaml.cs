@@ -21,7 +21,6 @@ public sealed partial class ApprovalWindow : Window
         AddHandler(KeyUpEvent, Swallow, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(PointerPressedEvent, Swallow, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(PointerReleasedEvent, Swallow, RoutingStrategies.Tunnel, handledEventsToo: true);
-        AutomationProperties.SetHelpText(ApprovalQuestion, ViewText.Get("Approval.ChangeLater") + " " + ViewText.Get("Approval.NoAnswer"));
     }
 
     private ApprovalViewModel? Vm => DataContext as ApprovalViewModel;
@@ -29,6 +28,8 @@ public sealed partial class ApprovalWindow : Window
     protected override void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
+        string says = Vm is { MovesText: { } moves } vm ? moves + " " + vm.MovesOnceText : ViewText.Get("Approval.ChangeLater");
+        AutomationProperties.SetHelpText(ApprovalQuestion, says + " " + ViewText.Get("Approval.NoAnswer"));
         Vm?.Appeared();
         ApprovalQuestion.Focus();
     }

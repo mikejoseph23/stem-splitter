@@ -168,5 +168,5 @@ public sealed class UnsupportedAppRelauncher : IAppRelauncher
     public Capability Supported => Capability.No(_reason);
 
     /// <inheritdoc />
-    public void RelaunchAfterExit(IReadOnlyDictionary<string, string?> changes) => throw new NotSupportedException(_reason);
+    public void RelaunchAfterExit(IReadOnlyDictionary<string, string?> changes, bool behind = false) => throw new NotSupportedException(_reason);
 }

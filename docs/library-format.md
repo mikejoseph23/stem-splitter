@@ -43,6 +43,7 @@ Part 2, format 3 (approved, not released yet):
 
 - [Words](#words)
 - [Where the shared library is](#where-the-shared-library-is)
+- [Sharing](#sharing)
 - [Layout](#layout)
 - [Song ids](#song-ids)
 - [library.json](#libraryjson)
@@ -79,7 +80,7 @@ Part 2, format 3 (approved, not released yet):
 The root is chosen in this order:
 
 1. The environment variable `STEM_CACHE_DIR`, if set (a leading `~` is expanded). Tests always set this to a temp folder.
-2. The per-OS default. From 2.2.0 on this is the older place, whose songs are moved to [the shared library](#where-the-shared-library-is):
+2. The per-OS default. From 2.2.0 on its songs move to [the shared library](#where-the-shared-library-is) once the person turns [sharing](#sharing) on:
 
 | OS | Library root |
 |---|---|
@@ -364,7 +365,7 @@ Tests MUST copy the library to a temp folder before opening it, because opening 
 
 ## Part 2: format 3, the shared library
 
-**Approved (Mike, 2026-12-25), not released yet.** Everything from here to the end is the contract for Stem Splitter 2.2.0 and for PMO's Library, not a description of a released program. Implemented in the code, C# and Python: everything about the library itself and its usual folder. Implemented in C# only, on purpose: [Moving older libraries](#moving-older-libraries).
+**Approved (Mike, 2026-12-25), not released yet.** Everything from here to the end is the contract for Stem Splitter 2.2.0 and for PMO's Library, not a description of a released program. Implemented in the code, C# and Python: everything about the library itself and its usual folder. Implemented in C# only, on purpose: turning [sharing](#sharing) on, and [Moving older libraries](#moving-older-libraries).
 
 ## Words
 
@@ -388,11 +389,21 @@ Three environment variables change this:
 1. `STEM_CACHE_DIR`, if set and not empty: **a plain folder of songs**, as in format 2. The song folders are directly in it. There is no `library.json`, no `songs/`, no `.moving/` and no `.api/`. Nothing is moved into it and the local API is off. The files inside a song folder follow Part 2 all the same.
 2. Otherwise `STEM_LIBRARY_DIR`, if set and not empty: a format 3 library in that folder instead of the usual one. Nothing is moved into it automatically.
 3. Otherwise, if `STEM_DATA_DIR` (Stem Splitter's settings and models) is set and not empty: a plain folder of songs, `library` in that folder, as in 1. Somebody who only gives an experiment its own settings must not reach the real library.
-4. Otherwise the folder in the table. Stem Splitter still uses the older folder, as a plain folder of songs, while it holds more split songs than the shared library and this program doesn't move them: see [Before the songs are moved](#before-the-songs-are-moved).
+4. Otherwise the older folder, as a plain folder of songs, until [sharing](#sharing) is on. Then the folder in the table. Even then Stem Splitter still uses the older folder while it holds more split songs than the shared library and this program doesn't move them: see [Before the songs are moved](#before-the-songs-are-moved).
 
 `STEM_CACHE_DIR` wins when both are set, because tests set it to stay away from the real library. PMO ignores `STEM_CACHE_DIR` and MAY honour `STEM_LIBRARY_DIR`. A leading `~` is expanded in both. On Windows choose a short folder: whole paths should stay well under 260 characters, because not every program can open longer ones.
 
 Don't share a plain folder with Stem Splitter 2.1.1 or older: it takes a song without `meta.json` for leftovers and deletes it when the same file is split.
+
+## Sharing
+
+Sharing is on when `sharing-on` exists or a song in `songs/` has a usable `meta.json`. Stem Splitter creates the file when the person turns sharing on, before it moves any song, and puts it back if it is missing. Nobody removes it. PMO only reads it. While sharing is off, Stem Splitter changes nothing in this folder except `.api/`.
+
+- That the folder exists says nothing: PMO makes it too, and may add songs before sharing is on. Those have no `meta.json`.
+- The person turns sharing on in two ways: "Turn on" in Stem Splitter's Settings (or `stem-splitter library share --accept`), or **Allow** when PMO asks ([Approval](local-api.md#approval)). It can't be turned off again. There is nothing to turn on under Linux.
+- Turning it on, in this order: check the free space, the numbers in `library.json` and that the folder can be written; make the folder, `library.json` and `Read me.txt`; write `sharing-on` last. Stopped before that last step, sharing is still off. The songs move when Stem Splitter starts the next time, which the app does by itself once nothing is playing, being split, recorded or exported.
+- The check makes an empty `.probe-*` folder and removes it at once, in the library folder, or in the nearest folder above it while there is none.
+- A library named by `STEM_LIBRARY_DIR` counts as on. The app and `stem-splitter host` write `sharing-on` there too.
 
 ## Layout
 
@@ -400,6 +411,7 @@ Don't share a plain folder with Stem Splitter 2.1.1 or older: it takes a song wi
 Shared Song Library/
   library.json              format numbers for the whole library
   Read me.txt               for people: what this folder is, and not to edit it
+  sharing-on                empty; present means Stem Splitter uses this library
   .api/endpoint.json        Mac: where the local API is listening (docs/local-api.md)
   .moving/                  songs being copied here from another drive
   songs/
@@ -419,9 +431,9 @@ Shared Song Library/
 ```
 
 - Every file and folder is optional except where a rule below needs it. A missing `songs/`, `parts/` or `mixes/` is an empty one.
-- The first app to need the library creates the folder, `library.json` and `Read me.txt`. An existing `Read me.txt` is never rewritten.
+- The first app to need the library creates the folder, `library.json` and `Read me.txt`. Stem Splitter needs it only once [sharing](#sharing) is on. An existing `Read me.txt` is never rewritten.
 - **`<random>`** is 12 lower-case hex characters for an id and at least 8 for a temporary name, from a secure random source.
-- **`keep`, `deleted` and `used`** are empty when written. Only their presence counts (and `used`'s time). A reader never looks inside.
+- **`sharing-on`, `keep`, `deleted` and `used`** are empty when written. Only their presence counts (and `used`'s time). A reader never looks inside.
 
 **What is a song.** An immediate subfolder of `songs/` whose name is a [song id](#song-ids). Everything else in `songs/` is passed over: other names, loose files, names starting with a dot, and copies made by hand such as `9121de8acf83f7a9-htdemucs copy`.
 
@@ -664,6 +676,7 @@ An app that changes a level while playing fades it over a few milliseconds. The 
 | File | Stem Splitter | PMO |
 |---|---|---|
 | `library.json`, `Read me.txt` | creates if missing | creates if missing |
+| `sharing-on` | creates, never removes | **never** |
 | `song.json`, `parts/`, `mixes/` | yes | yes |
 | `keep` | creates, removes | creates, removes |
 | `deleted` | creates | creates |
@@ -727,7 +740,7 @@ Stem Splitter only. In a format 3 library a new file is first [added](#adding-a-
 ## Deleting a song
 
 1. **Ask:** "Delete “{song}” from Stem Splitter and Play Music Online? The parts you added and your saved versions are deleted too. If it is playing in either app, it stops." Leave the middle sentence out when the song has no added parts and no saved versions.
-   - Both apps use these words. Stem Splitter uses them when Play Music Online added the song (`added_by` is `pmo`), when the song has added parts or saved versions, or when Play Music Online is an allowed app in [the local API](local-api.md). Otherwise it asks as it always did, without naming the other app.
+   - Both apps use these words. Stem Splitter uses these words whenever [sharing](#sharing) is on. In a plain folder of songs it asks as it always did, without naming the other app.
 2. **Mark:** create `deleted`. From then on the song is gone for both apps.
 3. **Both apps let go.** A splitting app stops before its next commit. A playing app fades out within about a second. Each closes **every** file it has open in the folder.
 4. **After three seconds, remove:** rename the folder to `songs/.trash-<song id>-<random>`, then delete that.
@@ -761,7 +774,7 @@ Nothing else is ever removed automatically. A program may delete its own tempora
 
 ## Moving older libraries
 
-Only Stem Splitter moves songs. PMO's sandbox can't see the old folder, which is the default library folder of [Part 1](#library-root). Nothing is moved when `STEM_CACHE_DIR`, `STEM_LIBRARY_DIR` or `STEM_DATA_DIR` is set, or when the library is read-only. Tests give the program both folders themselves.
+Only Stem Splitter moves songs. PMO's sandbox can't see the old folder, which is the default library folder of [Part 1](#library-root). Nothing is moved while [sharing](#sharing) is off, when `STEM_CACHE_DIR`, `STEM_LIBRARY_DIR` or `STEM_DATA_DIR` is set, or when the library is read-only. Tests give the program both folders themselves.
 
 1. At every start, look in the old folder. An older version may have added songs since last time.
 2. First finish the recovery of interrupted live sessions (`.live-*`) there.
@@ -788,18 +801,18 @@ Song ids don't change, so saved tempos and loops still match. Moved songs are no
 
 The window app and `stem-splitter host`. Only one of the two runs at a time (the control socket sees to that), and it stays open, so it can try a locked song again and finish a long copy. Single commands, the MCP server, the demo mode and the web version never move anything. If two movers ever do run together, each song's `writer.lock` in the old folder decides.
 
-A build from source moves nothing unless `STEM_MOVE_LIBRARY=1` is set. A released build needs nothing.
+A build from source neither turns sharing on nor moves anything unless `STEM_MOVE_LIBRARY=1` is set. A released build needs nothing but the person's yes.
 
 ### Before the songs are moved
 
-A program that doesn't move songs uses the folder with more split songs, and the shared library when both have the same number. Only folders with a valid song id and a usable `meta.json` count. So somebody who opens the web version or runs a command before the app has moved anything sees all their songs, in the old folder. After the move the next start uses the shared library. The choice is made once per run and creates nothing.
+While sharing is off every program uses the old folder. Once it is on, a program that doesn't move songs uses the folder with more split songs, and the shared library when both have the same number. Only folders with a valid song id and a usable `meta.json` count. So somebody who opens the web version or runs a command before the app has moved anything sees all their songs, in the old folder. After the move the next start uses the shared library. The choice is made once per run and creates nothing.
 
-With too little space the app chooses the same way: usually the old folder, but the shared library if most songs are already there. In the first case it still opens the local API at the shared library's place (`.api/`), so that PMO finds it, and answers `library_unavailable`, also for songs it has in the old folder. In both it tells the person.
+With too little space after sharing was turned on (the drive filled up in between) the app chooses the same way: usually the old folder, but the shared library if most songs are already there. In the first case it still opens the local API at the shared library's place (`.api/`), so that PMO finds it, and answers `library_unavailable`, also for songs it has in the old folder. In both it tells the person.
 
 ### Details of the move
 
 - Songs whose `meta.json` has a newer format than 2, and folders whose name isn't a valid song id here, stay where they are. So does the old copy of a song whose split in the shared library is in a newer format and has no original there, when the old copy has the only one.
-- A song in both places waits when the old copy would win and the one in the shared library was used in the last two minutes, because a program may be playing it.
+- A song in both places waits when the old copy would win and the one in the shared library was used in the last two minutes, because a program may be playing it. This applies only if the one in the shared library has a usable `meta.json`. A song that was only added plays from its original, which stays, so it gets its split also while it is open.
 - If the shared library's folder of the song has neither a usable `meta.json` nor an original that can be split, the old copy gives the split even on a tie.
 - Files only the old copy has (parts, saved versions, anything unknown) are copied into the shared library's folder before the old copy goes.
 

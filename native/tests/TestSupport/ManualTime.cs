@@ -26,7 +26,7 @@ internal sealed class ManualTime : TimeProvider
             due = _alarms.Where(a => a.Due <= _now).OrderBy(a => a.Due).ToList();
             foreach (var a in due) _alarms.Remove(a);
         }
-        foreach (var a in due) a.Fire();
+        foreach (var a in due) a.Fire(); // a repeating timer fires at most once for one move
     }
 
     /// <summary>How many timers are waiting; tests use it to know that a limit is running before they move time.</summary>
@@ -35,19 +35,31 @@ internal sealed class ManualTime : TimeProvider
     private sealed class Alarm(ManualTime owner, TimerCallback callback, object? state) : ITimer
     {
         public long Due;
-        public void Fire() => callback(state);
+        private TimeSpan _period = Timeout.InfiniteTimeSpan;
+        private bool _gone;
+        public void Fire()
+        {
+            callback(state);
+            lock (owner._gate)
+            {
+                if (_gone || _period <= TimeSpan.Zero || owner._alarms.Contains(this)) return;
+                Due = owner._now + _period.Ticks;
+                owner._alarms.Add(this);
+            }
+        }
         public bool Change(TimeSpan dueTime, TimeSpan period)
         {
             lock (owner._gate)
             {
                 owner._alarms.Remove(this);
+                _period = period;
                 if (dueTime == Timeout.InfiniteTimeSpan) return true;
                 Due = owner._now + dueTime.Ticks;
                 owner._alarms.Add(this);
             }
             return true;
         }
-        public void Dispose() { lock (owner._gate) owner._alarms.Remove(this); }
+        public void Dispose() { lock (owner._gate) { _gone = true; owner._alarms.Remove(this); } }
         public ValueTask DisposeAsync() { Dispose(); return ValueTask.CompletedTask; }
     }
 }

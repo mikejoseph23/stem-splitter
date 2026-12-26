@@ -18,12 +18,19 @@ public sealed class LoopbackTransport : ILocalApiTransport
 
     private readonly string _folder;
     private readonly Func<int, int, CallerVerdict> _check;
+    private readonly bool _makesLibrary;
+    private readonly object _endpoint = new();
 
     /// <param name="folder">The <c>.api</c> folder.</param>
     /// <param name="check">Given the client's port and ours, says who the client is.</param>
     /// <param name="availability">Whether the check can work here.</param>
-    public LoopbackTransport(string folder, Func<int, int, CallerVerdict> check, Capability availability)
+    /// <param name="makesLibrary">
+    /// Make the shared library's folder when it is not there. False while sharing is off: then the file is written only into a
+    /// folder that exists, now or at a later <see cref="ILocalApiListener.Announce"/>.
+    /// </param>
+    public LoopbackTransport(string folder, Func<int, int, CallerVerdict> check, Capability availability, bool makesLibrary = true)
     {
+        _makesLibrary = makesLibrary;
         _folder = folder;
         _check = check;
         Availability = availability;
@@ -43,8 +50,10 @@ public sealed class LoopbackTransport : ILocalApiTransport
         {
             socket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
             socket.Listen(16);
-            WriteEndpoint(((IPEndPoint)socket.LocalEndPoint!).Port, version);
-            return new Listener(this, socket);
+            var listener = new Listener(this, socket, ((IPEndPoint)socket.LocalEndPoint!).Port, version);
+            if (_makesLibrary) Directory.CreateDirectory(Path.GetDirectoryName(_folder)!); // with the usual access
+            Announce(listener.Port, version);
+            return listener;
         }
         catch (SocketException ex)
         {
@@ -58,9 +67,19 @@ public sealed class LoopbackTransport : ILocalApiTransport
         }
     }
 
+    private void Announce(int port, string version)
+    {
+        lock (_endpoint)
+        {
+            string library = Path.GetDirectoryName(_folder)!;
+            if (!Directory.Exists(library)) return;
+            if (ReadEndpoint() is { } there && there.Port == port && there.Pid == Environment.ProcessId || ServedByAnother()) return;
+            WriteEndpoint(port, version);
+        }
+    }
+
     private void WriteEndpoint(int port, string version)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(_folder)!); // the shared library, with the usual access
         if (OperatingSystem.IsWindows()) Directory.CreateDirectory(_folder);
         else Directory.CreateDirectory(_folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         string temp = EndpointFile + "." + Guid.NewGuid().ToString("N")[..12] + ".tmp";
@@ -133,12 +152,19 @@ public sealed class LoopbackTransport : ILocalApiTransport
     {
         private readonly LoopbackTransport _owner;
         private readonly Socket _socket;
+        private readonly string _version;
 
-        public Listener(LoopbackTransport owner, Socket socket)
+        public Listener(LoopbackTransport owner, Socket socket, int port, string version)
         {
             _owner = owner;
             _socket = socket;
+            Port = port;
+            _version = version;
         }
+
+        public int Port { get; }
+
+        public void Announce() => _owner.Announce(Port, _version);
 
         public async Task<ILocalApiConnection> AcceptAsync(CancellationToken ct)
         {

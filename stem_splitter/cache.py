@@ -163,9 +163,10 @@ def default_library() -> tuple[Path, bool]:
 
     ``STEM_CACHE_DIR`` (a plain folder of songs) wins over ``STEM_LIBRARY_DIR`` (a format 3
     library), because tests set it to stay away from the real one. With only ``STEM_DATA_DIR``: a plain
-    folder there, as in the app. Without any of them: the shared
-    library's usual folder, or the older folder while it holds more split songs. Only the app
-    moves songs from one to the other, so until it has run they are all still in the older one.
+    folder there, as in the app. Without any of them: the older
+    folder until the person shares the songs in the app, and after that the shared library's
+    usual folder, or still the older one while it holds more split songs. Only the app turns
+    sharing on and moves songs, so until it has run they are all still in the older one.
     """
     if os.environ.get("STEM_CACHE_DIR"):
         return default_cache_root(), False
@@ -174,7 +175,10 @@ def default_library() -> tuple[Path, bool]:
     if os.environ.get("STEM_DATA_DIR"):  # an experiment with the app: its own library, not the real one
         return Path(os.environ["STEM_DATA_DIR"]).expanduser() / "library", False
     shared, older = default_shared_root(), default_cache_root()
-    if _split_songs(older) > _split_songs(shared / lib.SONGS_FOLDER):
+    shared_songs = _split_songs(shared / lib.SONGS_FOLDER)
+    # A split song there means sharing as well as the file does: only this program writes one, and only once it is on.
+    sharing = shared_songs > 0 or (shared / lib.SHARING_FILE).is_file()
+    if not sharing or _split_songs(older) > shared_songs:
         return older, False
     return shared, True
 

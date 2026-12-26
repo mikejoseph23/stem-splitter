@@ -904,6 +904,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (Library.IsOpen) { Library.Close(); return; }
         if (Live.IsPickerOpen) { Live.ClosePicker(); return; }
         if (Guide.IsOpen) { Guide.Close(); return; }
+        if (Settings.IsOpen && Settings.Sharing.TakeBack()) return;
         if (Settings.IsOpen) { _ = Settings.Close(); return; }
         if (HasAlert) DismissAlert();
     }
