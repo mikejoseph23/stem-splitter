@@ -722,6 +722,7 @@ Stem Splitter only. In a format 3 library a new file is first [added](#adding-a-
 - **Stop keeping:** delete `keep`. If `meta.json` has `"pinned": true`, Stem Splitter also sets that to `false`, which needs `writer.lock`. PMO can't do that part, so the song stays kept.
 - `pinned` still counts and is still written for what it means today. New code uses `keep`.
 - Whoever adds a part or saves a version also creates `keep`, so that a person's own work is never cleaned up.
+- Showing a song in a list is not a reason to keep it. PMO creates `keep` only for a song a person adds to PMO, uses in a room, or gives a part or a saved version. Otherwise every song would be kept, and the clean-up would have nothing to remove.
 
 ## Deleting a song
 
