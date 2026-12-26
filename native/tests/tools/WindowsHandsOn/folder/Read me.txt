@@ -1,0 +1,80 @@
+STEM SPLITTER ON WINDOWS: 10 MINUTES OF LOOKING
+
+Everything happens in this folder, with made-up songs. Your own songs
+and settings are not touched.
+
+The black window of file 2 stands in for Play Music Online. It counts
+down 8 seconds, asks, and then says what happened. When it says so,
+any key closes it.
+
+If you see something different from what is written here, write down the
+number of the step and what you saw. A screenshot is even better.
+
+
+PART 1: THE QUESTION
+
+1. Double-click "1 Start Stem Splitter".
+   You should see: Stem Splitter with four songs in its library.
+
+2. BEHIND ANOTHER WINDOW. Double-click "2 Ask for permission in 8
+   seconds", then put a big window (a browser) over everything and
+   click in it.
+   You should see: a small window in front of the browser that asks
+   "Allow Play Music Online (development) to split songs with Stem
+   Splitter?". The big window of Stem Splitter stays behind.
+   Write down: does the button in the taskbar flash?
+
+3. Wait a second and press Return. Then click on an empty spot in the
+   question, and press Return again.
+   You should see: nothing happens. The question stays.
+   Now click "Don't allow".
+   You should see: the question goes away and you are back in the
+   browser. The black window says you chose Don't allow.
+
+4. MINIMIZED. Minimize Stem Splitter. Double-click file 2 again and
+   click in the browser.
+   You should see: the question in front, and Stem Splitter still
+   minimized. Click "Don't allow".
+
+5. FULL SCREEN. Double-click file 2 again, click in the browser and
+   press F11 within the 8 seconds.
+   Write down: does the question appear over the full screen? If not,
+   leave full screen with F11: is the question there, does the taskbar
+   button flash?
+   Click "Don't allow". Leave full screen with F11.
+
+
+PART 2: ALLOW, AND THE RESTART
+
+6. Bring the Stem Splitter window back. Double-click file 2 again, put
+   the browser over everything and click in it. Click "Allow".
+   You should see: Stem Splitter closes and comes back by itself within
+   a few seconds. It stays BEHIND the browser.
+   The black window should end with "Everything works".
+
+7. Double-click "3 Show where the songs are".
+   You should see: Sharing is ON, 0 songs in the old folder, 4 songs in
+   the shared folder. Stem Splitter shows the same four songs.
+
+
+PART 3: TURN IT ON IN SETTINGS
+
+8. Double-click "Reset the test", wait until its window closes, then
+   double-click file 1.
+   In Stem Splitter open Settings, "Model and songs". Under "Share songs
+   with Play Music Online" click "Turn on", then "Move and restart".
+   You should see: it closes and comes back by itself, this time in
+   front. File 3 shows 4 songs in the shared folder.
+
+9. WHILE A SONG PLAYS. Reset the test and start Stem Splitter again.
+   Play "Test song three (one minute)". It is a quiet tone. While it
+   plays, turn sharing on as in step 8.
+   You should see: a line that says Stem Splitter restarts as soon as
+   nothing is playing. The song goes on.
+   Close Settings and pause the song. Count.
+   You should see: about 10 seconds later it closes and comes back.
+
+
+WHEN YOU ARE DONE
+
+Double-click "Remove everything" and press Y. This folder is then gone.

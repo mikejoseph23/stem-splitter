@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- For a person to try the approval question and the restart on Windows (make.sh). It has Play Music Online's file name,
+       which is all a development build of Stem Splitter asks of a development build of Play Music Online. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>PlayMusicOnline</AssemblyName>
+    <RootNamespace>WindowsHandsOn</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\StemSplitter.Core\StemSplitter.Core.csproj" />
+  </ItemGroup>
+</Project>
