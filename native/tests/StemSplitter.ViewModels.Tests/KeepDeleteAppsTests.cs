@@ -392,6 +392,10 @@ public class KeepDeleteAppsTests
 
         await app.RemoveCommand.ExecuteAsync(null);
         Assert.Empty(library.Apps);
+        await vm.Settings.RefreshApps(); // the app's own list changed, so it is read again
+        Assert.Same(app, Assert.Single(vm.Settings.AllowedApps)); // says so until Settings closes
+        Assert.Equal((true, "Removed. It can't split songs any more."), (app.IsRemoved, app.StatusText));
+        await vm.Settings.Close();
         Assert.False(vm.Settings.HasAllowedApps);
     }
 
@@ -399,7 +403,7 @@ public class KeepDeleteAppsTests
     public async Task The_approval_question_hears_nothing_in_its_first_half_second()
     {
         var time = new ManualTime();
-        var vm = new ApprovalViewModel("Play Music Online", time);
+        var vm = new ApprovalViewModel("Play Music Online", time: time);
         vm.AllowCommand.Execute(null); // not on screen yet
         vm.Appeared();
         time.Advance(TimeSpan.FromMilliseconds(499));

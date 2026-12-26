@@ -1516,6 +1516,10 @@
       "source": "This copy is not running from an app bundle, so it cannot restart itself.",
       "state": "needs_review"
     },
+    "Relaunch.NotAProgram": {
+      "source": "This copy was not started as an app of its own, so it cannot restart itself.",
+      "state": "needs_review"
+    },
     "Settings.DecoderUnknown": {
       "source": "Unknown decoder '{0}'. Choose one of: {1}.",
       "state": "needs_review"
@@ -1538,6 +1542,34 @@
     },
     "Settings.SaveFailed": {
       "source": "The settings could not be saved to {0}: {1}",
+      "state": "needs_review"
+    },
+    "Sharing.FolderNamed": {
+      "source": "The song folder was set outside the app, so sharing can't be changed here.",
+      "state": "needs_review"
+    },
+    "Sharing.Newer": {
+      "source": "A newer app has updated this folder. Update Stem Splitter first.",
+      "state": "needs_review"
+    },
+    "Sharing.NoAccess": {
+      "source": "Stem Splitter can't write to this folder. Check its permissions.",
+      "state": "needs_review"
+    },
+    "Sharing.NoOtherApp": {
+      "source": "There is no Play Music Online for this system, so there is nothing to share songs with.",
+      "state": "needs_review"
+    },
+    "Sharing.NoSpace": {
+      "source": "There isn't enough free space on the drive with your Music folder. Free up {0:0.0} GB.",
+      "state": "needs_review"
+    },
+    "Sharing.NoSpaceWindows": {
+      "source": "There isn't enough free space on the drive with the shared folder. Free up {0:0.0} GB.",
+      "state": "needs_review"
+    },
+    "Sharing.SourceBuild": {
+      "source": "This is a test build. It turns sharing on only when it is started with STEM_MOVE_LIBRARY=1.",
       "state": "needs_review"
     },
     "Shell.Linux.NoOpener": {
@@ -1822,6 +1854,14 @@
     }
   },
   "app-ui": {
+    "Approval.Moves": {
+      "source": "Your split songs and live sessions then move to {0}, where both apps can use them. Your own music files stay where they are.",
+      "state": "needs_review"
+    },
+    "Approval.MovesOnce": {
+      "source": "The move can't be undone, and Stem Splitter restarts for it. You can take back the permission in Settings.",
+      "state": "needs_review"
+    },
     "Approval.Question": {
       "source": "Allow {0} to split songs with Stem Splitter?",
       "state": "needs_review"
@@ -2610,6 +2650,14 @@
       "source": "Allowed on {0}",
       "state": "needs_review"
     },
+    "Settings.AppRemoved": {
+      "source": "Removed. It can't split songs any more.",
+      "state": "needs_review"
+    },
+    "Settings.AppRemovedShared": {
+      "source": "Removed. It can't split songs any more, but it can still use your shared songs.",
+      "state": "needs_review"
+    },
     "Settings.Checking": {
       "source": "Checking this computer",
       "state": "needs_review"
@@ -2664,6 +2712,74 @@
     },
     "Settings.Welcome": {
       "source": "Welcome to Stem Splitter",
+      "state": "needs_review"
+    },
+    "Sharing.AllowFailed": {
+      "source": "Play Music Online is allowed, but sharing songs couldn't be turned on. {0}",
+      "state": "needs_review"
+    },
+    "Sharing.Ask.One": {
+      "source": "Move {0} song ({1} GB) and share it from now on? Stem Splitter restarts for this. You can't turn it off again.",
+      "state": "needs_review"
+    },
+    "Sharing.Ask.Other": {
+      "source": "Move {0} songs ({1} GB) and share them from now on? Stem Splitter restarts for this. You can't turn it off again.",
+      "state": "needs_review"
+    },
+    "Sharing.AskNoSongs": {
+      "source": "Share songs from now on? Stem Splitter restarts for this. You can't turn it off again.",
+      "state": "needs_review"
+    },
+    "Sharing.ByHand": {
+      "source": "Quit Stem Splitter and open it again. Your songs move then.",
+      "state": "needs_review"
+    },
+    "Sharing.InUse.One": {
+      "source": "{0} song is still in use and moves later.",
+      "state": "needs_review"
+    },
+    "Sharing.InUse.Other": {
+      "source": "{0} songs are still in use and move later.",
+      "state": "needs_review"
+    },
+    "Sharing.Moving": {
+      "source": "Moving your songs: {0} of {1}. You can keep working. Each song appears when it is complete.",
+      "state": "needs_review"
+    },
+    "Sharing.NameWithState": {
+      "source": "{0}, {1}",
+      "state": "needs_review"
+    },
+    "Sharing.Off": {
+      "source": "Moves your split songs and live sessions to {0}, where both apps can use them. Your own music files stay where they are.",
+      "state": "needs_review"
+    },
+    "Sharing.OffMac": {
+      "source": "Moves your split songs and live sessions to {0}, where both apps can use them. Your own music files stay where they are. It also protects live sessions. They are the only copy, and macOS may empty the folder they are in now.",
+      "state": "needs_review"
+    },
+    "Sharing.On": {
+      "source": "Your songs are in {0}. This can't be turned off.",
+      "state": "needs_review"
+    },
+    "Sharing.OnWord": {
+      "source": "On",
+      "state": "needs_review"
+    },
+    "Sharing.Title": {
+      "source": "Share songs with Play Music Online",
+      "state": "needs_review"
+    },
+    "Sharing.TryAgain": {
+      "source": "Try again",
+      "state": "needs_review"
+    },
+    "Sharing.TurnOn": {
+      "source": "Turn on",
+      "state": "needs_review"
+    },
+    "Sharing.Waiting": {
+      "source": "Stem Splitter restarts and moves your songs as soon as nothing is playing, being split or recorded.",
       "state": "needs_review"
     },
     "Shortcut.AltKey": {
@@ -3922,6 +4038,26 @@
     },
     "Settings.UpdatesSection": {
       "source": "Updates",
+      "state": "needs_review"
+    },
+    "Sharing.Cancel": {
+      "source": "Cancel",
+      "state": "needs_review"
+    },
+    "Sharing.Confirm": {
+      "source": "Move and restart",
+      "state": "needs_review"
+    },
+    "Sharing.FolderNamed": {
+      "source": "This folder was set outside the app, so sharing can't be changed here.",
+      "state": "needs_review"
+    },
+    "Sharing.Section": {
+      "source": "Shared songs",
+      "state": "needs_review"
+    },
+    "Sharing.SongFolder": {
+      "source": "Song folder",
       "state": "needs_review"
     },
     "Shortcuts.Close": {

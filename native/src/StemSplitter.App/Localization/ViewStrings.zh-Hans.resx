@@ -1000,4 +1000,24 @@
     <value>增加每个速度的遍数</value>
     <comment>Accessibility name of the plus button beside the trainer's passes at each speed.</comment>
   </data>
+  <data name="Sharing.Section" xml:space="preserve">
+    <value>共享的歌曲</value>
+    <comment>Settings, Model and songs: section heading over the setting Share songs with Play Music Online.</comment>
+  </data>
+  <data name="Sharing.Confirm" xml:space="preserve">
+    <value>移动并重新启动</value>
+    <comment>Button: yes to the question whether to move the songs and share them. The app restarts for it.</comment>
+  </data>
+  <data name="Sharing.Cancel" xml:space="preserve">
+    <value>取消</value>
+    <comment>Button: no to the question whether to move the songs and share them.</comment>
+  </data>
+  <data name="Sharing.SongFolder" xml:space="preserve">
+    <value>歌曲文件夹</value>
+    <comment>Settings, Shared songs: title over the path of the song folder when a variable set it outside the app.</comment>
+  </data>
+  <data name="Sharing.FolderNamed" xml:space="preserve">
+    <value>此文件夹是在应用之外设置的，因此无法在这里更改共享。</value>
+    <comment>Settings, Shared songs: under the path of the song folder. Only developers see it.</comment>
+  </data>
 </root>

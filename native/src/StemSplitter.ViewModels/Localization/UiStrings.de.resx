@@ -1288,4 +1288,88 @@
     <value>Tempotrainer stoppen</value>
     <comment>Accessibility name of the speed readout while the speed trainer runs (clicking it stops the trainer).</comment>
   </data>
+  <data name="Sharing.Title" xml:space="preserve">
+    <value>Songs mit Play Music Online teilen</value>
+    <comment>Settings, Model and songs, Shared songs: sharing the split songs with the app Play Music Online. Title of the setting. Play Music Online is an app name.</comment>
+  </data>
+  <data name="Sharing.OffMac" xml:space="preserve">
+    <value>Verschiebt Ihre getrennten Songs und Live-Sitzungen nach {0}, wo beide Apps sie nutzen können. Ihre eigenen Musikdateien bleiben, wo sie sind. Das schützt auch Live-Sitzungen. Sie sind die einzige Kopie, und macOS kann ihren jetzigen Ordner leeren.</value>
+    <comment>Settings, Model and songs, Shared songs: sharing the split songs with the app Play Music Online. macOS, while it is off: what turning it on does. {0} is a folder, ~/Music/Shared Song Library. "Moves" has the setting as its subject.</comment>
+  </data>
+  <data name="Sharing.Off" xml:space="preserve">
+    <value>Verschiebt Ihre getrennten Songs und Live-Sitzungen nach {0}, wo beide Apps sie nutzen können. Ihre eigenen Musikdateien bleiben, wo sie sind.</value>
+    <comment>Settings, Model and songs, Shared songs: sharing the split songs with the app Play Music Online. Windows, while it is off: what turning it on does. {0} is a folder. "Moves" has the setting as its subject.</comment>
+  </data>
+  <data name="Sharing.On" xml:space="preserve">
+    <value>Ihre Songs sind in {0}. Das lässt sich nicht ausschalten.</value>
+    <comment>Settings, Model and songs, Shared songs: sharing the split songs with the app Play Music Online. Once it is on. {0} is a folder.</comment>
+  </data>
+  <data name="Sharing.TurnOn" xml:space="preserve">
+    <value>Einschalten</value>
+    <comment>Settings, Model and songs, Shared songs: sharing the split songs with the app Play Music Online. Button. It asks once more before anything happens.</comment>
+  </data>
+  <data name="Sharing.TryAgain" xml:space="preserve">
+    <value>Erneut versuchen</value>
+    <comment>Settings, Model and songs, Shared songs: sharing the split songs with the app Play Music Online. The same button after a try that failed, for example because the drive is full.</comment>
+  </data>
+  <data name="Sharing.OnWord" xml:space="preserve">
+    <value>Ein</value>
+    <comment>Settings, Model and songs, Shared songs: sharing the split songs with the app Play Music Online. Beside a check mark, in place of the button Turn on: the setting is on.</comment>
+  </data>
+  <data name="Sharing.NameWithState" xml:space="preserve">
+    <value>{0}, {1}</value>
+    <comment>Settings, Model and songs, Shared songs: sharing the split songs with the app Play Music Online. What a screen reader says for the button or the word On: {0} is the setting's title, {1} is Turn on, Try again or On.</comment>
+  </data>
+  <data name="Sharing.Ask.One" xml:space="preserve">
+    <value>{0} Song ({1} GB) verschieben und ab jetzt teilen? Stem Splitter startet dafür neu. Sie können das nicht wieder ausschalten.</value>
+    <comment>Settings, Model and songs, Shared songs: sharing the split songs with the app Play Music Online. The question after Turn on. {0} is 1, {1} a size such as 0.4. The buttons are Move and restart, and Cancel.</comment>
+  </data>
+  <data name="Sharing.Ask.Other" xml:space="preserve">
+    <value>{0} Songs ({1} GB) verschieben und ab jetzt teilen? Stem Splitter startet dafür neu. Sie können das nicht wieder ausschalten.</value>
+    <comment>Settings, Model and songs, Shared songs: sharing the split songs with the app Play Music Online. The question after Turn on. {0} is a number of songs, {1} a size such as 12.4. The buttons are Move and restart, and Cancel.</comment>
+  </data>
+  <data name="Sharing.AskNoSongs" xml:space="preserve">
+    <value>Songs ab jetzt teilen? Stem Splitter startet dafür neu. Sie können das nicht wieder ausschalten.</value>
+    <comment>Settings, Model and songs, Shared songs: sharing the split songs with the app Play Music Online. The question after Turn on when there are no songs yet.</comment>
+  </data>
+  <data name="Sharing.Waiting" xml:space="preserve">
+    <value>Stem Splitter startet neu und verschiebt Ihre Songs, sobald nichts mehr abgespielt, getrennt oder aufgenommen wird.</value>
+    <comment>Settings, Model and songs, Shared songs: sharing the split songs with the app Play Music Online. Right after it was turned on.</comment>
+  </data>
+  <data name="Sharing.ByHand" xml:space="preserve">
+    <value>Beenden Sie Stem Splitter und öffnen Sie die App erneut. Ihre Songs werden dann verschoben.</value>
+    <comment>Settings, Model and songs, Shared songs: sharing the split songs with the app Play Music Online. Right after it was turned on, when the app could not restart by itself.</comment>
+  </data>
+  <data name="Sharing.Moving" xml:space="preserve">
+    <value>Ihre Songs werden verschoben: {0} von {1}. Sie können weiterarbeiten. Jeder Song erscheint, sobald er vollständig ist.</value>
+    <comment>Settings, Model and songs, Shared songs: sharing the split songs with the app Play Music Online. Under a progress bar while the songs move. {0} and {1} are numbers of songs, such as 12 of 34.</comment>
+  </data>
+  <data name="Sharing.InUse.One" xml:space="preserve">
+    <value>{0} Song wird noch benutzt und später verschoben.</value>
+    <comment>Settings, Model and songs, Shared songs: sharing the split songs with the app Play Music Online. After the move. {0} is 1.</comment>
+  </data>
+  <data name="Sharing.InUse.Other" xml:space="preserve">
+    <value>{0} Songs werden noch benutzt und später verschoben.</value>
+    <comment>Settings, Model and songs, Shared songs: sharing the split songs with the app Play Music Online. After the move. {0} is a number of songs.</comment>
+  </data>
+  <data name="Sharing.AllowFailed" xml:space="preserve">
+    <value>Play Music Online ist erlaubt, aber das Teilen der Songs konnte nicht eingeschaltet werden. {0}</value>
+    <comment>Alert in the main window after Allow in the approval question. {0} is a full sentence with the reason. Play Music Online is an app name.</comment>
+  </data>
+  <data name="Settings.AppRemoved" xml:space="preserve">
+    <value>Entfernt. Die App kann keine Songs mehr trennen.</value>
+    <comment>Settings, General, Apps that can split songs: in place of the date after Remove, until Settings closes. "It" is the app above.</comment>
+  </data>
+  <data name="Settings.AppRemovedShared" xml:space="preserve">
+    <value>Entfernt. Die App kann keine Songs mehr trennen, Ihre gemeinsamen Songs aber weiter nutzen.</value>
+    <comment>Settings, General, Apps that can split songs: in place of the date after Remove, until Settings closes, when songs are shared. "It" is the app above.</comment>
+  </data>
+  <data name="Approval.Moves" xml:space="preserve">
+    <value>Ihre getrennten Songs und Live-Sitzungen werden dann nach {0} verschoben, wo beide Apps sie nutzen können. Ihre eigenen Musikdateien bleiben, wo sie sind.</value>
+    <comment>Under the question whether another app may split songs, when Allow also turns on sharing. {0} is a folder.</comment>
+  </data>
+  <data name="Approval.MovesOnce" xml:space="preserve">
+    <value>Das lässt sich nicht rückgängig machen, und Stem Splitter startet dafür neu. Die Erlaubnis können Sie in den Einstellungen zurücknehmen.</value>
+    <comment>After the sentence that the songs move, in the question whether another app may split songs.</comment>
+  </data>
 </root>

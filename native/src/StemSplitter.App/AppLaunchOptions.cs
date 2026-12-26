@@ -1,4 +1,5 @@
 using StemSplitter.Core.LocalApi;
+using StemSplitter.Core.Platform;
 
 namespace StemSplitter.App;
 
@@ -22,6 +23,9 @@ public sealed record AppLaunchOptions(bool Mock, bool FirstRun, bool CpuTier, bo
     /// <summary>What <see cref="ShowEnvironmentVariable"/> asks to open, or null.</summary>
     public string? Show { get; init; }
 
+    /// <summary>The window opens without coming to the front: the app restarted itself while the person was in another one.</summary>
+    public bool Behind { get; init; }
+
     /// <summary>The <c>stem-splitter://</c> link Windows started the app with, or null. (macOS delivers links as events.)</summary>
     public AppLink? Link { get; init; }
 
@@ -35,6 +39,7 @@ public sealed record AppLaunchOptions(bool Mock, bool FirstRun, bool CpuTier, bo
         args.Contains("--cpu"),
         args.Contains("--simulate-source") || Environment.GetEnvironmentVariable(SimulateEnvironmentVariable) == "1")
     {
+        Behind = args.Contains(AppRestart.BehindSwitch),
         Show = Environment.GetEnvironmentVariable(ShowEnvironmentVariable) is { Length: > 0 } show ? show : null,
     };
 }

@@ -27,13 +27,13 @@ public sealed class WindowApprovalPrompt : IApprovalPrompt
     public static IApprovalPrompt Create(IServiceProvider services) => new WindowApprovalPrompt(services.GetRequiredService<IAttention>());
 
     /// <inheritdoc />
-    public Task<ApprovalAnswer> AskAsync(ApiCaller app, CancellationToken close) =>
-        Dispatcher.UIThread.InvokeAsync(() => ShowAsync(app, close));
+    public Task<ApprovalAnswer> AskAsync(ApiCaller app, string? movesTo, CancellationToken close) =>
+        Dispatcher.UIThread.InvokeAsync(() => ShowAsync(app, movesTo, close));
 
-    private async Task<ApprovalAnswer> ShowAsync(ApiCaller app, CancellationToken close)
+    private async Task<ApprovalAnswer> ShowAsync(ApiCaller app, string? movesTo, CancellationToken close)
     {
         if (close.IsCancellationRequested) return ApprovalAnswer.NoAnswer;
-        var vm = new ApprovalViewModel(app.Name, _time);
+        var vm = new ApprovalViewModel(app.Name, movesTo, _time);
         var window = new ApprovalWindow { DataContext = vm };
         using var withdrawn = close.Register(vm.Withdraw);
         IDisposable? signal = null;

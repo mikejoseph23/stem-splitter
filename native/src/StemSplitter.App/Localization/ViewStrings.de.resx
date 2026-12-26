@@ -1000,4 +1000,24 @@
     <value>Mehr Durchgänge pro Tempo</value>
     <comment>Accessibility name of the plus button beside the trainer's passes at each speed.</comment>
   </data>
+  <data name="Sharing.Section" xml:space="preserve">
+    <value>Gemeinsame Songs</value>
+    <comment>Settings, Model and songs: section heading over the setting Share songs with Play Music Online.</comment>
+  </data>
+  <data name="Sharing.Confirm" xml:space="preserve">
+    <value>Verschieben und neu starten</value>
+    <comment>Button: yes to the question whether to move the songs and share them. The app restarts for it.</comment>
+  </data>
+  <data name="Sharing.Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+    <comment>Button: no to the question whether to move the songs and share them.</comment>
+  </data>
+  <data name="Sharing.SongFolder" xml:space="preserve">
+    <value>Song-Ordner</value>
+    <comment>Settings, Shared songs: title over the path of the song folder when a variable set it outside the app.</comment>
+  </data>
+  <data name="Sharing.FolderNamed" xml:space="preserve">
+    <value>Dieser Ordner wurde außerhalb der App festgelegt. Das Teilen lässt sich hier deshalb nicht ändern.</value>
+    <comment>Settings, Shared songs: under the path of the song folder. Only developers see it.</comment>
+  </data>
 </root>

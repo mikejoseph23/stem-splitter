@@ -10,6 +10,7 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        AppRestart.WaitForPrevious(args); // a restart: the copy before this one still owns the library and its links
         // The composition root builds every service once; the Application gets the host through its constructor, and
         // the window starts it (the model loads behind the window, not before it).
         // STEM_DEMO=1 (screenshots and demos only) swaps in a silent device and simulated capture sources.

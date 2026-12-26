@@ -19,15 +19,26 @@ public sealed partial class ApprovalViewModel : ObservableObject
     private long? _appeared;
 
     /// <param name="appName">The app's name from our own list, never from its message.</param>
+    /// <param name="movesTo">Allow also turns sharing on: the folder the songs move to. Null when it only allows.</param>
     /// <param name="time">The clock (tests).</param>
-    public ApprovalViewModel(string appName, TimeProvider? time = null)
+    public ApprovalViewModel(string appName, string? movesTo = null, TimeProvider? time = null)
     {
+        MovesText = movesTo is null ? null : UiText.Format("Approval.Moves", SharingViewModel.ShortPath(movesTo, Core.Platform.PlatformWording.Current));
         _time = time ?? TimeProvider.System;
         Question = UiText.Format("Approval.Question", appName);
     }
 
     /// <summary>"Allow Play Music Online to split songs with Stem Splitter?"</summary>
     public string Question { get; }
+
+    /// <summary>"Your split songs and live sessions then move to …", or null when sharing is on or can't be turned on.</summary>
+    public string? MovesText { get; }
+
+    /// <summary>"The move can't be undone, and Stem Splitter restarts for it. …"</summary>
+    public string MovesOnceText { get; } = UiText.Get("Approval.MovesOnce");
+
+    /// <summary>Allow only allows, which can be changed later.</summary>
+    public bool OnlyAllows => MovesText is null;
 
     /// <summary>Completes with the first answer.</summary>
     public Task<ApprovalAnswer> Answer => _answer.Task;

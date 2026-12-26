@@ -75,6 +75,10 @@
       <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
+    <!-- A screen reader says these when they change. -->
+    <Style Selector="TextBlock.announced">
+      <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
+    </Style>
     <Style Selector="TextBlock.label">
       <Setter Property="MinWidth" Value="98" />
       <Setter Property="VerticalAlignment" Value="Center" />
@@ -178,10 +182,10 @@
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,0,0,8">
                           <StackPanel Spacing="4" VerticalAlignment="Center">
                             <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding AllowedText}" FontSize="14" Foreground="{StaticResource Ink3Brush}" TextWrapping="Wrap" />
+                            <TextBlock Classes.announced="{Binding IsRemoved}" Text="{Binding StatusText}" FontSize="14" Foreground="{StaticResource Ink3Brush}" TextWrapping="Wrap" />
                           </StackPanel>
                           <Button Name="RemoveApp" FocusAdorner="{StaticResource KeyFocusInside}" Grid.Column="1" Theme="{StaticResource GearButton}" Classes="quiet" Content="{l:Tr Settings.RemoveApp}"
-                                  Command="{Binding RemoveCommand}" AutomationProperties.Name="{Binding RemoveName}" VerticalAlignment="Center" />
+                                  Command="{Binding RemoveCommand}" IsVisible="{Binding !IsRemoved}" Click="OnRemoveApp" AutomationProperties.Name="{Binding RemoveName}" VerticalAlignment="Center" />
                         </Grid>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -240,6 +244,63 @@
                     </StackPanel>
                   </Grid>
                 </Border>
+
+                <!-- Sharing with Play Music Online. Not on Linux, and not in the first-run sheet. Once on, there is nothing to press. -->
+                <StackPanel Name="SharingGroup" Spacing="6" IsVisible="{Binding Settings.ShowsSharing}">
+                  <TextBlock Classes="section" Text="{l:Tr Sharing.Section}" />
+                  <StackPanel DataContext="{Binding Settings.Sharing}" x:DataType="vm:SharingViewModel" Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" IsVisible="{Binding !IsFolderNamed}">
+                      <StackPanel Spacing="4" VerticalAlignment="Center">
+                        <TextBlock Name="SharingTitle" Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Name="SharingBody" Text="{Binding Body}" IsVisible="{Binding Body, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" FontSize="14" Foreground="{StaticResource Ink3Brush}" TextWrapping="Wrap" />
+                        <Button Name="SharingFolderLink" Classes="link" Padding="4,1" Margin="-4,2,0,-1" FontSize="14" HorizontalAlignment="Left" Command="{Binding ShowFolderCommand}" IsVisible="{Binding IsInUse}"
+                                Content="{Binding ShowFolderText}" AutomationProperties.Name="{Binding ShowFolderText}" />
+                      </StackPanel>
+                      <Button Name="SharingTurnOn" Grid.Column="1" FocusAdorner="{StaticResource KeyFocusInside}" Theme="{StaticResource GearButton}" Classes="quiet" VerticalAlignment="Center"
+                              Content="{Binding TurnOnText}" Command="{Binding TurnOnCommand}" IsVisible="{Binding ShowsTurnOn}"
+                              AutomationProperties.Name="{Binding TurnOnName}" AutomationProperties.HelpText="{Binding Body}" />
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" IsVisible="{Binding IsOn}">
+                        <Panel Width="26" Height="26">
+                          <Ellipse Fill="#1E3A2A" />
+                          <c:StrokeIcon Data="{StaticResource IconCheck}" Width="16" Height="16" StrokeThickness="2.4" Foreground="{StaticResource OkBrush}" />
+                        </Panel>
+                        <TextBlock Name="SharingOn" Text="{Binding OnText}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" AutomationProperties.Name="{Binding OnName}" />
+                      </StackPanel>
+                    </Grid>
+
+                    <!-- The question, in place like the delete question: Cancel has the focus, Esc takes it back. -->
+                    <Border Name="SharingQuestion" PropertyChanged="OnSharingQuestionChanged" IsVisible="{Binding IsAsking}" Padding="16" CornerRadius="10"
+                            BorderThickness="1" BorderBrush="{StaticResource LineBrush}" Background="#0AFFFFFF">
+                      <StackPanel Spacing="14">
+                        <TextBlock Name="SharingAsk" Classes="announced" Text="{Binding Question}" FontSize="14.5" TextWrapping="Wrap" />
+                        <WrapPanel ItemSpacing="10" LineSpacing="10">
+                          <Button Name="SharingConfirm" FocusAdorner="{StaticResource KeyFocusInside}" Theme="{StaticResource GearButton}" Height="46" Padding="20,0" Content="{l:Tr Sharing.Confirm}" Command="{Binding ConfirmCommand}" />
+                          <Button Name="SharingCancel" FocusAdorner="{StaticResource KeyFocusInside}" Theme="{StaticResource GearButton}" Classes="quiet" Height="46" Padding="20,0" Content="{l:Tr Sharing.Cancel}" Command="{Binding CancelCommand}"
+                                  AutomationProperties.HelpText="{Binding Question}" />
+                        </WrapPanel>
+                      </StackPanel>
+                    </Border>
+
+                    <StackPanel Spacing="8" IsVisible="{Binding IsMoving}">
+                      <ProgressBar Name="SharingBar" Minimum="0" Maximum="1" Value="{Binding MoveFraction, Mode=OneWay}" Height="5" MinHeight="5" CornerRadius="3" Foreground="{StaticResource InkBrush}" Background="#24282D"
+                                   AutomationProperties.Name="{Binding Title}" />
+                      <TextBlock Name="SharingMove" Text="{Binding MoveText}" FontSize="14" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}">
+                      <c:StrokeIcon Data="{StaticResource IconWarning}" Width="18" Height="18" StrokeThickness="2" Foreground="{StaticResource WarnBrush}" VerticalAlignment="Top" />
+                      <TextBlock Name="SharingNotice" Grid.Column="1" Classes="announced" Text="{Binding Notice}" FontSize="14" TextWrapping="Wrap" />
+                    </Grid>
+                    <!-- Only for a screen reader: the first count of the move and its end, not every song. -->
+                    <TextBlock Name="SharingSpoken" Classes="announced" Text="{Binding SpokenMove}" Height="1" Margin="0,-13,0,0" Opacity="0" IsHitTestVisible="False" IsVisible="{Binding IsOn}" />
+
+                    <!-- A variable decides the folder: nothing to turn on here. -->
+                    <StackPanel Name="SharingNamed" Spacing="4" IsVisible="{Binding IsFolderNamed}">
+                      <TextBlock Text="{l:Tr Sharing.SongFolder}" FontSize="15" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Folder}" FontSize="14" Foreground="{StaticResource Ink2Brush}" TextWrapping="Wrap" />
+                      <TextBlock Text="{l:Tr Sharing.FolderNamed}" FontSize="14" Foreground="{StaticResource Ink3Brush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </StackPanel>
+                </StackPanel>
 
                 <StackPanel Spacing="6">
                   <TextBlock Classes="section" Text="{l:Tr Settings.ModelSection}" />

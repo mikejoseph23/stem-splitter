@@ -39,6 +39,7 @@ public static class UiCommandNames
     public const string LibraryInfo = "library.info";
     public const string LibraryDelete = "library.delete";
     public const string LibraryKeep = "library.keep";
+    public const string LibraryShare = "library.share";
     public const string AppsList = "apps.list";
     public const string AppsRemove = "apps.remove";
     public const string ModelsInstall = "models.install";
@@ -84,6 +85,10 @@ public sealed record LibraryListResult(IReadOnlyList<TrackInfo> Tracks, string? 
 
 /// <summary>What the songs use on disk, in bytes; only the songs that are not kept count towards the limit.</summary>
 public sealed record LibrarySpaceInfo(long KeptBytes, long OtherBytes, long MaxBytes);
+
+/// <summary><c>library.share</c>: whether the songs are shared with Play Music Online, and how far the move is. The words are <c>LibraryShareResult</c>'s.</summary>
+public sealed record SharingInfo(string Status, string Folder, int Songs = 0, long Bytes = 0, bool Restarts = false,
+    int MoveTotal = 0, int MoveDone = 0, bool Moving = false, int Waiting = 0);
 
 /// <summary>One app that may ask for splits.</summary>
 public sealed record AllowedAppInfo(string Id, string Name, DateTimeOffset Allowed);

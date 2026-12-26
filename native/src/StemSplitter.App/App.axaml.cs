@@ -5,9 +5,11 @@ using Avalonia.Threading;
 using StemSplitter.App.Localization;
 using StemSplitter.App.State;
 using StemSplitter.Core.Engine;
+using StemSplitter.Core.Library;
 using StemSplitter.Core.LocalApi;
 using StemSplitter.Core.Platform;
 using StemSplitter.Hosting;
+using StemSplitter.Hosting.Api;
 using StemSplitter.Hosting.Control;
 using StemSplitter.ViewModels;
 using StemSplitter.ViewModels.Mock;
@@ -50,7 +52,7 @@ public sealed class App : Application
             _app.StartWithUi(); // the lifecycle hook: what needs the UI loop (the updater) starts now, not after the model
             var vm = CreateViewModel(out var ready, out var debug);
             ApplicationMenu.Attach(this, vm.Updates);
-            var window = new MainWindow { DataContext = vm };
+            var window = new MainWindow { DataContext = vm, ShowActivated = !_options.Behind };
             desktop.MainWindow = window;
             // The approval question is a window of its own; it must not keep the app alive once the main window is closed.
             desktop.ShutdownMode = Avalonia.Controls.ShutdownMode.OnMainWindowClose;
@@ -83,14 +85,34 @@ public sealed class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
+    /// <summary>Restarts the app once sharing was turned on and nothing is going on, and keeps an open Settings sheet up to date.</summary>
+    /// <remarks>Called off the UI thread and before the host starts: deciding where the songs are looks at the disk, and no app may be allowed before this listens.</remarks>
+    private void FollowSharing(MainWindowViewModel vm)
+    {
+        void Refresh() => Dispatcher.UIThread.Post(() => { if (vm.Settings.IsOpen) _ = vm.Settings.Sharing.Refresh(); });
+        var sharing = _app.Host.Get<LibrarySharing>();
+        var restart = _app.Host.Get<SharingRestart>();
+        sharing.TurnedOn += _ => Refresh();
+        sharing.Refused += why => Dispatcher.UIThread.Post(() => vm.ShowError(UiText.Format("Sharing.AllowFailed", UiText.Core(why))));
+        restart.Changed += Refresh;
+        _app.Host.Get<LibraryMover>().Changed += Refresh;
+        restart.Attach(byAllowing => Dispatcher.UIThread.Post(() =>
+        {
+            // After Allow the person is in the other app; the new window must not take them out of it.
+            if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop) return;
+            if (restart.Relaunch(behind: byAllowing || desktop.MainWindow?.IsActive != true)) desktop.Shutdown();
+        }));
+    }
+
     /// <summary>
     /// <c>stem-splitter://</c> links: the one Windows started the app with, those macOS delivers, and those another copy
-    /// hands over. "start" has done its work once the app runs, so a running app does nothing for it.
+    /// hands over. "start" has done its work once the app runs; a running app only makes sure that the API can be found.
     /// </summary>
     private void ReceiveLinks(IClassicDesktopStyleApplicationLifetime desktop, MainWindow window, MainWindowViewModel vm)
     {
         void Open(AppLink? link)
         {
+            if (link == AppLink.Start) _ = Task.Run(() => _app.Host.Get<LocalApiServer>().Announce()); // the app that sent it looks for the API
             if (link != AppLink.Setup) return;
             window.ComeForward();
             _ = vm.ShowSetup();
@@ -158,6 +180,7 @@ public sealed class App : Application
         {
             try
             {
+                FollowSharing(vm);
                 await _app.StartWithControlAsync(_stopping.Token).ConfigureAwait(false);
                 feed.Attach(_app.Player);
             }

@@ -194,13 +194,20 @@ public sealed class ApprovalWindowTests : IDisposable
 
     [AvaloniaTheory]
     [MemberData(nameof(PracticeFitTests.Languages), MemberType = typeof(PracticeFitTests))]
-    public async Task Its_words_fit_and_a_screen_reader_hears_the_question(string lang)
+    public Task While_the_songs_are_not_shared_it_also_says_that_they_move(string lang) => Fits(lang,
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Music", "Shared Song Library"));
+
+    [AvaloniaTheory]
+    [MemberData(nameof(PracticeFitTests.Languages), MemberType = typeof(PracticeFitTests))]
+    public Task Its_words_fit_and_a_screen_reader_hears_the_question(string lang) => Fits(lang, null);
+
+    private async Task Fits(string lang, string? movesTo)
     {
         var before = CultureInfo.CurrentUICulture;
         try
         {
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(lang);
-            var window = new ApprovalWindow { DataContext = new ApprovalViewModel(ApiCaller.PlayMusicOnline, _time) };
+            var window = new ApprovalWindow { DataContext = new ApprovalViewModel(ApiCaller.PlayMusicOnline, movesTo, _time) };
             window.Show();
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
@@ -218,13 +225,18 @@ public sealed class ApprovalWindowTests : IDisposable
             Assert.False(allow.IsDefault || refuse.IsDefault);
             var question = window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "ApprovalQuestion");
             Assert.True(question.IsFocused);
+            TextBlock Text(string name) => window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == name);
+            Assert.Equal((movesTo is not null, movesTo is not null, movesTo is null), (Text("ApprovalMoves").IsVisible, Text("ApprovalMovesOnce").IsVisible, Text("ApprovalLater").IsVisible));
+            string help = Avalonia.Automation.AutomationProperties.GetHelpText(question)!;
+            foreach (var said in window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Name?.StartsWith("Approval", StringComparison.Ordinal) == true && t.IsVisible && t != question))
+                Assert.Contains(said.Text!, help);
             Assert.Contains("Play Music Online", ControlAutomationPeer.CreatePeerForElement(question).GetName());
             Assert.NotNull(ControlAutomationPeer.CreatePeerForElement(allow).GetProvider<IInvokeProvider>());
             if (Environment.GetEnvironmentVariable("STEM_GALLERY_DIR") is { Length: > 0 } dir)
             {
                 using var frame = window.CaptureRenderedFrame()!;
                 Directory.CreateDirectory(dir);
-                frame.Save(Path.Combine(dir, $"approval-{lang}.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+                frame.Save(Path.Combine(dir, $"approval{(movesTo is null ? "" : "-moves")}-{lang}.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
             }
             window.Close();
         }

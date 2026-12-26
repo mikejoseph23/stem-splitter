@@ -35,6 +35,12 @@ public sealed class MockScenario
     /// <summary>The apps that may ask for splits; none to begin with.</summary>
     public List<Commands.AllowedAppInfo> AllowedApps { get; } = [];
 
+    /// <summary>What <c>library.share</c> says. Turning it on in the mock moves the made-up songs at once.</summary>
+    public Commands.SharingInfo Sharing { get; set; } = new("off", "~/Music/Shared Song Library", 34, 13_314_398_618);
+
+    /// <summary>When set, sharing can't be turned on now, for this reason.</summary>
+    public string? SharingProblem { get; set; }
+
     /// <summary>Show the first-run sheet on start.</summary>
     public bool FirstRun { get; set; }
 

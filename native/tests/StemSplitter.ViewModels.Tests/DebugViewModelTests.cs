@@ -108,6 +108,6 @@ public class DebugViewModelTests : IDisposable
     {
         public Capability Supported { get; set; } = Capability.Yes;
         public IReadOnlyDictionary<string, string?>? Changes { get; private set; }
-        public void RelaunchAfterExit(IReadOnlyDictionary<string, string?> changes) => Changes = changes;
+        public void RelaunchAfterExit(IReadOnlyDictionary<string, string?> changes, bool behind = false) => Changes = changes;
     }
 }
