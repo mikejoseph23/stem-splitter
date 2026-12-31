@@ -6,6 +6,21 @@
     <description>Stem Splitter updates</description>
     <language>en</language>
     <item>
+      <title>Version 2.4.0</title>
+      <pubDate>Thu, 31 Dec 2026 17:04:35 GMT</pubDate>
+      <sparkle:version>11</sparkle:version>
+      <sparkle:shortVersionString>2.4.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+      <description>&lt;h3&gt;Stem Splitter 2.4.0&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;Export as MP3: in Export Stems (⌘E on a Mac, Ctrl+E elsewhere), choose MP3 for separate files or one mixed file, on Mac, Windows and Linux. It needs ffmpeg, a free tool. If it isn't installed, Stem Splitter shows how to get it.&lt;/li&gt;
+  &lt;li&gt;The window no longer freezes while the computer's sound system is slow to answer.&lt;/li&gt;
+  &lt;li&gt;Stem Splitter now keeps a log that helps find problems. It stays on your computer and leaves out song titles, file names and folders. "Something wrong?" in the guide (Help &amp;gt; Stem Splitter Guide) says where it is.&lt;/li&gt;
+&lt;/ul&gt;
+</description>
+      <enclosure url="https://www.iadev.net/stem-splitter/StemSplitter-2.4.0-x64.dmg" length="41482590" type="application/octet-stream" sparkle:edSignature="XVSSr5/9f+X/io7UEkz9esrh6ExzbfGY/JnFMtJ+vZowh9pHXmJwD+d5GmslNIR4pS0I8QfcLm5RprXjo3DrDw==" />
+    </item>
+    <item>
       <title>Version 2.3.0</title>
       <pubDate>Thu, 31 Dec 2026 05:29:41 GMT</pubDate>
       <sparkle:version>10</sparkle:version>
