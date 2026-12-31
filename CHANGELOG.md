@@ -2,6 +2,12 @@
 
 What changed in each released version, newest first. The same notes show in the app when it updates (`deploy/release-notes-<version>.html`).
 
+## 2.4.0 (2026-12-31)
+
+- Export as MP3: in Export Stems (⌘E on a Mac, Ctrl+E elsewhere), choose MP3 for separate files or one mixed file, on Mac, Windows and Linux. It needs ffmpeg, a free tool. If it isn't installed, Stem Splitter shows how to get it.
+- The window no longer freezes while the computer's sound system is slow to answer.
+- Stem Splitter now keeps a log that helps find problems. It stays on your computer and leaves out song titles, file names and folders. "Something wrong?" in the guide (Help > Stem Splitter Guide) says where it is.
+
 ## 2.3.0 (2026-12-31)
 
 - Export a song without one instrument: in Export Stems (⌘E on a Mac, Ctrl+E elsewhere), choose One mixed file and untick what you want to leave out. You get one file, such as "My Song (no vocals).wav", to play along with anywhere. Leaving out several stems works too.

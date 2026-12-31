@@ -244,19 +244,20 @@
     <p>Export saves each stem as its own audio file, to use in GarageBand, Logic, Ableton Live or any other music app. It can also save one file with the parts you choose, such as the song without vocals.</p>
     <ol>
       <li>Choose <strong>File &gt; Export Stems…</strong> (<kbd>⌘</kbd> <kbd>E</kbd> on a Mac, <kbd>Ctrl</kbd> <kbd>E</kbd> elsewhere), or right-click a song in the Library.</li>
-      <li>Pick <strong>WAV</strong> for full quality, or <strong>M4A</strong> for files about a fifth of the size.</li>
+      <li>Pick <strong>WAV</strong> for full quality, <strong>M4A</strong> for files about a fifth of the size, or <strong>MP3</strong> for files that play almost anywhere, about a quarter of the size.</li>
       <li>Pick <strong>Separate files</strong>, or <strong>One mixed file</strong> for a song without one or more of its parts.</li>
       <li>Pick the stems you want and where to save them, then press <strong>Export</strong>.</li>
     </ol>
     <figure>
-      <img src="export.png" alt="The Export stems sheet with WAV and One mixed file chosen, every stem on except vocals, and the folder Music, Stem Splitter, Practice Track." width="1600" height="1000">
+      <img src="export.png" alt="The Export stems sheet with MP3 and One mixed file chosen, every stem on except vocals, and the folder Music, Stem Splitter, Practice Track." width="1600" height="1000">
     </figure>
     <p>With <strong>Separate files</strong>, you get a folder named after the song with one file per stem, such as <code>drums.wav</code> and <code>vocals.wav</code>. Press <strong>Show in Finder</strong> and drag the files into your music app, each onto its own track. They all start at the same moment, so they line up.</p>
-    <p>With <strong>One mixed file</strong>, the stems that are on are mixed together. Turn off your own instrument and you get a backing track to play along with, named for what is missing, such as <code>Practice Track (no vocals).wav</code>.</p>
+    <p>With <strong>One mixed file</strong>, the stems that are on are mixed together. Turn off your own instrument and you get a backing track to play along with, named for what is missing, such as <code>Practice Track (no vocals).mp3</code>.</p>
     <ul>
       <li>The song has to be fully separated first. The box at the top says <em>Fully separated</em> when it is.</li>
       <li>Both kinds use the plain stems. Fader, mute, speed and key settings are not applied.</li>
-      <li>M4A is offered on a Mac and on Windows. On Linux, stems export as WAV.</li>
+      <li>M4A is offered on a Mac and on Windows.</li>
+      <li>MP3 needs ffmpeg, a free tool. If it is not on your computer, Stem Splitter shows how to install it when you pick MP3, and picks MP3 for you once <strong>Check again</strong> finds it.</li>
     </ul>
   </section>
 
@@ -321,6 +322,14 @@
       <li><strong>Live audio is silent on a Mac.</strong> Check the permission described under <a href="#live">Live audio</a>, and that the source is really playing.</li>
       <li><strong>No sound, or the wrong speakers.</strong> Click the device line at the bottom of the window and choose the output.</li>
     </ul>
+    <h3>If something goes wrong: the log</h3>
+    <p>Stem Splitter keeps a log of what it was doing, which helps find the cause of a problem. It stays on your computer: nothing is sent anywhere, and it leaves out song titles, file names and folders. The file is <code>app.log</code>, and an older part may be beside it as <code>app.log.1</code>. The folder is:</p>
+    <ul>
+      <li><strong>Mac:</strong> <code>~/Library/Application Support/stem-splitter/logs</code> (in Finder, choose Go &gt; Go to Folder and paste it)</li>
+      <li><strong>Windows:</strong> <code>%LOCALAPPDATA%\stem-splitter\logs</code> (paste it into File Explorer's address bar)</li>
+      <li><strong>Linux:</strong> <code>~/.local/share/stem-splitter/logs</code></li>
+    </ul>
+    <p>If you report a problem, say when it happened and add these files.</p>
     <p>For anything else, or to suggest an idea, open an issue on GitHub: <a href="https://github.com/mikejoseph23/stem-splitter/issues">github.com/mikejoseph23/stem-splitter/issues</a>.</p>
   </section>
 

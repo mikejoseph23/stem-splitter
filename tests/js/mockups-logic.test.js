@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 
 import { audibleFlags, dbToGain, resolveGains } from '../../stem_splitter/web/mixer-logic.js';
 import logic from '../../mockups/shared/logic.js';
-import concept from '../../mockups/concept-01-export-one-file.js';
+import mixed from '../../mockups/shared/export-mixed.js';
 
-const { mixLabel } = concept;
+const { mixLabel } = mixed;
 const STEMS = ['drums', 'bass', 'other', 'vocals'];
 
 test('the mockups mix as the web version does, for every mute and solo', () => {

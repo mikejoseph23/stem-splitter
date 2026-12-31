@@ -1,0 +1,3 @@
+/* The mixed file's name in the Export sheet's footer: a long title is cut, what was left out always shows. */
+.stem-app .st-mixname { display: flex; margin-bottom: 1px; color: var(--st-ink2); white-space: nowrap; }
+.stem-app .st-mixname span:first-child { overflow: hidden; text-overflow: ellipsis; }

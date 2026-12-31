@@ -16,7 +16,7 @@ The bar above the window is not the app. It switches pages and states, and its F
 - `shared/theme.css`: the colours and every piece, with the values from `native/src/StemSplitter.App/Theme/`.
 - `shared/words.js`: the window's words, under the names the app's `.resx` catalogs give them. Add a word there before you use it with `STEM.t`.
 - `shared/window.js`: the window, its keys and pointer, and `STEM.mount`. The comment at the top lists the options.
-- `shared/export-sheet.js`: the Export sheet, as rows and words a concept can change.
+- `shared/export-sheet.js`: the Export sheet, as rows and words a concept can change. `export-mixed.*` adds "Save as" (2.3.0), `export-mp3.js` the MP3 format (2.4.0).
 - `shared/logic.js`: mixer rules, fader taper, numbers and sizes, tested in `tests/js/mockups-logic.test.js`.
 - `shared/live.js`: the window while it listens to live audio: the panel in the transport's place, and what the top bar says.
 - `shared/player.js`: the pretend players, one for the song and one for live audio, with the patterns their meters move to, and the few members a player with real sound would need.
@@ -30,7 +30,7 @@ The repo is public: made-up names only, no real songs, artists or people.
 
 ## Add a concept
 
-1. Copy `concept-01-export-one-file.html` to `concept-NN-short-name.html` and change its title, script and states.
+1. Copy `baseline.html` to `concept-NN-short-name.html`, change its title and states, take `data-show="released"` off its script tag, and add the concept's own script after it. (Concept 01, in git at `v2.3.0`, is an example.)
 2. Change only what the concept changes, in the page's own files, not in `shared/`. Every piece of the window is a function on `STEM.views` that returns HTML; replace or wrap it before `STEM.page`. For the Export sheet, see the top of `shared/export-sheet.js`.
 3. Give each state worth looking at a button: `['id', 'Label', (app) => app.apply({ … })]`.
 4. Add the page to `shared/pages.js`.

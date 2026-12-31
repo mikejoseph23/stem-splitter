@@ -12,6 +12,8 @@
   const PARTS = [
     { name: 'window', since: '1.0.0', css: ['theme'], js: ['words', 'icons', 'logic', 'player', 'window', 'live', 'autoplay'] },
     { name: 'export', since: '2.0.0', css: [], js: ['export-sheet'] },
+    { name: 'export-mixed', since: '2.3.0', css: ['export-mixed'], js: ['export-mixed'] },
+    { name: 'export-mp3', since: '2.4.0', css: [], js: ['export-mp3'] },
     // <mockup-only>
     { name: 'bar', since: '1.0.0', css: ['bar'], js: ['pages', 'bar'], mockupOnly: true },
     // </mockup-only>
