@@ -1,0 +1,24 @@
+/* <mockup-only> */
+/* The bar above the window. It belongs to the mockups, not to the app, and is plain on purpose. */
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; background: #0D0E10; color: #D9D9D6; font: 13px/1.4 system-ui, sans-serif; }
+.mock-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; flex: none; padding: 8px 16px; background: #1A1B1E; border-bottom: 1px solid #303236; }
+.mock-bar a { color: #A9D2FF; }
+.mock-bar button, .mock-bar select { padding: 4px 10px; border: 1px solid #44474C; border-radius: 6px; background: #26282C; color: inherit; font: inherit; cursor: pointer; }
+.mock-bar button:hover, .mock-bar select:hover { background: #32353A; }
+.mock-bar :focus-visible { outline: 2px solid #A9D2FF; outline-offset: 1px; }
+.mock-bar [aria-pressed="true"] { border-color: #A9D2FF; color: #A9D2FF; }
+.mock-states { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mock-file { position: relative; }
+.mock-menu { position: absolute; z-index: 5; left: 0; top: calc(100% + 4px); width: 230px; padding: 5px; border: 1px solid #4A4C50; border-radius: 9px; background: #2A2B2E; box-shadow: 0 14px 36px #000A; }
+.mock-menu[hidden] { display: none; }
+.mock-menu button { display: flex; justify-content: space-between; width: 100%; border: 0; background: none; }
+.mock-menu button:hover:enabled, .mock-menu button:focus-visible { background: #2F6FDB; color: #FFF; }
+.mock-menu button:disabled { opacity: .4; cursor: default; }
+.mock-stage { display: grid; place-items: center; flex: 1; min-height: 0; padding: 20px; }
+/* As large as fits, and never larger than the real window */
+.mock-app { width: min(100%, 1440px, (100vh - var(--mock-bar, 60px) - 40px) * 1.6); }
+.mock-bare .mock-bar { display: none; }
+.mock-bare .mock-stage { padding: 0; place-items: start; }
+.mock-bare .mock-app { width: min(100%, 1440px); }
+/* </mockup-only> */

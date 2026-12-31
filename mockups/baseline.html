@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stem Splitter mockups: the app today</title>
+<script src="shared/app.js" data-show="released"></script>
+</head>
+<body>
+<script>
+  // The app as it ships. To start a concept, copy concept-01-export-one-file.html, not this.
+  STEM.page({
+    states: [
+      ['playing', 'Vocals muted, playing', (app) => app.apply({ playing: true, stems: { vocals: { mute: true } } })],
+      ['still', 'As opened', (app) => app.apply({ position: 0 })],
+      ['solo', 'Bass soloed', (app) => app.apply({ playing: true, stems: { bass: { solo: true } } })],
+      ['soft-solo', 'Bass soloed, others −18', (app) => app.apply({ playing: true, stems: { bass: { solo: true } }, soloOthersDb: -18 })],
+      ['practice', 'Slower, two semitones up', (app) => app.apply({ playing: true, speed: 0.75, key: 2, stems: { drums: { gainDb: -6 }, vocals: { gainDb: 3.5 } } })],
+      ['export', 'Export', (app) => app.openSheet('export')],
+      ['exporting', 'Exporting', (app) => app.openSheet('export', { phase: 'writing', progress: 0.55 })],
+      ['exported', 'Exported', (app) => app.openSheet('export', { phase: 'done' })],
+    ],
+  });
+</script>
+</body>
+</html>

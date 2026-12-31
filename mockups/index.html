@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stem Splitter mockups</title>
+<script src="shared/app.js" data-show="list"></script>
+<style>
+  body { margin: 0; background: #1E2125; color: #ECE7DD; font: 15px/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 48px 32px; }
+  h1 { margin: 0; font-size: 28px; line-height: 1.2; }
+  .lead { max-width: 62ch; margin: 8px 0 36px; color: #B6B4AE; }
+  .pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 32px; }
+  .page { position: relative; }
+  .shot { position: relative; aspect-ratio: 1.6; overflow: hidden; border-radius: 10px; box-shadow: 0 0 0 1px #3B4148, 0 12px 30px #0006; }
+  .shot iframe { width: 100%; height: 100%; border: 0; pointer-events: none; }
+  .page:hover .shot, .page:focus-within .shot { box-shadow: 0 0 0 2px #A9D2FF, 0 12px 30px #0006; }
+  h2 { margin: 16px 0 2px; font-size: 18px; }
+  h2 a { color: inherit; text-decoration: none; outline: none; }
+  h2 a::after { content: ""; position: absolute; inset: 0; }
+  .page p { margin: 0; color: #B6B4AE; }
+  .foot { margin-top: 40px; font-size: 13px; color: #82858A; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Stem Splitter mockups</h1>
+  <p class="lead">Working drawings of the app, for trying an idea before it is built. They make no sound and save nothing.</p>
+  <div class="pages" id="pages"></div>
+  <p class="foot">README.md says how to add a concept.</p>
+</main>
+<script>
+  // The pictures are the pages themselves, small, so they are never out of date
+  document.getElementById('pages').innerHTML = STEM_PAGES.map((p) => `
+    <article class="page"><div class="shot"><iframe src="${p.file}?bare#${p.state}" title="" tabindex="-1" inert loading="lazy"></iframe></div>
+      <h2><a href="${p.file}#${p.state}">${p.title}</a></h2><p>${p.text}</p></article>`).join('');
+</script>
+</body>
+</html>
