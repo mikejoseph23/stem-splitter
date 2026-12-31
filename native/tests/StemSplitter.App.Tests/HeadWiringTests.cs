@@ -242,4 +242,33 @@ public class HeadWiringTests
         Assert.Equal(reason, result.GetProperty("error").GetProperty("message").GetString());
         Assert.Empty(inner.Ran);
     }
+
+    private sealed class ThreadBus(int caller) : ICommandBus
+    {
+        public int OnCaller;
+        public IReadOnlyList<CommandSpec> Catalog { get; } = [];
+        public Task<JsonElement> ExecuteAsync(string name, JsonElement args, IProgress<CommandProgress>? progress, CancellationToken ct)
+        {
+            if (Environment.CurrentManagedThreadId == caller) Interlocked.Increment(ref OnCaller);
+            return Task.FromResult(args);
+        }
+    }
+
+    /// <summary>Asked many times, because a command only stayed on the UI thread when the pool was quick enough.</summary>
+    [Fact]
+    public void A_command_never_runs_on_the_thread_that_asked_for_it()
+    {
+        int onCaller = -1;
+        var ui = new Thread(() =>
+        {
+            var inner = new ThreadBus(Environment.CurrentManagedThreadId);
+            var bus = new GatedCommandBus(() => inner, Task.CompletedTask, () => null);
+            var none = JsonSerializer.SerializeToElement(new { });
+            for (int i = 0; i < 50_000; i++) bus.ExecuteAsync("play", none, null, CancellationToken.None).GetAwaiter().GetResult();
+            onCaller = inner.OnCaller;
+        });
+        ui.Start();
+        ui.Join();
+        Assert.Equal(0, onCaller);
+    }
 }

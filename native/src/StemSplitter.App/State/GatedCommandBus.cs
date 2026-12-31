@@ -38,12 +38,18 @@ public sealed class GatedCommandBus : ICommandBus
     public IReadOnlyList<CommandSpec> Catalog => _inner().Catalog;
 
     /// <inheritdoc />
-    public async Task<JsonElement> ExecuteAsync(string name, JsonElement args, IProgress<CommandProgress>? progress, CancellationToken ct)
+    /// <remarks>
+    /// Every part of a command runs on the thread pool, whichever thread asks: resolving the bus builds every command
+    /// handler, and a handler may wait for the disk or a device before its first await. (Awaiting a short task first is
+    /// not enough: when it is already done, the rest carries on on the caller's thread.)
+    /// </remarks>
+    public Task<JsonElement> ExecuteAsync(string name, JsonElement args, IProgress<CommandProgress>? progress, CancellationToken ct) =>
+        Task.Run(() => RunAsync(name, args, progress, ct), ct);
+
+    private async Task<JsonElement> RunAsync(string name, JsonElement args, IProgress<CommandProgress>? progress, CancellationToken ct)
     {
         if (!_ready.IsCompleted && !OpenBeforeReady.Contains(name)) await _ready.WaitAsync(ct).ConfigureAwait(false);
         if (_ready.IsCompleted && _failure() is { } reason) return JsonSerializer.SerializeToElement(new { error = new { message = reason } });
-        // Resolving the bus builds every command handler: off the calling (UI) thread.
-        var bus = await Task.Run(_inner, ct).ConfigureAwait(false);
-        return await bus.ExecuteAsync(name, args, progress, ct).ConfigureAwait(false);
+        return await _inner().ExecuteAsync(name, args, progress, ct).ConfigureAwait(false);
     }
 }
