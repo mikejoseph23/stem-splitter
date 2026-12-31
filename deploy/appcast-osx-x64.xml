@@ -6,6 +6,20 @@
     <description>Stem Splitter updates</description>
     <language>en</language>
     <item>
+      <title>Version 2.4.1</title>
+      <pubDate>Thu, 31 Dec 2026 22:36:12 GMT</pubDate>
+      <sparkle:version>12</sparkle:version>
+      <sparkle:shortVersionString>2.4.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+      <description>&lt;h3&gt;Stem Splitter 2.4.1&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;Splitting a song, or listening to live audio, before the one-time download is done now opens its setup and says what is needed, instead of only showing a technical message. Nothing is downloaded until you agree.&lt;/li&gt;
+  &lt;li&gt;The setup is easier to use with a screen reader and the keyboard: Settings takes the focus when it opens and gives it back when it closes, the setup's steps say how far they are, and progress, the end and any problem are read out.&lt;/li&gt;
+&lt;/ul&gt;
+</description>
+      <enclosure url="https://www.iadev.net/stem-splitter/StemSplitter-2.4.1-x64.dmg" length="41479150" type="application/octet-stream" sparkle:edSignature="8ZnadHz19KHVLoUePmQk4+HpI0HoELVGiYJZLzYPVm227Z1RpCJyc03ot7m04aOxfIen1XH6VRA/5xhEwf18Bg==" />
+    </item>
+    <item>
       <title>Version 2.4.0</title>
       <pubDate>Thu, 31 Dec 2026 17:04:35 GMT</pubDate>
       <sparkle:version>11</sparkle:version>
