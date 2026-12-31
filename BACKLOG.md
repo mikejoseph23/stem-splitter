@@ -4,6 +4,7 @@
 
 ## Next
 
+- **MP3 export in the app is built and waits for the next release.** With that release: the changelog, the README's Export line ("Linux writes WAV only" is no longer true with ffmpeg), the online guide's export section and `export.png` (`deploy/guide/`), and the MP3 button in the mockups kit and download page demo.
 - **Cache management, visibility and settings.** Found 2026-12-07 on the Mac Studio: Core ML's compiled-model cache (`com.apple.e5rt.e5bundlecache`, ~236 MB a bundle) piles up under `~/Library/Caches/<process name>/` for every process that loads the model, and nothing evicts it. In one week (macOS build 26B131): `StemSplitter.Engine.Native.Tests` 30 GB (139 bundles), `python` 21 GB (196), `StemSplitter.Cli.Tests` 11 GB (53), `dotnet` 6.7 GB, `StemSplitter.Core.Tests` 5.4 GB, the app itself (`net.iadev.stem-splitter`) 4.8 GB (23), `Harness` 3 GB (214); about 82 GB in all, plus the app's own library cache `~/Library/Caches/stem-splitter` (1.6 GB of `stems.i16`). Every model load seems to compile a fresh bundle, likely because the model is compiled into a new temp path each time, so Core ML never gets a cache hit. To do:
   - Find why each load makes a new bundle (stable compiled-model path? load from the app's own compile cache?) and stop the growth at the source.
   - Tests: point Core ML at a temp cache or clean the e5 bundle cache in teardown, so the test runners stop leaving GBs behind.
