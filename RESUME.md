@@ -11,12 +11,13 @@ It ships on Mac (Core ML, Sparkle), Windows (ONNX plus DirectML, MSI) and Linux 
 
 ## Current Status
 
-**2.3.0 (build 10) is published and verified (2026-12-31). Tag v2.3.0, `develop` and `main` are pushed. Nothing is in flight.**
+**2.4.0 (build 11) is published and verified (2026-12-31). Tag v2.4.0, `develop` and `main` are pushed. Nothing is in flight.**
 
-- Fast, slow, Windows and Linux lanes were green. The hardware lane was not run for this release.
-- Pages and update feeds were already current through Cloudflare right after the publish; the owner's purge is only a precaution.
-- Owed by the owner, none blocking users: listen to a one-file export, try the in-app update from 2.2.0 on each OS, look at the page in Safari (never tested there), the 2.1.0 hands-on pass (`.orchestrator/beat-loops-plan/review-B10/hands-on-checklist.md`), the open checks in `shared-library-plan.md`.
+- Fast, Windows and Linux lanes were green. The slow and hardware lanes were not run for this release (the owner doesn't want long tests; the hardware lane plays sound).
+- The page's demo shows 2.4.0 in the repo, but is not published: it goes out with the next publish, or as page-only 2.4.0.1.
+- Owed by the owner, none blocking users: the Cloudflare purge by prefix, the in-app update from 2.3.0 on each OS, listen to an MP3 export, look at the page in Safari (never tested there), the 2.1.0 hands-on pass (`.orchestrator/beat-loops-plan/review-B10/hands-on-checklist.md`), the open checks in `shared-library-plan.md`.
 - All translations (app and page, five languages) are drafts; review sheets in `localization/review/<locale>.csv`.
+- **Open question:** the freeze of 2026-12-31 after a split asked for by Play Music Online is not explained (`BACKLOG.md`, Next). Don't call it fixed.
 
 ## What's Done
 
@@ -29,10 +30,16 @@ It ships on Mac (Core ML, Sparkle), Windows (ONNX plus DirectML, MSI) and Linux 
   - `mockups/`: the window as a working HTML drawing, for trying UI ideas; also the source of the page's demo.
   - `CHANGELOG.md`, started from the published release notes.
   - The Linux lane now sends LibraryProbe, so the library move tests run there.
+- **2.4.0** (2026-12-31):
+  - MP3 in the Export sheet through the user's ffmpeg, on all three systems, with an install guide when it is missing.
+  - `<data>/logs/app.log` and a watchdog that notes when the window hangs.
+  - `MiniAudioEngine.ReadLevels` and `Clock` no longer take the engine's lock, so a stalled Core Audio call can't freeze the window (`StalledDeviceTests`). Device calls go through `IStemAudioDevice`, which tests replace.
+  - `GatedCommandBus` runs every command on the thread pool.
+  - Mockups: concept 01 is part of the design (`shared/export-mixed.*`), MP3 is `shared/export-mp3.js`; the demo shows both.
 
 ## What's Next
 
-1. **Refresh the page demo to 2.3.0.** It still shows the 2.2.0 Export sheet. Follow "Approve a concept into the design" in `mockups/README.md` for `concept-01-export-one-file`, set `RELEASED` to 2.3.0 in `mockups/shared/app.js`, run `node scripts/build-web-demo.mjs`, look at the page, commit. It goes out with the next publish or as page-only 2.3.0.1.
+1. **If the app freezes again:** read `<data>/logs/app.log` before anything else.
 2. **Sound in the page demo:** waiting for the owner to name a 20 to 30 second song with vocals that may be published. The kit's `player` option is ready for it.
 3. **Small fixes in `BACKLOG.md`:** older translation errors, and the CLI's "Stems saved to" after a mixed export.
 4. **Windows and Linux menu bar** (`BACKLOG.md`, Next): File, Practice and Help are invisible there. Mock it up first.
@@ -68,24 +75,26 @@ localization.json, localization/            translation manifest, state and revi
 ## Recent Git Log
 
 ```text
-bbb8ea8 Docs: 2.3.0 released
-d11d041 Feeds for 2.3.0 (build 10) as published
-fdd9aec Linux lane: send the library probe with the tests, and skip the one that needs Python
-29dbd1e Version 2.3.0, build 10
-8473293 Changelog, README and guide for exporting a song as one mixed file
-9fb7cbb Translate the one-file export words into five languages
-a70e257 Download page: working demos in both tabs, with meters that move by themselves
-ce3da72 Export a song as one mixed file
+a1e8fa8 Feeds for 2.4.0 (build 11) as published
+0422f80 Version 2.4.0, build 11
+80d6eeb Changelog, README, guide and mockups for MP3 export and the log
+41e1e51 Every window command leaves the UI thread
+10d3539 Meters and clock no longer wait for a stalled sound system
+9a467a2 Backlog: MP3 export is built and waits for the next release
+6717203 Translate the MP3 export words into five languages
+af9c04e Export sheet: MP3 through the user's ffmpeg, with the install guide when it is missing
+2230bd2 Log file for the window app, and a watchdog for a window that hangs
 ```
 
 ## Any Other Notes
 
 - **Release order:** build-msi → build-appimage → make-feed → `package.sh --build N` (all need a clean tree; ~20 min total) → `stage-release.sh --notes` → `lymedeploy apply -f deploy/deploy.yaml` if changed → `pack-for-lymedeploy.sh` (dry run, then real) → commit feeds, tag, push develop and main. Page-only republish: `--package-version X.Y.Z.N --release-version X.Y.Z.N`.
 - **Faster release:** the slow lane, the remote lanes plus MSI and AppImage, and `package.sh` ran side by side in separate git worktrees of the version commit (copy `native/artifacts/{model-templates,sparkle,appimage-tools}` in, copy the installers back to `native/artifacts/release/`). The slow lane takes about 22 minutes, the rest less.
-- **`lymedeploy` is an Intel program:** if it cannot load `libhostfxr.dylib`, run it with `DOTNET_ROOT` unset and `DOTNET_ROOT_X64=/usr/local/share/dotnet/x64`.
+- **`lymedeploy` is an Intel program:** it cannot load `libhostfxr.dylib` in the usual shell; run it and `pack-for-lymedeploy.sh` with `DOTNET_ROOT` unset and `DOTNET_ROOT_X64=/usr/local/share/dotnet/x64`.
 - **Between the version bump and the feeds commit** one test is red on purpose: `test_the_published_windows_feed_in_deploy_names_the_live_msi`.
 - **Cloudflare:** after publish, compare served sizes with `curl`; the owner clicks Purge (Custom Purge > Prefix: `www.iadev.net/stem-splitter`, `iadev.net/stem-splitter`). Never click it for them.
 - **Screenshots:** copy the app, change the bundle id to `net.iadev.stem-splitter.shots`, remove `SUFeedURL`, sign ad hoc; start it with `open -n --env STEM_DEMO=1` plus temp `STEM_DATA_DIR`, `STEM_CACHE_DIR` and `STEM_RECORDINGS_DIR=<temp>/Music/Stem Splitter`; load the song with `stem-splitter load` under the same variables; `screencapture -x -o -l <window id>`; scale with `sips`. Never activate the app with osascript. Launching takes focus: warn the owner. RenderTimer error -6661 at launch means the display is off.
+- **Driving the window without a mouse:** menu items and buttons answer to the accessibility API (`AXPress`) by their names; the File menu exists only while the app is in front. `STEM_FFMPEG=<no such file>` shows the ffmpeg guide without uninstalling anything. Take screenshots on the 2x display: on the AirPlay one they come out at half size.
 - **Run `native/gate.sh linux` for every release:** it had not run for 2.2.0's new tests and was red until 2.3.0.
 - **Commit hook:** it blocks a whole shell command that contains AI attribution words, even in a file name or a search. Keep such text out of the command that commits.
 - **Release worker stalls:** after a background lane finishes, a subagent may sit idle; watch for no running processes and nudge it.
