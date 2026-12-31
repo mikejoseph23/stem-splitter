@@ -11,12 +11,14 @@ It ships on Mac (Core ML, Sparkle), Windows (ONNX plus DirectML, MSI) and Linux 
 
 ## Current Status
 
-**2.1.0 (build 7) is published and verified; tag v2.1.0 pushed; `develop`, `main` and `origin` at cf1fab0 (plus the docs commit after it). The owner still has to click the Cloudflare purge.**
+**2.3.0 (build 10) is published and verified (2026-12-31); tag v2.3.0; `develop` and `main` pushed.** Every page and feed was already served fresh through Cloudflare right after the publish.
 
-- 2.1.0 adds a beat grid (BPM detection, half/double, nudge, tap), loops that snap to beats and bars, and a speed trainer. Plan: `beat-loops-plan.md` (B1 to B14 done).
-- The owner skipped the human gates to ship. Still owed (none block users): the hands-on pass in `.orchestrator/beat-loops-plan/review-B10/hands-on-checklist.md`, a look at `native/artifacts/mockups-2.1.0/index.html`, the defaults chosen for the owner in the plan's Progress Log, the in-app update from 2.0.1 on each OS, and the FU9 tempo test songs (owner curates).
+- 2.3.0 adds "One mixed file" to the Export sheet (a song without the stems you untick), `export --mix` and `--except` in the CLI and MCP, and working demos of the window in both tabs of the download page.
+- `mockups/` is new: the window as a working HTML drawing, for trying UI ideas before building them, and the source of the page's demo (`mockups/README.md`).
+- `CHANGELOG.md` is new; add each version's notes there and in `deploy/release-notes-<version>.html`.
+- Still owed by the owner (none block users): a listen to a real one-file export, the in-app update on each OS, a look at the page in Safari, the 2.1.0 hands-on pass (`.orchestrator/beat-loops-plan/review-B10/hands-on-checklist.md`), and the FU9 tempo test songs.
 - CLAUDE.md has a **Keep the Interface Simple** rule. Show the owner a mockup before changing the main window.
-- All translations (app and page, five languages) are drafts marked needs review; review sheets in `localization/review/<locale>.csv`. New for 2.1.0: French `{0} mes.` and Spanish `{0} comp.` abbreviations on the loop button.
+- All translations (app and page, five languages) are drafts marked needs review; review sheets in `localization/review/<locale>.csv`.
 
 ## What's Done
 
@@ -26,14 +28,16 @@ It ships on Mac (Core ML, Sparkle), Windows (ONNX plus DirectML, MSI) and Linux 
 - **2.0.1** (2026-12-06): "Listen live" renamed **Live audio**; app icons in the source drawer and beside "Listening to"; quiet live-delay line; bottom shortcut bar replaced by a device line (input → output) plus "? Shortcuts"; shortcuts sheet (`?`); **Export stems** (File > Export Stems… ⌘E, library right-click; WAV or M4A via the OS encoder; Linux WAV only); Settings in four panes (General, Audio, Live audio, Model and songs), no Done button; Help > Stem Splitter Guide.
 - **2.1.0** (2026-12-07): beat grid and tempo per track (`tempo.tracks` in settings, `countIn.tempos` migrated), loops that snap (I/O, Shift-drag, "Loop N bars", shift and scale), speed trainer, page pitch "Practice along with any song, stream or app", guide sections, release notes `deploy/release-notes-2.1.0.html`.
 - **Online guide** at `/stem-splitter/guide/` (`deploy/guide/`, English only), linked from the app, the page's version line and its small print.
+- **2.2.0** (2026-12-25): Keep, the space line and its review, sharing songs with Play Music Online when turned on, the local API (`docs/local-api.md`).
+- **2.3.0** (2026-12-31): one-file export, page demos, mockups kit, changelog. The Linux test lane now sends the library probe, so the move and sharing tests run there.
 
 ## What's Next
 
-1. **Owner review of 2.1.0** (see Current Status), then a gap-fill release for anything it finds.
-2. **FU9 tempo accuracy corpus:** the owner picks about ten songs; then run the detector trials (plan, B2/B4).
+1. **Page demo for 2.3.0** (BACKLOG): fold concept 01 into the kit, set `RELEASED`, rebuild.
+2. **Sound in the page demo,** if the owner has a song with vocals that may be published.
 3. **Windows/Linux menu bar** (BACKLOG Next): File, Practice and Help are invisible there.
-4. Earlier candidates still open: Japanese Vocals header crowding, guide at phone width, CLI/MCP in the downloads, demo video.
-5. AI ideas parked outside the repo: `~/Desktop/stem-splitter-ai-ideas.md` (chords lane, Whisper lyrics, then a coach with a local inference provider).
+4. **FU9 tempo accuracy corpus:** the owner picks about ten songs; then run the detector trials (`beat-loops-plan.md`, B2/B4).
+5. AI ideas parked outside the repo: `~/Desktop/stem-splitter-ai-ideas.md`.
 
 Backlog: `BACKLOG.md`. Six-stem remains parked (`six-stem-plan.md`).
 
@@ -63,17 +67,21 @@ localization/review/<locale>.csv            translation review sheets
 ## Recent Git Log
 
 ```text
-cf1fab0 Feeds for 2.1.0 (build 7) as published
-fde4b92 Remote lanes: send the slow data again when the work folder cleanup removed it
-d0f056c Version 2.1.0, build 7
-226ba21 Mock session: hand out the command log as a snapshot taken under the lock
-654d793 Draft French, German, Spanish, Japanese and Chinese for the 2.1.0 beat grid, snapping loops and speed trainer
-7aca823 Reword the download page intro: any song, stream or app, then live splitting or a file for loops, speed and transpose
+d11d041 Feeds for 2.3.0 (build 10) as published
+fdd9aec Linux lane: send the library probe with the tests, and skip the one that needs Python
+29dbd1e Version 2.3.0, build 10
+8473293 Changelog, README and guide for exporting a song as one mixed file
+9fb7cbb Translate the one-file export words into five languages
+a70e257 Download page: working demos in both tabs, with meters that move by themselves
+ce3da72 Export a song as one mixed file
 ```
 
 ## Any Other Notes
 
 - **Release order:** build-msi → build-appimage → make-feed → `package.sh --build N` (all need a clean tree; ~20 min total) → `stage-release.sh --notes` → `lymedeploy apply -f deploy/deploy.yaml` if changed → `pack-for-lymedeploy.sh` (dry run, then real) → commit feeds, tag, push develop and main. Page-only republish: `--package-version X.Y.Z.N --release-version X.Y.Z.N`.
+- **Faster release:** the slow lane, the remote lanes plus MSI and AppImage, and `package.sh` ran side by side in separate git worktrees of the version commit (copy `native/artifacts/{model-templates,sparkle,appimage-tools}` in, copy the installers back to `native/artifacts/release/`). About 25 minutes in all.
+- **`lymedeploy` is an Intel program:** if it cannot load `libhostfxr.dylib`, run it with `DOTNET_ROOT` unset and `DOTNET_ROOT_X64=/usr/local/share/dotnet/x64`.
+- **Between the version bump and the feeds commit** one test is red on purpose: `test_the_published_windows_feed_in_deploy_names_the_live_msi`.
 - **Cloudflare:** after publish, compare served sizes with `curl`; the owner clicks Purge (Custom Purge > Prefix: `www.iadev.net/stem-splitter`, `iadev.net/stem-splitter`). Never click it for them.
 - **Screenshots:** isolated app copy (bundle id `net.iadev.stem-splitter.shots`, SUFeedURL removed, ad hoc signed), temp data/cache, `STEM_DEMO=1`, `screencapture -l <windowid>`, `sips -z 1500 2400`. Never activate the app with osascript. Launches still take focus: warn the owner. Avalonia RenderTimer error -6661 at launch means the display is off.
 - **Release worker stalls:** after a background lane finishes, a subagent may sit idle; watch for no running processes and nudge it.

@@ -8,7 +8,7 @@ Runs locally on Mac Studio M3 Ultra with MPS (Metal) acceleration.
 Two versions share one library on disk (`docs/library-format.md`):
 
 - **Web version (Python):** `stem-split` (CLI, whole-file, writes one file per stem) and `stem-player` (local FastAPI server plus a browser UI that plays stems while they separate).
-- **Native version (C#, under `native/`):** an Avalonia desktop app, the `stem-splitter` CLI and an MCP server, all driven by one command catalog. It runs the model without Python, plays while it splits, and captures, separates and plays back live audio. The plan is `docs/stem-splitter-native-plan.md`; `native/README.md` is the working guide; `docs/native-foundation-blueprint.md` is how to build another product on the same core. Current released version 2.2.0, build 9 (`native/Directory.Build.props`, `pyproject.toml`): Keep, the space line and its review, sharing songs with Play Music Online when the person turns it on (`docs/library-format.md`) and the local API (`docs/local-api.md`), on top of 2.1.0's beat grid, loops and speed trainer. It ships for Mac, Windows and Linux with automatic updates (Sparkle on Mac, the app's own updater on Windows and Linux, from feeds on the download page); `native/README.md` has the release steps.
+- **Native version (C#, under `native/`):** an Avalonia desktop app, the `stem-splitter` CLI and an MCP server, all driven by one command catalog. It runs the model without Python, plays while it splits, and captures, separates and plays back live audio. The plan is `docs/stem-splitter-native-plan.md`; `native/README.md` is the working guide; `docs/native-foundation-blueprint.md` is how to build another product on the same core. Current released version 2.3.0, build 10 (`native/Directory.Build.props`, `pyproject.toml`): export of a song as one mixed file without the stems you leave out, on top of 2.2.0's Keep, the space line and its review, sharing songs with Play Music Online when the person turns it on (`docs/library-format.md`) and the local API (`docs/local-api.md`), on top of 2.1.0's beat grid, loops and speed trainer. It ships for Mac, Windows and Linux with automatic updates (Sparkle on Mac, the app's own updater on Windows and Linux, from feeds on the download page); `native/README.md` has the release steps.
 
 ## Keep the Interface Simple
 
@@ -91,6 +91,7 @@ Decided by the engine spike (`docs/native-engine-spike.md`): **Core ML called di
 - `stem_splitter/cli.py`: `stem-split` entry point
 - `stem_splitter/web/`: player UI (`app.js`, `player.js`, `api.js`, `mixer-logic.js`); `?mock=1` runs on mock data
 - `scripts/benchmark.py`, `scripts/seam_quality.py`: measurement tools
+- `mockups/`: the window as a working HTML drawing, for trying UI ideas; also the source of the download page's demo (`scripts/build-web-demo.mjs`). See `mockups/README.md`
 - `tests/`: Python tests; `tests/js/`: node tests for the UI logic
 
 ## Device

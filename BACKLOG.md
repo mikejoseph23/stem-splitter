@@ -26,8 +26,9 @@
 - Lower-delay live mode.
 - Live capture on Windows and Linux.
 - Karaoke mode: one big vocals control for whatever is playing.
-- Export a "music minus one" file (asked for by a user, 2026-12-30): **built, ships in 2.3.0** (`ce3da72`). Left before the release: translate its 7 new words into the five languages, add it to the online guide, a hands-on try by the owner. Later, if it bothers anyone: the CLI still says "Stems saved to" after a mixed file.
-- Download page: the demos in both tabs (Live and File) are built and wait for the owner's review and a page-only publish (`native/README.md`, "Releasing"). Real sound may come later, through the kit's player interface.
+- Download page demo: show 2.3.0. Fold concept 01 (one mixed file) into `mockups/shared/`, set `RELEASED` to 2.3.0, run `node scripts/build-web-demo.mjs`; goes out with the next publish. Later, real sound, if the owner has a song with vocals (20 to 30 seconds) that may be published.
+- Translation clean-up found 2026-12-31: German "In dem Finder zeigen" should be "Im Finder zeigen"; French spacing before punctuation in five `Library.*` strings and the page's `sister.body`; Japanese half-width punctuation in `Library.Unreadable`; 10 older `app-core` translations per language have no source record.
+- CLI: `export --mix` still ends with "Stems saved to", though it wrote one mixed file.
 - Mobile app.
 - Use from another machine on the LAN, with sign-in.
 - One-button benchmark upload.
