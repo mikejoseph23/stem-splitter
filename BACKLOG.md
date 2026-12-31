@@ -26,6 +26,7 @@
 - Lower-delay live mode.
 - Live capture on Windows and Linux.
 - Karaoke mode: one big vocals control for whatever is playing.
+- Export a "music minus one" file: the whole song without one chosen instrument, as WAV or MP3, next to the export of each stem. Asked for by a user, 2026-12-30. Stems export as WAV or M4A today.
 - Mobile app.
 - Use from another machine on the LAN, with sign-in.
 - One-button benchmark upload.
