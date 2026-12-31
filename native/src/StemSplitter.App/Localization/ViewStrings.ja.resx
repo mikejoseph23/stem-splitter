@@ -760,6 +760,14 @@
     <value>この曲にはffmpegが必要です</value>
     <comment>ffmpeg guide: heading (large, bold). Do not translate ffmpeg. Room: one line of about 30 characters.</comment>
   </data>
+  <data name="Guide.ExportTitle" xml:space="preserve">
+    <value>MP3の書き出しにはffmpegが必要</value>
+    <comment>ffmpeg guide: heading (large, bold) when it opens from the Export sheet. Do not translate ffmpeg. Room: one line of about 30 characters.</comment>
+  </data>
+  <data name="Guide.Homebrew" xml:space="preserve">
+    <value>Homebrewがない場合はbrew.shから入手</value>
+    <comment>ffmpeg guide on a Mac: link under the install command, which uses Homebrew. Opens brew.sh in the browser. Do not translate Homebrew or brew.sh.</comment>
+  </data>
   <data name="Guide.Reassure" xml:space="preserve">
     <value>Stem Splitterのほかの機能はffmpegなしで使えます。</value>
     <comment>ffmpeg guide: reassurance under the steps. Stem Splitter is the app's name.</comment>

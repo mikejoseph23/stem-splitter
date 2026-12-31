@@ -760,6 +760,14 @@
     <value>Ce morceau nécessite ffmpeg</value>
     <comment>ffmpeg guide: heading (large, bold). Do not translate ffmpeg. Room: one line of about 30 characters.</comment>
   </data>
+  <data name="Guide.ExportTitle" xml:space="preserve">
+    <value>L'export MP3 nécessite ffmpeg</value>
+    <comment>ffmpeg guide: heading (large, bold) when it opens from the Export sheet. Do not translate ffmpeg. Room: one line of about 30 characters.</comment>
+  </data>
+  <data name="Guide.Homebrew" xml:space="preserve">
+    <value>Pas encore Homebrew ? Obtenez-le sur brew.sh</value>
+    <comment>ffmpeg guide on a Mac: link under the install command, which uses Homebrew. Opens brew.sh in the browser. Do not translate Homebrew or brew.sh.</comment>
+  </data>
   <data name="Guide.Reassure" xml:space="preserve">
     <value>Tout le reste de Stem Splitter fonctionne sans lui.</value>
     <comment>ffmpeg guide: reassurance under the steps. Stem Splitter is the app's name.</comment>

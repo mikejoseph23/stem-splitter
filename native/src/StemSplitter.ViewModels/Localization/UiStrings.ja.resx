@@ -872,6 +872,10 @@
     <value>この種類のファイルを開くにはffmpegが必要ですが、このコンピューターにはインストールされていません。</value>
     <comment>ffmpeg guide, first sentence, for a file with no file type. Do not translate ffmpeg.</comment>
   </data>
+  <data name="Guide.BodyExport" xml:space="preserve">
+    <value>MP3ファイルを保存するにはffmpegが必要ですが、このコンピューターにはインストールされていません。</value>
+    <comment>ffmpeg guide, first sentence, after MP3 was chosen on the Export sheet. Do not translate ffmpeg.</comment>
+  </data>
   <data name="Guide.StepsCommand" xml:space="preserve">
     <value>無料です。次のコマンドをターミナルまたはコマンドウィンドウに貼り付け、「もう一度確認」を選んでください。</value>
     <comment>ffmpeg guide: what to do when an install command is shown below this sentence. Terminal is the name of the app on a Mac; use the usual word for a command line window.</comment>
@@ -999,6 +1003,14 @@
   <data name="Export.M4aTip" xml:space="preserve">
     <value>小さなファイル：{0} kbpsのAAC</value>
     <comment>Tooltip on the Export sheet's M4A button. {0} is the bitrate in kilobits per second.</comment>
+  </data>
+  <data name="Export.Mp3Note" xml:space="preserve">
+    <value>{0} kbpsのMP3。サイズはWAVの約4分の1です。</value>
+    <comment>Export sheet, under the format buttons when MP3 is chosen. {0} is the bitrate in kilobits per second (320).</comment>
+  </data>
+  <data name="Export.Mp3Tip" xml:space="preserve">
+    <value>ほとんどの機器で再生可能：{0} kbpsのMP3（ffmpegで作成）</value>
+    <comment>Tooltip on the Export sheet's MP3 button. {0} is the bitrate in kilobits per second. Do not translate ffmpeg.</comment>
   </data>
   <data name="Export.NoStems" xml:space="preserve">
     <value>ステムを1つ以上選んでください。</value>

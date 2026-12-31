@@ -497,7 +497,7 @@
       "state": "needs_review"
     },
     "Doctor.FfmpegOptionalFix": {
-      "source": "Only needed for formats other than {0}. Install it to open those too.",
+      "source": "Only needed to open formats other than {0}, and to export MP3. Install it to add those.",
       "state": "needs_review"
     },
     "Doctor.FixThenRunAgain": {
@@ -1978,6 +1978,14 @@
       "source": "Untick a stem to leave it out. Faders, speed and key are not applied.",
       "state": "needs_review"
     },
+    "Export.Mp3Note": {
+      "source": "MP3 at {0} kbps, about a quarter of the size of WAV.",
+      "state": "needs_review"
+    },
+    "Export.Mp3Tip": {
+      "source": "Plays almost anywhere: MP3 at {0} kbps, made with ffmpeg",
+      "state": "needs_review"
+    },
     "Export.NoStems": {
       "source": "Choose at least one stem.",
       "state": "needs_review"
@@ -2068,6 +2076,10 @@
     },
     "Guide.BodyAny": {
       "source": "This kind of file needs ffmpeg to open, and it is not installed on this computer.",
+      "state": "needs_review"
+    },
+    "Guide.BodyExport": {
+      "source": "Saving MP3 files needs ffmpeg, and it is not installed on this computer.",
       "state": "needs_review"
     },
     "Guide.StepsCommand": {
@@ -3330,6 +3342,14 @@
     },
     "Guide.CheckAgain": {
       "source": "Check again",
+      "state": "needs_review"
+    },
+    "Guide.ExportTitle": {
+      "source": "MP3 export needs ffmpeg",
+      "state": "needs_review"
+    },
+    "Guide.Homebrew": {
+      "source": "No Homebrew yet? Get it at brew.sh",
       "state": "needs_review"
     },
     "Guide.LinkTip": {

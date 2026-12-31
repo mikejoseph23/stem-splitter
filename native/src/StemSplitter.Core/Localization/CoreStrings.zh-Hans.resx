@@ -1801,7 +1801,7 @@
     <comment>Settings sheet and doctor command: ffmpeg is optional because the built-in decoder reads songs. Do not translate ffmpeg.</comment>
   </data>
   <data name="Doctor.FfmpegOptionalFix" xml:space="preserve">
-    <value>仅在打开 {0} 以外的格式时才需要。安装后即可打开这些格式。</value>
+    <value>仅在打开 {0} 以外的格式或导出 MP3 时才需要。安装后即可使用这些功能。</value>
     <comment>Settings sheet and doctor command: why to install the optional ffmpeg. {0} a list of audio formats the built-in decoder reads.</comment>
   </data>
   <data name="Doctor.Decoder.Ffmpeg" xml:space="preserve">

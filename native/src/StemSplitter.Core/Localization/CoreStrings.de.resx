@@ -1801,7 +1801,7 @@ Um zuzustimmen und die Einrichtung zu starten, führen Sie aus: stem-splitter mo
     <comment>Settings sheet and doctor command: ffmpeg is optional because the built-in decoder reads songs. Do not translate ffmpeg.</comment>
   </data>
   <data name="Doctor.FfmpegOptionalFix" xml:space="preserve">
-    <value>Nur für andere Formate als {0} nötig. Installieren Sie es, um auch diese zu öffnen.</value>
+    <value>Nur nötig, um andere Formate als {0} zu öffnen und um MP3 zu exportieren. Installieren Sie es, um beides zu ergänzen.</value>
     <comment>Settings sheet and doctor command: why to install the optional ffmpeg. {0} a list of audio formats the built-in decoder reads.</comment>
   </data>
   <data name="Doctor.Decoder.Ffmpeg" xml:space="preserve">
