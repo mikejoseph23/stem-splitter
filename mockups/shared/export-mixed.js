@@ -15,15 +15,6 @@
 
   // ---------- the drawing ----------
   const STEM = window.STEM, { logic: L, exporter: X, esc, t } = STEM;
-  // These join words.js, and with it the website's languages, once RELEASED has reached this part
-  Object.assign(STEM.words, {
-    'Export.SaveAs': 'Save as',
-    'Export.SeparateFiles': 'Separate files',
-    'Export.OneMixedFile': 'One mixed file',
-    'Export.SeparateNote': 'Each stem in its own file.',
-    'Export.MixedNote': 'Untick a stem to leave it out. Faders, speed and key are not applied.',
-    'Export.MixedDone': 'Mixed file saved in {0}.',
-  });
   const mixed = (x) => x.files === 'mixed';
   const label = (x, app) => mixLabel(app.song.stems, X.ticked(x, app));
   const shipped = { files: X.files, ...X.text };

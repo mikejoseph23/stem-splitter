@@ -1,4 +1,4 @@
-/* Stem Splitter 2.2.0, the window as a silent demo. Written by scripts/build-web-demo.mjs: do not edit. */
+/* Stem Splitter 2.4.0, the window as a silent demo. Written by scripts/build-web-demo.mjs: do not edit. */
 (function () {
   const STEM = (window.STEM = window.STEM || {});
   STEM.words = {
@@ -93,6 +93,13 @@
     'Export.Export': 'Export',
     'Export.WavNote': 'Full quality, {0} kHz, 16-bit.',
     'Export.M4aNote': 'AAC at {0} kbps, about a fifth of the size of WAV.',
+    'Export.Mp3Note': 'MP3 at {0} kbps, about a quarter of the size of WAV.',
+    'Export.SaveAs': 'Save as',
+    'Export.SeparateFiles': 'Separate files',
+    'Export.OneMixedFile': 'One mixed file',
+    'Export.SeparateNote': 'Each stem in its own file.',
+    'Export.MixedNote': 'Untick a stem to leave it out. Faders, speed and key are not applied.',
+    'Export.MixedDone': 'Mixed file saved in {0}.',
     'Export.NoStems': 'Choose at least one stem.',
     'Export.Size.One': '{0} file, about {1}',
     'Export.Size.Other': '{0} files, about {1}',
@@ -928,6 +935,51 @@
     },
   });
 })();
+(function () {
+  const list = (words, last) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} ${last} ${words[words.length - 1]}`);
+  function mixLabel(stems, ticked) {
+    const kept = stems.filter((s) => ticked.includes(s)), left = stems.filter((s) => !ticked.includes(s));
+    if (!kept.length) return '';
+    if (!left.length) return 'all stems';
+    return left.length <= kept.length ? `no ${list(left, 'or')}` : `${list(kept, 'and')} only`;
+  }
+  if (typeof module !== 'undefined') { module.exports = { mixLabel }; return; }
+  const STEM = window.STEM, { logic: L, exporter: X, esc, t } = STEM;
+  const mixed = (x) => x.files === 'mixed';
+  const label = (x, app) => mixLabel(app.song.stems, X.ticked(x, app));
+  const shipped = { files: X.files, ...X.text };
+  X.rows.splice(1, 0, 'files');
+  X.row.files = (x) => `
+    <div class="st-row"><span class="st-label">${t('Export.SaveAs')}</span><div>
+      <div class="st-chips">${X.chips([['separate', t('Export.SeparateFiles')], ['mixed', t('Export.OneMixedFile')]], x.files, 'exportFiles', x.phase === 'writing' ? 'disabled' : '')}</div>
+      <div class="st-note">${mixed(x) ? t('Export.MixedNote') : t('Export.SeparateNote')}</div>
+    </div></div>`;
+  X.files = (x, app) => (!mixed(x) ? shipped.files(x, app) : label(x, app) ? [`${L.safeName(`${app.song.title} (${label(x, app)})`)}.${x.format}`] : []);
+  X.text.footer = (x, app) => {
+    if (!mixed(x) || !label(x, app)) return shipped.footer(x, app);
+    const [name] = X.files(x, app), cut = name.length - ` (${label(x, app)}).${x.format}`.length;
+    return `<div class="st-mixname"><span>${esc(name.slice(0, cut))}</span><span>&nbsp;${esc(name.slice(cut + 1))}</span></div>${shipped.footer(x, app)}`;
+  };
+  X.text.done = (x, app) => (mixed(x) ? t('Export.MixedDone', esc(L.safeName(app.song.title))) : shipped.done(x, app));
+  const open = STEM.sheets.export.open;
+  STEM.sheets.export.open = (app, start) => open(app, { files: 'separate', ...start });
+  STEM.actions.exportFiles = (app, files) => { app.state.export.files = files; };
+  for (const name of ['exportFiles', 'exportFormat', 'exportStem']) {
+    const act = STEM.actions[name];
+    STEM.actions[name] = (app, arg) => { const x = app.state.export, was = mixed(x); act(app, arg); if (x.phase === 'done' && (was || mixed(x))) x.phase = 'ready'; };
+  }
+})();
+(function () {
+  const STEM = window.STEM, { logic: L, exporter: X, t } = STEM;
+  const KBPS = 320;
+  const bytes = L.exportBytes;
+  L.exportBytes = (format, seconds, files) => (format === 'mp3' ? files * Math.round(seconds * KBPS * 1000 / 8) : bytes(format, seconds, files));
+  X.row.format = (x) => `
+    <div class="st-row"><span class="st-label">${t('Export.Format')}</span><div>
+      <div class="st-chips">${X.chips([['wav', 'WAV'], ['m4a', 'M4A'], ['mp3', 'MP3']], x.format, 'exportFormat', x.phase === 'writing' ? 'disabled' : '')}</div>
+      <div class="st-note">${x.format === 'mp3' ? t('Export.Mp3Note', KBPS) : x.format === 'm4a' ? t('Export.M4aNote', 256) : t('Export.WavNote', STEM.point('44.1'))}</div>
+    </div></div>`;
+})();
 Object.assign(STEM.languages, {
 "fr": {
 "Main.TrackMeta.One": "{0} stem, séparé par {1}",
@@ -1021,6 +1073,13 @@ Object.assign(STEM.languages, {
 "Export.Export": "Exporter",
 "Export.WavNote": "Qualité maximale, {0} kHz, 16 bits.",
 "Export.M4aNote": "AAC à {0} kbit/s, environ un cinquième de la taille du WAV.",
+"Export.Mp3Note": "MP3 à {0} kbit/s, environ un quart de la taille du WAV.",
+"Export.SaveAs": "Exporter en",
+"Export.SeparateFiles": "Fichiers séparés",
+"Export.OneMixedFile": "Un fichier mixé",
+"Export.SeparateNote": "Chaque stem dans son propre fichier.",
+"Export.MixedNote": "Décochez un stem pour l'exclure. Faders, vitesse et tonalité ignorés.",
+"Export.MixedDone": "Fichier mixé enregistré dans {0}.",
 "Export.NoStems": "Choisissez au moins un stem.",
 "Export.Size.One": "{0} fichier, environ {1}",
 "Export.Size.Other": "{0} fichiers, environ {1}",
@@ -1126,6 +1185,13 @@ Object.assign(STEM.languages, {
 "Export.Export": "Exportieren",
 "Export.WavNote": "Volle Qualität, {0} kHz, 16 Bit.",
 "Export.M4aNote": "AAC mit {0} kbit/s, etwa ein Fünftel der Größe von WAV.",
+"Export.Mp3Note": "MP3 mit {0} kbit/s, etwa ein Viertel der Größe von WAV.",
+"Export.SaveAs": "Speichern als",
+"Export.SeparateFiles": "Getrennte Dateien",
+"Export.OneMixedFile": "Eine gemischte Datei",
+"Export.SeparateNote": "Jeder Stem in einer eigenen Datei.",
+"Export.MixedNote": "Wählen Sie einen Stem ab, um ihn wegzulassen. Fader, Tempo und Tonart wirken nicht.",
+"Export.MixedDone": "Gemischte Datei in {0} gespeichert.",
 "Export.NoStems": "Wählen Sie mindestens einen Stem.",
 "Export.Size.One": "{0} Datei, etwa {1}",
 "Export.Size.Other": "{0} Dateien, etwa {1}",
@@ -1231,6 +1297,13 @@ Object.assign(STEM.languages, {
 "Export.Export": "Exportar",
 "Export.WavNote": "Calidad completa, {0} kHz, 16 bits.",
 "Export.M4aNote": "AAC a {0} kbps, alrededor de una quinta parte del tamaño de WAV.",
+"Export.Mp3Note": "MP3 a {0} kbps, alrededor de una cuarta parte del tamaño de WAV.",
+"Export.SaveAs": "Guardar como",
+"Export.SeparateFiles": "Archivos separados",
+"Export.OneMixedFile": "Un archivo mezclado",
+"Export.SeparateNote": "Cada stem en su propio archivo.",
+"Export.MixedNote": "Desmarque un stem para omitirlo. No se aplican faders, velocidad ni tonalidad.",
+"Export.MixedDone": "Archivo mezclado guardado en {0}.",
 "Export.NoStems": "Elija al menos un stem.",
 "Export.Size.One": "{0} archivo, aproximadamente {1}",
 "Export.Size.Other": "{0} archivos, aproximadamente {1}",
@@ -1336,6 +1409,13 @@ Object.assign(STEM.languages, {
 "Export.Export": "書き出す",
 "Export.WavNote": "フル品質、{0} kHz、16ビット。",
 "Export.M4aNote": "{0} kbpsのAAC。サイズはWAVの約5分の1です。",
+"Export.Mp3Note": "{0} kbpsのMP3。サイズはWAVの約4分の1です。",
+"Export.SaveAs": "保存方法",
+"Export.SeparateFiles": "別々のファイル",
+"Export.OneMixedFile": "1つにミックス",
+"Export.SeparateNote": "ステムごとに別々のファイルになります。",
+"Export.MixedNote": "チェックを外したステムは含まれません。フェーダー、速度、キーは反映されません。",
+"Export.MixedDone": "ミックスしたファイルを{0}に保存しました。",
 "Export.NoStems": "ステムを1つ以上選んでください。",
 "Export.Size.One": "ファイル{0}個、約{1}",
 "Export.Size.Other": "ファイル{0}個、約{1}",
@@ -1441,6 +1521,13 @@ Object.assign(STEM.languages, {
 "Export.Export": "导出",
 "Export.WavNote": "完整音质，{0} kHz，16 位。",
 "Export.M4aNote": "AAC，{0} kbps，大小约为 WAV 的五分之一。",
+"Export.Mp3Note": "MP3，{0} kbps，大小约为 WAV 的四分之一。",
+"Export.SaveAs": "保存方式",
+"Export.SeparateFiles": "单独的文件",
+"Export.OneMixedFile": "一个混音文件",
+"Export.SeparateNote": "每个分轨单独存为一个文件。",
+"Export.MixedNote": "取消勾选分轨即可将其排除。推子、速度和移调不会应用。",
+"Export.MixedDone": "混音文件已保存到 {0}。",
 "Export.NoStems": "至少选择一个分轨。",
 "Export.Size.One": "{0} 个文件，约 {1}",
 "Export.Size.Other": "{0} 个文件，约 {1}",

@@ -8,7 +8,7 @@
    baseline leaves out what is newer than RELEASED. Parts load in order, so a later one can change an earlier one.
    mockupOnly files are the bar around the app. A web page that embeds the app needs none of them. */
 (function () {
-  const RELEASED = '2.2.0';
+  const RELEASED = '2.4.0';
   const PARTS = [
     { name: 'window', since: '1.0.0', css: ['theme'], js: ['words', 'icons', 'logic', 'player', 'window', 'live', 'autoplay'] },
     { name: 'export', since: '2.0.0', css: [], js: ['export-sheet'] },

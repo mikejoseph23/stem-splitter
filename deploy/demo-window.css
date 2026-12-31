@@ -1,4 +1,4 @@
-/* Stem Splitter 2.2.0, the window as a silent demo. Written by scripts/build-web-demo.mjs: do not edit. */
+/* Stem Splitter 2.4.0, the window as a silent demo. Written by scripts/build-web-demo.mjs: do not edit. */
 .stem-app {
   --st-ink: #ECE7DD; --st-ink2: #B6B4AE; --st-ink3: #82858A; --st-ink4: #585D63;
   --st-recess: #141619; --st-line: #3B4148; --st-line-soft: #2D3237;
@@ -262,3 +262,5 @@
 .st-embedded .st-capknob { touch-action: none; }
 @media (pointer: coarse) { .st-embedded .st-capknob i { position: absolute; inset: -18px -8px; } }
 @media (prefers-reduced-motion: reduce) { .stem-app * { transition: none !important; animation: none !important; } }
+.stem-app .st-mixname { display: flex; margin-bottom: 1px; color: var(--st-ink2); white-space: nowrap; }
+.stem-app .st-mixname span:first-child { overflow: hidden; text-overflow: ellipsis; }

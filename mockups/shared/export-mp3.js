@@ -1,8 +1,6 @@
 /* Export, "Format": MP3 beside WAV and M4A. The app makes it with the user's ffmpeg, and shows how to get it when there is none. */
 (function () {
   const STEM = window.STEM, { logic: L, exporter: X, t } = STEM;
-  // This joins words.js, and with it the website's languages, once RELEASED has reached this part
-  Object.assign(STEM.words, { 'Export.Mp3Note': 'MP3 at {0} kbps, about a quarter of the size of WAV.' });
   const KBPS = 320;   // ExportFormats.Mp3BitsPerSecond
 
   const bytes = L.exportBytes;
