@@ -128,6 +128,79 @@ public class WindowFeatureViewTests
     }
 
     [AvaloniaFact]
+    public async Task One_mixed_file_shows_its_name_over_the_size_and_a_long_title_is_cut_before_what_was_left_out()
+    {
+        var ui = await Separated();
+        ui.Vm.ExportCurrent();
+        ui.Settle(0.3);
+        var sheet = ui.Find<ExportSheet>("ExportSheet");
+        T Part<T>(string name) where T : Control => sheet.FindControl<T>(name)!;
+        Assert.Contains("on", Part<Button>("FilesSeparate").Classes);
+        Assert.False(Part<Grid>("MixedName").IsVisible);
+
+        Click(ui, Part<Button>("FilesMixed"));
+        ui.Vm.Export.Stems[3].IsOn = false;
+        ui.Pump();
+        Assert.Contains("on", Part<Button>("FilesMixed").Classes);
+        Assert.True(Part<Grid>("MixedName").IsVisible);
+        Assert.Equal("Practice Track", Part<TextBlock>("MixedNameStart").Text);
+        Assert.Equal(" (no vocals).wav", Part<TextBlock>("MixedNameEnding").Text);
+        Shot(ui, "export-mixed");
+        await ui.Vm.Export.ExportCommand.ExecuteAsync(null);
+        ui.Settle(0.3);
+        Assert.Equal("Mixed file saved in Practice Track.", Part<TextBlock>("ExportDoneText").Text);
+        Shot(ui, "export-mixed-done");
+
+        ui.Vm.Export.Open(ui.Mock.Current.Track! with { Title = "A Very Long Title That Goes On and On, Recorded Live at the End of the World (Remastered)" });
+        ui.Vm.Export.ChooseFiles("mixed");
+        ui.Vm.Export.Stems[1].IsOn = ui.Vm.Export.Stems[3].IsOn = false;
+        ui.Pump();
+        var ending = Part<TextBlock>("MixedNameEnding");
+        Assert.Equal(" (no bass or vocals).wav", ending.Text);
+        Assert.True(ending.Bounds.Width + 0.5 >= ending.DesiredSize.Width);
+        double right = ending.TranslatePoint(new Point(ending.Bounds.Width, 0), sheet)!.Value.X;
+        Assert.True(right <= Part<Button>("ExportCancel").TranslatePoint(default, sheet)!.Value.X, "the name runs under Cancel");
+        Assert.True(Part<TextBlock>("MixedNameStart").Bounds.Width > 20);
+        var folder = Part<TextBlock>("ExportFolder");
+        Assert.True(folder.TranslatePoint(new Point(folder.Bounds.Width, 0), sheet)!.Value.X <= Part<Button>("ChooseFolder").TranslatePoint(default, sheet)!.Value.X, "the folder runs under Choose");
+        Shot(ui, "export-mixed-long-title");
+    }
+
+    [AvaloniaTheory]
+    [InlineData("en")]
+    [InlineData("qps-ploc")]
+    [InlineData("de")]
+    [InlineData("fr")]
+    [InlineData("es")]
+    [InlineData("ja")]
+    [InlineData("zh-Hans")]
+    public async Task The_export_sheets_words_fit_in_every_language(string lang)
+    {
+        var before = System.Globalization.CultureInfo.CurrentUICulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo(lang);
+            var ui = await Separated();
+            ui.Vm.ExportCurrent();
+            ui.Vm.Export.ChooseFiles("mixed");
+            ui.Vm.Export.Stems[3].IsOn = false;
+            ui.Settle(0.3);
+            Shot(ui, "export-mixed-" + lang);
+            var sheet = ui.Find<ExportSheet>("ExportSheet").FindControl<Border>("Sheet")!;
+            foreach (var text in sheet.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && !string.IsNullOrEmpty(t.Text)))
+            {
+                double right = text.TranslatePoint(new Point(text.Bounds.Width, 0), sheet)!.Value.X;
+                Assert.True(right <= sheet.Bounds.Width - 27, $"{lang}: '{text.Text}' runs out of the sheet");
+                if (text.TextWrapping == Avalonia.Media.TextWrapping.Wrap) continue; // notes wrap on purpose
+                using var line = new Avalonia.Media.TextFormatting.TextLayout(text.Text, new Avalonia.Media.Typeface(text.FontFamily, text.FontStyle, text.FontWeight), text.FontSize, null);
+                double room = text.Bounds.Width - text.Padding.Left - text.Padding.Right;
+                Assert.True(room + 1 >= line.Width, $"{lang}: '{text.Text}' is cut ({room:0} of {line.Width:0})");
+            }
+        }
+        finally { System.Globalization.CultureInfo.CurrentUICulture = before; }
+    }
+
+    [AvaloniaFact]
     public async Task A_library_song_has_a_right_click_menu_and_keeps_its_trash_can()
     {
         var ui = await Separated();

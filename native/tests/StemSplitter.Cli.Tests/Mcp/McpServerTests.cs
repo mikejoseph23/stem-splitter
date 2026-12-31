@@ -146,8 +146,12 @@ public class McpServerTests : IAsyncLifetime
             ["id"] = JsonSerializer.SerializeToElement("t"),
             ["stem"] = JsonSerializer.SerializeToElement("drums"),
             ["mp3"] = JsonSerializer.SerializeToElement("on"),
+            ["except"] = JsonSerializer.SerializeToElement("vocals"),
+            ["mix"] = JsonSerializer.SerializeToElement(true),
         }, _rig.Temp);
         Assert.Equal(["drums"], export.GetProperty("stem").EnumerateArray().Select(e => e.GetString()!).ToArray());
         Assert.True(export.GetProperty("mp3").GetBoolean());
+        Assert.Equal(["vocals"], export.GetProperty("except").EnumerateArray().Select(e => e.GetString()!).ToArray());
+        Assert.True(export.GetProperty("mix").GetBoolean());
     }
 }

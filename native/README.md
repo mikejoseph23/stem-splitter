@@ -108,6 +108,8 @@ native/build/install-cli.sh          # publishes to native/artifacts/cli/ and li
 native/build/install-cli.sh --rid osx-x64   # an Intel build in native/artifacts/cli-osx-x64/ to copy to that Mac (not linked)
 stem-splitter doctor                 # decoder, ffmpeg (optional), model, tier, audio, library, socket
 stem-splitter split song.mp3 -o stems [--mp3] [-m htdemucs]
+stem-splitter export <id> -o out [--stem bass ...] [--except vocals ...] [--format wav|m4a|mp3]   # one file per stem
+stem-splitter export <id> -o out --mix --except vocals   # one mixed file: out/<title>/<title> (no vocals).wav
 stem-splitter host                   # headless host in the foreground; other terminals then control it
 stem-splitter status --json          # answered by the running host (or the app)
 stem-splitter capture sources        # what can be captured here, and the permission states

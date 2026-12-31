@@ -13,8 +13,8 @@ namespace StemSplitter.ViewModels;
 
 /// <summary>
 /// The Export stems sheet (File > Export Stems…, and a song's menu in the library): the format (WAV, or M4A where the OS
-/// has an AAC encoder), which stems, the folder, and a size estimate. It writes the plain separated stems through the
-/// <c>export</c> command; faders, mutes, speed and transpose are not applied. When it is done it offers to show the files.
+/// has an AAC encoder), separate files or one mixed file, which stems, the folder, and a size estimate. It writes the plain
+/// separated stems through the <c>export</c> command; faders, mutes, speed and transpose are not applied. When it is done it offers to show the files.
 /// </summary>
 public sealed partial class ExportViewModel : ObservableObject
 {
@@ -54,7 +54,7 @@ public sealed partial class ExportViewModel : ObservableObject
 
     /// <summary>The format chosen: WAV by default.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsWav), nameof(IsM4a), nameof(FormatNote), nameof(SizeText))]
+    [NotifyPropertyChangedFor(nameof(IsWav), nameof(IsM4a), nameof(FormatNote), nameof(SizeText), nameof(MixedName), nameof(MixedNameEnding))]
     private ExportFormat _format = ExportFormat.Wav;
 
     public bool IsWav => Format == ExportFormat.Wav;
@@ -83,10 +83,47 @@ public sealed partial class ExportViewModel : ObservableObject
         Format = format;
     }
 
+    // ---------------------------------------------------------------- separate files or one mixed file
+
+    /// <summary>The chosen stems go into one mixed file. False, a file for each stem, every time the sheet opens.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSeparate), nameof(FilesNote), nameof(SizeText), nameof(MixedName), nameof(MixedNameStart), nameof(MixedNameEnding))]
+    private bool _isMixed;
+
+    public bool IsSeparate => !IsMixed;
+
+    /// <summary>Under "Save as": what the choice does with the stems switched on.</summary>
+    public string FilesNote => UiText.Get(IsMixed ? "Export.MixedNote" : "Export.SeparateNote");
+
+    /// <summary>The mixed file's name; null for separate files, and with no stem chosen.</summary>
+    public string? MixedName => MixedNameEnding is null ? null : MixFileName.For(Title, Sources, ChosenStems, Format);
+
+    /// <summary>The end of <see cref="MixedName"/>, what was left out: always shown whole.</summary>
+    public string? MixedNameEnding => IsMixed && Stems.Any(s => s.IsOn) ? MixFileName.Ending(Sources, ChosenStems, Format) : null;
+
+    /// <summary>The rest of <see cref="MixedName"/>, the title: cut when there is no room.</summary>
+    public string? MixedNameStart => MixedName?[..^MixedNameEnding!.Length];
+
+    /// <summary>Picks separate files or one mixed file (the "Save as" buttons).</summary>
+    [RelayCommand]
+    public void ChooseFiles(string? name) => IsMixed = name == "mixed";
+
+    /// <summary>"Mixed file saved" is about the file just written, so another choice takes it away.</summary>
+    private void ForgetMixedFile()
+    {
+        if (IsMixed) DoneFolder = null;
+    }
+
+    partial void OnIsMixedChanged(bool value) => DoneFolder = null;
+
+    partial void OnFormatChanged(ExportFormat value) => ForgetMixedFile();
+
     // ---------------------------------------------------------------- stems
 
     /// <summary>The song's stems, each with a switch (all on when the sheet opens).</summary>
     public ObservableCollection<ExportStemChoice> Stems { get; } = [];
+
+    private IReadOnlyList<string> Sources => _track?.Sources ?? [];
 
     private IReadOnlyList<string> ChosenStems => Stems.Where(s => s.IsOn).Select(s => s.Name).ToList();
 
@@ -124,6 +161,7 @@ public sealed partial class ExportViewModel : ObservableObject
         {
             var count = Stems.Count(s => s.IsOn);
             if (count == 0) return UiText.Get("Export.NoStems");
+            if (IsMixed) count = 1;
             var bytes = ExportFormats.EstimateBytes(Format, _track?.Duration ?? 0, 2, _track?.SampleRate ?? 44100, count, _m4aBitsPerSecond);
             return UiText.Plural("Export.Size", count, Size(bytes));
         }
@@ -164,8 +202,10 @@ public sealed partial class ExportViewModel : ObservableObject
     /// <summary>The export finished: the sheet offers to show the files.</summary>
     public bool IsDone => DoneFolder is not null;
 
-    /// <summary>"4 stems saved in Practice Track."</summary>
-    public string DoneText => DoneFolder is null ? string.Empty : UiText.Plural("Export.Done", DoneCount, Path.GetFileName(DoneFolder));
+    /// <summary>"4 stems saved in Practice Track.", or "Mixed file saved in Practice Track."</summary>
+    public string DoneText => DoneFolder is null ? string.Empty
+        : IsMixed ? UiText.Format("Export.MixedDone", Path.GetFileName(DoneFolder))
+        : UiText.Plural("Export.Done", DoneCount, Path.GetFileName(DoneFolder));
 
     /// <summary>The footer's left button: Cancel, then Done once the files are written.</summary>
     public string CancelText => UiText.Get(IsDone ? "Export.DoneButton" : "Export.Cancel");
@@ -180,11 +220,12 @@ public sealed partial class ExportViewModel : ObservableObject
     {
         _track = track;
         Title = track.Title;
+        IsMixed = false;
         Stems.Clear();
         for (var i = 0; i < track.Sources.Count; i++)
         {
             var stem = new ExportStemChoice(track.Sources[i], i);
-            stem.PropertyChanged += (_, _) => { OnPropertyChanged(nameof(SizeText)); ExportCommand.NotifyCanExecuteChanged(); };
+            stem.PropertyChanged += (_, _) => OnStemsChanged();
             Stems.Add(stem);
         }
         if (Format == ExportFormat.M4a && !_m4a.Supported) Format = ExportFormat.Wav;
@@ -197,7 +238,17 @@ public sealed partial class ExportViewModel : ObservableObject
         IsOpen = true;
     }
 
-    /// <summary>Writes the chosen stems.</summary>
+    private void OnStemsChanged()
+    {
+        ForgetMixedFile();
+        OnPropertyChanged(nameof(SizeText));
+        OnPropertyChanged(nameof(MixedName));
+        OnPropertyChanged(nameof(MixedNameStart));
+        OnPropertyChanged(nameof(MixedNameEnding));
+        ExportCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>Writes the chosen stems, or the one file they are mixed in.</summary>
     [RelayCommand(CanExecute = nameof(CanExport))]
     public async Task Export()
     {
@@ -212,7 +263,7 @@ public sealed partial class ExportViewModel : ObservableObject
                 Progress = p.Fraction ?? Progress;
                 ProgressText = p.Message;
             });
-            var args = new { id = _track.Id, outputDir = Folder, format = Format.Extension(), stem = ChosenStems };
+            var args = new { id = _track.Id, outputDir = Folder, format = Format.Extension(), stem = ChosenStems, mix = IsMixed };
             var result = await _bus.RunAsync<ExportFilesResult>(UiCommandNames.Export, args, progress, _running.Token);
             if (!result.Ok) { _onError(result.Error!); return; }
             DoneCount = result.Value!.Files.Count;

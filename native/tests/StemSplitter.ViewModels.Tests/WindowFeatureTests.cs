@@ -146,7 +146,8 @@ public class WindowFeatureTests
         Assert.StartsWith("2 files, about ", sheet.SizeText);
 
         await sheet.ExportCommand.ExecuteAsync(null);
-        var (id, format, stems, folder) = mock.LastExport!.Value;
+        var (id, format, stems, folder, mix) = mock.LastExport!.Value;
+        Assert.False(mix);
         Assert.Equal(track.Id, id);
         Assert.Equal("m4a", format);
         Assert.Equal(["bass", "vocals"], stems);
@@ -161,6 +162,58 @@ public class WindowFeatureTests
         foreach (var s in sheet.Stems) s.IsOn = false;
         Assert.Equal("Choose at least one stem.", sheet.SizeText);
         Assert.False(sheet.ExportCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task One_mixed_file_shows_its_name_is_exported_as_one_and_is_off_again_the_next_time()
+    {
+        var (mock, vm) = Make(WithM4a("/Users/me/Music/Stem Splitter"));
+        await vm.OpenPath("/music/Practice Track.mp3");
+        mock.Advance(400);
+        vm.ExportCurrent();
+        var sheet = vm.Export;
+        Assert.True(sheet.IsSeparate);
+        Assert.Equal("Each stem in its own file.", sheet.FilesNote);
+        Assert.Null(sheet.MixedName);
+
+        sheet.ChooseFilesCommand.Execute("mixed");
+        Assert.Equal("Untick a stem to leave it out. Faders, speed and key are not applied.", sheet.FilesNote);
+        Assert.Equal("Practice Track (all stems).wav", sheet.MixedName);
+        var changed = new List<string?>();
+        sheet.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        sheet.Stems[3].IsOn = false;
+        Assert.Contains(nameof(sheet.MixedNameEnding), changed);
+        Assert.Equal("Practice Track (no vocals).wav", sheet.MixedName);
+        Assert.Equal(("Practice Track", " (no vocals).wav"), (sheet.MixedNameStart, sheet.MixedNameEnding));
+        Assert.StartsWith("1 file, about ", sheet.SizeText);
+
+        await sheet.ExportCommand.ExecuteAsync(null);
+        Assert.True(mock.LastExport!.Value.Mix);
+        Assert.Equal(["drums", "bass", "other"], mock.LastExport!.Value.Stems);
+        Assert.Equal("Mixed file saved in Practice Track.", sheet.DoneText);
+
+        // "Saved" is about that file: another choice takes it away.
+        sheet.Stems[3].IsOn = true;
+        Assert.False(sheet.IsDone);
+        await sheet.ExportCommand.ExecuteAsync(null);
+        Assert.True(sheet.IsDone);
+        sheet.ChooseFormatCommand.Execute("m4a");
+        Assert.False(sheet.IsDone);
+        Assert.Equal("Practice Track (all stems).m4a", sheet.MixedName);
+        await sheet.ExportCommand.ExecuteAsync(null);
+        sheet.ChooseFilesCommand.Execute("separate");
+        Assert.False(sheet.IsDone);
+        sheet.ChooseFilesCommand.Execute("mixed");
+
+        foreach (var s in sheet.Stems) s.IsOn = false;
+        Assert.Null(sheet.MixedName);
+        Assert.Equal("Choose at least one stem.", sheet.SizeText);
+        Assert.False(sheet.ExportCommand.CanExecute(null));
+
+        sheet.Close();
+        vm.ExportCurrent();
+        Assert.True(sheet.IsSeparate);
+        Assert.All(sheet.Stems, s => Assert.True(s.IsOn));
     }
 
     [Fact]

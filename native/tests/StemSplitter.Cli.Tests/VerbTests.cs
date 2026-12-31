@@ -139,6 +139,11 @@ public class VerbTests : IDisposable
     {
         var (_, export) = _rig.Bind("export", "abc", "--stem", "bass", "--stem", "drums");
         Assert.Equal(new[] { "bass", "drums" }, export.GetProperty("stem").EnumerateArray().Select(e => e.GetString()));
+        Assert.False(export.TryGetProperty("mix", out _)); // separate files unless asked
+
+        (_, export) = _rig.Bind("export", "abc", "--mix", "--except", "bass", "--except", "vocals");
+        Assert.True(export.GetProperty("mix").GetBoolean());
+        Assert.Equal(new[] { "bass", "vocals" }, export.GetProperty("except").EnumerateArray().Select(e => e.GetString()));
 
         Assert.Equal("""{"keepLiveStems":true}""", Compact(_rig.Bind("settings", "set", "--keep-live-stems").Args));
         Assert.Equal("""{"keepLiveStems":false,"inputDevice":"mic"}""", Compact(_rig.Bind("settings", "set", "--keep-live-stems", "false", "--input-device", "mic").Args));

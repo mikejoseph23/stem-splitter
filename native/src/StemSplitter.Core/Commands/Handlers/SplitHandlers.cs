@@ -75,7 +75,7 @@ public sealed class SplitHandler : CommandHandler<SplitArgs, SplitResult>
     }
 }
 
-/// <summary><c>export</c>: stems of a finished library track as files.</summary>
+/// <summary><c>export</c>: stems of a finished library track as files, or added up in one file.</summary>
 public sealed class ExportHandler : CommandHandler<ExportArgs, SplitResult>
 {
     private readonly StemLibrary _library;
@@ -94,7 +94,7 @@ public sealed class ExportHandler : CommandHandler<ExportArgs, SplitResult>
         var info = _library.TryInfo(id) ?? throw new CommandException(CoreText.Format("Command.NoSuchTrack", id));
         if (!info.Complete)
             throw new CommandException(CoreText.Format("Export.NotFinished", info.Title, info.ReadyCount, info.NumChunks));
-        var files = _exporter.Export(id, args.OutputDir ?? "output", info.Title, format, args.Stem, context);
+        var files = _exporter.Export(id, args.OutputDir ?? "output", info.Title, format, args.Stem, context, args.Except, args.Mix);
         return Task.FromResult(new SplitResult(id, info.Title, Path.GetDirectoryName(files[0])!, files));
     }
 }

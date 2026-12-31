@@ -6,7 +6,7 @@
              xmlns:app="using:StemSplitter.App"
              x:Class="StemSplitter.App.Views.ExportSheet"
              x:DataType="vm:MainWindowViewModel">
-  <!-- Export stems (File > Export Stems…, a song's menu in the library): format, stems, folder, a size estimate. The plain stems, no mix. -->
+  <!-- Export stems (File > Export Stems…, a song's menu in the library): format, separate files or one mixed file, stems, folder, a size estimate. The plain stems: faders, speed and key are not applied. -->
   <UserControl.Resources>
     <!-- A stem's switch: a pill, lit while on. -->
     <ControlTheme x:Key="StemChip" TargetType="ToggleButton">
@@ -36,7 +36,8 @@
   </UserControl.Resources>
   <UserControl.Styles>
     <Style Selector="TextBlock.label">
-      <Setter Property="Width" Value="84" />
+      <Setter Property="MinWidth" Value="84" />
+      <Setter Property="Padding" Value="0,0,10,0" />
       <Setter Property="FontSize" Value="15" />
       <Setter Property="Foreground" Value="{StaticResource Ink2Brush}" />
       <Setter Property="VerticalAlignment" Value="Center" />
@@ -48,7 +49,8 @@
             BoxShadow="0 30 80 0 #99000000, inset 0 1 0 0 #0DFFFFFF"
             AutomationProperties.Name="{l:Tr Export.Title}">
       <StackPanel>
-        <StackPanel Margin="28,22,28,20" Spacing="18">
+        <!-- The labels share one column, wider than in English where a language needs it. -->
+        <StackPanel Margin="28,22,28,20" Spacing="18" Grid.IsSharedSizeScope="True">
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel Spacing="2">
               <TextBlock Name="ExportTitle" Text="{l:Tr Export.Title}" Classes="gear" FontSize="26" FontWeight="Bold" />
@@ -61,7 +63,8 @@
           </Grid>
 
           <!-- Format: WAV or M4A (M4A only where the OS writes it; otherwise disabled, its tooltip says why). -->
-          <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" RowSpacing="6">
+          <Grid RowDefinitions="Auto,Auto" RowSpacing="6">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
             <TextBlock Classes="label" Text="{l:Tr Export.Format}" />
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
               <Button Name="FormatWav" Theme="{StaticResource GearButton}" Classes="quiet chip" Classes.on="{Binding Export.IsWav}" Content="WAV" MinWidth="76" Height="34"
@@ -81,8 +84,22 @@
             <TextBlock Name="FormatNote" Grid.Row="1" Grid.Column="1" Text="{Binding Export.FormatNote}" FontSize="13" Foreground="{StaticResource Ink3Brush}" TextWrapping="Wrap" />
           </Grid>
 
+          <!-- Save as: a file for each stem, or the chosen stems mixed in one. The note says what the switches below do. -->
+          <Grid RowDefinitions="Auto,Auto" RowSpacing="6">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <TextBlock Name="SaveAsLabel" Classes="label" Text="{l:Tr Export.SaveAs}" />
+            <WrapPanel Grid.Column="1" ItemSpacing="6" LineSpacing="6" IsEnabled="{Binding !Export.IsExporting}">
+              <Button Name="FilesSeparate" Theme="{StaticResource GearButton}" Classes="quiet chip" Classes.on="{Binding Export.IsSeparate}" Content="{l:Tr Export.SeparateFiles}" Height="34"
+                      Command="{Binding Export.ChooseFilesCommand}" CommandParameter="separate" />
+              <Button Name="FilesMixed" Theme="{StaticResource GearButton}" Classes="quiet chip" Classes.on="{Binding Export.IsMixed}" Content="{l:Tr Export.OneMixedFile}" Height="34"
+                      Command="{Binding Export.ChooseFilesCommand}" CommandParameter="mixed" />
+            </WrapPanel>
+            <TextBlock Name="FilesNote" Grid.Row="1" Grid.Column="1" Text="{Binding Export.FilesNote}" FontSize="13" Foreground="{StaticResource Ink3Brush}" TextWrapping="Wrap" />
+          </Grid>
+
           <!-- Stems: each with its strip's color, all on when the sheet opens. -->
-          <Grid ColumnDefinitions="Auto,*">
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
             <TextBlock Classes="label" Text="{l:Tr Export.Stems}" VerticalAlignment="Top" Margin="0,7,0,0" />
             <ItemsControl Name="StemChoices" Grid.Column="1" ItemsSource="{Binding Export.Stems}" IsEnabled="{Binding !Export.IsExporting}">
               <ItemsControl.ItemsPanel>
@@ -103,13 +120,14 @@
           </Grid>
 
           <!-- Save to: the folder (a folder named after the song goes inside it), and Choose. -->
-          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+          <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <TextBlock Classes="label" Text="{l:Tr Export.SaveTo}" />
             <Border Grid.Column="1" Classes="well" CornerRadius="8" Padding="12,8" ToolTip.Tip="{Binding Export.Folder}">
-              <StackPanel Orientation="Horizontal" Spacing="8">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                 <c:StrokeIcon Data="{StaticResource IconFolder}" Width="14" Height="14" Foreground="{StaticResource Ink3Brush}" />
-                <TextBlock Name="ExportFolder" Text="{Binding Export.FolderDisplay}" FontSize="14" TextTrimming="LeadingCharacterEllipsis" VerticalAlignment="Center" />
-              </StackPanel>
+                <TextBlock Name="ExportFolder" Grid.Column="1" Text="{Binding Export.FolderDisplay}" FontSize="14" TextTrimming="LeadingCharacterEllipsis" VerticalAlignment="Center" />
+              </Grid>
             </Border>
             <Button Name="ChooseFolder" Grid.Column="2" Theme="{StaticResource GearButton}" Classes="quiet" Content="{l:Tr Export.Choose}"
                     Command="{Binding Export.ChooseFolderCommand}" IsEnabled="{Binding !Export.IsExporting}" />
@@ -128,10 +146,18 @@
           </Grid>
         </StackPanel>
 
-        <!-- Footer: the estimate, Cancel, Export. -->
+        <!-- Footer: the mixed file's name, the estimate, Cancel, Export. -->
         <Border BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="0,1,0,0" Padding="28,14">
           <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
-            <TextBlock Name="ExportSize" Text="{Binding Export.SizeText}" FontSize="13" Foreground="{StaticResource Ink3Brush}" VerticalAlignment="Center" />
+            <StackPanel VerticalAlignment="Center" Spacing="1">
+              <!-- The mixed file's name. A long title is cut; what was left out always shows. -->
+              <Grid Name="MixedName" ColumnDefinitions="*,Auto" HorizontalAlignment="Left" Background="Transparent"
+                    IsVisible="{Binding Export.MixedName, Converter={x:Static ObjectConverters.IsNotNull}}" ToolTip.Tip="{Binding Export.MixedName}">
+                <TextBlock Name="MixedNameStart" Text="{Binding Export.MixedNameStart}" FontSize="13" Foreground="{StaticResource Ink2Brush}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Name="MixedNameEnding" Grid.Column="1" Text="{Binding Export.MixedNameEnding}" FontSize="13" Foreground="{StaticResource Ink2Brush}" />
+              </Grid>
+              <TextBlock Name="ExportSize" Text="{Binding Export.SizeText}" FontSize="13" Foreground="{StaticResource Ink3Brush}" />
+            </StackPanel>
             <Button Name="ExportCancel" Grid.Column="1" Theme="{StaticResource GearButton}" Classes="quiet large" Content="{Binding Export.CancelText}" Command="{Binding Export.CloseCommand}" />
             <Button Name="ExportGo" Grid.Column="2" Theme="{StaticResource GearButton}" Classes="primary large" Content="{l:Tr Export.Export}" Command="{Binding Export.ExportCommand}" />
           </Grid>

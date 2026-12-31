@@ -71,7 +71,7 @@ public static class CommandCatalog
     public static readonly IReadOnlyList<CommandSpec> All = new CommandSpec[]
     {
         new(CommandNames.Split, "Separate an audio file and write one file per stem.", CommandScope.Batch, typeof(SplitArgs), typeof(SplitResult)),
-        new(CommandNames.Export, "Write the stems of a track in the library to files.", CommandScope.Batch, typeof(ExportArgs), typeof(SplitResult)),
+        new(CommandNames.Export, "Write the stems of a track in the library to files, or some of them mixed in one file.", CommandScope.Batch, typeof(ExportArgs), typeof(SplitResult)),
         new(CommandNames.LibraryList, "List the tracks in the library, most recently used first.", CommandScope.Batch, typeof(NoArgs), typeof(LibraryListResult)),
         new(CommandNames.LibraryInfo, "Show one track in the library.", CommandScope.Batch, typeof(LibraryInfoArgs), typeof(LibraryInfoResult)),
         new(CommandNames.LibraryDelete, "Remove a track from the library.", CommandScope.Batch, typeof(IdArgs), typeof(DeleteResult)),

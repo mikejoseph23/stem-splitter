@@ -167,7 +167,7 @@ public sealed record SplitArgs
 /// <param name="TrackId">The library track.</param>
 /// <param name="Title">Its title.</param>
 /// <param name="OutputDir">The folder the files are in.</param>
-/// <param name="Files">The files written, one per stem.</param>
+/// <param name="Files">The files written: one per stem, or the one mixed file.</param>
 public sealed record SplitResult(string TrackId, string Title, string OutputDir, IReadOnlyList<string> Files);
 
 /// <summary><c>export</c>: write the stems of a track already in the library.</summary>
@@ -184,6 +184,12 @@ public sealed record ExportArgs
 
     [CommandArg("Only these stems (repeat for more); all of them when left out.")]
     public string[]? Stem { get; init; }
+
+    [CommandArg("Leave this stem out (repeat for more): --mix --except vocals writes the song without vocals.")]
+    public string[]? Except { get; init; }
+
+    [CommandArg("Write one file with the chosen stems mixed together, instead of one file per stem. Faders, speed and key are not applied.")]
+    public bool Mix { get; init; }
 
     [CommandArg("The file format: wav (full quality), m4a (AAC, with the computer's own encoder, macOS and Windows) or mp3 (needs ffmpeg).", Choices = ["wav", "m4a", "mp3"])]
     public string? Format { get; init; }

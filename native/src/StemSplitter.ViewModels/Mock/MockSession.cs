@@ -28,8 +28,8 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
     // simulation state, guarded by _gate
     private TrackInfo? _track;
 
-    /// <summary>The last <c>export</c> asked of the mock: track, format, stems, folder (for tests).</summary>
-    public (string Id, string Format, IReadOnlyList<string> Stems, string Folder)? LastExport { get; private set; }
+    /// <summary>The last <c>export</c> asked of the mock: track, format, stems, folder, one mixed file (for tests).</summary>
+    public (string Id, string Format, IReadOnlyList<string> Stems, string Folder, bool Mix)? LastExport { get; private set; }
 
     /// <summary>The last path or track id <c>shell.reveal</c> was asked to show (for tests).</summary>
     public string? LastReveal { get; private set; }
@@ -772,8 +772,12 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
                     ? s.EnumerateArray().Select(e => e.GetString()!).ToList()
                     : track.Sources.ToList();
                 var folder = Path.Combine(Str(a, "outputDir") ?? Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), track.Title);
-                LastExport = (id!, format, stems, folder);
-                return (new ExportFilesResult(track.Id, track.Title, folder, stems.Select(n => Path.Combine(folder, n + "." + format)).ToList()), false);
+                var mix = a.TryGetProperty("mix", out var m) && m.ValueKind == JsonValueKind.True;
+                LastExport = (id!, format, stems, folder, mix);
+                var names = mix
+                    ? [StemSplitter.Core.Commands.MixFileName.For(track.Title, track.Sources, stems, StemSplitter.Core.Commands.ExportFormats.Parse(format))]
+                    : stems.Select(n => n + "." + format).ToList();
+                return (new ExportFilesResult(track.Id, track.Title, folder, names.Select(n => Path.Combine(folder, n)).ToList()), false);
             }
 
             case UiCommandNames.PermissionsRequest:

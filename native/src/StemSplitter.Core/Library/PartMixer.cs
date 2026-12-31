@@ -11,7 +11,7 @@ public sealed record MixInput(string Key, long Start, long Length, Action<long, 
 
 /// <summary>
 /// The mixing rules of <c>docs/library-format.md</c>, "Mixing": every part at its own position, one gain each, added in
-/// order, not clipped. The reference mixes in <c>native/golden/library-v3</c> check it; the player does not use it.
+/// order, not clipped. The reference mixes in <c>native/golden/library-v3</c> check it. Exporting one mixed file uses it; the player does not.
 /// </summary>
 public static class PartMixer
 {
@@ -25,15 +25,7 @@ public static class PartMixer
     public static IReadOnlyList<MixInput> InputsOf(Song song, string folder)
     {
         var inputs = new List<MixInput>();
-        if (song.Split is { } split)
-        {
-            string stems = Path.Combine(folder, LibraryFormat.StemsFile);
-            for (int s = 0; s < split.Sources.Count; s++)
-            {
-                int stem = s;
-                inputs.Add(new MixInput("stem:" + split.Sources[s], 0, split.NumSamples, (at, dest) => ReadStem(stems, split, stem, at, dest)));
-            }
-        }
+        if (song.Split is { } split) inputs.AddRange(StemsOf(split, folder));
         foreach (var part in song.Parts)
         {
             string wav = Path.Combine(folder, LibraryFormat.PartsFolder, part.Id + ".wav");
@@ -41,6 +33,14 @@ public static class PartMixer
             inputs.Add(new MixInput("part:" + part.Id, part.Start, part.Frames, (at, dest) => ReadSamples(wav, data + at * 4, dest)));
         }
         return inputs;
+    }
+
+    /// <summary>The split parts alone, in <c>sources</c> order. Chunks not ready are silent.</summary>
+    public static IReadOnlyList<MixInput> StemsOf(TrackInfo split, string folder)
+    {
+        string stems = Path.Combine(folder, LibraryFormat.StemsFile);
+        return split.Sources.Select((name, stem) =>
+            new MixInput("stem:" + name, 0, split.NumSamples, (at, dest) => ReadStem(stems, split, stem, at, dest))).ToList();
     }
 
     /// <summary>One gain per input. Without a saved version, or for a part it does not name: 1.</summary>

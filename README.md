@@ -41,6 +41,7 @@ On a machine too slow to separate ahead of playback, the app splits the track fi
 stem-splitter doctor                    # checks the decoder, ffmpeg, the model, the speed tier, audio and the library
 stem-splitter split song.mp3 -o stems   # one file per stem (add --mp3 for MP3)
 stem-splitter library list
+stem-splitter export <id> -o out --mix --except vocals   # the song without vocals, as one file
 stem-splitter bench --report report.json
 stem-splitter --help                    # every verb; each takes --json
 ```

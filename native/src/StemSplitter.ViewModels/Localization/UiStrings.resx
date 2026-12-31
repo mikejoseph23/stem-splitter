@@ -1020,6 +1020,18 @@
     <value>{0} stems saved in {1}.</value>
     <comment>Export sheet, when it has finished. {0} is the number of stems; {1} is the folder's name (the song's title).</comment>
   </data>
+  <data name="Export.MixedDone" xml:space="preserve">
+    <value>Mixed file saved in {0}.</value>
+    <comment>Export sheet, when one mixed file has been written. {0} is the folder's name (the song's title).</comment>
+  </data>
+  <data name="Export.SeparateNote" xml:space="preserve">
+    <value>Each stem in its own file.</value>
+    <comment>Export sheet, under the 'Save as' buttons when Separate files is chosen.</comment>
+  </data>
+  <data name="Export.MixedNote" xml:space="preserve">
+    <value>Untick a stem to leave it out. Faders, speed and key are not applied.</value>
+    <comment>Export sheet, under the 'Save as' buttons when One mixed file is chosen. The stem switches are just below. Key is the musical key (transpose). Room for about 65 characters on one line; longer text wraps.</comment>
+  </data>
   <data name="Format.Kilobytes" xml:space="preserve">
     <value>{0} KB</value>
     <comment>A file size in kilobytes. {0} is a whole number. Use your language's unit abbreviation.</comment>

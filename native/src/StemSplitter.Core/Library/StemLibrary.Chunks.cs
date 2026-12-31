@@ -256,23 +256,7 @@ public sealed partial class StemLibrary
             WriteUsed(id);
         }
         long total = meta.NumSamples;
-        long dataBytes = total * meta.Channels * 2;
-        if (dataBytes + 36 > uint.MaxValue) throw new NotSupportedException("this stem is too long for a WAV file");
-
-        Span<byte> header = stackalloc byte[LibraryFormat.WavHeaderBytes];
-        "RIFF"u8.CopyTo(header);
-        BinaryPrimitives.WriteUInt32LittleEndian(header[4..], (uint)(36 + dataBytes));
-        "WAVEfmt "u8.CopyTo(header[8..]);
-        BinaryPrimitives.WriteUInt32LittleEndian(header[16..], 16);
-        BinaryPrimitives.WriteUInt16LittleEndian(header[20..], 1);
-        BinaryPrimitives.WriteUInt16LittleEndian(header[22..], (ushort)meta.Channels);
-        BinaryPrimitives.WriteUInt32LittleEndian(header[24..], (uint)meta.SampleRate);
-        BinaryPrimitives.WriteUInt32LittleEndian(header[28..], (uint)(meta.SampleRate * meta.Channels * 2));
-        BinaryPrimitives.WriteUInt16LittleEndian(header[32..], (ushort)(meta.Channels * 2));
-        BinaryPrimitives.WriteUInt16LittleEndian(header[34..], 16);
-        "data"u8.CopyTo(header[36..]);
-        BinaryPrimitives.WriteUInt32LittleEndian(header[40..], (uint)dataBytes);
-        destination.Write(header);
+        WriteWavHeader(destination, total, meta.Channels, meta.SampleRate);
 
         using var handle = OpenStemsForRead(id);
         var run = new byte[blockSamples * 2];
@@ -296,14 +280,37 @@ public sealed partial class StemLibrary
         }
     }
 
+    private static void WriteWavHeader(Stream destination, long frames, int channels, int sampleRate)
+    {
+        long dataBytes = frames * channels * 2;
+        if (dataBytes + 36 > uint.MaxValue) throw new NotSupportedException("this stem is too long for a WAV file");
+
+        Span<byte> header = stackalloc byte[LibraryFormat.WavHeaderBytes];
+        "RIFF"u8.CopyTo(header);
+        BinaryPrimitives.WriteUInt32LittleEndian(header[4..], (uint)(36 + dataBytes));
+        "WAVEfmt "u8.CopyTo(header[8..]);
+        BinaryPrimitives.WriteUInt32LittleEndian(header[16..], 16);
+        BinaryPrimitives.WriteUInt16LittleEndian(header[20..], 1);
+        BinaryPrimitives.WriteUInt16LittleEndian(header[22..], (ushort)channels);
+        BinaryPrimitives.WriteUInt32LittleEndian(header[24..], (uint)sampleRate);
+        BinaryPrimitives.WriteUInt32LittleEndian(header[28..], (uint)(sampleRate * channels * 2));
+        BinaryPrimitives.WriteUInt16LittleEndian(header[32..], (ushort)(channels * 2));
+        BinaryPrimitives.WriteUInt16LittleEndian(header[34..], 16);
+        "data"u8.CopyTo(header[36..]);
+        BinaryPrimitives.WriteUInt32LittleEndian(header[40..], (uint)dataBytes);
+        destination.Write(header);
+    }
+
     /// <summary>Writes one full stem of a finished track to <paramref name="destPath"/> as a WAV file (temp file, then rename).</summary>
-    public void ExportStemWav(string id, string stem, string destPath, CancellationToken ct = default)
+    public void ExportStemWav(string id, string stem, string destPath, CancellationToken ct = default) =>
+        WriteThenRename(destPath, file => WriteStemWav(id, stem, file, ct: ct));
+
+    private static void WriteThenRename(string destPath, Action<Stream> write)
     {
         var temp = destPath + ".tmp";
         try
         {
-            using (var file = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
-                WriteStemWav(id, stem, file, ct: ct);
+            using (var file = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None)) write(file);
             File.Move(temp, destPath, overwrite: true);
         }
         finally
@@ -311,6 +318,57 @@ public sealed partial class StemLibrary
             try { File.Delete(temp); } catch (IOException) { }
         }
     }
+
+    /// <summary>
+    /// Several stems of a finished track added up at their own level, as interleaved stereo float32 blocks: the rule in
+    /// "Mixing", <c>docs/library-format.md</c>, by <see cref="PartMixer"/>. Not clipped, so a sample can pass full scale.
+    /// Reads lazily, a block at a time.
+    /// </summary>
+    /// <exception cref="TrackIncompleteException">Some chunk is not separated yet.</exception>
+    public IEnumerable<ReadOnlyMemory<float>> ReadMixBlocks(string id, IReadOnlyCollection<string> stems, int blockSamples = 1 << 16)
+    {
+        TrackInfo info;
+        lock (_gate)
+        {
+            foreach (string stem in stems) StemOf(id, stem);
+            info = Info(id);
+            if (!info.Complete) throw new TrackIncompleteException(id);
+            WriteUsed(id);
+        }
+        var inputs = PartMixer.StemsOf(info, Dir(id)).Where((_, i) => stems.Contains(info.Sources[i])).ToList();
+        return ReadMixBlocksCore(inputs, info.NumSamples, blockSamples);
+    }
+
+    private static IEnumerable<ReadOnlyMemory<float>> ReadMixBlocksCore(IReadOnlyList<MixInput> inputs, long total, int blockSamples)
+    {
+        var gains = PartMixer.GainsFor(inputs, null);
+        float[] left = new float[blockSamples], right = new float[blockSamples], block = new float[blockSamples * 2];
+        for (long start = 0; start < total; start += blockSamples)
+        {
+            int n = (int)Math.Min(blockSamples, total - start);
+            PartMixer.Mix(inputs, gains, start, left.AsSpan(0, n), right.AsSpan(0, n));
+            for (int i = 0; i < n; i++) (block[i * 2], block[i * 2 + 1]) = (left[i], right[i]);
+            yield return block.AsMemory(0, n * 2);
+        }
+    }
+
+    /// <summary>
+    /// Writes interleaved float32 blocks as a 16-bit PCM WAV file (temp file, then rename). Samples are held to full scale.
+    /// </summary>
+    public static void ExportWav(IEnumerable<ReadOnlyMemory<float>> interleavedBlocks, long frames, int channels, int sampleRate, string destPath, CancellationToken ct = default) =>
+        WriteThenRename(destPath, file =>
+        {
+            WriteWavHeader(file, frames, channels, sampleRate);
+            byte[] bytes = [];
+            foreach (var block in interleavedBlocks)
+            {
+                ct.ThrowIfCancellationRequested();
+                var samples = block.Span;
+                if (bytes.Length < samples.Length * 2) bytes = new byte[samples.Length * 2];
+                for (int i = 0; i < samples.Length; i++) BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(i * 2, 2), Int16Pcm.ToInt16(samples[i]));
+                file.Write(bytes, 0, samples.Length * 2);
+            }
+        });
 
     /// <summary>
     /// One full stem of a finished track as interleaved float32 blocks (L R L R ...), for encoders such as

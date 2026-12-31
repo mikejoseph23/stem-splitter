@@ -109,6 +109,23 @@ public class CliRunTests : IDisposable
     }
 
     [Fact]
+    public async Task Export_mix_writes_one_file_named_after_what_was_left_out()
+    {
+        string id = _rig.MakeTrack("my song", samples: 44_100);
+        var (exit, output, _) = await _rig.Run("export", id, "-o", "stems", "--mix", "--except", "vocals");
+        Assert.Equal(0, exit);
+        string file = Assert.Single(Directory.GetFiles(Path.Combine(_rig.Temp, "stems", "my song")));
+        Assert.Equal("my song (no vocals).wav", Path.GetFileName(file));
+        Assert.Contains("my song (no vocals).wav", output);
+        Assert.Equal(44 + 44_100 * 2 * 2, new FileInfo(file).Length);
+
+        string error;
+        (exit, _, error) = await _rig.Run("export", id, "-o", "stems", "--mix", "--except", "kazoo");
+        Assert.NotEqual(0, exit);
+        Assert.Contains("no stem called \"kazoo\"", error);
+    }
+
+    [Fact]
     public async Task Bench_prints_a_short_table_and_writes_the_JSON_report()
     {
         string report = Path.Combine(_rig.Temp, "report.json");
