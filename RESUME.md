@@ -11,11 +11,12 @@ It ships on Mac (Core ML, Sparkle), Windows (ONNX plus DirectML, MSI) and Linux 
 
 ## Current Status
 
-**2.4.0 (build 11) is published and verified (2026-12-31). Tag v2.4.0, `develop` and `main` are pushed. Nothing is in flight.**
+**2.4.1 (build 12) is published and verified (2026-12-31). Tag v2.4.1, `develop` and `main` are pushed. Nothing is in flight.**
 
 - Fast, Windows and Linux lanes were green. The slow and hardware lanes were not run for this release (the owner doesn't want long tests; the hardware lane plays sound).
-- The page's demo shows 2.4.0 in the repo, but is not published: it goes out with the next publish, or as page-only 2.4.0.1.
-- Owed by the owner, none blocking users: the Cloudflare purge by prefix, the in-app update from 2.3.0 on each OS, listen to an MP3 export, look at the page in Safari (never tested there), the 2.1.0 hands-on pass (`.orchestrator/beat-loops-plan/review-B10/hands-on-checklist.md`), the open checks in `shared-library-plan.md`.
+- The page's demo with one mixed file and MP3 went live with 2.4.1. The repo's copy differs from the live one only in the version in its first comment, so nothing waits to be published.
+- The screen reader changes in 2.4.1 were tested through the accessibility properties and the focus, never with a real screen reader. The beta user on Windows who was stuck has not tried it yet.
+- Owed by the owner, none blocking users: the Cloudflare purge by prefix, the in-app update from 2.4.0 on each OS, listen to an MP3 export, look at the page in Safari (never tested there), the 2.1.0 hands-on pass (`.orchestrator/beat-loops-plan/review-B10/hands-on-checklist.md`), the open checks in `shared-library-plan.md`.
 - All translations (app and page, five languages) are drafts; review sheets in `localization/review/<locale>.csv`.
 - **Open question:** the freeze of 2026-12-31 after a split asked for by Play Music Online is not explained (`BACKLOG.md`, Next). Don't call it fixed.
 
@@ -36,14 +37,18 @@ It ships on Mac (Core ML, Sparkle), Windows (ONNX plus DirectML, MSI) and Linux 
   - `MiniAudioEngine.ReadLevels` and `Clock` no longer take the engine's lock, so a stalled Core Audio call can't freeze the window (`StalledDeviceTests`). Device calls go through `IStemAudioDevice`, which tests replace.
   - `GatedCommandBus` runs every command on the thread pool.
   - Mockups: concept 01 is part of the design (`shared/export-mixed.*`), MP3 is `shared/export-mp3.js`; the demo shows both.
+- **2.4.1** (2026-12-31):
+  - A song, an unfinished library song or live audio asked for before the model is there opens Settings at its setup, with a plain message (`Engine.ModelNotSetUp`). Nothing is downloaded without a yes.
+  - The setup has headings, spoken step names and announced progress; Settings takes the focus and gives it back (`ModelSetupAccessTests`).
 
 ## What's Next
 
-1. **If the app freezes again:** read `<data>/logs/app.log` before anything else.
-2. **Sound in the page demo:** waiting for the owner to name a 20 to 30 second song with vocals that may be published. The kit's `player` option is ready for it.
-3. **Small fixes in `BACKLOG.md`:** older translation errors, and the CLI's "Stems saved to" after a mixed export.
-4. **Windows and Linux menu bar** (`BACKLOG.md`, Next): File, Practice and Help are invisible there. Mock it up first.
-5. **Tempo accuracy (FU9):** the owner picks about ten songs, then run the detector trials (`beat-loops-plan.md`, B2/B4).
+1. **Hear from the beta user on Windows** whether the setup in 2.4.1 works with their screen reader, and try it with Narrator or NVDA.
+2. **If the app freezes again:** read `<data>/logs/app.log` before anything else.
+3. **Sound in the page demo:** waiting for the owner to name a 20 to 30 second song with vocals that may be published. The kit's `player` option is ready for it.
+4. **Small fixes in `BACKLOG.md`:** older translation errors, and the CLI's "Stems saved to" after a mixed export.
+5. **Windows and Linux menu bar** (`BACKLOG.md`, Next): File, Practice and Help are invisible there. Mock it up first.
+6. **Tempo accuracy (FU9):** the owner picks about ten songs, then run the detector trials (`beat-loops-plan.md`, B2/B4).
 
 AI ideas are parked outside the repo in `~/Desktop/stem-splitter-ai-ideas.md`.
 
@@ -75,23 +80,24 @@ localization.json, localization/            translation manifest, state and revi
 ## Recent Git Log
 
 ```text
+4ebefbd Feeds for 2.4.1 (build 12) as published
+d86607f Version 2.4.1, build 12
+a29800d Open the model's setup when a split needs it, and make the setup work with a screen reader
+586ed79 Docs: 2.4.0 released
+9a84e3c Download page demo: show 2.4.0, with one mixed file and MP3 in the Export sheet
 a1e8fa8 Feeds for 2.4.0 (build 11) as published
 0422f80 Version 2.4.0, build 11
 80d6eeb Changelog, README, guide and mockups for MP3 export and the log
 41e1e51 Every window command leaves the UI thread
-10d3539 Meters and clock no longer wait for a stalled sound system
-9a467a2 Backlog: MP3 export is built and waits for the next release
-6717203 Translate the MP3 export words into five languages
-af9c04e Export sheet: MP3 through the user's ffmpeg, with the install guide when it is missing
-2230bd2 Log file for the window app, and a watchdog for a window that hangs
 ```
 
 ## Any Other Notes
 
 - **Release order:** build-msi → build-appimage → make-feed → `package.sh --build N` (all need a clean tree; ~20 min total) → `stage-release.sh --notes` → `lymedeploy apply -f deploy/deploy.yaml` if changed → `pack-for-lymedeploy.sh` (dry run, then real) → commit feeds, tag, push develop and main. Page-only republish: `--package-version X.Y.Z.N --release-version X.Y.Z.N`.
-- **Faster release:** the slow lane, the remote lanes plus MSI and AppImage, and `package.sh` ran side by side in separate git worktrees of the version commit (copy `native/artifacts/{model-templates,sparkle,appimage-tools}` in, copy the installers back to `native/artifacts/release/`). The slow lane takes about 22 minutes, the rest less.
+- **Faster release:** the slow lane, the remote lanes plus MSI and AppImage, and `package.sh` ran side by side in separate git worktrees of the version commit (copy `native/artifacts/{model-templates,sparkle,appimage-tools}` in, copy the installers back to `native/artifacts/release/`). The slow lane takes about 22 minutes, the rest less. For 2.4.1 (no slow lane) the lanes, MSI and AppImage took 5 minutes in one worktree while `package.sh` ran in the main checkout.
 - **`lymedeploy` is an Intel program:** it cannot load `libhostfxr.dylib` in the usual shell; run it and `pack-for-lymedeploy.sh` with `DOTNET_ROOT` unset and `DOTNET_ROOT_X64=/usr/local/share/dotnet/x64`.
 - **Between the version bump and the feeds commit** one test is red on purpose: `test_the_published_windows_feed_in_deploy_names_the_live_msi`.
+- **The fast gate skips the JS tests when a Python test is red** (`pytest && node`), as it is between the version bump and the feeds commit: run `node --test tests/js/*.test.js` yourself then.
 - **Cloudflare:** after publish, compare served sizes with `curl`; the owner clicks Purge (Custom Purge > Prefix: `www.iadev.net/stem-splitter`, `iadev.net/stem-splitter`). Never click it for them.
 - **Screenshots:** copy the app, change the bundle id to `net.iadev.stem-splitter.shots`, remove `SUFeedURL`, sign ad hoc; start it with `open -n --env STEM_DEMO=1` plus temp `STEM_DATA_DIR`, `STEM_CACHE_DIR` and `STEM_RECORDINGS_DIR=<temp>/Music/Stem Splitter`; load the song with `stem-splitter load` under the same variables; `screencapture -x -o -l <window id>`; scale with `sips`. Never activate the app with osascript. Launching takes focus: warn the owner. RenderTimer error -6661 at launch means the display is off.
 - **Driving the window without a mouse:** menu items and buttons answer to the accessibility API (`AXPress`) by their names; the File menu exists only while the app is in front. `STEM_FFMPEG=<no such file>` shows the ffmpeg guide without uninstalling anything. Take screenshots on the 2x display: on the AirPlay one they come out at half size.
