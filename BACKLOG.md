@@ -26,7 +26,7 @@
 - Lower-delay live mode.
 - Live capture on Windows and Linux.
 - Karaoke mode: one big vocals control for whatever is playing.
-- Export a "music minus one" file: the whole song without one chosen instrument, next to the export of each stem. Asked for by a user, 2026-12-30. Decided 2026-12-30: a "Separate files / One mixed file" choice in the Export sheet, the ticked stems are mixed; original speed, key and levels (no faders, speed or transpose); WAV and M4A only in the app, no MP3. Mockup first (`mockups/`).
+- Export a "music minus one" file: the whole song without one chosen instrument, next to the export of each stem. Asked for by a user, 2026-12-30. Decided 2026-12-30: a "Separate files / One mixed file" choice in the Export sheet, the ticked stems are mixed; original speed, key and levels (no faders, speed or transpose); WAV and M4A only in the app, no MP3. The sheet is approved as drawn in `mockups/concept-01-export-one-file.html` (2026-12-30).
 - Download page: replace the screenshot clips with a live demo of the main window, built from the same `mockups/` kit (as Play Music Online's website does). Decided 2026-12-30.
 - Mobile app.
 - Use from another machine on the LAN, with sign-in.
