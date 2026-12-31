@@ -40,8 +40,11 @@ public sealed record AudioEngineStats(
 /// <see cref="Output"/> and <see cref="Monitoring"/>, never by a crash.
 /// </summary>
 /// <remarks>
-/// Thread-safe: every member may be called from any thread. Calls share one lock, which is never held for longer than
-/// a copy into or out of a ring or a device call; the audio thread never takes it.
+/// Thread-safe: every member may be called from any thread. Calls share one lock, held for a copy into or out of a ring
+/// or for a device call; the audio thread never takes it. A device call can stall for as long as the OS's sound system
+/// does, so what the window reads every frame, <see cref="ReadLevels"/> and <see cref="Clock"/>, never takes the lock
+/// either: the shim publishes both with atomics, the handle's reference count keeps the shim's engine alive during a
+/// read, and the one value that needs a device call, the output latency, is published by the calls that hold the lock.
 /// <see cref="PlaybackClock.Underruns"/> counts episodes: the ring running dry while a generation was playing counts
 /// once, however long it stays dry, and queued-but-not-yet-started audio after <see cref="Open"/> or
 /// <see cref="Flush"/> never counts. The input tap and the monitor carry stereo frames at 44.1 kHz.
@@ -64,11 +67,13 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
     private readonly StemAudioHandle? _handle;
     private readonly Capability _available;
     private readonly int _ringFrames;
+    private readonly IStemAudioDevice _device;
     private AudioEngineConfig? _config;
     private bool _deviceOpen;
     private bool _recordTapOn;
     private bool _inputTapOn;
-    private bool _disposed;
+    private volatile bool _disposed;
+    private double _latency;                // seconds; written with the lock held, read without it
     private AudioEngineStatus _lastStatus = AudioEngineStatus.Closed;
     private Timer? _watch;
 
@@ -79,8 +84,10 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
     public MiniAudioEngine() : this(StemAudioNative.sa_abi_version, DefaultRingFrames) { }
 
     /// <summary>Loads the shim through <paramref name="abiProbe"/> (tests pass one that throws) with a stem ring of <paramref name="ringFrames"/>.</summary>
-    internal MiniAudioEngine(Func<int> abiProbe, int ringFrames)
+    /// <remarks>Tests also pass a <paramref name="device"/> whose calls block, or that opens nothing.</remarks>
+    internal MiniAudioEngine(Func<int> abiProbe, int ringFrames, IStemAudioDevice? device = null)
     {
+        _device = device ?? new StemAudioDevice();
         _ringFrames = ringFrames;
         _available = Probe(abiProbe);
         if (!_available.Supported) return;
@@ -174,7 +181,7 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
             if (_handle is null || _disposed) return Array.Empty<AudioDevice>();
             const int capacity = 64;
             var buffer = new byte[capacity * StemAudioNative.DeviceRecordSize];
-            int n = StemAudioNative.sa_devices(_handle, kind == DeviceKind.Output ? StemAudioNative.KindOutput : StemAudioNative.KindInput, buffer, capacity);
+            int n = _device.List(_handle, kind == DeviceKind.Output ? StemAudioNative.KindOutput : StemAudioNative.KindInput, buffer, capacity);
             if (n <= 0) return Array.Empty<AudioDevice>();
             var list = new List<AudioDevice>(n);
             for (int i = 0; i < n; i++) list.Add(ParseRecord(buffer.AsSpan(i * StemAudioNative.DeviceRecordSize, StemAudioNative.DeviceRecordSize), kind));
@@ -205,15 +212,16 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
         {
             var h = RequireLibrary();
             Configure(h, config);
-            int rc = StemAudioNative.sa_open(h, config.OutputDeviceId, config.InputDeviceId);
+            int rc = _device.Open(h, config.OutputDeviceId, config.InputDeviceId);
             if (rc != StemAudioNative.Ok)
             {
                 _config = null;
                 throw new InvalidOperationException(LastError(h));
             }
             _deviceOpen = true;
+            Volatile.Write(ref _latency, _device.OutputLatency(h));
             ResetTapsLocked(h);
-            _watch ??= new Timer(_ => CheckStatus(), null, WatchPeriodMs, WatchPeriodMs);
+            _watch ??= new Timer(_ => Watch(), null, WatchPeriodMs, WatchPeriodMs);
         }
         CheckStatus();
     }
@@ -237,7 +245,7 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
             throw new ArgumentOutOfRangeException(nameof(config), "The audio engine runs at 44100 Hz; the device rate is converted for you.");
         if (_deviceOpen)
         {
-            StemAudioNative.sa_close(h);
+            _device.Close(h);
             _deviceOpen = false;
         }
         if (config.UnstretchedStem is { } u && (u < 0 || u >= config.StemCount))
@@ -256,7 +264,7 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
         {
             var h = RequireLibrary();
             if (!_deviceOpen) throw new InvalidOperationException("Call Open before using the audio engine.");
-            int rc = StemAudioNative.sa_start(h);
+            int rc = _device.Start(h);
             if (rc == StemAudioNative.ErrorLost) lost = true;
             else if (rc != StemAudioNative.Ok) throw new InvalidOperationException(LastError(h));
         }
@@ -270,7 +278,7 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
         lock (_gate)
         {
             if (_handle is null || _disposed || !_deviceOpen) return;
-            StemAudioNative.sa_stop(_handle);
+            _device.Stop(_handle);
         }
         CheckStatus();
     }
@@ -281,11 +289,27 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
         lock (_gate)
         {
             if (_handle is null || _disposed || !_deviceOpen) return;
-            StemAudioNative.sa_close(_handle);
+            _device.Close(_handle);
             _deviceOpen = false;
             _watch?.Dispose();
             _watch = null;
         }
+        CheckStatus();
+    }
+
+    /// <summary>
+    /// The timer's tick: picks up the latency of a device the OS switched to, and notices one that went away. While a
+    /// device call holds the lock it does nothing, so ticks don't pile up on the thread pool behind a stalled one.
+    /// </summary>
+    private void Watch()
+    {
+        if (!Monitor.TryEnter(_gate)) return;
+        try
+        {
+            if (_handle is null || _disposed || !_deviceOpen) return;
+            Volatile.Write(ref _latency, _device.OutputLatency(_handle));
+        }
+        finally { Monitor.Exit(_gate); }
         CheckStatus();
     }
 
@@ -423,31 +447,26 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
         stemPeaks.Clear();
         monitorPeak = 0;
         masterPeak = 0;
-        lock (_gate)
-        {
-            if (_handle is null || _disposed) return;
-            int n = Math.Min(stemPeaks.Length, StemAudioNative.MaxStems);
-            if (n == 0)
-            {
-                float none = 0;
-                StemAudioNative.sa_read_levels(_handle, ref none, 0, out monitorPeak, out masterPeak);
-                return;
-            }
-            StemAudioNative.sa_read_levels(_handle, ref MemoryMarshal.GetReference(stemPeaks), n, out monitorPeak, out masterPeak);
-        }
+        if (_handle is null || _disposed) return;
+        int n = Math.Min(stemPeaks.Length, StemAudioNative.MaxStems);
+        float none = 0;
+        try { StemAudioNative.sa_read_levels(_handle, ref n == 0 ? ref none : ref MemoryMarshal.GetReference(stemPeaks), n, out monitorPeak, out masterPeak); }
+        catch (ObjectDisposedException) { /* disposed since the check: silence */ }
     }
 
     /// <inheritdoc />
+    /// <remarks>The output latency of a device the OS switched to shows within about 200 ms.</remarks>
     public PlaybackClock Clock
     {
         get
         {
-            lock (_gate)
+            if (_handle is null || _disposed) return default;
+            try
             {
-                if (_handle is null || _disposed) return default;
-                StemAudioNative.sa_get_clock(_handle, out long frames, out uint generation, out long underruns, out double latency, out double held, out double speed);
-                return new PlaybackClock(frames, generation, underruns, latency, held, speed);
+                StemAudioNative.sa_get_clock(_handle, out long frames, out uint generation, out long underruns, IntPtr.Zero, out double held, out double speed);
+                return new PlaybackClock(frames, generation, underruns, Volatile.Read(ref _latency), held, speed);
             }
+            catch (ObjectDisposedException) { return default; }
         }
     }
 
@@ -569,6 +588,9 @@ public class MiniAudioEngine : IAudioEngine, IDisposable
             _disposed = true;
             _watch?.Dispose();
             _watch = null;
+            // Close the device here: a reader still in the shim frees the engine when it leaves, and must not do this for us.
+            if (_handle is not null && _deviceOpen) _device.Close(_handle);
+            _deviceOpen = false;
             _handle?.Dispose();
         }
         GC.SuppressFinalize(this);

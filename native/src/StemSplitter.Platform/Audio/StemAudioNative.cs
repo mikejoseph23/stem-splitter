@@ -88,6 +88,10 @@ internal static class StemAudioNative
     [DllImport(Lib, EntryPoint = "sa_get_clock")]
     internal static extern void sa_get_clock(StemAudioHandle e, out long frames, out uint generation, out long underruns, out double latency, out double held, out double speed);
 
+    /// <summary>The clock without the latency (pass zero): atomics only, where asking for the latency may call into the device.</summary>
+    [DllImport(Lib, EntryPoint = "sa_get_clock")]
+    internal static extern void sa_get_clock(StemAudioHandle e, out long frames, out uint generation, out long underruns, IntPtr latency, out double held, out double speed);
+
     [DllImport(Lib, EntryPoint = "sa_enable_tap")] internal static extern void sa_enable_tap(StemAudioHandle e, int which, int on);
     [DllImport(Lib, EntryPoint = "sa_read_record")] internal static extern int sa_read_record(StemAudioHandle e, ref float output, int maxFrames);
     [DllImport(Lib, EntryPoint = "sa_read_input")] internal static extern int sa_read_input(StemAudioHandle e, ref float output, int maxFrames);
