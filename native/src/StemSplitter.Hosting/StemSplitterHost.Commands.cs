@@ -27,7 +27,7 @@ public sealed partial class StemSplitterHost
             // Registered after the engines, so these replace the fake model: nothing can run, and the reason is readable.
             string reason = CoreText.Get("Engine.HtdemucsMissing");
             services.AddSingleton<IWindowModelFactory>(new MissingModelFactory(reason));
-            services.AddSingleton<IWindowModel>(_ => throw new EngineException(reason));
+            services.AddSingleton<IWindowModel>(_ => throw EngineException.ModelNotSetUp(reason));
         }
 
         services.AddSingleton<StemExporter>();
@@ -124,6 +124,6 @@ public sealed partial class StemSplitterHost
         public Task<Capability> CheckAsync(ModelEntry entry, string modelDirectory, CancellationToken ct) =>
             Task.FromResult(Capability.No(_reason));
 
-        public IWindowModel Create(ModelEntry entry, string modelDirectory) => throw new EngineException(_reason);
+        public IWindowModel Create(ModelEntry entry, string modelDirectory) => throw EngineException.ModelNotSetUp(_reason);
     }
 }

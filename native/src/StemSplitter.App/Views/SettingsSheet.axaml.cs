@@ -4,12 +4,38 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using StemSplitter.ViewModels;
 
 namespace StemSplitter.App.Views;
 
 public sealed partial class SettingsSheet : UserControl
 {
     public SettingsSheet() => InitializeComponent();
+
+    private IInputElement? _before;
+
+    /// <summary>
+    /// The sheet takes the focus when it opens, at the model's setup when that is what is missing, and gives it back when it
+    /// closes. Without that a screen reader stays on the window behind the sheet.
+    /// </summary>
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property != IsVisibleProperty || TopLevel.GetTopLevel(this)?.FocusManager is not { } focus) return;
+        bool opened = IsVisible;
+        if (opened) _before = focus.GetFocusedElement();
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (IsVisible != opened) return;
+            if (opened)
+            {
+                if (DataContext is MainWindowViewModel { Settings: { IsModelPane: true, ModelSetup.IsInstalled: false } } && ModelSetup.FocusHeading()) return;
+                PaneHeading.Focus();
+            }
+            else if (_before is Visual { IsEffectivelyVisible: true } and not TopLevel
+                && focus.GetFocusedElement() is null or TopLevel or Visual { IsEffectivelyVisible: false }) _before.Focus();
+        }, DispatcherPriority.Loaded);
+    }
 
     /// <summary>The sharing question opens with the focus on Cancel, and gives it back to Turn on.</summary>
     private void OnSharingQuestionChanged(object? sender, AvaloniaPropertyChangedEventArgs e)

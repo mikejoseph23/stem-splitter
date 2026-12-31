@@ -105,6 +105,9 @@ public sealed partial class LiveViewModel : ObservableObject
     {
         IsPickerOpen = true;
         await RefreshSources();
+        if (!UiText.IsModelNotSetUp(TierRefusal)) return;
+        IsPickerOpen = false; // nothing in it can be started: the window shows the setup instead
+        _onError(TierRefusal!);
     }
 
     /// <summary>Closes the picker.</summary>

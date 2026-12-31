@@ -1600,6 +1600,10 @@ Pour accepter et configurer, exécutez : stem-splitter models install {0} --ac
     <value>Le moteur ONNX a échoué sur une fenêtre ({0}) : {1}.</value>
     <comment>Engine error while separating. {0} a provider name; {1} a technical message.</comment>
   </data>
+  <data name="Engine.ModelNotSetUp" xml:space="preserve">
+    <value>Stem Splitter doit effectuer un téléchargement unique avant de pouvoir séparer des morceaux. Lancez-le dans les Réglages, sous « Modèle et morceaux ».</value>
+    <comment>Shown when a song can't be split because the separation model was never downloaded. Plain words: no technical terms. "Settings" and "Model and songs" are the names of the sheet and its pane: use the same words as there.</comment>
+  </data>
   <data name="Engine.HtdemucsMissing" xml:space="preserve">
     <value>Le modèle htdemucs n'est pas installé. Installez-le avec `stem-splitter models install htdemucs`.</value>
     <comment>Error. Keep htdemucs and the command in backticks as is.</comment>

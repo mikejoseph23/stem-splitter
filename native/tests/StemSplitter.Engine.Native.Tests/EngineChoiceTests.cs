@@ -121,16 +121,37 @@ public class EngineChoiceTests : IDisposable
     }
 
     [Fact]
-    public async Task When_neither_engine_can_run_both_reasons_are_given()
+    public async Task A_model_that_is_not_set_up_is_said_plainly_and_the_python_reason_is_only_in_the_detail()
     {
         Manifests.Write(_paths, Manifests.CoreMLJson());
-        var (registry, _, _, store) = Build(pythonCheck: Capability.No("Python is not set up."));
+        var (registry, _, python, store) = Build(pythonCheck: Capability.No("No Python engine was found."));
+        using var _ = store;
+
+        var ex = await Assert.ThrowsAsync<EngineException>(() => registry.CreateAsync("htdemucs"));
+
+        Assert.True(ex.IsModelNotSetUp);
+        Assert.Equal(EngineException.ModelNotSetUpSentence, ex.Message);
+        Assert.DoesNotContain("ython", ex.Message);
+        Assert.Contains("not downloaded", ex.Detail);
+        Assert.Contains("No Python engine was found.", ex.Detail);
+        Assert.DoesNotContain("ython", (await registry.CheckAsync("htdemucs")).Reason); // what doctor and the benchmark show
+        Assert.Equal(0, python.Created);
+    }
+
+    [Fact]
+    public async Task When_the_model_is_installed_and_neither_engine_can_run_both_reasons_are_given()
+    {
+        Manifests.Write(_paths, Manifests.CoreMLJson());
+        Manifests.FakeInstall(_paths);
+        var (registry, _, _, store) = Build(nativeCheck: Capability.No("The Core ML engine runs only on macOS."), pythonCheck: Capability.No("Python is not set up."));
         using var __ = store;
 
         var check = await registry.CheckAsync("htdemucs");
+        var ex = await Assert.ThrowsAsync<EngineException>(() => registry.CreateAsync("htdemucs"));
 
+        Assert.False(ex.IsModelNotSetUp); // setting it up again would not help
         Assert.False(check.Supported);
-        Assert.Contains("not downloaded", check.Reason);
+        Assert.Contains("only on macOS", check.Reason);
         Assert.Contains("Python is not set up.", check.Reason);
     }
 

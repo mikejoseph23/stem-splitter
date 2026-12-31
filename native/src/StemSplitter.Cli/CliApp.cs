@@ -1,6 +1,8 @@
 using System.CommandLine;
 using System.Text.Json;
 using StemSplitter.Core.Commands;
+using StemSplitter.Core.Engine;
+using StemSplitter.Core.Localization;
 using StemSplitter.Hosting;
 using StemSplitter.Hosting.Control;
 
@@ -84,6 +86,8 @@ public sealed class CliApp
                 {
                     options.Err.WriteLine($"Error: {error}");
                     if (CommandJson.ErrorDetailOf(result) is { } detail) options.Err.WriteLine($"  ({detail})");
+                    // The sentence is for people in the window; whoever types commands can stay in the terminal.
+                    if (CommandJson.ErrorCodeOf(result) == EngineException.ModelNotSetUpCode) options.Err.WriteLine($"  {CoreText.Get("Engine.HtdemucsMissing")}");
                 }
                 return Failed;
             }

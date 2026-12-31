@@ -71,6 +71,122 @@ public class ModelSetupViewModelTests
         Assert.False(vm.Settings.IsOpen);
     }
 
+    private static void ShowsSetup(MockSession mock, MainWindowViewModel vm)
+    {
+        Assert.True(vm.Settings.IsOpen);
+        Assert.Equal(SettingsPane.ModelAndSongs, vm.Settings.Pane);
+        Assert.False(vm.Library.IsOpen);
+        Assert.False(vm.Live.IsPickerOpen);
+        Assert.Contains("one-time download", vm.AlertText);
+        Assert.False(vm.AlertOffersFile); // another file would not help
+        Assert.DoesNotContain(UiCommandNames.ModelsInstall, mock.Log); // nothing is fetched without the person's press
+    }
+
+    [Fact]
+    public async Task Opening_a_song_with_no_model_shows_the_setup_and_downloads_nothing()
+    {
+        var (mock, vm, setup) = Make();
+        await vm.OpenPath("/m/Song.mp3");
+        ShowsSetup(mock, vm);
+        Assert.Equal(ModelSetupState.AskConsent, setup.State);
+
+        await setup.AcceptCommand.ExecuteAsync(null);
+        Assert.False(vm.HasAlert); // the message goes once the model is there
+        await vm.Settings.Close();
+        await vm.OpenPath("/m/Song.mp3");
+        Assert.False(vm.HasAlert);
+        Assert.False(vm.Settings.IsOpen);
+        Assert.NotNull(mock.Current.Track);
+    }
+
+    [Fact]
+    public async Task An_unfinished_library_song_with_no_model_shows_the_setup()
+    {
+        var (mock, vm, _) = Make(new MockScenario());
+        await vm.OpenPath("/m/Half.mp3"); // just begun
+        mock.Scenario.ModelMissing = true;
+        await vm.Library.Open();
+        await vm.Library.Items.First(i => !i.IsComplete).LoadCommand.ExecuteAsync(null);
+        mock.Advance(0.1);
+        ShowsSetup(mock, vm);
+    }
+
+    [Fact]
+    public async Task Listening_live_with_no_model_shows_the_setup_instead_of_the_picker()
+    {
+        var (mock, vm, _) = Make();
+        await vm.Live.OpenPicker();
+        ShowsSetup(mock, vm);
+    }
+
+    [Fact]
+    public async Task With_the_model_installed_a_song_splits_as_before()
+    {
+        var (mock, vm, _) = Make(new MockScenario());
+        await vm.OpenPath("/m/Song.mp3");
+        Assert.False(vm.Settings.IsOpen);
+        Assert.False(vm.HasAlert);
+        Assert.NotNull(mock.Current.Track);
+        await vm.Live.OpenPicker();
+        Assert.True(vm.Live.IsPickerOpen);
+        Assert.False(vm.Settings.IsOpen);
+    }
+
+    [Fact]
+    public async Task A_song_opened_while_the_model_is_set_up_shows_that_setup_and_starts_no_other()
+    {
+        var (mock, vm, setup) = Make(new MockScenario { ModelMissing = true, ModelSetupHoldAt = 0.48 });
+        await vm.Settings.Open();
+        var running = setup.AcceptCommand.ExecuteAsync(null);
+        await vm.Settings.Close();
+
+        await vm.OpenPath("/m/Song.mp3");
+        await vm.OpenPath("/m/Other.mp3");
+
+        Assert.True(vm.Settings.IsOpen);
+        Assert.Equal(SettingsPane.ModelAndSongs, vm.Settings.Pane);
+        Assert.Equal(ModelSetupState.Working, setup.State);
+        Assert.Single(mock.Log, l => l == UiCommandNames.ModelsInstall);
+        setup.CancelCommand.Execute(null);
+        await running;
+    }
+
+    [Fact]
+    public async Task A_song_opened_after_Not_now_asks_again_and_agrees_to_nothing()
+    {
+        var (mock, vm, setup) = Make();
+        await vm.Settings.Open();
+        setup.DeclineCommand.Execute(null);
+        await vm.Settings.Close();
+        await vm.OpenPath("/m/Song.mp3");
+        ShowsSetup(mock, vm);
+        Assert.Equal(ModelSetupState.AskConsent, setup.State);
+    }
+
+    [Fact]
+    public async Task The_setup_says_its_steps_and_its_end_to_a_screen_reader_but_not_every_percent()
+    {
+        var (_, vm, setup) = Make();
+        await vm.Settings.Open();
+        var said = new List<string>();
+        setup.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(setup.Spoken)) said.Add(setup.Spoken); };
+        await setup.AcceptCommand.ExecuteAsync(null);
+        Assert.StartsWith("Setting up the model", said[0]);
+        Assert.Equal("The htdemucs model is set up.", said[^1]);
+        Assert.InRange(said.Count, 3, 12);
+        Assert.All(setup.Steps, s => Assert.Equal($"{s.Title}: done", s.SpokenName));
+    }
+
+    [Fact]
+    public async Task A_failed_setup_is_said_to_a_screen_reader()
+    {
+        var (_, vm, setup) = Make(new MockScenario { ModelMissing = true, ModelSetupFailure = "network" });
+        await vm.Settings.Open();
+        await setup.AcceptCommand.ExecuteAsync(null);
+        Assert.Equal(ModelSetupState.Failed, setup.State);
+        Assert.Contains(setup.ErrorTitle, setup.Spoken);
+    }
+
     [Fact]
     public async Task Not_now_records_nothing_and_leaves_a_clear_no_model_state()
     {

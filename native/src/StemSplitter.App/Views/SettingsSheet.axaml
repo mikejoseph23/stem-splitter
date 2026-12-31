@@ -88,7 +88,7 @@
 
   <Panel>
     <Border Name="Sheet" Width="800" Height="560" MaxHeight="760" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center"
-            CornerRadius="18" Background="{StaticResource DrawerBackground}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+            CornerRadius="18" KeyboardNavigation.TabNavigation="Cycle" Background="{StaticResource DrawerBackground}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
             BoxShadow="0 30 80 0 #99000000, inset 0 1 0 0 #0DFFFFFF" ClipToBounds="True">
       <Grid ColumnDefinitions="216,*">
 
@@ -116,7 +116,7 @@
         <!-- The pane. -->
         <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto">
           <Grid ColumnDefinitions="*,Auto" Margin="28,20,16,6">
-            <TextBlock Name="PaneHeading" Text="{Binding Settings.PaneHeading}" Classes="gear" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock Name="PaneHeading" Focusable="True" IsTabStop="False" FocusAdorner="{x:Null}" AutomationProperties.HeadingLevel="1" Text="{Binding Settings.PaneHeading}" Classes="gear" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
             <Button Grid.Column="1" Theme="{StaticResource IconButton}" Command="{Binding Settings.CloseCommand}" AutomationProperties.Name="{l:Tr Settings.Close}"
                     IsVisible="{Binding !Settings.IsFirstRun}">
               <c:StrokeIcon Data="{StaticResource IconClose}" />

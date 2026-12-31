@@ -61,6 +61,7 @@ public sealed class EngineReadiness : IEngineReadiness
         catch (EngineException ex)
         {
             Problem = ex.Message;
+            if (LoadedEngine is null) _holder.Set(ex.IsModelNotSetUp ? TierPolicy.NoModel : TierPolicy.Unmeasured);
             throw;
         }
         finally { _gate.Release(); }

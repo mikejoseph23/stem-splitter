@@ -22,7 +22,7 @@ public class NoModelTests : IAsyncLifetime
     public void The_host_started_and_knows_why_it_has_no_model()
     {
         Assert.True(_rig.App.IsRunning);
-        Assert.Contains("not installed", _rig.App.ModelProblem);
+        Assert.Equal(EngineException.ModelNotSetUpSentence, _rig.App.ModelProblem);
     }
 
     [Fact]
@@ -66,13 +66,25 @@ public class NoModelTests : IAsyncLifetime
         lock (events) error = Assert.Single(events, e => e.TrackId == id);
         Assert.Equal(JobEventType.Error, error.Type);
         Assert.Equal(thrown.Message, error.Message);
-        Assert.Contains("models install htdemucs", error.Message);
+        Assert.Equal(EngineException.ModelNotSetUpSentence, error.Message);
         Assert.Equal(JobState.Error, _rig.App.Jobs.Status(id).State);
         Assert.True(_rig.App.IsRunning); // and the host carries on
 
         // The same sentence comes back through the commands that start a job.
         Assert.Equal(thrown.Message, await _rig.Fail("split", new { input = source, outputDir = Path.Combine(_rig.Temp, "out") }));
         Assert.Equal(thrown.Message, await _rig.Fail("load", new { path = source }));
+
+        // With a code for the window, and the technical reason for the command line.
+        var result = await _rig.Run("load", new { path = source });
+        Assert.Equal(EngineException.ModelNotSetUpCode, CommandJson.ErrorCodeOf(result));
+        Assert.Contains("models install htdemucs", CommandJson.ErrorDetailOf(result));
+    }
+
+    [Fact]
+    public async Task Live_audio_is_refused_with_the_same_sentence()
+    {
+        var sources = await _rig.Run("capture.sources");
+        Assert.Contains(EngineException.ModelNotSetUpSentence, sources.EnumerateObject().Where(p => p.Value.ValueKind == System.Text.Json.JsonValueKind.String).Select(p => p.Value.GetString()));
     }
 
     [Slow] // decodes a real file with the user's ffmpeg
@@ -91,8 +103,8 @@ public class NoModelTests : IAsyncLifetime
         Assert.True(_rig.App.Jobs.FlushEvents(TimeSpan.FromSeconds(10)));
         var status = _rig.App.Jobs.Status(id);
         Assert.Equal(JobState.Error, status.State);
-        Assert.Contains("not installed", status.Error);
-        Assert.Contains("not installed", (await _rig.Ok<PlayerSnapshotWire>("status")).Error);
+        Assert.Equal(EngineException.ModelNotSetUpSentence, status.Error);
+        Assert.Equal(EngineException.ModelNotSetUpSentence, (await _rig.Ok<PlayerSnapshotWire>("status")).Error);
     }
 
     private static byte[] SilentWav(int seconds)

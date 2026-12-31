@@ -1600,6 +1600,10 @@
     <value>ONNX 引擎处理窗口时失败 ({0})：{1}。</value>
     <comment>Engine error while separating. {0} a provider name; {1} a technical message.</comment>
   </data>
+  <data name="Engine.ModelNotSetUp" xml:space="preserve">
+    <value>Stem Splitter 需要先完成一次性下载，才能分离歌曲。请在设置的“模型和歌曲”中进行设置。</value>
+    <comment>Shown when a song can't be split because the separation model was never downloaded. Plain words: no technical terms. "Settings" and "Model and songs" are the names of the sheet and its pane: use the same words as there.</comment>
+  </data>
   <data name="Engine.HtdemucsMissing" xml:space="preserve">
     <value>htdemucs 模型尚未安装。请用 `stem-splitter models install htdemucs` 安装。</value>
     <comment>Error. Keep htdemucs and the command in backticks as is.</comment>

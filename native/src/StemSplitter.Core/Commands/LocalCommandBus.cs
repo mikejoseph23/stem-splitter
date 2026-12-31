@@ -73,6 +73,10 @@ public sealed class LocalCommandBus : ICommandBus
         {
             return CommandJson.Error(ex.Message, ex.Code, ex.Detail);
         }
+        catch (EngineException ex) when (ex.IsModelNotSetUp)
+        {
+            return CommandJson.Error(ex.Message, EngineException.ModelNotSetUpCode, ex.Detail);
+        }
         catch (Exception ex)
         {
             return CommandJson.Error(Sentence(name, ex));

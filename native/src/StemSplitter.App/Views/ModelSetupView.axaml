@@ -41,7 +41,7 @@
                 </Panel>
               </Grid>
               <StackPanel Spacing="2" Margin="0,0,8,0">
-                <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                <TextBlock Text="{Binding Title}" AutomationProperties.Name="{Binding SpokenName}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
                            Foreground="{StaticResource InkBrush}" Classes.muted="{Binding IsPending}" />
                 <TextBlock Text="{Binding Detail}" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Ink3Brush}" />
               </StackPanel>
@@ -53,6 +53,14 @@
   </UserControl.Resources>
 
   <UserControl.Styles>
+    <!-- Each state's first words. They take the focus when the sheet opens or the state changes, so a screen reader starts
+         there and Tab goes on to the state's buttons; Tab itself does not stop at them. -->
+    <Style Selector="TextBlock.heading">
+      <Setter Property="Focusable" Value="True" />
+      <Setter Property="IsTabStop" Value="False" />
+      <Setter Property="FocusAdorner" Value="{x:Null}" />
+      <Setter Property="AutomationProperties.HeadingLevel" Value="2" />
+    </Style>
     <Style Selector="Border.card">
       <Setter Property="Background" Value="{StaticResource PanelBackground}" />
       <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
@@ -97,7 +105,7 @@
         <c:StrokeIcon Data="{StaticResource IconCheck}" Width="16" Height="16" StrokeThickness="2.4" Foreground="{StaticResource OkBrush}" />
       </Panel>
       <StackPanel Grid.Column="1" Spacing="6">
-        <TextBlock Text="{Binding ReadySummary}" FontSize="15" TextWrapping="Wrap" Margin="0,3,0,0" />
+        <TextBlock Classes="heading" Text="{Binding ReadySummary}" FontSize="15" TextWrapping="Wrap" Margin="0,3,0,0" />
         <TextBlock FontSize="14" TextWrapping="Wrap" Foreground="{StaticResource Ink2Brush}">
           <Run Text="{Binding BuiltText}" />
           <Run Text="{Binding ConsentText}" Foreground="{StaticResource Ink3Brush}" />
@@ -121,7 +129,8 @@
       <StackPanel Spacing="14">
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
           <Ellipse Classes="lamp amber slow" VerticalAlignment="Center" />
-          <TextBlock Grid.Column="1" Classes="title" Text="{Binding Heading}" FontSize="18" />
+          <TextBlock Name="ConsentHeading" Grid.Column="1" Classes="title heading" Text="{Binding Heading}" FontSize="18"
+                     AutomationProperties.HelpText="{Binding ConsentSpoken}" />
         </Grid>
 
         <TextBlock Text="{Binding WhatHappens}" FontSize="15" LineHeight="23" TextWrapping="Wrap" />
@@ -142,7 +151,7 @@
             <TextBlock Name="AuthorStatement" Text="{Binding AuthorStatement}" FontSize="17" LineHeight="25" FontStyle="Italic" TextWrapping="Wrap" />
             <WrapPanel ItemSpacing="0" LineSpacing="2">
               <TextBlock Text="{Binding AuthorAttribution}" FontSize="13" Foreground="{StaticResource Ink2Brush}" VerticalAlignment="Center" />
-              <TextBlock Text="  ·  " FontSize="13" Foreground="{StaticResource Ink4Brush}" VerticalAlignment="Center" />
+              <TextBlock AutomationProperties.AccessibilityView="Raw" Text="  ·  " FontSize="13" Foreground="{StaticResource Ink4Brush}" VerticalAlignment="Center" />
               <Button Name="StatementLink" Classes="link" Content="{Binding StatementLinkText}" Command="{Binding OpenStatementCommand}" VerticalAlignment="Center"
                       ToolTip.Tip="{x:Static models:ModelSetupNotice.StatementUrl}" />
             </WrapPanel>
@@ -162,13 +171,13 @@
     <Border Name="ModelProgress" Classes="card" IsVisible="{Binding IsWorking}">
       <StackPanel Spacing="18">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-          <TextBlock Classes="title" Text="{Binding WorkingHeading}" VerticalAlignment="Center" />
+          <TextBlock Name="WorkingHeading" Classes="title heading" Text="{Binding WorkingHeading}" VerticalAlignment="Center" />
           <Button Name="CancelModel" Grid.Column="1" Theme="{StaticResource GearButton}" Classes="quiet" Content="{l:Tr ModelSetup.Cancel}" Command="{Binding CancelCommand}"
                   ToolTip.Tip="{l:Tr ModelSetup.CancelTip}" />
         </Grid>
         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ModelSteps}" />
         <StackPanel Spacing="8">
-          <ProgressBar Name="ModelBar" Minimum="0" Maximum="1" Value="{Binding Progress}" Height="6" MinHeight="6" CornerRadius="3"
+          <ProgressBar Name="ModelBar" AutomationProperties.Name="{Binding WorkingHeading}" Minimum="0" Maximum="1" Value="{Binding Progress}" Height="6" MinHeight="6" CornerRadius="3"
                        Foreground="{StaticResource OkBrush}" Background="#24282D" />
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <TextBlock Name="ModelProgressText" Text="{Binding ProgressText}" FontSize="13.5" TextWrapping="Wrap" Foreground="{StaticResource Ink2Brush}" />
@@ -187,7 +196,7 @@
             <Ellipse Fill="#3A3019" />
             <c:StrokeIcon Data="{StaticResource IconWarning}" Width="16" Height="16" StrokeThickness="2" Foreground="{StaticResource WarnBrush}" />
           </Panel>
-          <TextBlock Name="ModelErrorTitle" Grid.Column="1" Classes="title" Text="{Binding ErrorTitle}" VerticalAlignment="Center" />
+          <TextBlock Name="ModelErrorTitle" Grid.Column="1" Classes="title heading" Text="{Binding ErrorTitle}" VerticalAlignment="Center" />
         </Grid>
         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ModelSteps}" IsVisible="{Binding ShowsSteps}" />
         <TextBlock Name="ModelErrorMessage" Classes="body" Text="{Binding ErrorMessage}" Foreground="{StaticResource InkBrush}" />
@@ -206,7 +215,7 @@
       <StackPanel Spacing="14">
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
           <Ellipse Classes="lamp amber" VerticalAlignment="Center" />
-          <TextBlock Grid.Column="1" Classes="title" Text="{l:Tr ModelSetup.Paused}" />
+          <TextBlock Grid.Column="1" Classes="title heading" Text="{l:Tr ModelSetup.Paused}" AutomationProperties.HelpText="{Binding PartialText}" />
         </Grid>
         <TextBlock Classes="body" Text="{Binding PartialText}" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
@@ -221,7 +230,7 @@
       <StackPanel Spacing="14">
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
           <Ellipse Classes="lamp amber slow" VerticalAlignment="Center" />
-          <TextBlock Grid.Column="1" Classes="title" Text="{l:Tr ModelSetup.NotSetUpTitle}" />
+          <TextBlock Grid.Column="1" Classes="title heading" Text="{l:Tr ModelSetup.NotSetUpTitle}" />
         </Grid>
         <TextBlock Classes="body" Text="{Binding ConsentText}" IsVisible="{Binding ConsentUtc, Converter={x:Static ObjectConverters.IsNotNull}}" />
         <Button Theme="{StaticResource GearButton}" Classes="primary" HorizontalAlignment="Right" Content="{Binding SetUpText}" Command="{Binding SetUpCommand}" />
@@ -235,7 +244,7 @@
         <c:StrokeIcon Data="{StaticResource IconWarning}" Width="16" Height="16" StrokeThickness="2" Foreground="{StaticResource WarnBrush}" />
       </Panel>
       <StackPanel Grid.Column="1" Spacing="6">
-        <TextBlock Text="{l:Tr ModelSetup.NoModelYet}" FontSize="15" Margin="0,3,0,0" />
+        <TextBlock Classes="heading" Text="{l:Tr ModelSetup.NoModelYet}" AutomationProperties.HelpText="{l:Tr ModelSetup.NoModelBody}" FontSize="15" Margin="0,3,0,0" />
         <TextBlock FontSize="14" TextWrapping="Wrap" Foreground="{StaticResource Ink2Brush}"
                    Text="{l:Tr ModelSetup.NoModelBody}" />
         <Button Classes="link" Content="{l:Tr ModelSetup.SetUp}" Command="{Binding ReconsiderCommand}" HorizontalAlignment="Left" FontSize="14" />

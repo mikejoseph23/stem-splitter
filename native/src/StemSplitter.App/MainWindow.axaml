@@ -427,7 +427,7 @@
         </Border.Background>
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
           <c:StrokeIcon Data="{StaticResource IconAlert}" Width="24" Height="24" StrokeThickness="2" Foreground="{StaticResource DangerBrush}" VerticalAlignment="Center" />
-          <SelectableTextBlock Name="AlertText" Grid.Column="1" Text="{Binding AlertText}" TextWrapping="Wrap" FontSize="15" Foreground="#FFDCD6" VerticalAlignment="Center" />
+          <SelectableTextBlock Name="AlertText" AutomationProperties.LiveSetting="Assertive" Grid.Column="1" Text="{Binding AlertText}" TextWrapping="Wrap" FontSize="15" Foreground="#FFDCD6" VerticalAlignment="Center" />
           <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
             <Button Theme="{StaticResource GearButton}" Classes="quiet" Content="{l:Tr Main.ChooseAnotherFile}" Foreground="#FFE9E5"
                     IsVisible="{Binding AlertOffersFile}" Command="{Binding ChooseFileCommand}" />
@@ -890,6 +890,10 @@
         </Grid>
       </Border>
     </Grid>
+
+    <!-- Only for a screen reader: how the model's setup goes, also while Settings is closed. -->
+    <TextBlock Name="SetupSpoken" Text="{Binding Settings.ModelSetup.Spoken}" AutomationProperties.LiveSetting="Polite"
+               Height="1" VerticalAlignment="Bottom" HorizontalAlignment="Left" Opacity="0" IsHitTestVisible="False" />
 
     <!-- ============================== Overlays ============================== -->
     <Border Name="Scrim" Classes="scrim" Classes.open="{Binding IsOverlayOpen}" PointerPressed="OnScrimPressed" />

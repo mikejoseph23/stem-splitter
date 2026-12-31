@@ -112,7 +112,14 @@ public sealed record WindowModelRegistryOptions(string? ForcedEngine = null, str
 /// <param name="Entry">The entry to build from (for a fallback, the manifest entry with the fallback's engine and no files), or null.</param>
 /// <param name="Capability">Whether it can run; the reason when it cannot.</param>
 /// <param name="FallbackReason">Set when <paramref name="Entry"/> is the fallback: why the preferred engine was passed over.</param>
-public sealed record EngineChoice(ModelEntry? Entry, Capability Capability, string? FallbackReason = null);
+public sealed record EngineChoice(ModelEntry? Entry, Capability Capability, string? FallbackReason = null)
+{
+    /// <summary>Nothing runs the model because it isn't set up, and setting it up is what helps.</summary>
+    public bool IsNotSetUp { get; init; }
+
+    /// <summary>With <see cref="IsNotSetUp"/>: why the fallback engine can't stand in, for developers. Not in <see cref="Capability"/>, which people read.</summary>
+    public string? FallbackProblem { get; init; }
+}
 
 /// <summary>
 /// Maps a model id to a running <see cref="IWindowModel"/>: manifest entry, then the factory for its engine kind,
@@ -191,10 +198,12 @@ public sealed class WindowModelRegistry
         string? fallback = _options.FallbackEngine;
         if (string.IsNullOrEmpty(fallback) || string.Equals(fallback, entry.Engine, StringComparison.Ordinal)
             || !_factories.ContainsKey(fallback))
-            return new EngineChoice(entry, preferred);
+            return new EngineChoice(entry, preferred) { IsNotSetUp = IsNotSetUp(entry) };
 
         var fallbackEntry = AsFallback(entry, fallback);
         var check = await CheckEntryAsync(fallbackEntry, ct).ConfigureAwait(false);
+        if (!check.Supported && IsNotSetUp(entry))
+            return new EngineChoice(entry, preferred) { IsNotSetUp = true, FallbackProblem = CoreText.Format("Engine.FallbackFailed", preferred.Reason, fallback, check.Reason) };
         if (!check.Supported)
             return new EngineChoice(entry, Capability.No(CoreText.Format("Engine.FallbackFailed", preferred.Reason, fallback, check.Reason)));
         return new EngineChoice(fallbackEntry, check, preferred.Reason);
@@ -214,6 +223,13 @@ public sealed class WindowModelRegistry
     public async Task<IWindowModel> CreateAsync(string modelId, IProgress<EngineLoadProgress>? progress, CancellationToken ct = default)
     {
         var choice = await ChooseAsync(modelId, ct).ConfigureAwait(false);
+        if (choice.IsNotSetUp)
+        {
+            var status = _store.Status(choice.Entry!);
+            _logger.LogWarning("{Model} is not set up for the {Engine} engine ({PartialBytes} bytes of its download are here), and no fallback engine can run it: {Reason}",
+                choice.Entry!.Id, choice.Entry.Engine, status.PartialBytes, choice.FallbackProblem ?? choice.Capability.Reason);
+            throw EngineException.ModelNotSetUp(choice.FallbackProblem ?? choice.Capability.Reason);
+        }
         if (choice.Entry is null || !choice.Capability.Supported)
             throw new EngineException(choice.Capability.Reason ?? CoreText.Format("Engine.CannotRun", modelId));
 
@@ -233,6 +249,9 @@ public sealed class WindowModelRegistry
         try { return factory.LastCompute(entry, _store.ModelDirectory(entry.Id)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
+
+    /// <summary>This build has the model's engine, and only the model's files are missing or incomplete.</summary>
+    private bool IsNotSetUp(ModelEntry entry) => _factories.ContainsKey(entry.Engine) && !_store.Status(entry).Installed;
 
     private async Task<Capability> CheckEntryAsync(ModelEntry entry, CancellationToken ct)
     {

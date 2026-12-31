@@ -688,6 +688,18 @@
     <value>针对这台电脑</value>
     <comment>Model setup step detail under 'Prepare'. Short.</comment>
   </data>
+  <data name="ModelSetup.StepActiveName" xml:space="preserve">
+    <value>{0}：进行中</value>
+    <comment>Accessibility name of a model setup step that is running. {0} is the step's title, such as Download.</comment>
+  </data>
+  <data name="ModelSetup.StepDoneName" xml:space="preserve">
+    <value>{0}：已完成</value>
+    <comment>Accessibility name of a finished model setup step. {0} is the step's title, such as Download.</comment>
+  </data>
+  <data name="ModelSetup.StepFailedName" xml:space="preserve">
+    <value>{0}：失败</value>
+    <comment>Accessibility name of the model setup step that failed. {0} is the step's title, such as Download.</comment>
+  </data>
   <data name="ModelSetup.SizeDetail" xml:space="preserve">
     <value>{0:0.0} MB，使用前用 SHA-256 校验</value>
     <comment>Model setup consent step: the download's size. {0} is megabytes with one decimal. MB is the unit.</comment>

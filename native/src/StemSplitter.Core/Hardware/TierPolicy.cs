@@ -1,4 +1,5 @@
 using System.Globalization;
+using StemSplitter.Core.Engine;
 using StemSplitter.Core.Localization;
 
 namespace StemSplitter.Core.Hardware;
@@ -24,6 +25,12 @@ public sealed record TierPolicy(
         null, false, false,
         CoreText.Get("Tier.Unmeasured"),
         CoreText.Get("Tier.Unmeasured"));
+
+    /// <summary>There is no model to measure with: nothing is offered, and the reason says how to set it up.</summary>
+    public static TierPolicy NoModel { get; } = new(
+        null, false, false,
+        EngineException.ModelNotSetUpSentence,
+        EngineException.ModelNotSetUpSentence);
 
     /// <summary>Builds the policy for a calibration.</summary>
     public static TierPolicy From(TierCalibration calibration)

@@ -72,13 +72,22 @@ public sealed partial class ModelSetupStepViewModel : ObservableObject
     private string _detail;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsPending), nameof(IsActive), nameof(IsDone), nameof(IsFailed))]
+    [NotifyPropertyChangedFor(nameof(IsPending), nameof(IsActive), nameof(IsDone), nameof(IsFailed), nameof(SpokenName))]
     private ModelSetupStepState _state;
 
     public bool IsPending => State == ModelSetupStepState.Pending;
     public bool IsActive => State == ModelSetupStepState.Active;
     public bool IsDone => State == ModelSetupStepState.Done;
     public bool IsFailed => State == ModelSetupStepState.Failed;
+
+    /// <summary>The step for a screen reader: the mark beside the title says the state only to the eye.</summary>
+    public string SpokenName => State switch
+    {
+        ModelSetupStepState.Active => UiText.Format("ModelSetup.StepActiveName", Title),
+        ModelSetupStepState.Done => UiText.Format("ModelSetup.StepDoneName", Title),
+        ModelSetupStepState.Failed => UiText.Format("ModelSetup.StepFailedName", Title),
+        _ => Title,
+    };
 }
 
 /// <summary>
@@ -162,7 +171,7 @@ public sealed partial class ModelSetupViewModel : ObservableObject
 
     /// <summary>The download size in bytes.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SizeText), nameof(WhatHappens), nameof(SizeDetail))]
+    [NotifyPropertyChangedFor(nameof(SizeText), nameof(WhatHappens), nameof(SizeDetail), nameof(ConsentSpoken))]
     private long _downloadBytes = DefaultManifest.HtdemucsCheckpoint.Size;
 
     /// <summary>"Meta's server".</summary>
@@ -226,6 +235,18 @@ public sealed partial class ModelSetupViewModel : ObservableObject
 
     /// <summary>The set-up button: "Resume" when part of the download is here.</summary>
     public string SetUpText => PartialBytes > 0 ? UiText.Get("ModelSetup.Resume") : UiText.Get("ModelSetup.SetUp");
+
+    /// <summary>
+    /// For a screen reader only: the setup's start, each step, every quarter of the download, and how it ended. The bar
+    /// itself moves far too often to be read out.
+    /// </summary>
+    [ObservableProperty]
+    private string _spoken = string.Empty;
+
+    private (string? Stage, int Quarter) _spokenAt;
+
+    /// <summary>The consent step in one go, read with its heading: what is downloaded, the author's words, whose file it is.</summary>
+    public string ConsentSpoken => string.Join(" ", WhatHappens, AuthorStatement, AuthorAttribution + ".", NotOurs);
 
     // ---------------------------------------------------------------- failure
 
@@ -409,6 +430,8 @@ public sealed partial class ModelSetupViewModel : ObservableObject
         ErrorTitle = ErrorMessage = ErrorDetail = string.Empty;
         State = ModelSetupState.Working;
         MarkStage(ModelSetupStages.Download);
+        _spokenAt = (ModelSetupStages.Download, 0);
+        Spoken = $"{WorkingHeading}. {ProgressText}";
 
         var progress = new UiProgress(this, run);
         CommandOutcome<ModelInstallInfo> outcome;
@@ -423,6 +446,7 @@ public sealed partial class ModelSetupViewModel : ObservableObject
             State = ModelSetupState.Paused;
             await Refresh();
             if (!IsInstalled) State = ModelSetupState.Paused;
+            Spoken = IsInstalled ? ReadySummary : PartialText;
             return;
         }
         finally
@@ -443,7 +467,9 @@ public sealed partial class ModelSetupViewModel : ObservableObject
             var failed = Steps.FirstOrDefault(s => s.IsActive);
             if (failed is not null) failed.State = ModelSetupStepState.Failed;
             Fail(kind, outcome.Error!, outcome.ErrorDetail);
-            if (!_isVisible()) _onError(UiText.Format("ModelSetup.FailedAlert", ErrorTitle, ErrorMessage));
+            string failure = UiText.Format("ModelSetup.FailedAlert", ErrorTitle, ErrorMessage);
+            if (_isVisible()) Spoken = failure;
+            else _onError(failure); // the alert bar is read out itself
             await RefreshPartial();
             return;
         }
@@ -453,6 +479,7 @@ public sealed partial class ModelSetupViewModel : ObservableObject
         RestartNeeded = outcome.Value!.RestartNeeded;
         State = ModelSetupState.Installed;
         await Refresh();
+        Spoken = RestartNeeded ? $"{ReadySummary} {RestartText}" : ReadySummary;
         Finished?.Invoke();
     }
 
@@ -484,6 +511,11 @@ public sealed partial class ModelSetupViewModel : ObservableObject
         if (p.Fraction is { } f) Progress = Math.Clamp(f, Progress, 1); // never runs backwards
         if (p.Message.Length > 0) ProgressText = p.Message;
         if (p.Stage is { } stage) MarkStage(stage);
+        // The download is the first 80 % of the bar; the steps after it are short, so their first sentence is enough.
+        var at = (p.Stage ?? _spokenAt.Stage, p.Stage == ModelSetupStages.Download ? (int)(Progress / 0.80 * 4) : 0);
+        if (at == _spokenAt || p.Message.Length == 0) return;
+        _spokenAt = at;
+        Spoken = ProgressText;
     }
 
     private void MarkStage(string stage)

@@ -1600,6 +1600,10 @@
     <value>ONNXエンジンがウインドウの処理に失敗しました({0})：{1}。</value>
     <comment>Engine error while separating. {0} a provider name; {1} a technical message.</comment>
   </data>
+  <data name="Engine.ModelNotSetUp" xml:space="preserve">
+    <value>Stem Splitterで曲を分離するには、最初に一度だけダウンロードが必要です。設定の「モデルと曲」で行ってください。</value>
+    <comment>Shown when a song can't be split because the separation model was never downloaded. Plain words: no technical terms. "Settings" and "Model and songs" are the names of the sheet and its pane: use the same words as there.</comment>
+  </data>
   <data name="Engine.HtdemucsMissing" xml:space="preserve">
     <value>htdemucsモデルがインストールされていません。`stem-splitter models install htdemucs`でインストールしてください。</value>
     <comment>Error. Keep htdemucs and the command in backticks as is.</comment>

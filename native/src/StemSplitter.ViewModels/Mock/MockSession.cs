@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using StemSplitter.Core.Commands;
+using StemSplitter.Core.Engine;
 using StemSplitter.ViewModels.Commands;
 using StemSplitter.ViewModels.State;
 
@@ -840,7 +841,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             if (Scenario.FFmpegMissing && kind is ".ogg" or ".opus" or ".wma" or ".ape" or ".mka")
                 throw new MockCommandException($"Opening {kind.TrimStart('.').ToUpperInvariant()} files needs ffmpeg, and ffmpeg is not installed.", "decoder.needsFfmpeg");
             if (Scenario.ModelMissing)
-                throw new MockCommandException("The separation model is not installed yet. Open Settings and install it.");
+                throw new MockCommandException(EngineException.ModelNotSetUpSentence, EngineException.ModelNotSetUpCode);
             var ext = Path.GetExtension(path).ToLowerInvariant();
             if (Scenario.FailNextLoad || ext is ".txt" or ".pdf" or ".png" or ".jpg" or ".zip" or ".doc" or ".docx")
             {
@@ -870,6 +871,12 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
         _openLeft = track.Complete ? 0.15 : 0.9;
         _status = Scenario.Tier == HardwareTier.Cpu && !track.Complete ? PlayerStatus.Splitting : PlayerStatus.Loading;
         if (track.Complete) _status = PlayerStatus.Ready;
+        else if (Scenario.ModelMissing)
+        {
+            // As the real player: the song opens, and its split fails on its own.
+            _status = PlayerStatus.Error;
+            _error = EngineException.ModelNotSetUpSentence;
+        }
         return track;
     }
 
@@ -1023,7 +1030,8 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             new CapabilityInfo(true),
             Scenario.SystemAudioPermission,
             Scenario.MicrophonePermission,
-            Scenario.Tier == HardwareTier.Cpu
+            Scenario.ModelMissing ? EngineException.ModelNotSetUpSentence
+                : Scenario.Tier == HardwareTier.Cpu
                 ? "This Mac separates slower than realtime, so it cannot keep up with live audio. Songs from files still work."
                 : null);
     }

@@ -668,6 +668,10 @@
       "source": "Checking the separation engine on the graphics card.",
       "state": "needs_review"
     },
+    "Engine.ModelNotSetUp": {
+      "source": "Stem Splitter needs a one-time download before it can split songs. Set it up in Settings, under Model and songs.",
+      "state": "needs_review"
+    },
     "Engine.NotInBuild": {
       "source": "This build has no \"{0}\" engine, so {1} cannot run here.",
       "state": "needs_review"
@@ -2562,6 +2566,10 @@
       "source": "GitHub issue #327, May 2022",
       "state": "needs_review"
     },
+    "ModelSetup.StepActiveName": {
+      "source": "{0}: under way",
+      "state": "needs_review"
+    },
     "ModelSetup.StepBuild": {
       "source": "Build",
       "state": "needs_review"
@@ -2590,12 +2598,20 @@
       "source": "For this Mac's chip",
       "state": "needs_review"
     },
+    "ModelSetup.StepDoneName": {
+      "source": "{0}: done",
+      "state": "needs_review"
+    },
     "ModelSetup.StepDownload": {
       "source": "Download",
       "state": "needs_review"
     },
     "ModelSetup.StepDownloadDetail": {
       "source": "From Meta's server",
+      "state": "needs_review"
+    },
+    "ModelSetup.StepFailedName": {
+      "source": "{0}: failed",
       "state": "needs_review"
     },
     "ModelSetup.StepPrepare": {

@@ -1,4 +1,5 @@
 using System.Globalization;
+using StemSplitter.Core.Engine;
 using StemSplitter.Core.Localization;
 
 namespace StemSplitter.ViewModels.Localization;
@@ -42,6 +43,13 @@ public static class UiText
 
     /// <summary>A sentence from the core (an error, a capability's reason, a notice) in the display language.</summary>
     public static string Core(string? english) => CoreSentences.Translate(english, CultureInfo.CurrentUICulture);
+
+    /// <summary>
+    /// The message says that the model isn't set up, in English or as shown. The player's state and a refusal carry only a
+    /// sentence, so the sentence is what every way to ask for a split has in common.
+    /// </summary>
+    public static bool IsModelNotSetUp(string? message) => message is not null
+        && (message == EngineException.ModelNotSetUpSentence || message == Core(EngineException.ModelNotSetUpSentence));
 
     /// <summary><see cref="Core(string?)"/> that keeps null as null.</summary>
     public static string? CoreOrNull(string? english) => english is null ? null : Core(english);

@@ -77,6 +77,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Input = new InputStripViewModel(_bus, ShowError, gainInterval);
         Recorder = new RecorderViewModel(_bus, ShowError);
         Settings = new SettingsViewModel(_bus, ShowError, dispatcher);
+        Settings.ModelSetup.Finished += () => { if (UiText.IsModelNotSetUp(AlertText)) DismissAlert(); };
         Guide = new FfmpegGuideViewModel(_bus, OpenPath);
         Benchmark = new BenchmarkViewModel(_bus, dispatcher);
         if (mock is not null) MockControls = new MockControlsViewModel(mock, Settings.Check);
@@ -685,6 +686,24 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         AlertText = message;
         AlertOffersFile = false;
+        // Every way to ask for a split ends here when there is no model: a file, a library song, live audio, a restarted split.
+        if (UiText.IsModelNotSetUp(message)) _ = ShowSetupForSplit();
+    }
+
+    private bool _showingSetup;
+
+    /// <summary>A split needs the model: shows its setup over whatever drawer the split was asked from. Starts nothing.</summary>
+    private async Task ShowSetupForSplit()
+    {
+        if (_showingSetup) return; // the command and the player's state both say it
+        _showingSetup = true;
+        try
+        {
+            Library.Close();
+            Live.ClosePicker();
+            await ShowSetup();
+        }
+        finally { _showingSetup = false; }
     }
 
     // ---------------------------------------------------------------- start up
@@ -830,6 +849,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 // The built-in decoder cannot open this format and ffmpeg is not installed: the guide says what to do.
                 await Guide.Show(path);
             }
+            else if (UiText.IsModelNotSetUp(result.Error)) ShowError(result.Error!); // another file would not help
             else if (result.Error is not null)
             {
                 AlertText = result.Error;
@@ -885,6 +905,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public async Task ShowSetup()
     {
         await Settings.ModelSetup.Refresh(); // waits for the host while it is starting
+        if (Settings.ModelSetup.IsDeclined) Settings.ModelSetup.Reconsider(); // declining was for then: asks again, and still starts nothing
         if (Settings.ModelSetup.IsInstalled || (Settings.IsOpen && Settings.Pane == SettingsPane.ModelAndSongs)) return;
         await Settings.OpenAt(SettingsPane.ModelAndSongs);
     }
@@ -1157,8 +1178,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (s.Status == PlayerStatus.Error && s.Error is { } error && error != _shownError)
         {
             _shownError = error;
-            AlertText = UiText.Core(error);
-            AlertOffersFile = s.Mode == PlayerMode.File;
+            ShowError(UiText.Core(error));
+            AlertOffersFile = s.Mode == PlayerMode.File && !UiText.IsModelNotSetUp(error);
         }
     }
 
