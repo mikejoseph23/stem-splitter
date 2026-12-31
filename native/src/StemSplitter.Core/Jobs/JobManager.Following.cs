@@ -36,6 +36,7 @@ public sealed partial class JobManager
         lock (_gate)
         {
             if (!IsCurrent(job)) return;
+            _log.LogInformation("job {Track}: another program is splitting it", id);
             job.DecoderMatched = false;
             job.Reported = Enumerable.Range(0, ready.Count).Where(i => ready[i]).ToHashSet();
             job.Following = true;
@@ -94,6 +95,7 @@ public sealed partial class JobManager
             if (!_jobs.TryGetValue(job.TrackId, out var current) || current != job) return;
             DropLocked(job.TrackId);
         }
+        _log.LogInformation("job {Track}: done by another program", job.TrackId);
         Emit(new JobEvent(JobEventType.Done, job.TrackId));
         TryEvict();
     }

@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using StemSplitter.Core.Audio;
+using StemSplitter.Core.Commands;
+using StemSplitter.Core.Diagnostics;
 using StemSplitter.Core.Engine;
 using StemSplitter.Core.Library;
 using StemSplitter.Core.Localization;
@@ -52,8 +54,6 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
     {
         var os = options.Platform ?? CurrentPlatform();
 
-        services.AddLogging(b => b.SetMinimumLevel(LogLevel.Information));
-
         // Paths: the same code in tests and production; tests just point the roots at a temp folder.
         var env = options.Environment ?? AppPathsEnvironment.FromCurrentProcess() with { Os = os };
         if (options.LibraryRoot is not null || options.SharedLibraryRoot is not null || options.DataRoot is not null)
@@ -74,6 +74,10 @@ public sealed partial class StemSplitterHost : IAsyncDisposable
         ILibraryFiles files = OperatingSystem.IsWindows() ? new WindowsLibraryFiles() : new PortableLibraryFiles();
         var paths = new AppPaths(env, (shared, older) => LibraryPlace.Choose(shared, older, moves, files));
         services.AddSingleton<IAppPaths>(paths);
+        services.AddLogging(b => b.SetMinimumLevel(LogLevel.Information));
+        if (options.KeepsLog) services.AddSingleton<ILoggerProvider>(_ => new LogFile(Path.Combine(paths.LogsRoot, LogFile.FileName)));
+        services.AddSingleton(_ => new RunningCommands());
+        services.AddSingleton(sp => new UiWatchdog(sp.GetRequiredService<RunningCommands>().ToString, logger: sp.GetRequiredService<ILogger<UiWatchdog>>()));
         services.AddSingleton(files);
         services.AddSingleton(_ => paths.Library); // decided when first asked for, not while the window opens
         services.AddSingleton(sp => new LibrarySharing(paths.Library, os != PlatformKind.Linux, mayMove, files, sp.GetRequiredService<ILogger<LibrarySharing>>()));

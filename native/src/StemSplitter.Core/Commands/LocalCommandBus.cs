@@ -21,6 +21,7 @@ public sealed class LocalCommandBus : ICommandBus
 {
     private readonly Dictionary<string, ICommandHandler> _handlers;
     private readonly ILogger _log;
+    private readonly RunningCommands _running;
     private int _working;
 
     /// <summary>The commands that do work somebody would lose, or have to wait for again, if the app ended now.</summary>
@@ -34,7 +35,7 @@ public sealed class LocalCommandBus : ICommandBus
     public bool IsWorking => Volatile.Read(ref _working) > 0;
 
     /// <summary>Builds the bus over every registered handler.</summary>
-    public LocalCommandBus(IEnumerable<ICommandHandler> handlers, ILogger<LocalCommandBus>? logger = null)
+    public LocalCommandBus(IEnumerable<ICommandHandler> handlers, ILogger<LocalCommandBus>? logger = null, RunningCommands? running = null)
     {
         _handlers = new Dictionary<string, ICommandHandler>(StringComparer.Ordinal);
         foreach (var handler in handlers)
@@ -44,6 +45,7 @@ public sealed class LocalCommandBus : ICommandBus
         }
         Catalog = CommandCatalog.All.Where(s => _handlers.ContainsKey(s.Name)).ToList();
         _log = logger ?? NullLogger<LocalCommandBus>.Instance;
+        _running = running ?? new RunningCommands();
     }
 
     /// <inheritdoc />
@@ -56,6 +58,7 @@ public sealed class LocalCommandBus : ICommandBus
             return CommandJson.Error(CoreText.Format("Command.Unknown", name));
         bool work = Work.Contains(name);
         if (work) Interlocked.Increment(ref _working);
+        using var note = _running.Note(name);
         try
         {
             ct.ThrowIfCancellationRequested();

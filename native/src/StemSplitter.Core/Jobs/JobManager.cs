@@ -95,6 +95,7 @@ public sealed partial class JobManager : IJobManager, ISplitRequests, IDisposabl
         public HashSet<string> Askers { get; } = new(StringComparer.Ordinal);
         public PreparedTrack? Prepared { get; set; }
         public int Priority { get; set; }
+        public bool Begun { get; set; } // its first chunk of this run was logged
         public bool Following { get; set; } // another process is the writer
         public HashSet<int> Reported { get; set; } = new(); // chunks already announced while following
     }
@@ -341,7 +342,7 @@ public sealed partial class JobManager : IJobManager, ISplitRequests, IDisposabl
     private void PutBackOriginal(string trackId, string sourcePath, string? title)
     {
         try { _library.AddSong(new NewSong(trackId, sourcePath, string.IsNullOrEmpty(title) ? FileNames.Stem(sourcePath) : title)); }
-        catch (Exception ex) { _log.LogWarning("the original of {Track} was not put back: {Reason}", trackId, ex.Message); }
+        catch (Exception ex) { _log.LogWarning(ex, "the original of {Track} was not put back", trackId); }
     }
 
     /// <summary>True when submit can skip decoding: queued and decoded already, or complete in the library.</summary>
@@ -393,7 +394,11 @@ public sealed partial class JobManager : IJobManager, ISplitRequests, IDisposabl
         {
             _errors.Remove(trackId);
             if (info.Complete) return ActivateLocked(trackId);
-            if (!_jobs.TryGetValue(trackId, out var job)) _jobs[trackId] = job = new Job(trackId);
+            if (!_jobs.TryGetValue(trackId, out var job))
+            {
+                _jobs[trackId] = job = new Job(trackId);
+                _log.LogInformation("job {Track}: queued, opened by the person", trackId);
+            }
             if (job.Plan is null)
             {
                 job.Wav = wav;
@@ -475,6 +480,7 @@ public sealed partial class JobManager : IJobManager, ISplitRequests, IDisposabl
     private void Fail(string trackId, Exception exception)
     {
         var failure = FailureOf(exception);
+        _log.LogWarning(exception, "job {Track}: failed, {Kind}", trackId, failure.Kind);
         lock (_gate)
         {
             DropLocked(trackId);
@@ -520,7 +526,11 @@ public sealed partial class JobManager : IJobManager, ISplitRequests, IDisposabl
                 _doneElsewhere = new List<string>();
                 if (pick is not null) _busy = true;
             }
-            foreach (var id in finished) Emit(new JobEvent(JobEventType.Done, id));
+            foreach (var id in finished)
+            {
+                _log.LogInformation("job {Track}: done by another program", id);
+                Emit(new JobEvent(JobEventType.Done, id));
+            }
             if (pick is null) continue;
             var (job, index) = pick.Value;
             try
@@ -566,6 +576,11 @@ public sealed partial class JobManager : IJobManager, ISplitRequests, IDisposabl
                 job.Prepared = separator.Prepare(job.Wav ?? throw new InvalidOperationException("the decoded audio was released"));
                 job.Wav = null; // the normalized mix is what the separator reads from now on
             }
+            if (!job.Begun)
+            {
+                job.Begun = true;
+                _log.LogInformation("job {Track}: splitting, first chunk {Chunk} of {Chunks}", id, index, plan.NumChunks);
+            }
             var (start, end) = plan.Bounds(index);
             int size = checked(separator.Sources.Count * 2 * (int)(end - start));
             var stems = ArrayPool<float>.Shared.Rent(size);
@@ -599,13 +614,13 @@ public sealed partial class JobManager : IJobManager, ISplitRequests, IDisposabl
         catch (Exception ex)
         {
             if (!IsCurrent(job)) return; // nobody wants it any more
-            _log.LogWarning("separation failed for {Track}: {Reason}", id, ex.Message);
             Fail(id, ex);
             return;
         }
         Emit(new JobEvent(JobEventType.ChunkReady, id, index));
         if (complete)
         {
+            _log.LogInformation("job {Track}: done", id);
             Emit(new JobEvent(JobEventType.Done, id));
             TryEvict();
         }

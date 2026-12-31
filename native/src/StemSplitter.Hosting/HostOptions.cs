@@ -97,6 +97,9 @@ public sealed record HostOptions
     /// </summary>
     public bool LocalApi { get; init; }
 
+    /// <summary>The app head: keep a log in <c>app.log</c> in the logs folder (<see cref="StemSplitter.Core.Diagnostics.LogFile"/>).</summary>
+    public bool KeepsLog { get; init; }
+
     /// <summary>Tests: serve the local API over this instead of the system's own transport.</summary>
     internal ILocalApiTransport? LocalApiTransport { get; init; }
 
@@ -112,8 +115,8 @@ public sealed record HostOptions
     /// <summary>Real seams for this OS, paths from the environment (the CLI, MCP and the headless host).</summary>
     public static HostOptions Production { get; } = new();
 
-    /// <summary>The desktop app: <see cref="Production"/> plus the platform's updater, the local API and the move of older songs.</summary>
-    public static HostOptions App { get; } = new() { AppUpdates = true, LocalApi = true, MovesSongs = true };
+    /// <summary>The desktop app: <see cref="Production"/> plus the platform's updater, the local API, the move of older songs and the log file.</summary>
+    public static HostOptions App { get; } = new() { AppUpdates = true, LocalApi = true, MovesSongs = true, KeepsLog = true };
 
     /// <summary>
     /// A host for tests: fakes for every seam that touches the OS, and library and data roots under

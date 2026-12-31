@@ -101,6 +101,7 @@ public sealed class SharingRestart : IDisposable
             }
             else Plan = RestartPlan.ByHand;
         }
+        _log.LogInformation("sharing was turned on; restart: {Plan}", Plan);
         Changed?.Invoke();
     }
 

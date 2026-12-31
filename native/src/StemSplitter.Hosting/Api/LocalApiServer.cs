@@ -29,6 +29,7 @@ public sealed class LocalApiServer : IAsyncDisposable
     private ILocalApiListener? _listener;
     private Task _accepting = Task.CompletedTask;
     private bool _disposed;
+    private int _numbers; // under the lock
 
     /// <summary>Builds the server. Nothing listens until <see cref="Start"/>.</summary>
     public LocalApiServer(ILocalApiTransport transport, ISongSplitter songs, ApprovalDesk approvals, string version,
@@ -60,6 +61,7 @@ public sealed class LocalApiServer : IAsyncDisposable
             if (!_transport.Availability.Supported)
             {
                 Status = _transport.Availability;
+                _log.LogInformation("The local API is not available here");
                 return;
             }
             try
@@ -109,10 +111,11 @@ public sealed class LocalApiServer : IAsyncDisposable
             {
                 if (_disposed || _connections.Count >= ApiProtocol.MaxConnections)
                 {
+                    _log.LogInformation("Local API: a connection was refused; {Count} are open, or the app is closing", _connections.Count);
                     link.Dispose();
                     continue;
                 }
-                var connection = new ApiConnection(link, _songs, _approvals, _version, _time, _log);
+                var connection = new ApiConnection(link, _songs, _approvals, _version, _time, _log, ++_numbers);
                 // The run starts on another thread and removes itself under this lock, so it can't finish before it is listed.
                 _connections[connection] = Task.Run(async () =>
                 {

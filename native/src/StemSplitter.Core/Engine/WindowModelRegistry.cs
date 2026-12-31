@@ -87,7 +87,7 @@ public sealed class EngineLoadMonitor : IProgress<EngineLoadProgress>
     public void Report(EngineLoadProgress value)
     {
         Volatile.Write(ref _latest, value);
-        _logger.LogInformation("Engine {Engine}/{Model}: {Message}", value.EngineKind, value.ModelId, value.Message);
+        _logger.LogInformation("Engine {Engine}/{Model}: {Stage}", value.EngineKind, value.ModelId, value.Stage);
         Changed?.Invoke(this, value);
     }
 }

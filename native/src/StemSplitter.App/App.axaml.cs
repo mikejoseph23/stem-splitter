@@ -4,6 +4,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using StemSplitter.App.Localization;
 using StemSplitter.App.State;
+using StemSplitter.Core.Diagnostics;
 using StemSplitter.Core.Engine;
 using StemSplitter.Core.Library;
 using StemSplitter.Core.LocalApi;
@@ -49,6 +50,9 @@ public sealed class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            var watchdog = _app.Host.Get<UiWatchdog>();
+            // As input is handled, not sooner: a window that draws but doesn't take a click is stuck too.
+            if (_crashLog is not null) watchdog.Start(answer => Dispatcher.UIThread.Post(answer, DispatcherPriority.Input));
             _app.StartWithUi(); // the lifecycle hook: what needs the UI loop (the updater) starts now, not after the model
             var vm = CreateViewModel(out var ready, out var debug);
             ApplicationMenu.Attach(this, vm.Updates);
@@ -78,6 +82,7 @@ public sealed class App : Application
                 catch (AggregateException) { /* reported to the window already */ }
                 vm.Dispose();
                 _mock?.Dispose();
+                watchdog.Dispose(); // nothing answers any more once the event loop has ended
             };
             _ = ShowAfterStart(vm, vm.InitializeAsync(ready));
             if (!_options.Mock) ReceiveLinks(desktop, window, vm);

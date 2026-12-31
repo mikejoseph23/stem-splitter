@@ -141,7 +141,9 @@ public sealed class ApprovalDesk
             await _screen.WaitAsync(close).ConfigureAwait(false);
             mine = true;
             string? movesTo = _sharing?.CanTurnOn == true ? _sharing.Folder : null;
+            _log.LogInformation("asking the person about {Caller}; allowing it turns sharing on: {Sharing}", caller.Id, movesTo is not null);
             var answer = await _prompt.AskAsync(caller, movesTo, close).WaitAsync(close).ConfigureAwait(false);
+            _log.LogInformation("the person's answer about {Caller}: {Answer}", caller.Id, answer);
             lock (_gate)
             {
                 if (_open.TryGetValue(caller.Key, out var now) && ReferenceEquals(now, question)) _open.Remove(caller.Key);
@@ -169,12 +171,12 @@ public sealed class ApprovalDesk
         }
         catch (SettingsFileException ex)
         {
-            _log.LogWarning(ex, "The answer about {App} could not be saved, so it does not count", caller.Id);
+            _log.LogWarning(ex, "The answer about {Caller} could not be saved, so it does not count", caller.Id);
             return ApprovalState.Needed;
         }
         catch (Exception ex)
         {
-            _log.LogError(ex, "Asking about {App} failed", caller.Id);
+            _log.LogError(ex, "Asking about {Caller} failed", caller.Id);
             return ApprovalState.Needed;
         }
         finally

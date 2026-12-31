@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using StemSplitter.Core.Audio;
 using StemSplitter.Core.Engine;
 using StemSplitter.Core.Library;
@@ -27,6 +28,7 @@ public sealed partial class JobManager
             {
                 _jobs[songId] = job = new Job(songId);
                 _order.Insert(0, songId); // behind everything the person opened, and behind earlier requests
+                _log.LogInformation("job {Track}: queued for another app, {Ahead} ahead", songId, _jobs.Count - 1);
                 if (_thread is not null && _library.GetLockState(songId) == LockState.Other)
                 {
                     // Another program is splitting it: watch that at once, not when its turn comes here.
@@ -49,6 +51,7 @@ public sealed partial class JobManager
         {
             if (!_jobs.TryGetValue(songId, out var job) || !job.Askers.Remove(asker)) return false;
             if (job.Askers.Count == 0) DropLocked(songId);
+            _log.LogInformation("job {Track}: request taken back, still wanted: {Wanted}", songId, job.Askers.Count > 0);
             Monitor.PulseAll(_gate);
         }
         NotifySplit(songId);
@@ -126,6 +129,7 @@ public sealed partial class JobManager
     private void Open(Job job)
     {
         string id = job.TrackId;
+        _log.LogInformation("job {Track}: opening", id);
         if (!_library.AcquireWriter(id))
         {
             StartFollowing(job);

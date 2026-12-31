@@ -22,6 +22,7 @@ internal sealed class ApiConnection
     private readonly string _version;
     private readonly TimeProvider _time;
     private readonly ILogger _log;
+    private readonly int _number; // for the log
     private readonly CancellationTokenSource _closed = new();
     private readonly CancellationToken _closing;
     private readonly ITimer _helloTimer;
@@ -33,7 +34,7 @@ internal sealed class ApiConnection
     private bool _isClosed; // under the lock
     private volatile bool _greeted;
 
-    public ApiConnection(ILocalApiConnection link, ISongSplitter songs, ApprovalDesk approvals, string version, TimeProvider time, ILogger log)
+    public ApiConnection(ILocalApiConnection link, ISongSplitter songs, ApprovalDesk approvals, string version, TimeProvider time, ILogger log, int number)
     {
         _link = link;
         _songs = songs;
@@ -41,15 +42,16 @@ internal sealed class ApiConnection
         _version = version;
         _time = time;
         _log = log;
+        _number = number;
         _closing = _closed.Token;
-        _helloTimer = time.CreateTimer(_ => { if (!_greeted) Close(); }, null, ApiProtocol.HelloLimit, Timeout.InfiniteTimeSpan);
+        _helloTimer = time.CreateTimer(_ => { if (!_greeted) Close("no hello in time"); }, null, ApiProtocol.HelloLimit, Timeout.InfiniteTimeSpan);
     }
 
     /// <summary>Who is calling, once the check has passed.</summary>
     public ApiCaller? Caller { get; private set; }
 
-    /// <summary>Closes the connection at once. Safe from any thread and more than once.</summary>
-    public void Close()
+    /// <summary>Closes the connection at once. Safe from any thread and more than once; the first <paramref name="step"/> is logged.</summary>
+    public void Close(string step = "this app closed it")
     {
         lock (_gate)
         {
@@ -58,6 +60,7 @@ internal sealed class ApiConnection
             foreach (var feed in _feeds.Values) feed.Timer?.Dispose();
             _feeds.Clear();
         }
+        _log.LogInformation("Local API {Connection}: closed, {Step}", _number, step);
         _closed.Cancel(); // outside the lock: it runs other code
         _helloTimer.Dispose();
         _outbox.Writer.TryComplete();
@@ -66,22 +69,25 @@ internal sealed class ApiConnection
 
     public async Task RunAsync()
     {
+        string step = "the caller has gone";
         try
         {
             // Nothing is read, and nothing is ever written, before this has passed.
             var verdict = _link.Identify();
             if (verdict.Caller is not { } caller)
             {
-                _log.LogInformation("Refused a local API caller: {Step}", verdict.Refusal);
+                _log.LogInformation("Local API {Connection}: caller refused, {Step}", _number, verdict.Refusal);
+                step = "refused";
                 return;
             }
+            _log.LogInformation("Local API {Connection}: accepted from {Caller}", _number, caller.Id);
             var reader = new ApiReader(_link.Stream);
-            if (!await reader.ReadPrefaceAsync(_closing).ConfigureAwait(false)) return;
+            if (!await reader.ReadPrefaceAsync(_closing).ConfigureAwait(false)) { step = "no preface"; return; }
             Caller = caller;
 
             var writing = WriteAsync();
             while (await reader.ReadLineAsync(_closing).ConfigureAwait(false) is { } line)
-                if (!Take(ApiMessage.Read(line))) break;
+                if (!Take(ApiMessage.Read(line))) { step = "a message outside the contract"; break; }
 
             // Let the last answer out before closing. The client may still be sending; reading that away keeps the system
             // from throwing the answer away with it.
@@ -99,7 +105,7 @@ internal sealed class ApiConnection
         {
             // The client is gone, or the connection was closed under the read.
         }
-        finally { Close(); }
+        finally { Close(step); }
     }
 
     private bool _spoke; // the last message was answered with an error that closes the connection
@@ -140,10 +146,15 @@ internal sealed class ApiConnection
             answer = await call(id, message).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (_closing.IsCancellationRequested) { return; }
-        catch (ApiRefusedException ex) { answer = ApiWriter.Error(id, ApiError.Of(ex.Reason)); }
+        catch (ApiRefusedException ex)
+        {
+            var error = ApiError.Of(ex.Reason);
+            _log.LogInformation(ex.InnerException, "Local API {Connection}: {Method} refused, {Code}", _number, message.Method, error.Reason);
+            answer = ApiWriter.Error(id, error);
+        }
         catch (Exception ex)
         {
-            _log.LogError(ex, "The local API call {Method} failed", message.Method);
+            _log.LogError(ex, "Local API {Connection}: {Method} failed", _number, message.Method);
             answer = ApiWriter.Error(id, ApiError.Of(ApiReason.Internal));
         }
         if (answer is not null) Send(answer, isAnswer: true);
@@ -154,10 +165,11 @@ internal sealed class ApiConnection
     private byte[] Hello(string id, ApiMessage message)
     {
         if (message.WholeNumber("api") is not { } api) return ApiWriter.Error(id, ApiError.InvalidParams);
-        _log.LogInformation("Local API: hello from {App} {Version} (api {Api}), known as {Id}",
-            ForLog(message.Text("app")), ForLog(message.Text("version")), api, Caller!.Id);
+        if (api < ApiProtocol.MinApi) _log.LogInformation("Local API {Connection}: hello refused, api {Api}", _number, api);
         if (api < ApiProtocol.MinApi) return ApiWriter.Error(id, ApiError.Of(ApiReason.ApiTooOld));
         var approval = _approvals.StateOf(Caller!);
+        _log.LogInformation("Local API {Connection}: hello from version {ClientVersion} (api {Api}) answered {State}",
+            _number, ForLog(message.Text("version")), api, ApiProtocol.Word(approval));
         _greeted = true;
         _helloTimer.Dispose();
         return ApiWriter.Result(id, w =>
@@ -172,8 +184,9 @@ internal sealed class ApiConnection
 
     private async Task<byte[]?> ApproveAsync(string id, ApiMessage message)
     {
+        _log.LogInformation("Local API {Connection}: approve", _number);
         var state = await _approvals.AskAsync(Caller!, _closing).ConfigureAwait(false);
-        _log.LogInformation("Local API: approve answered {State}", ApiProtocol.Word(state));
+        _log.LogInformation("Local API {Connection}: approve answered {State}", _number, ApiProtocol.Word(state));
         return ApiWriter.Result(id, w => w.WriteString("approval", ApiProtocol.Word(state)));
     }
 
@@ -182,6 +195,7 @@ internal sealed class ApiConnection
         RequireApproval();
         var (notReady, queue) = await InTime(_ => Task.FromResult((_songs.NotReady, _songs.QueueOf(Caller!.Key)))).ConfigureAwait(false);
         var problem = notReady is null ? null : await ErrorOf(notReady.Value).ConfigureAwait(false);
+        _log.LogInformation("Local API {Connection}: status answered {State}, {Queue} in the queue", _number, problem?.Reason ?? "ready", queue.Count);
         return ApiWriter.Result(id, w =>
         {
             w.WriteBoolean("ready", problem is null);
@@ -207,22 +221,27 @@ internal sealed class ApiConnection
     {
         RequireApproval();
         var song = message.Text("song");
-        if (!SongIds.IsSong(song)) return ApiWriter.Error(id, ApiError.InvalidParams);
+        if (!SongIds.IsSong(song))
+        {
+            _log.LogInformation("Local API {Connection}: {Method} refused, not a song id", _number, message.Method);
+            return ApiWriter.Error(id, ApiError.InvalidParams);
+        }
+        _log.LogInformation("Local API {Connection}: {Method} {Song}", _number, message.Method, song);
 
         // Progress for this song waits until the answer is out, so the client never hears of a split before its answer.
         lock (_gate) Feed(song!).Holds++;
         try
         {
             var state = await InTime(ct => call(Caller!.Key, song!, ct)).ConfigureAwait(false);
-            _log.LogInformation("Local API: {Method} {Song} answered {State}", message.Method, song, ApiProtocol.Word(state.State));
+            _log.LogInformation("Local API {Connection}: {Method} {Song} answered {State}", _number, message.Method, song, ApiProtocol.Word(state.State));
             Send(ApiWriter.Result(id, w => ApiWriter.Song(w, state)), isAnswer: true);
             return null;
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !_closing.IsCancellationRequested)
         {
             var reason = (ex as ApiRefusedException)?.Reason ?? ApiReason.Internal;
-            if (reason == ApiReason.Internal) _log.LogError(ex, "The local API call {Method} failed for {Song}", message.Method, song);
-            else _log.LogInformation("Local API: {Method} {Song} refused: {Reason}", message.Method, song, ApiError.Of(reason).Reason);
+            if (reason == ApiReason.Internal) _log.LogError(ex, "Local API {Connection}: {Method} {Song} failed", _number, message.Method, song);
+            else _log.LogInformation(ex.InnerException, "Local API {Connection}: {Method} {Song} refused, {Code}", _number, message.Method, song, ApiError.Of(reason).Reason);
             Send(ApiWriter.Error(id, await ErrorOf(reason).ConfigureAwait(false)), isAnswer: true);
             return null;
         }
@@ -348,8 +367,7 @@ internal sealed class ApiConnection
     {
         if (Interlocked.Add(ref _unread, line.Length) > MaxUnreadBytes)
         {
-            _log.LogInformation("A local API client stopped reading; closing its connection");
-            Close();
+            Close("the caller stopped reading");
             return;
         }
         _outbox.Writer.TryWrite((line, isAnswer));
@@ -369,7 +387,7 @@ internal sealed class ApiConnection
         }
         catch (Exception ex) when (ex is OperationCanceledException or IOException or ObjectDisposedException or InvalidOperationException)
         {
-            Close();
+            Close("the caller has gone");
         }
     }
 

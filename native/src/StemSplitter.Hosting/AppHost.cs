@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using StemSplitter.Core.Commands;
@@ -170,7 +172,12 @@ public sealed class AppHost : IAsyncDisposable
     /// <exception cref="ControlEndpointException">Another copy is running on the same data folder. The host has not been started.</exception>
     public async Task StartWithControlAsync(CancellationToken ct = default)
     {
-        await Control.EnsureFreeAsync(ct).ConfigureAwait(false); // a second copy must not load a second model
+        try { await Control.EnsureFreeAsync(ct).ConfigureAwait(false); } // a second copy must not load a second model
+        catch (ControlEndpointException ex)
+        {
+            Host.Get<ILogger<AppHost>>().LogWarning(ex, "not started: another copy runs on the same data folder");
+            throw;
+        }
         Api.Start();
         try
         {
@@ -191,6 +198,8 @@ public sealed class AppHost : IAsyncDisposable
     /// </summary>
     public void StartWithUi()
     {
+        Host.Get<ILogger<AppHost>>().LogInformation("Stem Splitter {Version} starts on {System}, {Architecture}",
+            BuildSettings.AppVersion(typeof(AppHost).Assembly), Environment.OSVersion.ToString(), RuntimeInformation.ProcessArchitecture);
         foreach (var service in Host.Services.GetServices<IStartsWithUi>())
         {
             try { service.StartWithUi(); }
@@ -215,7 +224,7 @@ public sealed class AppHost : IAsyncDisposable
         }
         catch (EngineException ex)
         {
-            Host.Get<ILogger<AppHost>>().LogWarning("Starting without a model: {Reason}", ex.Message);
+            Host.Get<ILogger<AppHost>>().LogWarning(ex, "starting without a model");
         }
     }
 
@@ -229,6 +238,9 @@ public sealed class AppHost : IAsyncDisposable
             _stopped = true;
             started = _started;
         }
+        var log = Host.Get<ILogger<AppHost>>();
+        long since = Stopwatch.GetTimestamp();
+        log.LogInformation("stopping");
         await Task.Run(() =>
         {
             // The player first, so nothing is feeding the device while it closes; then the worker, which finishes the
@@ -250,6 +262,7 @@ public sealed class AppHost : IAsyncDisposable
             try { Host.Get<SettingsStore>().Flush(); }
             catch (SettingsFileException ex) { Host.Get<ILogger<AppHost>>().LogWarning(ex, "settings could not be saved at shutdown"); }
         }).ConfigureAwait(false);
+        log.LogInformation("stopped after {Seconds:0.0} s", Stopwatch.GetElapsedTime(since).TotalSeconds);
     }
 
     /// <summary>Stops, then disposes the container (which releases the library and closes the audio engine).</summary>
