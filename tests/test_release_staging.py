@@ -316,12 +316,14 @@ def test_the_english_page_is_the_old_page_word_for_word(staged, tmp_path):
                            BASE)["index.html"]
     assert '<html lang="en">' in alone and "hreflang" not in alone and 'class="langs"' not in alone  # one language: no switcher
     assert "Practice along with any song, stream or app. Split into drums, bass, vocals and other." in html
-    # Two screenshots behind a Live and File switch with no script: Live is the one selected.
-    assert '<input type="radio" name="shot" id="shot-live" checked>' in html and 'src="screenshot-live.png"' in html
-    # Each tab plays a silent loop with its still as the poster, and the still stays for reduced motion.
+    # Two views behind a Live and File switch with no script: File is the one selected.
+    assert '<input type="radio" name="shot" id="shot-file" checked>' in html and html.count(' name="shot" ') == 2
+    assert html.count(" checked>") == 1 and 'src="screenshot-live.png"' in html
+    # Live plays a silent loop with its still as the poster, and the still stays for reduced motion.
     assert 'poster="screenshot-live.png"' in html and '<source src="demo-live.mp4" type="video/mp4">' in html
-    assert 'poster="screenshot.png"' in html and '<source src="demo-file.mp4" type="video/mp4">' in html
-    assert html.count("<video autoplay muted loop playsinline") == 2 and "prefers-reduced-motion: reduce" in html
+    # File shows its screenshot in plain HTML, and the script puts the demo in its place.
+    assert '<img class="still" src="screenshot.png"' in html and "demo-file.mp4" not in html
+    assert html.count("<video autoplay muted loop playsinline") == 1 and "prefers-reduced-motion: reduce" in html
     assert ">Version 1.1.0 (build 3)<" in html.replace("· ", ">")  # the footer's version line
     assert '>Download (' in html and "{{" not in html and "i18n:" not in html
 
@@ -543,19 +545,44 @@ def test_a_language_page_with_the_english_screenshot_or_a_missing_screenshot_is_
 def test_an_english_only_release_stages_only_the_english_screenshot(tmp_path):
     out = subprocess.run([sys.executable, "-I", str(REPO / "native" / "build" / "release_staging.py"), "images",
                           "--languages", "en"], capture_output=True, text=True, check=True).stdout.split()
-    assert out == ["icon.png", "screenshot-live.png", "screenshot.png", "demo-live.mp4", "demo-file.mp4"]
+    assert out == ["icon.png", "screenshot-live.png", "screenshot.png", "demo-live.mp4", "demo-window.js",
+                   "demo-window.css"]
 
 
-def test_the_demo_clips_are_small_silent_mp4s_and_a_missing_or_fake_one_is_refused(staged):
+def test_the_live_clip_is_a_small_silent_mp4_and_a_missing_or_fake_one_is_refused(staged):
     for clip in rs.PAGE_CLIPS:
         data = (REPO / "deploy" / clip).read_bytes()
         assert data[4:8] == b"ftyp" and len(data) < 1_500_000
         assert b"soun" not in data[:data.find(b"mdat")] if b"mdat" in data else True  # no audio track
-    (staged / "demo-file.mp4").write_bytes(b"\x89PNG\r\n\x1a\n" + bytes(2000))
-    assert "demo-file.mp4 is not a real MP4" in rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS)
+    (staged / "demo-live.mp4").write_bytes(b"\x89PNG\r\n\x1a\n" + bytes(2000))
+    assert "demo-live.mp4 is not a real MP4" in rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS)
     (staged / "demo-live.mp4").unlink()
     assert any("demo-live.mp4" in p and "missing" in p
                for p in rs.check_staged(staged, version="1.1.0", downloads=DOWNLOADS, feeds=FEEDS))
+
+
+def test_every_page_loads_the_demo_by_the_version_of_its_bytes(staged):
+    for rel, root in (("index.html", ""), ("ja/index.html", "../")):
+        html = (staged / rel).read_text(encoding="utf-8")
+        for name in ("demo-window.js", "demo-window.css"):
+            version = hashlib.sha256((staged / name).read_bytes()).hexdigest()[:12]
+            assert f'"{root}{name}?v={version}"' in html
+    # A demo that changed after the page was stamped would be served stale from the edge.
+    with open(staged / "demo-window.js", "a", encoding="utf-8") as f:
+        f.write("// newer\n")
+    problems = staged_problems(staged)
+    assert any("ja/index.html does not load demo-window.js" in p for p in problems)
+    assert not any("demo-window.css" in p for p in problems)
+    (staged / "demo-window.css").write_text("<html>404</html>", encoding="utf-8")
+    assert any("demo-window.css is not what" in p for p in staged_problems(staged))
+
+
+def test_the_deploy_checks_and_purges_every_file_the_pages_show():
+    text = (REPO / "deploy" / "deploy.yaml").read_text(encoding="utf-8")
+    for name in rs.page_files(rs.load_languages(rs.I18N_DIR)[1]):
+        assert name == "icon.png" or f"url: {BASE}{name}\n" in text, name
+        for host in ("www.iadev.net", "iadev.net"):
+            assert f'"https://{host}/stem-splitter/{name}"' in text, name
 
 
 # ---- the user guide (deploy/guide) -----------------------------------------------------------------------------------

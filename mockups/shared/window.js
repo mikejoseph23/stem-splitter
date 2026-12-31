@@ -5,12 +5,15 @@
    options (all optional)
      keys     'focus' (default): shortcuts work while the focus is inside the drawing. 'page': always. false: never.
      player   where time and levels come from; see player.js. Without one, a silent simulated player.
+     embedded true on a web page: the wheel and a finger always scroll the page, and a finger moves a fader only by its cap
+     answer   what a button says that has nothing to do here (Library, Record…), such as 'In the app'. Without it, they do nothing.
      state    what to start with: { position, playing, stems: { vocals: { mute: true } }, masterDb, soloOthersDb, speed, key }
    app
      state, player
      apply(state)          put the window in a state (same shape as above; what is left out goes back to its default)
      openSheet(name, …), closeSheet(), redrawSheet()
      press(shortcut, n)    what a key does: 'play', 'back', 'forward', 'slower', 'faster', 'lower', 'higher', 'mute', 'solo', 'clear', 'export', 'close'
+     answer()              says options.answer beside what was pressed last; false when there is none
      onChange              called after every change, if set
      destroy()
 
@@ -19,7 +22,7 @@
    calls STEM.actions.name(app, arg), and the sheet is drawn again. */
 (function () {
   const STEM = (window.STEM = window.STEM || {});
-  const { icon, logic: L } = STEM;
+  const { icon, logic: L, t, point } = STEM;
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   STEM.esc = esc;
   const COLORS = { drums: '#F4A63A', bass: '#4AA8FF', other: '#7FCF6B', vocals: '#EA7BC9', input: '#6FD8E8', master: '#ECE7DD' };
@@ -28,6 +31,9 @@
   const cap = (text, cls = '') => `<span class="st-cap ${cls}">${text}</span>`;
   const hint = (text) => `<span class="st-hint">${text}</span>`;
   const V = (STEM.views = {});
+  /** A button with nothing to do here. key: the letter that presses it in the app. */
+  const idle = (cls, body, { label = '', tip = '', key = '' } = {}) =>
+    `<button type="button" class="${cls}" data-idle="${key}" ${label ? `aria-label="${label}"` : ''} ${tip ? `title="${tip}"` : ''}>${body}</button>`;
   STEM.sheets = {};
   STEM.actions = {};
 
@@ -36,16 +42,16 @@
     <header class="st-top">
       <span class="st-lights" aria-hidden="true"><i></i><i></i><i></i></span>
       <div class="st-brand"><span class="st-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="st-gear">Stem Splitter</span></div>
-      <div class="st-title"><div class="st-song">${esc(song.title)}</div><div class="st-meta">${L.plural(song.stems.length, '{0} stem', '{0} stems')}, separated by ${esc(song.model)}</div></div>
+      <div class="st-title"><div class="st-song">${esc(song.title)}</div><div class="st-meta">${STEM.count('Main.TrackMeta', song.stems.length, esc(song.model))}</div></div>
       <div class="st-status" role="status"><i class="st-lamp"></i><div><div class="st-gear" data-ref="status"></div><div class="st-sub" data-ref="statusSub"></div></div><b></b></div>
       <div class="st-headkeys">${V.headKeys()}</div>
     </header>`;
-  // Drawn, but they do nothing here
-  V.headKeys = () => `
-      <span class="st-key" title="Split what's playing in another app, or coming in from a device.">${icon('live', 19)}Live audio</span>
-      <span class="st-key">${icon('open', 19)}Open song</span>
-      <span class="st-key">${icon('library', 19)}Library${cap('L')}</span>
-      <span class="st-key st-square" title="Settings: checks, devices, live stems">${icon('sliders')}</span>`;
+  V.headKeys = () => [
+    idle('st-key', `${icon('live', 19)}${t('Main.ListenLive')}`, { tip: t('Main.ListenLiveTip') }),
+    idle('st-key', `${icon('open', 19)}${t('Main.OpenSong')}`),
+    idle('st-key', `${icon('library', 19)}${t('Main.Library')}${cap('L')}`, { key: 'l' }),
+    idle('st-key st-square', icon('sliders'), { label: t('Main.Settings'), tip: t('Main.SettingsTip') }),
+  ].join('');
 
   // ---------- the transport ----------
   const big = (press, name, label, key) => `<div class="st-under"><button type="button" class="st-key st-move" data-press="${press}" aria-label="${label}">${icon(name, 26, { stroke: 2 })}</button>${cap(key, 'st-arrow')}</div>`;
@@ -59,19 +65,19 @@
   V.transport = (song) => `
     <section class="st-transport st-panel">
       <div class="st-keys">
-        ${big('back', 'back', 'Back 5 seconds', '←')}
-        <div class="st-playbox"><button type="button" class="st-play" data-press="play" aria-label="Play or pause">${icon('play', 38, { fill: true, cls: 'st-when-paused' })}${icon('pause', 38, { fill: true, cls: 'st-when-playing' })}</button>${cap('Space')}</div>
-        ${big('forward', 'forward', 'Forward 5 seconds', '→')}
-        ${stepper('speed', 74, 'Speed', 'Speed: slower or faster without changing the pitch. Click the number for normal speed.', 'slower', 'faster', 'Slower', 'Faster', '−', '+', 'Normal speed')}
-        ${stepper('key', 54, 'Key', 'Transpose: shift the pitch a semitone at a time without changing the tempo. Click the number to go back to the original key.', 'lower', 'higher', 'Transpose down', 'Transpose up', '[', ']', 'Original key')}
+        ${big('back', 'back', t('Main.Back5'), '←')}
+        <div class="st-playbox"><button type="button" class="st-play" data-press="play" aria-label="${t('Main.PlayPause')}">${icon('play', 38, { fill: true, cls: 'st-when-paused' })}${icon('pause', 38, { fill: true, cls: 'st-when-playing' })}</button>${cap(t('Main.KeySpace'))}</div>
+        ${big('forward', 'forward', t('Main.Forward5'), '→')}
+        ${stepper('speed', 74, t('Main.SpeedLabel'), t('Main.SpeedTip'), 'slower', 'faster', t('Main.Slower'), t('Main.Faster'), '−', '+', t('Main.SpeedNormal'))}
+        ${stepper('key', 54, t('Main.TransposeLabel'), t('Main.TransposeTip'), 'lower', 'higher', t('Main.TransposeDown'), t('Main.TransposeUp'), '[', ']', t('Main.TransposeNone'))}
       </div>
       <div class="st-clock">
         <div class="st-now st-gear" data-ref="clock"></div>
-        <div class="st-of st-gear">of ${L.timeText(song.duration)}</div>
-        <div class="st-looprow"><span class="st-quiet st-off">${icon('loop', 16, { stroke: 2 })}<span class="st-gear">Loop</span></span><span class="st-quiet">${icon('metronome', 16, { stroke: 2 })}<span class="st-gear">${song.bpm}</span></span></div>
+        <div class="st-of st-gear">${t('Main.OfDuration', L.timeText(song.duration))}</div>
+        <div class="st-looprow">${idle('st-quiet st-off', `${icon('loop', 16, { stroke: 2 })}<span class="st-gear">${t('Main.LoopNone')}</span>`)}${idle('st-quiet', `${icon('metronome', 16, { stroke: 2 })}<span class="st-gear">${song.bpm}</span>`, { label: `${t('Main.CountIn')}, ${song.bpm}` })}</div>
       </div>
-      <div class="st-wave" data-ref="wave" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="${song.duration}"><canvas></canvas></div>
-      <div class="st-recorder"><span class="st-record"><i></i></span><div><div class="st-reclabel">Record</div><div class="st-gear st-rectime">0:00.0</div></div></div>
+      <div class="st-wave" data-ref="wave" role="slider" tabindex="0" aria-label="${t('Main.Seek')}" aria-valuemin="0" aria-valuemax="${song.duration}"><canvas></canvas></div>
+      <div class="st-recorder">${idle('st-record', '<i></i>', { label: t('Recorder.ToggleName'), tip: t('Recorder.Tip') })}<div><div class="st-reclabel">${t('Recorder.Record')}</div><div class="st-gear st-rectime">${point('0:00.0')}</div></div></div>
     </section>`;
 
   // ---------- the strips ----------
@@ -79,47 +85,47 @@
   V.fader = (id, label) => `
     <div class="st-well st-fadewell">
       <div class="st-meter" data-meter="${id}"></div>
-      <div class="st-fader" data-fader="${id}" role="slider" tabindex="0" aria-orientation="vertical" aria-label="${label}" aria-valuemin="-60" aria-valuemax="6" title="Drag, scroll or use the arrow keys. Double-click to reset to 0 dB. Hold Shift for fine moves.">
+      <div class="st-fader" data-fader="${id}" role="slider" tabindex="0" aria-orientation="vertical" aria-label="${label}" aria-valuemin="-60" aria-valuemax="6" title="${t('Strip.FaderTip')}">
         ${L.SCALE.map(([db, text]) => `<span class="st-tick ${db === 0 ? 'st-zero' : ''}" style="top:${top(db)}">${text.replace('∞', '<b>∞</b>')}</span>`).join('')}
-        <div class="st-track"><div class="st-groove"></div><div class="st-fill"></div><div class="st-capknob"></div></div>
+        <div class="st-track"><div class="st-groove"></div><div class="st-fill"></div><div class="st-capknob"><i></i></div></div>
       </div>
     </div>
     <div class="st-db st-gear"><b data-db="${id}"></b><span>dB</span></div>`;
   V.strip = (name, i) => {
-    const label = L.stemLabel(name);
+    const label = t(`Stem.${name}`);
     return `
-    <section class="st-strip st-panel" data-strip="${name}" style="--c:${COLORS[name]}" aria-label="${label} channel">
+    <section class="st-strip st-panel" data-strip="${name}" style="--c:${COLORS[name]}" aria-label="${t('Strip.ChannelName', label)}">
       <div class="st-scribble"><span class="st-name">${label}</span><span class="st-num st-gear">${i + 1}</span><span class="st-tag"></span></div>
-      ${V.fader(name, `${label} fader`)}
+      ${V.fader(name, t('Strip.FaderName', label))}
       <div class="st-mix">
-        <button type="button" class="st-mixkey st-mute" data-press="mute" data-n="${i + 1}" aria-label="Mute ${label}">Mute${hint(i + 1)}</button>
-        <button type="button" class="st-mixkey st-solo" data-press="solo" data-n="${i + 1}" aria-label="Solo ${label}">Solo${hint(`⇧${i + 1}`)}</button>
+        <button type="button" class="st-mixkey st-mute" data-press="mute" data-n="${i + 1}" aria-label="${t('Strip.MuteName', label)}">${t('Strip.Mute')}${hint(i + 1)}</button>
+        <button type="button" class="st-mixkey st-solo" data-press="solo" data-n="${i + 1}" aria-label="${t('Strip.SoloName', label)}">${t('Strip.Solo')}${hint(`⇧${i + 1}`)}</button>
       </div>
     </section>`;
   };
   V.inputStrip = () => `
-    <section class="st-strip st-side st-inputstrip st-panel" style="--c:${COLORS.input}" aria-label="Input channel">
-      <div class="st-scribble"><span class="st-name">Input</span>${icon('mic')}</div>
-      <span class="st-pick st-device"><span>MacBook Pro Microphone</span>${icon('chevron', 18, { stroke: 2 })}</span>
-      ${V.fader('input', 'Input gain')}
-      <div class="st-mix"><span class="st-mixkey st-monitor" title="Hear this input straight away, with no delay">${icon('headphones')}Monitor</span></div>
+    <section class="st-strip st-side st-inputstrip st-panel" style="--c:${COLORS.input}" aria-label="${t('Input.ChannelName')}">
+      <div class="st-scribble"><span class="st-name">${t('Input.Name')}</span>${icon('mic')}</div>
+      ${idle('st-pick st-device', `<span>MacBook Pro Microphone</span>${icon('chevron', 18, { stroke: 2 })}`)}
+      ${V.fader('input', t('Input.GainName'))}
+      <div class="st-mix">${idle('st-mixkey st-monitor', `${icon('headphones')}${t('Input.Monitor')}`, { label: t('Input.MonitorName'), tip: t('Input.MonitorTip') })}</div>
     </section>`;
-  const othersText = (db) => (db <= L.DB_MIN ? 'Others off' : `Others −${-db}`);
+  const othersText = (db) => (db <= L.DB_MIN ? t('Master.SoloOthersOff') : t('Master.SoloOthersLevel', `−${-db}`));
   V.masterStrip = () => `
-    <section class="st-strip st-side st-panel" style="--c:${COLORS.master}" aria-label="Master channel">
-      <div class="st-scribble st-dimglow"><span class="st-name">Master</span></div>
-      ${V.fader('master', 'Master fader')}
+    <section class="st-strip st-side st-panel" style="--c:${COLORS.master}" aria-label="${t('Master.ChannelName')}">
+      <div class="st-scribble st-dimglow"><span class="st-name">${t('Master.Name')}</span></div>
+      ${V.fader('master', t('Master.FaderName'))}
       <div class="st-mix st-mastermix">
-        <button type="button" class="st-mixkey" data-press="clear" aria-label="Clear all mutes and solos" title="Clear every mute and solo">Clear${hint('0')}</button>
-        <button type="button" class="st-mixkey" data-press="reset" aria-label="Reset all faders to 0 dB and clear mutes and solos" title="Every fader and the master back to 0 dB, no mutes or solos">Reset all</button>
+        <button type="button" class="st-mixkey" data-press="clear" aria-label="${t('Master.ClearName')}" title="${t('Master.ClearTip')}">${t('Master.Clear')}${hint('0')}</button>
+        <button type="button" class="st-mixkey" data-press="reset" aria-label="${t('Master.ResetName')}" title="${t('Master.ResetTip')}">${t('Master.Reset')}</button>
         <div class="st-others">
-          <button type="button" class="st-pick" data-ref="others" aria-haspopup="listbox" aria-expanded="false" title="Soft solo: while a strip is soloed, the others play this much quieter instead of going silent, as a reference"><span></span>${icon('chevron', 18, { stroke: 2 })}</button>
-          <div class="st-list" role="listbox" aria-label="Level of the other stems while one is soloed" hidden>${L.SOLO_OTHERS.map((db) => `<button type="button" role="option" data-others="${db}"><i></i>${othersText(db)}</button>`).join('')}</div>
+          <button type="button" class="st-pick" data-ref="others" aria-haspopup="listbox" aria-expanded="false" title="${t('Master.SoloOthersTip')}"><span></span>${icon('chevron', 18, { stroke: 2 })}</button>
+          <div class="st-list" role="listbox" aria-label="${t('Master.SoloOthersName')}" hidden>${L.SOLO_OTHERS.map((db) => `<button type="button" role="option" data-others="${db}"><i></i>${othersText(db)}</button>`).join('')}</div>
         </div>
       </div>
     </section>`;
   V.deviceBar = () => `
-    <footer class="st-devices"><span title="Change the input and output devices in Settings">${icon('mic', 14)}<u>MacBook Pro Microphone</u><em>→</em>${icon('speaker', 14)}<u>Studio Display Speakers</u></span><span>${cap('?')}<u>Shortcuts</u></span></footer>`;
+    <footer class="st-devices">${idle('st-line', `${icon('mic', 14)}<u>MacBook Pro Microphone</u><em>→</em>${icon('speaker', 14)}<u>Studio Display Speakers</u>`, { tip: t('Main.DeviceLineTip') })}${idle('st-line', `${cap('?')}<u>${t('Main.ShortcutsLink')}</u>`, { key: '?' })}</footer>`;
   V.window = (song) => `
     <div class="st-window">
       <div class="st-main">
@@ -130,6 +136,7 @@
       </div>
       <div class="st-scrim" hidden></div>
       <div class="st-sheetbox" hidden></div>
+      <div class="st-answer" role="status"></div>
     </div>`;
 
   // ---------- meters (Controls/MeterControl.cs) ----------
@@ -216,14 +223,15 @@
   STEM.mount = function (element, options = {}) {
     const song = STEM.song, player = options.player || STEM.createSimulatedPlayer(song), keys = options.keys === undefined ? 'focus' : options.keys;
     const root = document.createElement('div');
-    root.className = 'stem-app';
+    root.className = `stem-app${options.embedded ? ' st-embedded' : ''}`;
     root.setAttribute('role', 'group');
     root.setAttribute('aria-label', 'Stem Splitter');
     if (keys === 'focus') root.tabIndex = 0;
     root.innerHTML = V.window(song);
     element.append(root);
     const $ = (sel) => root.querySelector(sel), $$ = (sel) => [...root.querySelectorAll(sel)], ref = (name) => $(`[data-ref="${name}"]`);
-    const win = $('.st-window'), canvas = $('.st-wave canvas'), box = $('.st-sheetbox'), list = $('.st-list'), others = ref('others');
+    const win = $('.st-window'), canvas = $('.st-wave canvas'), box = $('.st-sheetbox'), list = $('.st-list'), others = ref('others'), bubble = $('.st-answer');
+    if (options.embedded) $$('[data-fader]').forEach((el) => el.removeAttribute('title'));   // it speaks of scrolling
     const meters = Object.fromEntries($$('[data-meter]').map((el) => [el.dataset.meter, meter(el)]));
     const fresh = () => ({ stems: song.stems.map((name) => ({ name, gainDb: 0, mute: false, solo: false })), masterDb: 0, inputDb: 0, soloOthersDb: L.DB_MIN, speed: 1, key: 0, sheet: null });
     const app = { state: fresh(), player, song, root, onChange: null };
@@ -243,7 +251,7 @@
         el.classList.toggle('st-soloed', x.solo);
         el.classList.toggle('st-implied', implied && !soft);
         el.classList.toggle('st-soft', implied && soft);
-        text(el.querySelector('.st-tag'), x.mute ? 'Muted' : !implied ? '' : soft ? `−${-s.soloOthersDb} dB ref` : 'Off (solo)');
+        text(el.querySelector('.st-tag'), x.mute ? t('Strip.Muted') : !implied ? '' : soft ? t('Strip.SoftSolo', `−${-s.soloOthersDb} dB`) : t('Strip.OffSolo'));
         el.querySelector('.st-mute').setAttribute('aria-pressed', x.mute);
         el.querySelector('.st-solo').setAttribute('aria-pressed', x.solo);
       }
@@ -251,13 +259,13 @@
         const db = gain(el.dataset.fader), pos = String(+L.dbToPos(db).toFixed(5));
         if (el.style.getPropertyValue('--pos') !== pos) el.style.setProperty('--pos', pos);
         el.setAttribute('aria-valuenow', db);
-        el.setAttribute('aria-valuetext', db <= L.DB_MIN ? 'Silent' : `${L.dbText(db)} dB`);
-        text($(`[data-db="${el.dataset.fader}"]`), L.dbText(db));
+        el.setAttribute('aria-valuetext', `${point(L.dbText(db))} dB`);
+        text($(`[data-db="${el.dataset.fader}"]`), point(L.dbText(db)));
       }
       const canClear = s.stems.some((x) => x.mute || x.solo), canReset = canClear || s.masterDb !== 0 || s.stems.some((x) => x.gainDb !== 0);
       const off = { clear: !canClear, reset: !canReset, slower: s.speed <= 0.5, faster: s.speed >= 1.25, lower: s.key <= -6, higher: s.key >= 6, speedReset: s.speed === 1, keyReset: s.key === 0 };
       for (const [name, value] of Object.entries(off)) $(`[data-press="${name}"]`).disabled = value;
-      text(ref('speed'), `${Math.round(s.speed * 100)} %`);
+      text(ref('speed'), t('Main.SpeedValue', Math.round(s.speed * 100)));
       text(ref('key'), L.keyText(s.key));
       ref('speed').classList.toggle('st-changed', s.speed !== 1);
       ref('key').classList.toggle('st-changed', s.key !== 0);
@@ -270,8 +278,8 @@
       const at = scrub ?? player.position, ended = !player.playing && player.position >= song.duration;
       root.classList.toggle('st-playing', player.playing);
       text(ref('clock'), L.timeText(at));
-      text(ref('status'), ended ? 'Played to the end' : 'Fully separated');
-      text(ref('statusSub'), ended ? 'Press Space to play it again' : 'Every stem is ready to the end');
+      text(ref('status'), ended ? t('Status.PlayedToEnd') : t('Status.FullySeparated'));
+      text(ref('statusSub'), ended ? t('Status.PlayAgain') : t('Status.EveryStemReady'));
       ref('wave').setAttribute('aria-valuenow', Math.round(at));
       ref('wave').setAttribute('aria-valuetext', L.timeText(at));
       drawWave(canvas, { song, player, position: at, hover, scale });
@@ -349,6 +357,23 @@
       changed();
     };
 
+    // ---------- what has nothing to do here ----------
+    let pressed = root, answering = 0;
+    app.answer = () => {
+      if (!options.answer) return false;
+      const from = win.getBoundingClientRect(), at = pressed.getBoundingClientRect(), below = (at.bottom - from.top) / scale + 8;
+      bubble.textContent = '';
+      bubble.textContent = options.answer;
+      bubble.classList.add('st-on');
+      const wide = bubble.offsetWidth, high = bubble.offsetHeight;
+      bubble.style.left = `${L.clamp(((at.left + at.right) / 2 - from.left) / scale - wide / 2, 12, 1428 - wide)}px`;
+      bubble.style.top = `${below + high > 892 ? (at.top - from.top) / scale - high - 8 : below}px`;
+      clearTimeout(answering);
+      answering = setTimeout(hush, 1800);
+      return true;
+    };
+    function hush() { bubble.classList.remove('st-on'); bubble.textContent = ''; }
+
     // ---------- pointer ----------
     let gliding = 0;
     function glide() {
@@ -370,6 +395,9 @@
     const pointerTime = (e) => { const r = canvas.getBoundingClientRect(); return L.clamp((e.clientX - r.left) / r.width, 0, 1) * song.duration; };
 
     root.addEventListener('click', (e) => {
+      const quiet = e.target.closest('[data-idle]');
+      pressed = e.target.closest('button') || root;
+      if (quiet) { app.answer(); return; }
       const press = e.target.closest('[data-press]'), act = e.target.closest('[data-act]'), other = e.target.closest('[data-others]');
       if (press) app.press(press.dataset.press, press.dataset.n);
       else if (act) { STEM.actions[act.dataset.act](app, act.dataset.arg); if (app.state.sheet) app.redrawSheet(); changed(); }
@@ -386,6 +414,7 @@
         wave.setPointerCapture(e.pointerId);
         wake();
       } else if (fader) {
+        if (options.embedded && e.pointerType === 'touch' && !e.target.closest('.st-capknob')) return;   // it may be a scroll
         e.preventDefault();
         fader.focus({ preventScroll: true });
         const id = fader.dataset.fader, r = fader.getBoundingClientRect(), k = r.height / fader.offsetHeight;
@@ -418,9 +447,9 @@
 
     // ---------- keys ----------
     const hasKeys = () => keys === 'page' || (keys === 'focus' && root.contains(document.activeElement));
-    root.addEventListener('wheel', (e) => {
+    if (!options.embedded) root.addEventListener('wheel', (e) => {
       const fader = e.target.closest('[data-fader]');
-      if (!fader || !hasKeys() || !e.deltaY) return;   // a page that embeds this still scrolls past it
+      if (!fader || !hasKeys() || !e.deltaY) return;
       e.preventDefault();
       const step = e.shiftKey ? 0.1 : 0.5;
       setGain(fader.dataset.fader, gain(fader.dataset.fader) + (e.deltaY < 0 ? step : -step));
@@ -447,6 +476,8 @@
         const next = { ArrowUp: now + fine, ArrowDown: now - fine, PageUp: now + 6, PageDown: now - 6, Home: 0, End: L.DB_MIN }[e.key];
         if (next !== undefined) { used(); setGain(id, next, !e.key.startsWith('Arrow')); return; }
       }
+      const quiet = options.answer && $$('[data-idle]').find((b) => b.dataset.idle && b.dataset.idle === e.key.toLowerCase());
+      if (quiet) { used(); pressed = quiet; app.answer(); return; }
       const digit = /^(Digit|Numpad)\d$/.test(e.code) ? +e.code.slice(-1) : -1;
       const name = { ' ': 'play', ArrowLeft: 'back', ArrowRight: 'forward', '-': 'slower', '+': 'faster', '=': 'faster', '[': 'lower', ']': 'higher' }[e.key]
         || (digit === 0 && !e.shiftKey ? 'clear' : digit > 0 && digit <= song.stems.length ? (e.shiftKey ? 'solo' : 'mute') : null);
@@ -459,10 +490,26 @@
     target.addEventListener('keyup', onKeyUp);
 
     // ---------- size ----------
+    let fitted = false;
+    /** Longer words, in other languages: a strip's name gets smaller, and a key drops its shortcut before its word does. */
+    function fitWords() {
+      const tight = (el) => el.scrollWidth > el.clientWidth;
+      for (const el of $$('.st-scribble')) {
+        const name = el.querySelector('.st-name');
+        for (let size = 26; size >= 16 && tight(el); size--) name.style.fontSize = `${size}px`;
+      }
+      for (const el of $$('.st-mixkey')) {
+        const key = el.querySelector('.st-hint');
+        if (key && tight(el)) key.hidden = true;
+        for (let size = 12; size >= 10 && tight(el); size--) el.style.fontSize = `${size}px`;
+      }
+    }
     const fit = () => {
       if (!root.clientWidth) return;
       scale = root.clientWidth / 1440;
       win.style.transform = `scale(${scale})`;
+      win.style.setProperty('--st-scale', scale);
+      if (!fitted) { fitted = true; fitWords(); }
       Object.values(meters).forEach((m) => m.build());
       wake();
     };
@@ -476,6 +523,7 @@
       cancelAnimationFrame(frame);
       frame = -1;   // no more frames
       clearTimeout(gliding);
+      clearTimeout(answering);
       target.removeEventListener('keydown', onKey);
       target.removeEventListener('keyup', onKeyUp);
       player.dispose();

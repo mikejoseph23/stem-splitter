@@ -48,6 +48,19 @@
     .shot video { display: none; }
     .shot .still { display: block; }
   }
+  /* The File tab: the picture, and in its place, once it has loaded, a working copy of the window. Both have the same
+     shape and both captions share one cell, so nothing moves. A screen too small for the controls keeps the picture. */
+  .shot.file .still { display: block; }
+  .shot.file .demo, .shot.file .cap-demo { display: none; }
+  .shot.file figcaption { display: grid; justify-items: center; }
+  .shot.file figcaption span { grid-area: 1 / 1; }
+  @media (min-width: 760px) and (min-height: 480px) {
+    .shot.file .cap-demo { display: block; visibility: hidden; }
+    .shot.file.ready .still { display: none; }
+    .shot.file.ready .demo { display: block; aspect-ratio: 8 / 5; border-radius: 6px; box-shadow: 0 0 0 1px var(--line), 0 18px 50px rgba(0, 0, 0, 0.45); }
+    .shot.file.ready .cap-still { visibility: hidden; }
+    .shot.file.ready .cap-demo { visibility: visible; }
+  }
   .shot figcaption { color: var(--ink3); font-size: 0.88rem; text-align: center; margin-top: 12px; }
   .points { display: grid; grid-template-columns: 1fr 1fr; gap: 30px 44px; margin: 52px 0 0; }
   .points h2 { font-size: 1.05rem; margin: 0 0 4px; }
@@ -108,8 +121,8 @@
   </header>
 
   <div class="shots" role="radiogroup" aria-label="{{t:screenshot.label}}">
-    <input type="radio" name="shot" id="shot-live" checked>
-    <input type="radio" name="shot" id="shot-file">
+    <input type="radio" name="shot" id="shot-live">
+    <input type="radio" name="shot" id="shot-file" checked>
     <div class="tabs">
       <label for="shot-live"><span class="dot" aria-hidden="true"></span>{{t:screenshot.live}}</label>
       <label for="shot-file">{{t:screenshot.file}}</label>
@@ -122,11 +135,9 @@
       <figcaption>{{t:screenshot.liveCaption}}</figcaption>
     </figure>
     <figure class="shot file">
-      <video autoplay muted loop playsinline preload="metadata" poster="{{i18n:root}}screenshot.png" width="1600" height="1000" aria-label="{{t:screenshot.alt}}">
-        <source src="{{i18n:root}}demo-file.mp4" type="video/mp4">
-      </video>
-      <img class="still" src="{{i18n:root}}{{i18n:screenshot}}" alt="{{t:screenshot.alt}}" width="2400" height="1500" loading="lazy">
-      <figcaption>{{t:screenshot.caption}}</figcaption>
+      <img class="still" src="{{i18n:root}}{{i18n:screenshot}}" alt="{{t:screenshot.alt}}" width="2400" height="1500">
+      <div class="demo" data-js="{{i18n:root}}demo-window.js?v={{DEMO_JS_V}}" data-css="{{i18n:root}}demo-window.css?v={{DEMO_CSS_V}}" data-answer="{{t:screenshot.inTheApp}}"></div>
+      <figcaption><span class="cap-still">{{t:screenshot.caption}}</span><span class="cap-demo">{{t:screenshot.demoCaption}}</span></figcaption>
     </figure>
   </div>
 
@@ -256,6 +267,41 @@
     });
     if (reduce && reduce.addEventListener) reduce.addEventListener("change", sync);
     sync();
+  })();
+
+  // Puts a working copy of the window (demo-window.js, written by scripts/build-web-demo.mjs) where the File tab's picture
+  // is. It loads after the page, and only on a screen with room for it. If anything fails, the picture stays.
+  (function () {
+    var figure = document.querySelector(".shot.file"), host = figure.querySelector(".demo"), tab = document.getElementById("shot-file");
+    if (!window.matchMedia || !window.ResizeObserver || !("inert" in document.body) || !window.CSS || !CSS.supports("color", "color-mix(in srgb, red, blue)")) return;
+    var room = window.matchMedia("(min-width: 760px) and (min-height: 480px)"), asked = false, waiting = 2, app = null;
+    function start() {
+      if (--waiting) return;
+      try {
+        figure.classList.add("ready");
+        STEM.use(document.documentElement.lang);
+        app = STEM.mount(host, { embedded: true, answer: host.dataset.answer, state: { stems: { vocals: { mute: true } } } });
+      } catch (e) {
+        figure.classList.remove("ready");
+        host.textContent = "";
+      }
+    }
+    function sync() {
+      var shown = room.matches && tab.checked;
+      if (app && !shown) app.player.pause();
+      if (!shown || asked) return;
+      asked = true;
+      var css = document.createElement("link"), js = document.createElement("script");
+      css.rel = "stylesheet"; css.href = host.dataset.css; js.src = host.dataset.js;
+      css.onload = js.onload = start;
+      document.head.appendChild(css); document.head.appendChild(js);
+    }
+    function begin() {
+      sync();
+      room.addEventListener("change", sync);
+      document.querySelectorAll('input[name="shot"]').forEach(function (input) { input.addEventListener("change", sync); });
+    }
+    if (document.readyState === "complete") begin(); else window.addEventListener("load", begin);
   })();
 
   // Marks the download that fits this computer and opens its install steps. Every download stays listed and works

@@ -31,8 +31,9 @@ Subcommands:
                   language holding only its page), its images and web.config, and every page links each download with
                   its true size and SHA-256; and guide/ holds the user guide and exactly the pictures it shows
   images          [--i18n DIR] [--languages en,fr]
-                  the images and clips the rendered pages show, one per line: icon.png, screenshot-live.png, each
-                  language's screenshot, demo-live.mp4 and demo-file.mp4 (stage-release.sh copies them from deploy/)
+                  the images, clips and demo files the rendered pages show, one per line: icon.png, screenshot-live.png, each
+                  language's screenshot, demo-live.mp4, and the File tab's working window, demo-window.js and
+                  demo-window.css (stage-release.sh copies them from deploy/)
   guide           [--deploy DIR]
                   the user guide as staged, one path per line: guide/index.html, then each picture it shows
                   (stage-release.sh copies them from deploy/guide/)
@@ -59,6 +60,7 @@ The page's copy (deploy/i18n, languages.json lists the languages):
   {{i18n:root}}                "" on the root page, "../" on a language folder's page (images and downloads)
   {{i18n:screenshot}}          the page's screenshot of the app in its language: screenshot.png for the default,
                                screenshot-<path>.png for every other one (deploy/, staged at the folder root)
+  {{DEMO_JS_V}}, {{DEMO_CSS_V}}  the versions of demo-window.js and demo-window.css (the start of their SHA-256)
   {{i18n:alternates}}          <link rel="alternate" hreflang> for every language plus x-default (needs --base-url);
                                nothing while there is only one language
   {{i18n:switcher}}            a plain list of links to the other languages, no script; nothing with only one language
@@ -225,8 +227,11 @@ _TAG = re.compile(r"</?([a-zA-Z][a-zA-Z0-9]*)")
 
 
 LIVE_SCREENSHOT = "screenshot-live.png"
-# Short silent loops behind the page's Live and File tabs (the stills are their posters), shown by every language's page.
-PAGE_CLIPS = ("demo-live.mp4", "demo-file.mp4")
+# The short silent loop behind the page's Live tab (the still is its poster), shown by every language's page.
+PAGE_CLIPS = ("demo-live.mp4",)
+# The working copy of the window behind the File tab, written by scripts/build-web-demo.mjs. The names never change, so the
+# page asks for them with ?v=<the start of their SHA-256>: a changed file has a new address, and no cache can serve the old.
+PAGE_DEMO = {"js": "demo-window.js", "css": "demo-window.css"}
 
 
 # The user guide: one page (English) and its screenshots in a folder of its own, deploy/guide/, published as it is at
@@ -297,8 +302,13 @@ def page_images(languages: list[Language]) -> list[str]:
 
 
 def page_files(languages: list[Language]) -> list[str]:
-    """Everything besides the pages that they show, all at the folder root: the images, then the clips."""
-    return page_images(languages) + list(PAGE_CLIPS)
+    """Everything besides the pages that they show, all at the folder root: the images, then the clips, then
+    the demo."""
+    return page_images(languages) + list(PAGE_CLIPS) + list(PAGE_DEMO.values())
+
+
+def demo_version(path: Path) -> str:
+    return sha256_of(path)[:12]
 
 
 def parse_languages(text: str | None) -> list[str] | None:
@@ -505,6 +515,8 @@ def placeholder_key(download_id: str) -> str:
 def stamp_page(template: str, *, upload: Path, version: str, build: str, min_macos: str, downloads: dict[str, str]) -> str:
     subs = {"{{VERSION}}": version, "{{VERSION_SHORT}}": ".".join(version.split(".")[:2]), "{{BUILD}}": build,
             "{{MIN_MACOS}}": min_macos}
+    for kind, name in PAGE_DEMO.items():
+        subs["{{DEMO_%s_V}}" % kind.upper()] = demo_version(upload / name)
     for download_id, name in downloads.items():
         key = placeholder_key(download_id)
         path = upload / name
@@ -597,6 +609,9 @@ def _check_page(upload: Path, rel: str, *, lang: Language, languages: list[Langu
     for img in ("icon.png", LIVE_SCREENSHOT, lang.screenshot, *PAGE_CLIPS):
         if f'src="{root}{img}"' not in text:
             problems.append(f"{rel} does not show {img}")
+    for kind, name in PAGE_DEMO.items():
+        if f'data-{kind}="{root}{name}?v={demo_version(upload / name)}"' not in text:
+            problems.append(f"{rel} does not load {name} by its version (?v= and the start of its SHA-256)")
     if f'href="{root}{GUIDE_DIR}/"' not in text:
         problems.append(f"{rel} does not link the guide ({root}{GUIDE_DIR}/)")
     if page.lang != lang.code:
@@ -654,6 +669,9 @@ def check_staged(upload: Path, *, version: str, downloads: dict[str, str], feeds
         data = (upload / clip).read_bytes()
         if len(data) < 1000 or data[4:8] != b"ftyp":
             problems.append(f"{clip} is not a real MP4")
+    for name in PAGE_DEMO.values():
+        if not (upload / name).read_bytes().startswith(b"/* Stem Splitter "):
+            problems.append(f"{name} is not what scripts/build-web-demo.mjs writes")
 
     raw = (upload / "web.config").read_text(encoding="utf-8")
     if "<!--" in raw:

@@ -50,8 +50,6 @@
     const s = Math.max(0, Math.floor(seconds));
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   };
-  const stemLabel = (name) => name[0].toUpperCase() + name.slice(1);
-  const plural = (n, one, other) => (n === 1 ? one : other).replace('{0}', n);
 
   // ---------- export ----------
   const M4A_BITS_PER_SECOND = 256000;   // the Mac's encoder; 192000 on Windows
@@ -65,7 +63,7 @@
 
   const logic = {
     DB_MIN, DB_MAX, SCALE, SOLO_OTHERS, clamp, dbToGain, audibleFlags, resolveGains, dbToPos, posToDb, snapDb, snapSpeed, snapKey,
-    dbText, keyText, timeText, stemLabel, plural, exportBytes, sizeText, safeName,
+    dbText, keyText, timeText, exportBytes, sizeText, safeName,
   };
   if (typeof module !== 'undefined') module.exports = logic;
   else (window.STEM = window.STEM || {}).logic = logic;

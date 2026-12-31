@@ -14,6 +14,7 @@ The bar above the window is not the app. It switches pages and states, and its F
 
 - `shared/app.js`: the list of files, each with the version it came with. Every page loads this one file, and it loads the rest.
 - `shared/theme.css`: the colours and every piece, with the values from `native/src/StemSplitter.App/Theme/`.
+- `shared/words.js`: the window's words, under the names the app's `.resx` catalogs give them. Add a word there before you use it with `STEM.t`.
 - `shared/window.js`: the window, its keys and pointer, and `STEM.mount`. The comment at the top lists the options.
 - `shared/export-sheet.js`: the Export sheet, as rows and words a concept can change.
 - `shared/logic.js`: mixer rules, fader taper, numbers and sizes, tested in `tests/js/mockups-logic.test.js`.
@@ -40,15 +41,26 @@ Class names in the window start with `st-`; a concept's own start with its numbe
 2. A file of its own gets a line in `PARTS` in `shared/app.js`, with `since` set to the version it will ship in, or `'later'`. The baseline leaves it out until then. For that reason, don't fold it into an existing file before it is released.
 3. Delete the concept's page and its entry in `shared/pages.js`. Git keeps it.
 
-After a release, set `RELEASED` in `shared/app.js`, and look at the baseline beside the app.
+After a release and its tag, set `RELEASED` in `shared/app.js`, look at the baseline beside the app, and refresh the website's demo (below).
 
-## Put the window on a web page
+## The demo on the download page
 
-Load `theme.css`, `icons.js`, `logic.js`, `player.js`, `window.js` and `export-sheet.js`, in that order, then:
+The File tab of the download page shows this window. `scripts/build-web-demo.mjs` writes it to `deploy/demo-window.js` and `deploy/demo-window.css`. Never edit those two by hand.
 
-```html
-<div id="demo"></div>
-<script>STEM.mount(document.getElementById('demo'));</script>
+```bash
+node scripts/build-web-demo.mjs            # after a change in shared/, or a new RELEASED
+node scripts/build-web-demo.mjs --check    # are they up to date? The tests and stage-release.sh ask this too
 ```
 
-It fills the width it is given and keeps its shape. Its styles stay under `.stem-app`, and it uses the keyboard only while the focus is inside it. What stands between `<mockup-only>` marks is not for a web page. The kit is not used on the download page yet.
+- It takes only the parts that are released, without the bar and whatever stands between `<mockup-only>` marks.
+- The words, in every language, come from the app's catalogs at the tag `v<RELEASED>`, so a word that is still being changed never shows. The build stops if `shared/words.js` says something else than the released app.
+- An approved part of a later version waits in its own file (see above) and joins the demo when `RELEASED` reaches it.
+
+The page mounts it like this, after both files have loaded:
+
+```js
+STEM.use('fr');   // the page's language; without it, English
+STEM.mount(element, { embedded: true, answer: 'In the app' });
+```
+
+It fills the width it is given and keeps its shape. Its styles stay under `.stem-app`, and it uses the keyboard only while the focus is inside it. `embedded` leaves the wheel and a finger's swipe to the page. `answer` is what the buttons say that only the app can do. For real sound later, pass `player`: the members it needs are at the top of `shared/player.js`.

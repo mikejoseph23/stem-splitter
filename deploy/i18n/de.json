@@ -15,7 +15,9 @@
     "liveAlt": "Das Fenster von Stem Splitter hört live einer anderen App zu. Der Bass ist stumm geschaltet, Schlagzeug, Andere und Gesang spielen weiter, jeweils mit Fader, Stumm und Solo.",
     "liveCaption": "Üben Sie Bass zu allem, was gerade läuft: Hören Sie einer beliebigen App zu, etwa einem Browser, und schalten Sie ihren Bass stumm.",
     "alt": "Das Fenster von Stem Splitter spielt einen Song mit stumm geschaltetem Gesang. Schlagzeug, Bass und Andere spielen weiter, jeweils mit Fader, Stumm und Solo, dazu ein Eingangs-Kanalzug und ein Master-Fader.",
-    "caption": "Öffnen Sie einen Song und schalten Sie den Gesang für Karaoke stumm."
+    "caption": "Öffnen Sie einen Song und schalten Sie den Gesang für Karaoke stumm.",
+    "demoCaption": "Probieren Sie es aus: Wiedergabe starten, Stems stumm oder solo schalten, Fader bewegen. Diese Demo hat keinen Ton.",
+    "inTheApp": "In der App"
   },
   "what": {
     "file": {

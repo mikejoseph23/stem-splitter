@@ -10,7 +10,7 @@
 (function () {
   const RELEASED = '2.2.0';
   const PARTS = [
-    { name: 'window', since: '1.0.0', css: ['theme'], js: ['icons', 'logic', 'player', 'window'] },
+    { name: 'window', since: '1.0.0', css: ['theme'], js: ['words', 'icons', 'logic', 'player', 'window'] },
     { name: 'export', since: '2.0.0', css: [], js: ['export-sheet'] },
     // <mockup-only>
     { name: 'bar', since: '1.0.0', css: ['bar'], js: ['pages', 'bar'], mockupOnly: true },

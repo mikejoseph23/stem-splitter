@@ -4398,8 +4398,16 @@
       "source": "Open a song and mute the vocals for karaoke.",
       "state": "needs_review"
     },
+    "screenshot.demoCaption": {
+      "source": "Try it: press play, mute or solo a stem, move the faders. This demo is silent.",
+      "state": "needs_review"
+    },
     "screenshot.file": {
       "source": "File",
+      "state": "needs_review"
+    },
+    "screenshot.inTheApp": {
+      "source": "In the app",
       "state": "needs_review"
     },
     "screenshot.label": {

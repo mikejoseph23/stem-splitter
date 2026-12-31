@@ -25,7 +25,11 @@
     "liveCaption": "Practice bass along with whatever is playing: listen to any app, such as a browser, and mute its bass.",
     "alt": "The Stem Splitter window playing a song with the vocals muted, so drums, bass and other play on, each with a fader, mute and solo, plus an input strip and a master fader.",
     "@alt": "Alternative text for the screenshot (read by screen readers). Each language's page shows the app in that language (screenshot-<lang>.png); the text describes the window, not its words.",
-    "caption": "Open a song and mute the vocals for karaoke."
+    "caption": "Open a song and mute the vocals for karaoke.",
+    "demoCaption": "Try it: press play, mute or solo a stem, move the faders. This demo is silent.",
+    "@demoCaption": "Under a working copy of the app's window that visitors can click, in the place of the screenshot. Silent: the demo makes no sound (the app does). Mute, solo, stem and fader are the app's words. One short line.",
+    "inTheApp": "In the app",
+    "@inTheApp": "What a button in the demo answers when only the real app can do it, such as Library or Record: you will find this in the app. Two or three words, in a small bubble beside the button."
   },
   "what": {
     "file": {

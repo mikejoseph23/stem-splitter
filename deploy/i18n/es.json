@@ -15,7 +15,9 @@
     "liveAlt": "La ventana de Stem Splitter escuchando en vivo otra app con el bajo silenciado: la batería, otros y la voz siguen sonando, cada uno con un fader y botones Mute y Solo.",
     "liveCaption": "Practique el bajo con lo que esté sonando: escuche cualquier app, como un navegador, y silencie su bajo.",
     "alt": "La ventana de Stem Splitter reproduciendo una canción con la voz silenciada: la batería, el bajo y otros siguen sonando, cada uno con un fader y botones Mute y Solo, además de un canal de entrada y un fader master.",
-    "caption": "Abra una canción y silencie la voz para hacer karaoke."
+    "caption": "Abra una canción y silencie la voz para hacer karaoke.",
+    "demoCaption": "Pruébelo: inicie la reproducción, silencie un stem o póngalo en solo y mueva los faders. Esta demostración no tiene sonido.",
+    "inTheApp": "En la aplicación"
   },
   "what": {
     "file": {
