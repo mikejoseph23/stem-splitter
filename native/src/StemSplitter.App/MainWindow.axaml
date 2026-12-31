@@ -899,7 +899,15 @@
     <v:SettingsSheet Name="SettingsSheet" IsVisible="{Binding Settings.IsOpen}" />
     <v:FfmpegGuideSheet Name="FfmpegGuideSheet" IsVisible="{Binding Guide.IsOpen}" />
     <v:ShortcutsSheet Name="ShortcutsSheet" IsVisible="{Binding Shortcuts.IsOpen}" />
-    <v:ExportSheet Name="ExportSheet" IsVisible="{Binding Export.IsOpen}" />
+    <!-- Steps aside while the ffmpeg guide it opened (MP3) is showing. -->
+    <v:ExportSheet Name="ExportSheet">
+      <v:ExportSheet.IsVisible>
+        <MultiBinding Converter="{x:Static BoolConverters.And}">
+          <Binding Path="Export.IsOpen" />
+          <Binding Path="!Guide.IsOpen" />
+        </MultiBinding>
+      </v:ExportSheet.IsVisible>
+    </v:ExportSheet>
     <v:SpeedTrainerSheet Name="SpeedTrainerSheet" IsVisible="{Binding Trainer.IsOpen}" />
 
     <Border Name="DropOverlay" Background="#BD101215" IsVisible="{Binding !IsEmptyView}">

@@ -12,8 +12,8 @@ using StemSplitter.ViewModels.State;
 namespace StemSplitter.ViewModels;
 
 /// <summary>
-/// The Export stems sheet (File > Export Stems…, and a song's menu in the library): the format (WAV, or M4A where the OS
-/// has an AAC encoder), separate files or one mixed file, which stems, the folder, and a size estimate. It writes the plain
+/// The Export stems sheet (File > Export Stems…, and a song's menu in the library): the format (WAV, M4A where the OS
+/// has an AAC encoder, or MP3 through the user's ffmpeg), separate files or one mixed file, which stems, the folder, and a size estimate. It writes the plain
 /// separated stems through the <c>export</c> command; faders, mutes, speed and transpose are not applied. When it is done it offers to show the files.
 /// </summary>
 public sealed partial class ExportViewModel : ObservableObject
@@ -42,6 +42,9 @@ public sealed partial class ExportViewModel : ObservableObject
     /// <summary>Set by the view: shows the OS folder picker (starting at the given folder) and returns a folder, or null if cancelled.</summary>
     public Func<string, Task<string?>>? PickFolder { get; set; }
 
+    /// <summary>Set by the window: shows the ffmpeg guide, and runs the given action once ffmpeg is found.</summary>
+    public Func<Action, Task>? ShowFfmpegGuide { get; set; }
+
     [ObservableProperty]
     private bool _isOpen;
 
@@ -54,12 +57,14 @@ public sealed partial class ExportViewModel : ObservableObject
 
     /// <summary>The format chosen: WAV by default.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsWav), nameof(IsM4a), nameof(FormatNote), nameof(SizeText), nameof(MixedName), nameof(MixedNameEnding))]
+    [NotifyPropertyChangedFor(nameof(IsWav), nameof(IsM4a), nameof(IsMp3), nameof(FormatNote), nameof(SizeText), nameof(MixedName), nameof(MixedNameEnding))]
     private ExportFormat _format = ExportFormat.Wav;
 
     public bool IsWav => Format == ExportFormat.Wav;
 
     public bool IsM4a => Format == ExportFormat.M4a;
+
+    public bool IsMp3 => Format == ExportFormat.Mp3;
 
     /// <summary>M4A can be chosen (the OS has an AAC encoder).</summary>
     public bool CanChooseM4a => _m4a.Supported;
@@ -67,20 +72,46 @@ public sealed partial class ExportViewModel : ObservableObject
     /// <summary>The M4A choice's tooltip: what it is, or why it cannot be chosen here.</summary>
     public string M4aTip => _m4a.Supported ? UiText.Format("Export.M4aTip", Kbps) : UiText.Core(_m4a.Reason ?? string.Empty);
 
+    /// <summary>The MP3 choice's tooltip: what it is, and that it needs ffmpeg.</summary>
+    public string Mp3Tip => UiText.Format("Export.Mp3Tip", Mp3Kbps);
+
     /// <summary>Under the format: what it means.</summary>
-    public string FormatNote => Format == ExportFormat.M4a ? UiText.Format("Export.M4aNote", Kbps) : UiText.Format("Export.WavNote", SampleRateText);
+    public string FormatNote => Format switch
+    {
+        ExportFormat.M4a => UiText.Format("Export.M4aNote", Kbps),
+        ExportFormat.Mp3 => UiText.Format("Export.Mp3Note", Mp3Kbps),
+        _ => UiText.Format("Export.WavNote", SampleRateText),
+    };
 
     private int Kbps => _m4aBitsPerSecond / 1000;
 
+    private const int Mp3Kbps = ExportFormats.Mp3BitsPerSecond / 1000;
+
+    private int _formatClicks;
+
     private string SampleRateText => ((_track?.SampleRate ?? 44100) / 1000.0).ToString("0.#", CultureInfo.CurrentCulture);
 
-    /// <summary>Picks WAV or M4A (the format buttons); M4A only where it can be written.</summary>
-    [RelayCommand]
-    public void ChooseFormat(string? name)
+    /// <summary>
+    /// Picks WAV, M4A or MP3 (the format buttons). M4A only where it can be written; MP3 looks for ffmpeg first, and
+    /// without it opens the ffmpeg guide, which picks MP3 once ffmpeg is there.
+    /// </summary>
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    public async Task ChooseFormat(string? name)
     {
-        var format = name == "m4a" ? ExportFormat.M4a : ExportFormat.Wav;
-        if (format == ExportFormat.M4a && !_m4a.Supported) return;
-        Format = format;
+        var click = ++_formatClicks;
+        if (name == "mp3")
+        {
+            if (IsMp3) return;
+            var doctor = await _bus.RunAsync<DoctorResult>(UiCommandNames.Doctor);
+            // Another format, a closed sheet or a started export meanwhile: this click no longer counts.
+            if (click != _formatClicks || !IsOpen || IsExporting) return;
+            if (!doctor.Ok) _onError(doctor.Error!);
+            else if (doctor.Value!.FFmpeg.Ok) Format = ExportFormat.Mp3;
+            else if (ShowFfmpegGuide is not null) await ShowFfmpegGuide(() => Format = ExportFormat.Mp3);
+            return;
+        }
+        if (name == "m4a" && !_m4a.Supported) return;
+        Format = name == "m4a" ? ExportFormat.M4a : ExportFormat.Wav;
     }
 
     // ---------------------------------------------------------------- separate files or one mixed file

@@ -217,6 +217,49 @@ public class WindowFeatureTests
     }
 
     [Fact]
+    public async Task MP3_is_exported_with_ffmpeg_and_without_it_opens_the_guide_which_picks_MP3_once_ffmpeg_is_there()
+    {
+        var (mock, vm) = Make(WithM4a());
+        mock.Scenario.FFmpegMissing = true;
+        await vm.OpenPath("/music/Practice Track.mp3");
+        mock.Advance(400);
+        vm.ExportCurrent();
+        var sheet = vm.Export;
+
+        await sheet.ChooseFormatCommand.ExecuteAsync("mp3");
+        Assert.True(vm.Guide.IsOpen);
+        Assert.True(vm.Guide.IsForExport);
+        Assert.True(vm.Guide.NeedsHomebrew);
+        Assert.StartsWith("Saving MP3 files needs ffmpeg", vm.Guide.Body);
+        Assert.True(sheet.IsWav);
+
+        // Esc goes back to the export, with the format as it was.
+        Assert.True(vm.HandleShortcut(Shortcut.Close));
+        Assert.False(vm.Guide.IsOpen);
+        Assert.True(sheet.IsOpen);
+        Assert.True(sheet.IsWav);
+
+        await sheet.ChooseFormatCommand.ExecuteAsync("mp3");
+        await vm.Guide.CheckAgainCommand.ExecuteAsync(null);
+        Assert.True(vm.Guide.HasNote);
+        mock.Scenario.FFmpegMissing = false; // installed meanwhile; no restart
+        await vm.Guide.CheckAgainCommand.ExecuteAsync(null);
+        Assert.False(vm.Guide.IsOpen);
+        Assert.True(sheet.IsOpen);
+        Assert.True(sheet.IsMp3);
+        Assert.Contains("320 kbps", sheet.FormatNote);
+
+        await sheet.ExportCommand.ExecuteAsync(null);
+        Assert.Equal("mp3", mock.LastExport!.Value.Format);
+
+        // With ffmpeg there, the button just picks MP3.
+        await sheet.ChooseFormatCommand.ExecuteAsync("wav");
+        await sheet.ChooseFormatCommand.ExecuteAsync("mp3");
+        Assert.True(sheet.IsMp3);
+        Assert.False(vm.Guide.IsOpen);
+    }
+
+    [Fact]
     public async Task Without_an_OS_encoder_M4A_cannot_be_chosen_and_its_tooltip_says_why()
     {
         var (mock, vm) = Make(new WindowServices { M4a = Capability.No("Linux shows a plain tile."), M4aBitsPerSecond = 0, ExportFolder = "/tmp" });

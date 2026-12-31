@@ -760,6 +760,14 @@
     <value>This song needs ffmpeg</value>
     <comment>ffmpeg guide: heading (large, bold). Do not translate ffmpeg. Room: one line of about 30 characters.</comment>
   </data>
+  <data name="Guide.ExportTitle" xml:space="preserve">
+    <value>MP3 export needs ffmpeg</value>
+    <comment>ffmpeg guide: heading (large, bold) when it opens from the Export sheet. Do not translate ffmpeg. Room: one line of about 30 characters.</comment>
+  </data>
+  <data name="Guide.Homebrew" xml:space="preserve">
+    <value>No Homebrew yet? Get it at brew.sh</value>
+    <comment>ffmpeg guide on a Mac: link under the install command, which uses Homebrew. Opens brew.sh in the browser. Do not translate Homebrew or brew.sh.</comment>
+  </data>
   <data name="Guide.Reassure" xml:space="preserve">
     <value>Everything else in Stem Splitter works without it.</value>
     <comment>ffmpeg guide: reassurance under the steps. Stem Splitter is the app's name.</comment>
@@ -830,7 +838,7 @@
   </data>
   <data name="Export.Format" xml:space="preserve">
     <value>Format</value>
-    <comment>Export sheet: label beside the WAV and M4A buttons (the audio file format).</comment>
+    <comment>Export sheet: label beside the WAV, M4A and MP3 buttons (the audio file format).</comment>
   </data>
   <data name="Export.SaveAs" xml:space="preserve">
     <value>Save as</value>

@@ -981,7 +981,7 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
         if (!Scenario.FFmpegMissing) return new DoctorCheck(true, "ffmpeg 8.1 is installed at /usr/local/bin/ffmpeg.", Optional: !required);
         return required
             ? new DoctorCheck(false, "ffmpeg was not found.", "Install ffmpeg: it reads your music files and writes MP3s.", "brew install ffmpeg")
-            : new DoctorCheck(false, "ffmpeg is not installed. That is fine: songs open without it.", "Only needed for formats other than MP3, AAC and M4A, ALAC, WAV, AIFF and FLAC. Install it to open those too.", "brew install ffmpeg", Optional: true);
+            : new DoctorCheck(false, "ffmpeg is not installed. That is fine: songs open without it.", "Only needed to open formats other than MP3, AAC and M4A, ALAC, WAV, AIFF and FLAC, and to export MP3. Install it to add those.", "brew install ffmpeg", Optional: true);
     }
 
     private DoctorCheck DecoderCheck() =>

@@ -62,7 +62,7 @@
             </Button>
           </Grid>
 
-          <!-- Format: WAV or M4A (M4A only where the OS writes it; otherwise disabled, its tooltip says why). -->
+          <!-- Format: WAV, M4A (only where the OS writes it; otherwise disabled, its tooltip says why) or MP3 (without ffmpeg it opens the ffmpeg guide). -->
           <Grid RowDefinitions="Auto,Auto" RowSpacing="6">
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
             <TextBlock Classes="label" Text="{l:Tr Export.Format}" />
@@ -80,6 +80,8 @@
                   </Button.IsEnabled>
                 </Button>
               </Panel>
+              <Button Name="FormatMp3" Theme="{StaticResource GearButton}" Classes="quiet chip" Classes.on="{Binding Export.IsMp3}" Content="MP3" MinWidth="76" Height="34"
+                      Command="{Binding Export.ChooseFormatCommand}" CommandParameter="mp3" IsEnabled="{Binding !Export.IsExporting}" ToolTip.Tip="{Binding Export.Mp3Tip}" />
             </StackPanel>
             <TextBlock Name="FormatNote" Grid.Row="1" Grid.Column="1" Text="{Binding Export.FormatNote}" FontSize="13" Foreground="{StaticResource Ink3Brush}" TextWrapping="Wrap" />
           </Grid>

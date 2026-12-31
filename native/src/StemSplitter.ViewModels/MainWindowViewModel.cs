@@ -83,7 +83,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Updates = new UpdatesViewModel(updates ?? new NoUpdates(), dispatcher, ShowError);
         Export = new ExportViewModel(_bus, ShowError,
             services.M4a ?? Capability.No(StemSplitter.Core.Localization.CoreText.Get("Encoder.NoM4a")), services.M4aBitsPerSecond,
-            services.ExportFolder ?? Environment.GetFolderPath(Environment.SpecialFolder.MyMusic));
+            services.ExportFolder ?? Environment.GetFolderPath(Environment.SpecialFolder.MyMusic)) { ShowFfmpegGuide = Guide.ShowForExport };
         Trainer = new SpeedTrainerViewModel(_bus, LoopBars, PlayTrainedLoop);
 
         Library.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(LibraryViewModel.IsOpen)) OnPropertyChanged(nameof(IsOverlayOpen)); };
@@ -116,7 +116,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public RecorderViewModel Recorder { get; }
     public SettingsViewModel Settings { get; }
 
-    /// <summary>The ffmpeg guide: opens when a song's format needs ffmpeg and it is not installed.</summary>
+    /// <summary>The ffmpeg guide: opens when a song's format or an MP3 export needs ffmpeg and it is not installed.</summary>
     public FfmpegGuideViewModel Guide { get; }
 
     /// <summary>Help > Run Benchmark (its own small window).</summary>
@@ -238,14 +238,23 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>Opens the guide in the browser; where the browser cannot be opened from here, says why.</summary>
     [RelayCommand]
-    public async Task OpenGuide()
+    public Task OpenGuide() => OpenUrl(GuideUrl);
+
+    /// <summary>Homebrew's home page, for the ffmpeg guide on a Mac.</summary>
+    public static Uri HomebrewUrl { get; } = new("https://brew.sh");
+
+    /// <summary>Opens Homebrew's page in the browser.</summary>
+    [RelayCommand]
+    public Task OpenHomebrew() => OpenUrl(HomebrewUrl);
+
+    private async Task OpenUrl(Uri url)
     {
         if (_shell is not { Availability.Supported: true } shell)
         {
             ShowError(UiText.Core(_shell?.Availability.Reason ?? StemSplitter.Core.Localization.CoreText.Get("Shell.Unavailable")));
             return;
         }
-        try { await shell.OpenUrlAsync(GuideUrl); }
+        try { await shell.OpenUrlAsync(url); }
         catch (Exception ex) when (ex is not OperationCanceledException) { ShowError(UiText.Core(ex.Message)); }
     }
 
@@ -897,13 +906,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [RelayCommand]
     public void CloseOverlays()
     {
+        if (Guide.IsOpen) { Guide.Close(); return; } // first: an MP3 export's guide stands in for the Export sheet
         if (Export.IsOpen) { Export.Close(); return; }
         if (Trainer.IsOpen) { Trainer.Close(); return; }
         if (Shortcuts.IsOpen) { Shortcuts.Close(); return; }
         if (Library.CancelDelete()) return;
         if (Library.IsOpen) { Library.Close(); return; }
         if (Live.IsPickerOpen) { Live.ClosePicker(); return; }
-        if (Guide.IsOpen) { Guide.Close(); return; }
         if (Settings.IsOpen && Settings.Sharing.TakeBack()) return;
         if (Settings.IsOpen) { _ = Settings.Close(); return; }
         if (HasAlert) DismissAlert();

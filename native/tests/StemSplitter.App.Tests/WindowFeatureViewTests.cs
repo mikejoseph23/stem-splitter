@@ -166,6 +166,33 @@ public class WindowFeatureViewTests
         Shot(ui, "export-mixed-long-title");
     }
 
+    [AvaloniaFact]
+    public async Task Without_ffmpeg_the_MP3_button_shows_the_guide_in_place_of_the_export_sheet()
+    {
+        var ui = await Separated();
+        ui.Mock.Scenario.FFmpegMissing = true;
+        ui.Vm.ExportCurrent();
+        ui.Settle(0.3);
+        var sheet = ui.Find<ExportSheet>("ExportSheet");
+        var guide = ui.Find<FfmpegGuideSheet>("FfmpegGuideSheet");
+        Click(ui, sheet.FindControl<Button>("FormatMp3")!);
+        ui.Settle(0.3);
+        Assert.True(guide.IsVisible);
+        Assert.False(sheet.IsVisible);
+        Assert.True(guide.FindControl<TextBlock>("GuideExportTitle")!.IsVisible);
+        Assert.False(guide.FindControl<TextBlock>("GuideTitle")!.IsVisible);
+        Assert.True(guide.FindControl<Button>("GuideHomebrew")!.IsVisible);
+        Shot(ui, "export-mp3-guide");
+
+        ui.Mock.Scenario.FFmpegMissing = false;
+        Click(ui, guide.FindControl<Button>("GuideCheckAgain")!);
+        ui.Settle(0.3);
+        Assert.False(guide.IsVisible);
+        Assert.True(sheet.IsVisible);
+        Assert.Contains("on", sheet.FindControl<Button>("FormatMp3")!.Classes);
+        Shot(ui, "export-mp3");
+    }
+
     [AvaloniaTheory]
     [InlineData("en")]
     [InlineData("qps-ploc")]
