@@ -1,4 +1,4 @@
-/* Stem Splitter 2.4.0, the window as a silent demo. Written by scripts/build-web-demo.mjs: do not edit. */
+/* Stem Splitter 2.4.1, the window as a silent demo. Written by scripts/build-web-demo.mjs: do not edit. */
 (function () {
   const STEM = (window.STEM = window.STEM || {});
   STEM.words = {
