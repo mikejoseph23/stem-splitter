@@ -2,7 +2,7 @@
 
 What changed in each released version, newest first. The same notes show in the app when it updates (`deploy/release-notes-<version>.html`).
 
-## 2.4.1 (not released yet)
+## 2.4.1 (2026-12-31)
 
 - Splitting a song, or listening to live audio, before the one-time download is done now opens its setup and says what is needed, instead of only showing a technical message. Nothing is downloaded until you agree.
 - The setup is easier to use with a screen reader and the keyboard: Settings takes the focus when it opens and gives it back when it closes, the setup's steps say how far they are, and progress, the end and any problem are read out.
