@@ -1,10 +1,10 @@
 {
   "format": 1,
-  "version": "2.2.0",
-  "build": 9,
-  "url": "https://www.iadev.net/stem-splitter/StemSplitter-2.2.0-x86_64.AppImage",
-  "sha256": "5835bd5432dacf26aeef29bdf58fd29447df914b9c7716be1a6c9cfb2eb8276f",
-  "size": 53762552,
-  "edSignature": "9Iwz2kGwJnURlb5PJ2AfZ1uiFLHrDc/XaeDsv4CC8qiTjz2TQv15NQShC0RYAiH5NKoLUbLscYuC6Ef185t+DQ==",
-  "published": "2026-12-26T04:39:37Z"
+  "version": "2.3.0",
+  "build": 10,
+  "url": "https://www.iadev.net/stem-splitter/StemSplitter-2.3.0-x86_64.AppImage",
+  "sha256": "ea28142f9fbb1da546956d2cb838e53f9415447dd3a75cee5a9842956c55abe1",
+  "size": 53770744,
+  "edSignature": "JTj1WyrniK+mXkI+W/+yJGlBB7sNgw5b1fTjaAyN6LVYcUQKo2i6ZgF06fpsxRooT7Oa9juli8xMDIsyHs6NDQ==",
+  "published": "2026-12-31T05:29:19Z"
 }

@@ -6,6 +6,22 @@
     <description>Stem Splitter updates</description>
     <language>en</language>
     <item>
+      <title>Version 2.3.0</title>
+      <pubDate>Thu, 31 Dec 2026 05:29:41 GMT</pubDate>
+      <sparkle:version>10</sparkle:version>
+      <sparkle:shortVersionString>2.3.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+      <description>&lt;h3&gt;Stem Splitter 2.3.0&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;Export a song without one instrument: in Export Stems (⌘E on a Mac, Ctrl+E elsewhere), choose One mixed file and untick what you want to leave out. You get one file, such as "My Song (no vocals).wav", to play along with anywhere. Leaving out several stems works too.&lt;/li&gt;
+  &lt;li&gt;The file has the song's own speed, key and stem levels: faders, mutes, speed and key settings are not applied. Only a mix that would be too loud for the file is turned down.&lt;/li&gt;
+  &lt;li&gt;Fixed: a long folder name no longer runs over the Choose button in Export Stems.&lt;/li&gt;
+  &lt;li&gt;For scripts and AI tools: &lt;code&gt;export&lt;/code&gt; has &lt;code&gt;--mix&lt;/code&gt; for one file and &lt;code&gt;--except&lt;/code&gt; to leave a stem out.&lt;/li&gt;
+&lt;/ul&gt;
+</description>
+      <enclosure url="https://www.iadev.net/stem-splitter/StemSplitter-2.3.0-x64.dmg" length="41482650" type="application/octet-stream" sparkle:edSignature="dRhpGTgW34hZW6dA11j9y+4DNOOh9P/TpJEdmtf9k8NgP+nuQ+JJ2AozYGKaPoPau3pheKJPKjw3zJ4zBR31BA==" />
+    </item>
+    <item>
       <title>Version 2.2.0</title>
       <pubDate>Sat, 26 Dec 2026 04:46:37 GMT</pubDate>
       <sparkle:version>9</sparkle:version>
