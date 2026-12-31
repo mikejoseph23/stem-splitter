@@ -175,7 +175,7 @@ app-core,Split.Failed,,Split command error.,The track could not be separated.,�
 app-core,Split.Stopped,,Split command error.,The track stopped being separated before it was finished.,曲目在分离完成前已停止分离。,needs_review,,27d9e92371ae-a0a97761
 app-core,Export.NotFinished,,Export error. {0} a track title; {1} parts done; {2} parts in all. Keep the command in backticks as is.,"""{0}"" is only {1} of {2} parts separated. Let it finish in the app, or run `stem-splitter split` on the file.",“{0}”仅分离了 {1} / {2} 个部分。请在应用中让它完成分离，或对该文件运行 `stem-splitter split`。,needs_review,,ff059be83366-7028024f
 app-core,Export.FolderFailed,,Export error. {0} a folder path; {1} the system's error message.,Could not make the folder {0}: {1},无法创建文件夹 {0}：{1},needs_review,,d8870d183bf2-9401f769
-app-core,Export.NothingLeft,,Error of the export command when --except names every stem. Stems are the separated parts of a song.,"Every stem is left out, so there is nothing to export.",,missing,,944928a0a2a4-e3b0c442
+app-core,Export.NothingLeft,,Error of the export command when --except names every stem. Stems are the separated parts of a song.,"Every stem is left out, so there is nothing to export.",所有分轨都已排除，没有可导出的内容。,needs_review,,944928a0a2a4-05592b25
 app-core,Load.NeedFileOrId,,Load command error.,"Give a file to open, or the id of a track in the library.",请提供要打开的文件，或资料库中某首曲目的 ID。,needs_review,,87d6969d1227-4930bcf5
 app-core,Load.Superseded,,Error when two tracks were opened at once.,"Another track was opened first, so this one was not opened.",另一首曲目先被打开了，因此未打开这首。,needs_review,,5a533a5f9f97-002e4c6b
 app-core,Load.NotAudio,,Error when a dropped or chosen file is not audio. {0} the file name; {1} ffmpeg's own message (English).,The file {0} is not a readable audio file ({1}).,文件 {0} 不是可读取的音频文件 ({1})。,needs_review,,fdd451a98e4f-e5a2f349
@@ -749,9 +749,9 @@ app-ui,Export.Size.One,,"Export sheet, at the bottom: how many files the export 
 app-ui,Export.Size.Other,,"Export sheet, at the bottom: how many files the export writes and about how much space. {0} is the number of files; {1} is a size such as 129 MB.","{0} files, about {1}",{0} 个文件，约 {1},needs_review,,e7d04f562df6-a28c1d1b
 app-ui,Export.Done.One,,"Export sheet, when it has finished. {0} is 1; {1} is the folder's name (the song's title).",{0} stem saved in {1}.,{0} 个分轨已保存到 {1}。,needs_review,,6fce5c655a4e-61edb0a7
 app-ui,Export.Done.Other,,"Export sheet, when it has finished. {0} is the number of stems; {1} is the folder's name (the song's title).",{0} stems saved in {1}.,{0} 个分轨已保存到 {1}。,needs_review,,e1cb22474d9b-61edb0a7
-app-ui,Export.MixedDone,,"Export sheet, when one mixed file has been written. {0} is the folder's name (the song's title).",Mixed file saved in {0}.,,missing,,b9ac8706fb30-e3b0c442
-app-ui,Export.SeparateNote,,"Export sheet, under the 'Save as' buttons when Separate files is chosen.",Each stem in its own file.,,missing,,cb35c4700633-e3b0c442
-app-ui,Export.MixedNote,,"Export sheet, under the 'Save as' buttons when One mixed file is chosen. The stem switches are just below. Key is the musical key (transpose). Room for about 65 characters on one line; longer text wraps.","Untick a stem to leave it out. Faders, speed and key are not applied.",,missing,,b38ddb30a916-e3b0c442
+app-ui,Export.MixedDone,,"Export sheet, when one mixed file has been written. {0} is the folder's name (the song's title).",Mixed file saved in {0}.,混音文件已保存到 {0}。,needs_review,,b9ac8706fb30-96fd6c9f
+app-ui,Export.SeparateNote,,"Export sheet, under the 'Save as' buttons when Separate files is chosen.",Each stem in its own file.,每个分轨单独存为一个文件。,needs_review,,cb35c4700633-a3235fb3
+app-ui,Export.MixedNote,,"Export sheet, under the 'Save as' buttons when One mixed file is chosen. The stem switches are just below. Key is the musical key (transpose). Room for about 65 characters on one line; longer text wraps.","Untick a stem to leave it out. Faders, speed and key are not applied.",取消勾选分轨即可将其排除。推子、速度和移调不会应用。,needs_review,,b38ddb30a916-ddc3e8c4
 app-ui,Format.Kilobytes,,A file size in kilobytes. {0} is a whole number. Use your language's unit abbreviation.,{0} KB,{0} KB,needs_review,,66e816b513a5-92083c69
 app-ui,Format.Megabytes,,A file size in megabytes. {0} is a whole number. Use your language's unit abbreviation.,{0} MB,{0} MB,needs_review,,8e5554992ab1-a698208f
 app-ui,Format.Gigabytes,,A file size in gigabytes. {0} is a number with one decimal. Use your language's unit abbreviation.,{0} GB,{0} GB,needs_review,,affb1023e9b5-ed585b7b
@@ -1045,9 +1045,9 @@ app-views,Shortcuts.Close,,Accessibility name and tooltip of the close (x) butto
 app-views,Export.Title,,Title of the sheet that saves a song's stems as audio files.,Export stems,导出分轨,needs_review,,8d36acc93dd8-36445def
 app-views,Export.Close,,Accessibility name and tooltip of the close (x) button on the Export stems sheet.,Close export,关闭导出,needs_review,,77bfed462fa2-b0352bf0
 app-views,Export.Format,,Export sheet: label beside the WAV and M4A buttons (the audio file format).,Format,格式,needs_review,,718a673b1289-0e8b1c78
-app-views,Export.SaveAs,,"Export sheet: label beside the Separate files and One mixed file buttons (how the stems are saved, not where).",Save as,,missing,,d1364e9c600e-e3b0c442
-app-views,Export.SeparateFiles,,"Export sheet, button after 'Save as': each stem in its own file.",Separate files,,missing,,b7de55b83137-e3b0c442
-app-views,Export.OneMixedFile,,"Export sheet, button after 'Save as': the chosen stems mixed together in a single file.",One mixed file,,missing,,9de0a6e6b1ca-e3b0c442
+app-views,Export.SaveAs,,"Export sheet: label beside the Separate files and One mixed file buttons (how the stems are saved, not where).",Save as,保存方式,needs_review,,d1364e9c600e-8b8df200
+app-views,Export.SeparateFiles,,"Export sheet, button after 'Save as': each stem in its own file.",Separate files,单独的文件,needs_review,,b7de55b83137-0085d8a9
+app-views,Export.OneMixedFile,,"Export sheet, button after 'Save as': the chosen stems mixed together in a single file.",One mixed file,一个混音文件,needs_review,,9de0a6e6b1ca-fabc4037
 app-views,Export.Stems,,"Export sheet: label beside the switches for each stem (Drums, Bass, Other, Vocals).",Stems,分轨,needs_review,,8445d97a85f8-0a0b93b5
 app-views,Export.SaveTo,,Export sheet: label beside the folder the files are saved in.,Save to,保存到,needs_review,,5a289503cae5-e31cccd7
 app-views,Export.Choose,,Export sheet: button that opens the folder picker. Keep the ellipsis.,Choose…,选择…,needs_review,,f6b6d09d37e3-4aea6b5f

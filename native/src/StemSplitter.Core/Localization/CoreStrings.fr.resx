@@ -632,6 +632,10 @@ Pour accepter et configurer, exécutez : stem-splitter models install {0} --ac
     <value>Impossible de créer le dossier {0} : {1}</value>
     <comment>Export error. {0} a folder path; {1} the system's error message.</comment>
   </data>
+  <data name="Export.NothingLeft" xml:space="preserve">
+    <value>Tous les stems sont exclus, il n'y a donc rien à exporter.</value>
+    <comment>Error of the export command when --except names every stem. Stems are the separated parts of a song.</comment>
+  </data>
   <data name="Load.NeedFileOrId" xml:space="preserve">
     <value>Indiquez un fichier à ouvrir, ou l'identifiant d'un morceau de la bibliothèque.</value>
     <comment>Load command error.</comment>

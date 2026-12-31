@@ -772,6 +772,10 @@
       "source": "\"{0}\" is only {1} of {2} parts separated. Let it finish in the app, or run `stem-splitter split` on the file.",
       "state": "needs_review"
     },
+    "Export.NothingLeft": {
+      "source": "Every stem is left out, so there is nothing to export.",
+      "state": "needs_review"
+    },
     "Export.Writing": {
       "source": "Writing {0}",
       "state": "needs_review"
@@ -1966,8 +1970,20 @@
       "source": "Smaller files: AAC at {0} kbps",
       "state": "needs_review"
     },
+    "Export.MixedDone": {
+      "source": "Mixed file saved in {0}.",
+      "state": "needs_review"
+    },
+    "Export.MixedNote": {
+      "source": "Untick a stem to leave it out. Faders, speed and key are not applied.",
+      "state": "needs_review"
+    },
     "Export.NoStems": {
       "source": "Choose at least one stem.",
+      "state": "needs_review"
+    },
+    "Export.SeparateNote": {
+      "source": "Each stem in its own file.",
       "state": "needs_review"
     },
     "Export.ShowIn": {
@@ -3284,12 +3300,24 @@
       "source": "Format",
       "state": "needs_review"
     },
+    "Export.OneMixedFile": {
+      "source": "One mixed file",
+      "state": "needs_review"
+    },
     "Export.PickFolder": {
       "source": "Choose where to save the stems",
       "state": "needs_review"
     },
+    "Export.SaveAs": {
+      "source": "Save as",
+      "state": "needs_review"
+    },
     "Export.SaveTo": {
       "source": "Save to",
+      "state": "needs_review"
+    },
+    "Export.SeparateFiles": {
+      "source": "Separate files",
       "state": "needs_review"
     },
     "Export.Stems": {

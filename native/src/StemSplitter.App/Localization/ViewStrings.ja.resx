@@ -832,6 +832,18 @@
     <value>フォーマット</value>
     <comment>Export sheet: label beside the WAV and M4A buttons (the audio file format).</comment>
   </data>
+  <data name="Export.SaveAs" xml:space="preserve">
+    <value>保存方法</value>
+    <comment>Export sheet: label beside the Separate files and One mixed file buttons (how the stems are saved, not where).</comment>
+  </data>
+  <data name="Export.SeparateFiles" xml:space="preserve">
+    <value>別々のファイル</value>
+    <comment>Export sheet, button after 'Save as': each stem in its own file.</comment>
+  </data>
+  <data name="Export.OneMixedFile" xml:space="preserve">
+    <value>1つにミックス</value>
+    <comment>Export sheet, button after 'Save as': the chosen stems mixed together in a single file.</comment>
+  </data>
   <data name="Export.Stems" xml:space="preserve">
     <value>ステム</value>
     <comment>Export sheet: label beside the switches for each stem (Drums, Bass, Other, Vocals).</comment>

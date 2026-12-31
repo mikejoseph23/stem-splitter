@@ -632,6 +632,10 @@
     <value>フォルダー{0}を作成できませんでした：{1}</value>
     <comment>Export error. {0} a folder path; {1} the system's error message.</comment>
   </data>
+  <data name="Export.NothingLeft" xml:space="preserve">
+    <value>すべてのステムが除外されているため、書き出すものがありません。</value>
+    <comment>Error of the export command when --except names every stem. Stems are the separated parts of a song.</comment>
+  </data>
   <data name="Load.NeedFileOrId" xml:space="preserve">
     <value>開くファイル、またはライブラリ内のトラックのIDを指定してください。</value>
     <comment>Load command error.</comment>

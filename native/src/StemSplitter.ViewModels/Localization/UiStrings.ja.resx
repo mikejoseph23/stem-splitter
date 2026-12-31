@@ -1020,6 +1020,18 @@
     <value>{0}個のステムを{1}に保存しました。</value>
     <comment>Export sheet, when it has finished. {0} is the number of stems; {1} is the folder's name (the song's title).</comment>
   </data>
+  <data name="Export.MixedDone" xml:space="preserve">
+    <value>ミックスしたファイルを{0}に保存しました。</value>
+    <comment>Export sheet, when one mixed file has been written. {0} is the folder's name (the song's title).</comment>
+  </data>
+  <data name="Export.SeparateNote" xml:space="preserve">
+    <value>ステムごとに別々のファイルになります。</value>
+    <comment>Export sheet, under the 'Save as' buttons when Separate files is chosen.</comment>
+  </data>
+  <data name="Export.MixedNote" xml:space="preserve">
+    <value>チェックを外したステムは含まれません。フェーダー、速度、キーは反映されません。</value>
+    <comment>Export sheet, under the 'Save as' buttons when One mixed file is chosen. The stem switches are just below. Key is the musical key (transpose). Room for about 65 characters on one line; longer text wraps.</comment>
+  </data>
   <data name="Format.Kilobytes" xml:space="preserve">
     <value>{0} KB</value>
     <comment>A file size in kilobytes. {0} is a whole number. Use your language's unit abbreviation.</comment>
