@@ -9,14 +9,14 @@
     "guide": "Lire le guide (en anglais)"
   },
   "screenshot": {
-    "label": "Capture d'écran",
+    "label": "La fenêtre de l'application",
     "live": "Direct",
     "file": "Fichier",
     "liveAlt": "La fenêtre de Stem Splitter à l'écoute en direct d'une autre app, basse coupée : la batterie, les autres et la voix continuent, chacun avec un fader, un bouton Muet et un bouton Solo.",
     "liveCaption": "Travaillez la basse sur ce qui joue : écoutez n'importe quelle app, comme un navigateur, et coupez sa basse.",
     "alt": "La fenêtre de Stem Splitter qui lit un morceau, voix coupée : la batterie, la basse et les autres continuent, chacun avec un fader, un bouton Muet et un bouton Solo, plus une tranche d'entrée et un fader master.",
     "caption": "Ouvrez un morceau et coupez la voix pour un karaoké.",
-    "demoCaption": "Essayez : lancez la lecture, coupez un stem ou mettez-le en solo, déplacez les faders. Cette démo est muette.",
+    "demoCaption": "Essayez : coupez un stem ou mettez-le en solo, déplacez les faders. Cette démo est muette.",
     "inTheApp": "Dans l'application"
   },
   "what": {

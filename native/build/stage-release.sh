@@ -15,8 +15,7 @@
 #   screenshot.png, icon.png           deploy/screenshot.png and deploy/icon.png, unchanged (the page's images)
 #   screenshot-live.png                deploy/screenshot-live.png: the app listening live, shown by every page
 #   screenshot-<lang>.png              the app in each further rendered language (deploy/), shown by <lang>/index.html
-#   demo-live.mp4                      deploy/demo-live.mp4: the short silent loop behind the Live tab, every page
-#   demo-window.js, demo-window.css    deploy/demo-window.*: the working copy of the window behind the File tab, written by
+#   demo-window.js, demo-window.css    deploy/demo-window.*: the working copy of the window in both tabs, written by
 #                                      scripts/build-web-demo.mjs. Staging stops when they are out of date.
 #   guide/index.html, guide/*.png      deploy/guide/: the user guide (English) and the screenshots it shows, unchanged
 #   web.config                         deploy/web.config, unchanged
@@ -122,8 +121,8 @@ fi
 python3 -I "$STAGING_PY" check-i18n --i18n "$DEPLOY_DIR/i18n" --template "$DEPLOY_DIR/index.html" "${LANG_ARGS[@]+"${LANG_ARGS[@]}"}" \
   || die "the page's catalogs in deploy/i18n are not right (see above)."
 [[ -f "$DEPLOY_DIR/web.config" ]] || die "deploy/web.config not found."
-# The page's images and clips: icon.png, screenshot-live.png, one screenshot per rendered language (screenshot.png
-# for English, screenshot-<lang>.png for the others), the Live tab's clip and the File tab's demo, all at the folder root.
+# The page's images: icon.png, screenshot-live.png, one screenshot per rendered language (screenshot.png
+# for English, screenshot-<lang>.png for the others), and the demo in both tabs, all at the folder root.
 IMAGES=()
 while IFS= read -r img; do [[ -n "$img" ]] && IMAGES+=("$img"); done \
   < <(python3 -I "$STAGING_PY" images --i18n "$DEPLOY_DIR/i18n" "${LANG_ARGS[@]+"${LANG_ARGS[@]}"}")
@@ -277,7 +276,7 @@ FEEDS=(--feed "$(feed_filename osx-arm64)" --feed "$(feed_filename osx-x64)" --f
 python3 -I "$STAGING_PY" check-staged "$UPLOAD_DIR" --version "$VERSION" "${DOWNLOADS[@]}" "${FEEDS[@]}" --i18n "$DEPLOY_DIR/i18n" \
   "${LANG_ARGS[@]+"${LANG_ARGS[@]}"}" \
   || die "the staged folder is not right (see above)."
-say "page: each download's link, size and SHA-256 match its file; images, clip and demo present; the guide and its pictures present; web.config comment-free, no mimeMap"
+say "page: each download's link, size and SHA-256 match its file; images and demo present; the guide and its pictures present; web.config comment-free, no mimeMap"
 
 step "Staged"
 (cd "$UPLOAD_DIR" && find . -type f ! -name .DS_Store | sed 's|^\./||' | sort | while read -r f; do printf "  %-40s %s bytes\n" "$f" "$(size_of "$f")"; done)

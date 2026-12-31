@@ -1,6 +1,6 @@
 /* The window's words, by the names they have in the app's catalogs (ViewStrings.resx and UiStrings.resx).
 
-     STEM.t('Main.OfDuration', '3:03')       the text, with {0}, {1}… filled in
+     STEM.t('Main.OfDuration', '3:03')       the text, with {0}, {1}… filled in ({0:0.0} takes a number as it is given)
      STEM.count('Export.Size', 4, '129 MB')  its .One or .Other form; {0} is the number
      STEM.use('fr')                          another language, when STEM.languages has it (the website's demo does)
      STEM.point('3.5')                       a number with the language's decimal sign
@@ -11,6 +11,9 @@
   STEM.words = {
     'Main.TrackMeta.One': '{0} stem, separated by {1}',
     'Main.TrackMeta.Other': '{0} stems, separated by {1}',
+    'Main.LiveTitle': 'Live: {0}',
+    'Main.LiveMeta.One': '{0} stem, separated as it plays',
+    'Main.LiveMeta.Other': '{0} stems, separated as it plays',
     'Main.ListenLive': 'Live audio',
     'Main.ListenLiveTip': 'Split what\'s playing in another app, or coming in from a device.',
     'Main.OpenSong': 'Open song',
@@ -36,6 +39,13 @@
     'Main.LoopNone': 'Loop',
     'Main.CountIn': 'Count-in',
     'Main.Seek': 'Seek',
+    'Main.ListeningTo': 'Listening to',
+    'Main.Captured': '{0} captured',
+    'Main.StopListening': 'Stop listening',
+    'Main.StopListeningTip': 'Stop, and let the original play again',
+    'Live.DelayBehind': 'Stems play {0} after {1}.',
+    'Live.DelayFixed': 'The delay stays the same for the whole session.',
+    'Live.NotKeepingStems': 'Not keeping stems',
     'Recorder.Record': 'Record',
     'Recorder.ToggleName': 'Record or stop recording',
     'Recorder.Tip': 'Record what you hear, your input included, to a file',
@@ -43,6 +53,9 @@
     'Status.EveryStemReady': 'Every stem is ready to the end',
     'Status.PlayedToEnd': 'Played to the end',
     'Status.PlayAgain': 'Press Space to play it again',
+    'Status.LiveFrom': 'Live from {0}',
+    'Status.Behind': '{0} delay',
+    'Status.Ready': 'Ready for a song',
     'Stem.drums': 'Drums',
     'Stem.bass': 'Bass',
     'Stem.other': 'Other',
@@ -95,6 +108,7 @@
     'Export.Cancel': 'Cancel',
     'Export.DoneButton': 'Done',
     'Recorder.RevealMac': 'Show in Finder',
+    'Format.SecondsShort': '{0:0.0} s',
     'Format.Kilobytes': '{0} KB',
     'Format.Megabytes': '{0} MB',
     'Format.Gigabytes': '{0} GB',
@@ -103,7 +117,7 @@
   let sign = '.';
   STEM.t = (key, ...values) => {
     if (!(key in STEM.words)) throw new Error(`No words for ${key}`);
-    return STEM.words[key].replace(/\{(\d)\}/g, (_, n) => values[n]);
+    return STEM.words[key].replace(/\{(\d)(?::[^}]*)?\}/g, (_, n) => values[n]);
   };
   STEM.count = (key, n, ...values) => STEM.t(`${key}.${n === 1 ? 'One' : 'Other'}`, n, ...values);
   STEM.point = (text) => String(text).replace('.', sign);

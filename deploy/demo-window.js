@@ -4,6 +4,9 @@
   STEM.words = {
     'Main.TrackMeta.One': '{0} stem, separated by {1}',
     'Main.TrackMeta.Other': '{0} stems, separated by {1}',
+    'Main.LiveTitle': 'Live: {0}',
+    'Main.LiveMeta.One': '{0} stem, separated as it plays',
+    'Main.LiveMeta.Other': '{0} stems, separated as it plays',
     'Main.ListenLive': 'Live audio',
     'Main.ListenLiveTip': 'Split what\'s playing in another app, or coming in from a device.',
     'Main.OpenSong': 'Open song',
@@ -29,6 +32,13 @@
     'Main.LoopNone': 'Loop',
     'Main.CountIn': 'Count-in',
     'Main.Seek': 'Seek',
+    'Main.ListeningTo': 'Listening to',
+    'Main.Captured': '{0} captured',
+    'Main.StopListening': 'Stop listening',
+    'Main.StopListeningTip': 'Stop, and let the original play again',
+    'Live.DelayBehind': 'Stems play {0} after {1}.',
+    'Live.DelayFixed': 'The delay stays the same for the whole session.',
+    'Live.NotKeepingStems': 'Not keeping stems',
     'Recorder.Record': 'Record',
     'Recorder.ToggleName': 'Record or stop recording',
     'Recorder.Tip': 'Record what you hear, your input included, to a file',
@@ -36,6 +46,9 @@
     'Status.EveryStemReady': 'Every stem is ready to the end',
     'Status.PlayedToEnd': 'Played to the end',
     'Status.PlayAgain': 'Press Space to play it again',
+    'Status.LiveFrom': 'Live from {0}',
+    'Status.Behind': '{0} delay',
+    'Status.Ready': 'Ready for a song',
     'Stem.drums': 'Drums',
     'Stem.bass': 'Bass',
     'Stem.other': 'Other',
@@ -88,6 +101,7 @@
     'Export.Cancel': 'Cancel',
     'Export.DoneButton': 'Done',
     'Recorder.RevealMac': 'Show in Finder',
+    'Format.SecondsShort': '{0:0.0} s',
     'Format.Kilobytes': '{0} KB',
     'Format.Megabytes': '{0} MB',
     'Format.Gigabytes': '{0} GB',
@@ -96,7 +110,7 @@
   let sign = '.';
   STEM.t = (key, ...values) => {
     if (!(key in STEM.words)) throw new Error(`No words for ${key}`);
-    return STEM.words[key].replace(/\{(\d)\}/g, (_, n) => values[n]);
+    return STEM.words[key].replace(/\{(\d)(?::[^}]*)?\}/g, (_, n) => values[n]);
   };
   STEM.count = (key, n, ...values) => STEM.t(`${key}.${n === 1 ? 'One' : 'Other'}`, n, ...values);
   STEM.point = (text) => String(text).replace('.', sign);
@@ -184,35 +198,64 @@
 })();
 (function () {
   const STEM = (window.STEM = window.STEM || {});
-  STEM.song = { title: 'Practice Track', model: 'htdemucs', duration: 183, bpm: 124, firstBeat: 0.36, chunkSeconds: 10, stems: ['drums', 'bass', 'other', 'vocals'] };
   const noise = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
   const near = (t, middle, width) => Math.exp(-(((t - middle) / width) ** 4));
   const shape = (t, duration) => {
+    if (duration === Infinity) return 1;
     if (t < 3 || t > duration - 0.3) return 0.02;
     if (t < 11) return 0.5 + 0.12 * noise(Math.floor(t));
     const thin = near(t, 41, 7) + near(t, 95, 7) + near(t, 144, 7);
     return 1 - thin * (0.3 + 0.35 * noise(Math.floor(t / 1.6) + 7));
   };
+  const since = (b, every, at = 0) => (((b - at) % every) + every) % every;
+  const drums = (hits) => (b) => Math.max(...hits.map(([every, at, level, fade]) => {
+    const age = since(b, every, at);
+    return level * (0.84 + 0.16 * noise(Math.round((b - age) * 4) + every * 31)) * Math.exp(-age * fade);
+  }));
+  const held = (beats, level, spread, seed) => (b) => {
+    const n = Math.floor(b / beats), age = since(b, beats);
+    return level * (1 - spread + spread * noise(n + seed)) * (0.86 + 0.14 * Math.exp(-age * 3)) * Math.min(1, age * 20 + 0.6);
+  };
+  const sung = (beats, level, seed) => (b) => {
+    const line = Math.floor(b / beats), at = since(b, beats) - 0.5, long = beats * (0.58 + 0.24 * noise(line + seed));
+    if (at < 0 || at > long || noise(line * 3 + seed) < 0.12) return level * 0.04 * (0.6 + 0.4 * noise(Math.floor(b)));
+    const syllable = Math.floor(at * 1.5), age = at * 1.5 - syllable;
+    const arc = 0.72 + 0.28 * Math.sin(Math.PI * Math.min(1, at / long + 0.12));
+    return level * arc * (0.55 + 0.45 * noise(line * 17 + syllable + seed)) * Math.min(1, 0.35 + age * 5) * (1 - 0.3 * age);
+  };
+  const rock = {
+    drums: drums([[2, 0, 0.62, 3.2], [2, 1, 0.55, 3.6], [8, 2.5, 0.46, 4], [0.5, 0, 0.13, 2.5], [32, 31.25, 0.5, 5], [32, 31.5, 0.54, 5], [32, 31.75, 0.58, 5]]),
+    bass: held(1, 0.36, 0.2, 40),
+    other: (b) => Math.max(held(4, 0.17, 0.25, 50)(b) * (1 + 0.12 * Math.sin(b * 1.1)), drums([[2, 0.5, 0.24, 1.3], [4, 3, 0.2, 1.3]])(b)),
+    vocals: sung(8, 0.42, 90),
+  };
+  const slow = {
+    drums: drums([[4, 0, 0.5, 2], [4, 1.75, 0.34, 3], [4, 2.5, 0.44, 2.4], [2, 1, 0.45, 2.6], [1, 0.66, 0.12, 3], [1, 0, 0.09, 3]]),
+    bass: held(2, 0.33, 0.16, 12),
+    other: (b) => Math.max(held(8, 0.09, 0.2, 21)(b), drums([[1, 0.5, 0.2, 2.2], [4, 3.25, 0.17, 2]])(b)),
+    vocals: sung(6, 0.34, 153),
+  };
+  const stems = ['drums', 'bass', 'other', 'vocals'];
+  STEM.song = { title: 'Practice Track', model: 'htdemucs', duration: 183, bpm: 124, firstBeat: 0.36, chunkSeconds: 10, stems, voices: rock };
+  STEM.live = { source: 'Google Chrome', delay: '8.5', start: 97, duration: Infinity, bpm: 92, firstBeat: 0, stems, voices: slow };
   STEM.createSimulatedPlayer = function (song) {
     const beatSeconds = 60 / song.bpm;
-    let at = 0, since = 0, playing = false;
+    let at = 0, from = 0, playing = false;
     let mix = { gains: song.stems.map(() => 1), master: 1, speed: 1, key: 0 };
     const now = () => performance.now() / 1000;
     const position = () => {
       if (!playing) return at;
-      const t = at + (now() - since) * mix.speed;
+      const t = at + (now() - from) * mix.speed;
       if (t < song.duration) return t;
       playing = false;
       return (at = song.duration);
     };
-    const settle = () => { at = position(); since = now(); };
-    const voices = {
-      drums: (t, b) => { const hit = b % 1, half = (b * 2) % 1; return Math.max(0.8 * Math.exp(-hit * 5), 0.3 * Math.exp(-half * 7)) * (0.85 + 0.15 * noise(Math.floor(b))); },
-      bass: (t, b) => (0.34 + 0.16 * noise(Math.floor(b))) * (0.75 + 0.25 * Math.exp(-(b % 1) * 2)),
-      other: (t, b) => 0.16 + 0.12 * noise(Math.floor(b / 2) + 50) + 0.05 * Math.sin(t * 5),
-      vocals: (t, b) => ((b / 8) % 1 < 0.72 ? (0.3 + 0.2 * noise(Math.floor(b * 1.5) + 90)) * (0.7 + 0.3 * Math.abs(Math.sin(t * 6.3))) : 0.01),
+    const settle = () => { at = position(); from = now(); };
+    const levelsAt = (t) => {
+      const b = Math.max(0, (t - song.firstBeat) / beatSeconds), full = shape(t, song.duration);
+      const stems = song.stems.map((name, i) => song.voices[name](b) * full * mix.gains[i]);
+      return { stems, master: Math.hypot(...stems) * mix.master };
     };
-    const own = (name, t) => (voices[name] || voices.other)(t, Math.max(0, (t - song.firstBeat) / beatSeconds)) * shape(t, song.duration);
     return {
       duration: song.duration,
       get position() { return position(); },
@@ -220,7 +263,7 @@
       play() {
         if (playing) return;
         if (at >= song.duration) at = 0;
-        since = now();
+        from = now();
         playing = true;
       },
       pause() { settle(); playing = false; },
@@ -228,10 +271,9 @@
       setMix(next) { settle(); mix = next; },
       levels() {
         const t = position();
-        if (!playing) return { stems: song.stems.map(() => 0), master: 0 };
-        const stems = song.stems.map((name, i) => own(name, t) * mix.gains[i]);
-        return { stems, master: Math.hypot(...stems) * mix.master };
+        return playing ? levelsAt(t) : { stems: song.stems.map(() => 0), master: 0 };
       },
+      levelsAt,
       peaks(columns) {
         return Array.from({ length: columns }, (_, c) => {
           const s = shape((c + 0.5) / columns * song.duration, song.duration);
@@ -260,12 +302,12 @@
     <header class="st-top">
       <span class="st-lights" aria-hidden="true"><i></i><i></i><i></i></span>
       <div class="st-brand"><span class="st-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="st-gear">Stem Splitter</span></div>
-      <div class="st-title"><div class="st-song">${esc(song.title)}</div><div class="st-meta">${STEM.count('Main.TrackMeta', song.stems.length, esc(song.model))}</div></div>
-      <div class="st-status" role="status"><i class="st-lamp"></i><div><div class="st-gear" data-ref="status"></div><div class="st-sub" data-ref="statusSub"></div></div><b></b></div>
+      <div class="st-title"><div class="st-song" data-ref="title"></div><div class="st-meta" data-ref="meta"></div></div>
+      <div class="st-status" role="status"><i class="st-lamp" data-ref="lamp"></i><div><div class="st-gear" data-ref="status"></div><div class="st-sub" data-ref="statusSub"></div></div><b></b></div>
       <div class="st-headkeys">${V.headKeys()}</div>
     </header>`;
   V.headKeys = () => [
-    idle('st-key', `${icon('live', 19)}${t('Main.ListenLive')}`, { tip: t('Main.ListenLiveTip') }),
+    idle('st-key st-listen', `${icon('live', 19)}${t('Main.ListenLive')}`, { tip: t('Main.ListenLiveTip') }),
     idle('st-key', `${icon('open', 19)}${t('Main.OpenSong')}`),
     idle('st-key', `${icon('library', 19)}${t('Main.Library')}${cap('L')}`, { key: 'l' }),
     idle('st-key st-square', icon('sliders'), { label: t('Main.Settings'), tip: t('Main.SettingsTip') }),
@@ -278,8 +320,10 @@
       <button type="button" class="st-key st-step" data-press="${up}" aria-label="${upLabel}"><span class="st-plus">+</span></button>
       ${cap(downKey)}<span class="st-steplabel">${label}</span>${cap(upKey)}
     </div>`;
+  V.recorder = () => `
+      <div class="st-recorder">${idle('st-record', '<i></i>', { label: t('Recorder.ToggleName'), tip: t('Recorder.Tip') })}<div><div class="st-reclabel">${t('Recorder.Record')}</div><div class="st-gear st-rectime">${point('0:00.0')}</div></div></div>`;
   V.transport = (song) => `
-    <section class="st-transport st-panel">
+    <section class="st-transport st-panel" data-ref="transport">
       <div class="st-keys">
         ${big('back', 'back', t('Main.Back5'), '←')}
         <div class="st-playbox"><button type="button" class="st-play" data-press="play" aria-label="${t('Main.PlayPause')}">${icon('play', 38, { fill: true, cls: 'st-when-paused' })}${icon('pause', 38, { fill: true, cls: 'st-when-playing' })}</button>${cap(t('Main.KeySpace'))}</div>
@@ -293,7 +337,7 @@
         <div class="st-looprow">${idle('st-quiet st-off', `${icon('loop', 16, { stroke: 2 })}<span class="st-gear">${t('Main.LoopNone')}</span>`)}${idle('st-quiet', `${icon('metronome', 16, { stroke: 2 })}<span class="st-gear">${song.bpm}</span>`, { label: `${t('Main.CountIn')}, ${song.bpm}` })}</div>
       </div>
       <div class="st-wave" data-ref="wave" role="slider" tabindex="0" aria-label="${t('Main.Seek')}" aria-valuemin="0" aria-valuemax="${song.duration}"><canvas></canvas></div>
-      <div class="st-recorder">${idle('st-record', '<i></i>', { label: t('Recorder.ToggleName'), tip: t('Recorder.Tip') })}<div><div class="st-reclabel">${t('Recorder.Record')}</div><div class="st-gear st-rectime">${point('0:00.0')}</div></div></div>
+      ${V.recorder()}
     </section>`;
   const top = (db) => `calc(var(--cap) / 2 + (100% - var(--cap)) * ${(1 - L.dbToPos(db)).toFixed(4)})`;
   V.fader = (id, label) => `
@@ -345,6 +389,7 @@
       <div class="st-main">
         ${V.topBar(song)}
         ${V.transport(song)}
+        ${V.livePanel(STEM.live)}
         <div class="st-mixer"><div class="st-strips">${song.stems.map(V.strip).join('')}</div><div class="st-rule"></div>${V.inputStrip()}${V.masterStrip()}</div>
         ${V.deviceBar()}
       </div>
@@ -366,18 +411,23 @@
         }).join('');
         cells = [...el.children];
         lit = 0; mark = -1;
+        this.paint();
       },
+      forget() { db = peak = -Infinity; },
       push(level, now, dt) {
         const target = level > 0 ? 20 * Math.log10(level) : -Infinity;
         db = target >= db ? target : Math.max(target, db - 28 * dt);
         if (db >= peak) { peak = db; peakAt = now; } else if (now - peakAt > 1.3) peak = Math.max(db, peak - 20 * dt);
+        return peak > FLOOR;
+      },
+      paint() {
         const n = cells.length, nextLit = Math.round(share(db) * n);
         const nextMark = peak > FLOOR ? L.clamp(Math.round(share(peak) * n) - 1, 0, n - 1) : -1;
-        if (nextLit !== lit || nextMark !== mark) {
-          for (let i = 0; i < n; i++) cells[i].classList.toggle('st-on', i < nextLit || i === nextMark);
-          lit = nextLit; mark = nextMark;
-        }
-        return peak > FLOOR;
+        if (nextLit === lit && nextMark === mark) return;
+        const set = (i) => { if (cells[i]) cells[i].classList.toggle('st-on', i < nextLit || i === nextMark); };
+        for (let i = Math.min(lit, nextLit); i < Math.max(lit, nextLit); i++) set(i);
+        set(mark); set(nextMark);
+        lit = nextLit; mark = nextMark;
       },
     };
   }
@@ -385,6 +435,9 @@
     const w = canvas.offsetWidth, h = canvas.offsetHeight;
     if (!w || !h) return;
     const k = Math.max(1, scale * (window.devicePixelRatio || 1));
+    const looks = [w, h, k, Math.round(L.clamp(position / song.duration, 0, 1) * w * k), hover].join();
+    if (canvas.stLooks === looks) return;
+    canvas.stLooks = looks;
     if (canvas.width !== Math.round(w * k) || canvas.height !== Math.round(h * k)) { canvas.width = Math.round(w * k); canvas.height = Math.round(h * k); }
     const c = canvas.getContext('2d');
     c.setTransform(k, 0, 0, k, 0, 0);
@@ -427,7 +480,7 @@
     }
   }
   STEM.mount = function (element, options = {}) {
-    const song = STEM.song, player = options.player || STEM.createSimulatedPlayer(song), keys = options.keys === undefined ? 'focus' : options.keys;
+    const song = STEM.song, songPlayer = options.player || STEM.createSimulatedPlayer(song), livePlayer = STEM.createSimulatedPlayer(STEM.live), keys = options.keys === undefined ? 'focus' : options.keys;
     const root = document.createElement('div');
     root.className = `stem-app${options.embedded ? ' st-embedded' : ''}`;
     root.setAttribute('role', 'group');
@@ -439,11 +492,13 @@
     const win = $('.st-window'), canvas = $('.st-wave canvas'), box = $('.st-sheetbox'), list = $('.st-list'), others = ref('others'), bubble = $('.st-answer');
     if (options.embedded) $$('[data-fader]').forEach((el) => el.removeAttribute('title'));
     const meters = Object.fromEntries($$('[data-meter]').map((el) => [el.dataset.meter, meter(el)]));
-    const fresh = () => ({ stems: song.stems.map((name) => ({ name, gainDb: 0, mute: false, solo: false })), masterDb: 0, inputDb: 0, soloOthersDb: L.DB_MIN, speed: 1, key: 0, sheet: null });
-    const app = { state: fresh(), player, song, root, onChange: null };
-    let scale = 1, hover = null, scrub = null, frame = 0, last = 0, returnTo = null;
+    const fresh = () => ({ stems: song.stems.map((name) => ({ name, gainDb: 0, mute: false, solo: false })), masterDb: 0, inputDb: 0, soloOthersDb: L.DB_MIN, speed: 1, key: 0, sheet: null, live: false });
+    let player = songPlayer, held = false;
+    const app = { state: fresh(), song, root, onChange: null, get player() { return player; }, get held() { return held; } };
+    let scale = 1, hover = null, scrub = null, frame = 0, later = 0, last = 0, ran = false, returnTo = null;
     const text = (el, value) => { if (el.textContent !== value) el.textContent = value; };
     const channel = (id) => (id === 'master' ? ['masterDb', app.state] : id === 'input' ? ['inputDb', app.state] : ['gainDb', app.state.stems.find((s) => s.name === id)]);
+    const running = () => held || player.playing;
     const gain = (id) => { const [field, owner] = channel(id); return owner[field]; };
     function draw() {
       const s = app.state, anySolo = s.stems.some((x) => x.solo), soft = s.soloOthersDb > L.DB_MIN;
@@ -465,6 +520,8 @@
         el.setAttribute('aria-valuetext', `${point(L.dbText(db))} dB`);
         text($(`[data-db="${el.dataset.fader}"]`), point(L.dbText(db)));
       }
+      text(ref('title'), s.live ? t('Main.LiveTitle', STEM.live.source) : song.title);
+      text(ref('meta'), s.live ? STEM.count('Main.LiveMeta', song.stems.length) : STEM.count('Main.TrackMeta', song.stems.length, song.model));
       const canClear = s.stems.some((x) => x.mute || x.solo), canReset = canClear || s.masterDb !== 0 || s.stems.some((x) => x.gainDb !== 0);
       const off = { clear: !canClear, reset: !canReset, slower: s.speed <= 0.5, faster: s.speed >= 1.25, lower: s.key <= -6, higher: s.key >= 6, speedReset: s.speed === 1, keyReset: s.key === 0 };
       for (const [name, value] of Object.entries(off)) $(`[data-press="${name}"]`).disabled = value;
@@ -477,8 +534,9 @@
       wake();
     }
     function drawTime() {
+      root.classList.toggle('st-playing', running());
+      if (app.state.live) { STEM.drawLive(app, { text, ref, running: running() }); return; }
       const at = scrub ?? player.position, ended = !player.playing && player.position >= song.duration;
-      root.classList.toggle('st-playing', player.playing);
       text(ref('clock'), L.timeText(at));
       text(ref('status'), ended ? t('Status.PlayedToEnd') : t('Status.FullySeparated'));
       text(ref('statusSub'), ended ? t('Status.PlayAgain') : t('Status.EveryStemReady'));
@@ -490,17 +548,29 @@
       frame = 0;
       const now = performance.now() / 1000, dt = Math.min(0.1, now - last);
       last = now;
-      const levels = player.levels();
+      if (options.repeat && ran && !player.playing && player.position >= song.duration) { player.seek(0); player.play(); }
+      const push = (levels, at, step) => [...song.stems.map((name, i) => meters[name].push(levels.stems[i], at, step)), meters.master.push(levels.master, at, step)].some(Boolean);
       let moving = false;
-      song.stems.forEach((name, i) => { if (meters[name].push(levels.stems[i], now, dt)) moving = true; });
-      if (meters.master.push(levels.master, now, dt)) moving = true;
+      if (!held) { ran = player.playing; moving = push(player.levels(), now, dt); }
+      else if (player.levelsAt) {
+        Object.values(meters).forEach((m) => m.forget());
+        for (let i = 90; i >= 0; i--) push(player.levelsAt(Math.max(0, player.position - i / 30)), now - i / 30, 1 / 30);
+      }
+      Object.values(meters).forEach((m) => m.paint());
       drawTime();
-      if (moving || player.playing) wake();
+      if (!held && (moving || player.playing)) later = setTimeout(wake, 26);
     }
-    function wake() { if (!frame) frame = requestAnimationFrame(tick); }
+    function wake() { clearTimeout(later); if (!frame) frame = requestAnimationFrame(tick); }
+    app.hold = (on) => {
+      if (on === held || (on && !player.playing)) return;
+      if (on) player.pause();
+      held = on;
+      if (!on) player.play();
+      wake();
+    };
     const changed = () => { draw(); if (app.onChange) app.onChange(app); };
     const presses = {
-      play: () => (player.playing ? player.pause() : player.play()),
+      play: () => { if (held) held = false; else if (player.playing) player.pause(); else player.play(); },
       back: () => player.seek(player.position - 5),
       forward: () => player.seek(player.position + 5),
       slower: () => { app.state.speed = L.snapSpeed(app.state.speed - 0.05); },
@@ -543,9 +613,16 @@
       if (had) (returnTo || root).focus({ preventScroll: true });
       changed();
     };
-    app.apply = ({ position = 86, playing = false, stems = {}, ...rest } = {}) => {
+    app.apply = ({ live = false, position = live ? STEM.live.start : 86, playing = false, stems = {}, ...rest } = {}) => {
       app.closeSheet();
-      app.state = Object.assign(fresh(), rest);
+      player.pause();
+      held = ran = false;
+      player = live ? livePlayer : songPlayer;
+      root.classList.toggle('st-live', live);
+      ref('transport').hidden = live;
+      ref('live').hidden = !live;
+      Object.values(meters).forEach((m) => m.build());
+      app.state = Object.assign(fresh(), rest, { live });
       app.state.stems.forEach((s) => Object.assign(s, stems[s.name]));
       player.seek(position);
       if (playing) player.play(); else player.pause();
@@ -587,6 +664,7 @@
     root.addEventListener('click', (e) => {
       const quiet = e.target.closest('[data-idle]');
       pressed = e.target.closest('button') || root;
+      if (quiet && app.state.live && !running() && quiet.matches('.st-listen')) { app.press('play'); return; }
       if (quiet) { app.answer(); return; }
       const press = e.target.closest('[data-press]'), act = e.target.closest('[data-act]'), other = e.target.closest('[data-others]');
       if (press) app.press(press.dataset.press, press.dataset.n);
@@ -646,7 +724,7 @@
     function onKey(e) {
       if (!hasKeys() || e.defaultPrevented || elsewhere(e)) return;
       const used = () => { e.preventDefault(); return true; }, sheet = app.state.sheet;
-      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'e') { used(); if (!sheet) app.press('export'); return; }
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'e' && !app.state.live) { used(); if (!sheet) app.press('export'); return; }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (!list.hidden) {
         const rows = [...list.children], at = rows.indexOf(document.activeElement), next = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: rows.length - 1 }[e.key];
@@ -666,11 +744,11 @@
       const quiet = options.answer && $$('[data-idle]').find((b) => b.dataset.idle && b.dataset.idle === e.key.toLowerCase());
       if (quiet) { used(); pressed = quiet; app.answer(); return; }
       const digit = /^(Digit|Numpad)\d$/.test(e.code) ? +e.code.slice(-1) : -1;
-      const name = { ' ': 'play', ArrowLeft: 'back', ArrowRight: 'forward', '-': 'slower', '+': 'faster', '=': 'faster', '[': 'lower', ']': 'higher' }[e.key]
+      const name = (!app.state.live && { ' ': 'play', ArrowLeft: 'back', ArrowRight: 'forward', '-': 'slower', '+': 'faster', '=': 'faster', '[': 'lower', ']': 'higher' }[e.key])
         || (digit === 0 && !e.shiftKey ? 'clear' : digit > 0 && digit <= song.stems.length ? (e.shiftKey ? 'solo' : 'mute') : null);
       if (name) { used(); app.press(name, digit); }
     }
-    function onKeyUp(e) { if (e.key === ' ' && hasKeys() && !app.state.sheet && list.hidden && !elsewhere(e)) e.preventDefault(); }
+    function onKeyUp(e) { if (e.key === ' ' && !app.state.live && hasKeys() && !app.state.sheet && list.hidden && !elsewhere(e)) e.preventDefault(); }
     const target = keys === 'page' ? document : root;
     target.addEventListener('keydown', onKey);
     target.addEventListener('keyup', onKeyUp);
@@ -704,15 +782,72 @@
       app.closeSheet();
       sizes.disconnect();
       cancelAnimationFrame(frame);
+      clearTimeout(later);
       frame = -1;
       clearTimeout(gliding);
       clearTimeout(answering);
       target.removeEventListener('keydown', onKey);
       target.removeEventListener('keyup', onKeyUp);
-      player.dispose();
+      songPlayer.dispose();
+      livePlayer.dispose();
       root.remove();
     };
     app.apply(options.state);
+    return app;
+  };
+})();
+(function () {
+  const STEM = window.STEM, { icon, logic: L, t, point, views: V } = STEM;
+  const delay = () => t('Format.SecondsShort', point(STEM.live.delay));
+  V.livePanel = (live) => `
+    <section class="st-livepanel st-panel" data-ref="live" hidden>
+      <div class="st-source">
+        <span class="st-tally" aria-hidden="true"><i data-ref="tally"></i></span>
+        <div><div class="st-small">${t('Main.ListeningTo')}</div>
+          <div class="st-sourcename">${V.sourceIcon()}<span class="st-gear">${live.source}</span></div>
+          <div class="st-small st-delay" title="${t('Live.DelayFixed')}">${t('Live.DelayBehind', delay(), live.source)}</div></div>
+      </div>
+      <div class="st-facts"><span class="st-kept"><i></i>${t('Live.NotKeepingStems')}</span><span class="st-gear" data-ref="captured"></span></div>
+      <button type="button" class="st-key st-large st-stop" data-press="play">
+        <span class="st-when-playing" title="${t('Main.StopListeningTip')}"><i></i>${t('Main.StopListening')}</span>
+        <span class="st-when-paused">${icon('live', 22)}${t('Main.ListenLive')}</span></button>
+      ${V.recorder()}
+    </section>`;
+  V.sourceIcon = () => '<i class="st-sourceicon" aria-hidden="true"></i>';
+  STEM.drawLive = (app, { text, ref, running }) => {
+    const at = app.player.position;
+    text(ref('status'), running ? t('Status.LiveFrom', STEM.live.source) : t('Status.Ready'));
+    text(ref('statusSub'), running ? t('Status.Behind', delay()) : '');
+    text(ref('captured'), t('Main.Captured', L.timeText(at)));
+    const glow = !running || app.held ? '' : (Math.round((0.8 - 0.2 * Math.cos(at / 2.2 * 2 * Math.PI)) * 25) / 25).toFixed(2);
+    for (const lamp of [ref('lamp'), ref('tally')]) if (lamp.style.opacity !== String(glow && +glow)) lamp.style.opacity = glow;
+  };
+})();
+(function () {
+  const STEM = window.STEM;
+  STEM.autoplay = function (app) {
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let seen = false, still = calm.matches;
+    const sync = () => app.hold(still || !seen || document.hidden);
+    const look = new IntersectionObserver((entries) => { seen = entries[entries.length - 1].intersectionRatio >= 0.2; sync(); }, { threshold: [0, 0.2] });
+    const calmer = () => {
+      still = calm.matches;
+      if (still && !app.state.live && (app.held || app.player.playing)) app.press('play');
+      sync();
+    };
+    const { onChange, destroy } = app;
+    app.onChange = (a) => { if (!app.held) still = false; if (onChange) onChange(a); };
+    app.destroy = () => {
+      look.disconnect();
+      document.removeEventListener('visibilitychange', sync);
+      calm.removeEventListener('change', calmer);
+      destroy();
+    };
+    if (!still || app.state.live) app.player.play();
+    sync();
+    look.observe(app.root);
+    document.addEventListener('visibilitychange', sync);
+    calm.addEventListener('change', calmer);
     return app;
   };
 })();
@@ -797,6 +932,9 @@ Object.assign(STEM.languages, {
 "fr": {
 "Main.TrackMeta.One": "{0} stem, séparé par {1}",
 "Main.TrackMeta.Other": "{0} stems, séparés par {1}",
+"Main.LiveTitle": "En direct : {0}",
+"Main.LiveMeta.One": "{0} stem, séparé pendant la lecture",
+"Main.LiveMeta.Other": "{0} stems, séparés pendant la lecture",
 "Main.ListenLive": "Audio en direct",
 "Main.ListenLiveTip": "Séparer ce que joue une autre application ou ce qui arrive d'un périphérique.",
 "Main.OpenSong": "Ouvrir un morceau",
@@ -822,6 +960,13 @@ Object.assign(STEM.languages, {
 "Main.LoopNone": "Boucle",
 "Main.CountIn": "Décompte",
 "Main.Seek": "Aller à une position",
+"Main.ListeningTo": "Écoute de",
+"Main.Captured": "{0} de capture",
+"Main.StopListening": "Arrêter l'écoute",
+"Main.StopListeningTip": "Arrêter et rétablir le son d'origine",
+"Live.DelayBehind": "Les stems jouent {0} après {1}.",
+"Live.DelayFixed": "Le décalage reste le même pendant toute la session.",
+"Live.NotKeepingStems": "Stems non conservés",
 "Recorder.Record": "Enregistrer",
 "Recorder.ToggleName": "Enregistrer ou arrêter l'enregistrement",
 "Recorder.Tip": "Enregistrer dans un fichier ce que vous entendez, votre entrée comprise",
@@ -829,6 +974,9 @@ Object.assign(STEM.languages, {
 "Status.EveryStemReady": "Tous les stems sont prêts jusqu'à la fin",
 "Status.PlayedToEnd": "Lu jusqu'à la fin",
 "Status.PlayAgain": "Appuyez sur Espace pour le relire",
+"Status.LiveFrom": "En direct depuis {0}",
+"Status.Behind": "{0} de décalage",
+"Status.Ready": "Prêt pour un morceau",
 "Stem.drums": "Batterie",
 "Stem.bass": "Basse",
 "Stem.other": "Autres",
@@ -881,6 +1029,7 @@ Object.assign(STEM.languages, {
 "Export.Cancel": "Annuler",
 "Export.DoneButton": "Terminé",
 "Recorder.RevealMac": "Afficher dans le Finder",
+"Format.SecondsShort": "{0:0.0} s",
 "Format.Kilobytes": "{0} Ko",
 "Format.Megabytes": "{0} Mo",
 "Format.Gigabytes": "{0} Go"
@@ -888,6 +1037,9 @@ Object.assign(STEM.languages, {
 "de": {
 "Main.TrackMeta.One": "{0} Stem, getrennt mit {1}",
 "Main.TrackMeta.Other": "{0} Stems, getrennt mit {1}",
+"Main.LiveTitle": "Live: {0}",
+"Main.LiveMeta.One": "{0} Stem, getrennt während der Wiedergabe",
+"Main.LiveMeta.Other": "{0} Stems, getrennt während der Wiedergabe",
 "Main.ListenLive": "Live-Audio",
 "Main.ListenLiveTip": "Trennt, was in einer anderen App spielt oder von einem Gerät hereinkommt.",
 "Main.OpenSong": "Song öffnen",
@@ -913,6 +1065,13 @@ Object.assign(STEM.languages, {
 "Main.LoopNone": "Schleife",
 "Main.CountIn": "Vorzähler",
 "Main.Seek": "Springen",
+"Main.ListeningTo": "Quelle",
+"Main.Captured": "{0} erfasst",
+"Main.StopListening": "Hören beenden",
+"Main.StopListeningTip": "Beenden und das Original wieder abspielen",
+"Live.DelayBehind": "Die Stems spielen {0} nach {1}.",
+"Live.DelayFixed": "Die Verzögerung bleibt für die ganze Sitzung gleich.",
+"Live.NotKeepingStems": "Stems werden nicht behalten",
 "Recorder.Record": "Aufnahme",
 "Recorder.ToggleName": "Aufnahme starten oder beenden",
 "Recorder.Tip": "Nimmt auf, was Sie hören, einschließlich Ihres Eingangs, in eine Datei",
@@ -920,6 +1079,9 @@ Object.assign(STEM.languages, {
 "Status.EveryStemReady": "Alle Stems sind bis zum Ende bereit",
 "Status.PlayedToEnd": "Bis zum Ende abgespielt",
 "Status.PlayAgain": "Leertaste zum erneuten Abspielen",
+"Status.LiveFrom": "Live von {0}",
+"Status.Behind": "{0} Verzögerung",
+"Status.Ready": "Bereit für einen Song",
 "Stem.drums": "Drums",
 "Stem.bass": "Bass",
 "Stem.other": "Andere",
@@ -972,6 +1134,7 @@ Object.assign(STEM.languages, {
 "Export.Cancel": "Abbrechen",
 "Export.DoneButton": "Fertig",
 "Recorder.RevealMac": "Im Finder zeigen",
+"Format.SecondsShort": "{0:0.0} s",
 "Format.Kilobytes": "{0} KB",
 "Format.Megabytes": "{0} MB",
 "Format.Gigabytes": "{0} GB"
@@ -979,6 +1142,9 @@ Object.assign(STEM.languages, {
 "es": {
 "Main.TrackMeta.One": "{0} stem, separado con {1}",
 "Main.TrackMeta.Other": "{0} stems, separados con {1}",
+"Main.LiveTitle": "En vivo: {0}",
+"Main.LiveMeta.One": "{0} stem, separado al reproducir",
+"Main.LiveMeta.Other": "{0} stems, separados al reproducir",
 "Main.ListenLive": "Audio en vivo",
 "Main.ListenLiveTip": "Separa lo que se reproduce en otra aplicación o lo que entra desde un dispositivo.",
 "Main.OpenSong": "Abrir canción",
@@ -1004,6 +1170,13 @@ Object.assign(STEM.languages, {
 "Main.LoopNone": "Bucle",
 "Main.CountIn": "Cuenta atrás",
 "Main.Seek": "Buscar posición",
+"Main.ListeningTo": "Escuchando",
+"Main.Captured": "Capturado: {0}",
+"Main.StopListening": "Dejar de escuchar",
+"Main.StopListeningTip": "Detener y dejar que el original vuelva a sonar",
+"Live.DelayBehind": "Los stems suenan {0} después de {1}.",
+"Live.DelayFixed": "El retraso es el mismo durante toda la sesión.",
+"Live.NotKeepingStems": "Sin conservar stems",
 "Recorder.Record": "Grabar",
 "Recorder.ToggleName": "Grabar o detener la grabación",
 "Recorder.Tip": "Graba en un archivo lo que oye, incluida su entrada",
@@ -1011,6 +1184,9 @@ Object.assign(STEM.languages, {
 "Status.EveryStemReady": "Todos los stems están listos hasta el final",
 "Status.PlayedToEnd": "Reproducida hasta el final",
 "Status.PlayAgain": "Presione Espacio para volver a reproducirla",
+"Status.LiveFrom": "En vivo desde {0}",
+"Status.Behind": "{0} de retraso",
+"Status.Ready": "Listo para una canción",
 "Stem.drums": "Batería",
 "Stem.bass": "Bajo",
 "Stem.other": "Otros",
@@ -1063,6 +1239,7 @@ Object.assign(STEM.languages, {
 "Export.Cancel": "Cancelar",
 "Export.DoneButton": "Listo",
 "Recorder.RevealMac": "Mostrar en Finder",
+"Format.SecondsShort": "{0:0.0} s",
 "Format.Kilobytes": "{0} KB",
 "Format.Megabytes": "{0} MB",
 "Format.Gigabytes": "{0} GB"
@@ -1070,6 +1247,9 @@ Object.assign(STEM.languages, {
 "ja": {
 "Main.TrackMeta.One": "{0}個のステム、{1}で分離",
 "Main.TrackMeta.Other": "{0}個のステム、{1}で分離",
+"Main.LiveTitle": "ライブ：{0}",
+"Main.LiveMeta.One": "{0}個のステム、再生しながら分離",
+"Main.LiveMeta.Other": "{0}個のステム、再生しながら分離",
 "Main.ListenLive": "ライブオーディオ",
 "Main.ListenLiveTip": "ほかのアプリで再生中の音や、デバイスからの入力を分離",
 "Main.OpenSong": "曲を開く",
@@ -1095,6 +1275,13 @@ Object.assign(STEM.languages, {
 "Main.LoopNone": "ループ",
 "Main.CountIn": "カウントイン",
 "Main.Seek": "シーク",
+"Main.ListeningTo": "聴いているソース",
+"Main.Captured": "{0}キャプチャ済み",
+"Main.StopListening": "ライブを停止",
+"Main.StopListeningTip": "停止して、元の音が再び鳴るようにします",
+"Live.DelayBehind": "ステムは{1}より{0}遅れて再生されます。",
+"Live.DelayFixed": "遅延はセッション中ずっと変わりません。",
+"Live.NotKeepingStems": "ステムを保存しない",
 "Recorder.Record": "録音",
 "Recorder.ToggleName": "録音の開始または停止",
 "Recorder.Tip": "聞こえている音を、入力も含めてファイルに録音",
@@ -1102,6 +1289,9 @@ Object.assign(STEM.languages, {
 "Status.EveryStemReady": "すべてのステムが最後まで準備できています",
 "Status.PlayedToEnd": "最後まで再生しました",
 "Status.PlayAgain": "スペースを押すともう一度再生します",
+"Status.LiveFrom": "{0}からライブ",
+"Status.Behind": "遅延{0}",
+"Status.Ready": "曲を開けます",
 "Stem.drums": "ドラム",
 "Stem.bass": "ベース",
 "Stem.other": "その他",
@@ -1154,6 +1344,7 @@ Object.assign(STEM.languages, {
 "Export.Cancel": "キャンセル",
 "Export.DoneButton": "完了",
 "Recorder.RevealMac": "Finderに表示",
+"Format.SecondsShort": "{0:0.0}秒",
 "Format.Kilobytes": "{0} KB",
 "Format.Megabytes": "{0} MB",
 "Format.Gigabytes": "{0} GB"
@@ -1161,6 +1352,9 @@ Object.assign(STEM.languages, {
 "zh-Hans": {
 "Main.TrackMeta.One": "{0} 个分轨，由 {1} 分离",
 "Main.TrackMeta.Other": "{0} 个分轨，由 {1} 分离",
+"Main.LiveTitle": "实时：{0}",
+"Main.LiveMeta.One": "{0} 个分轨，边播放边分离",
+"Main.LiveMeta.Other": "{0} 个分轨，边播放边分离",
 "Main.ListenLive": "实时音频",
 "Main.ListenLiveTip": "分离另一个应用正在播放的声音，或从设备输入的声音。",
 "Main.OpenSong": "打开歌曲",
@@ -1186,6 +1380,13 @@ Object.assign(STEM.languages, {
 "Main.LoopNone": "循环",
 "Main.CountIn": "预备拍",
 "Main.Seek": "定位",
+"Main.ListeningTo": "正在聆听",
+"Main.Captured": "已捕获 {0}",
+"Main.StopListening": "停止聆听",
+"Main.StopListeningTip": "停止，并恢复播放原声",
+"Live.DelayBehind": "分轨比 {1} 晚 {0} 播放。",
+"Live.DelayFixed": "整个会话中延迟保持不变。",
+"Live.NotKeepingStems": "不保留分轨",
 "Recorder.Record": "录音",
 "Recorder.ToggleName": "录音或停止录音",
 "Recorder.Tip": "把你听到的声音（包括你的输入）录成文件",
@@ -1193,6 +1394,9 @@ Object.assign(STEM.languages, {
 "Status.EveryStemReady": "每个分轨都已分离到结尾",
 "Status.PlayedToEnd": "已播放到结尾",
 "Status.PlayAgain": "按空格键再次播放",
+"Status.LiveFrom": "正在实时聆听 {0}",
+"Status.Behind": "延迟 {0}",
+"Status.Ready": "可以打开歌曲了",
 "Stem.drums": "鼓",
 "Stem.bass": "贝斯",
 "Stem.other": "其他",
@@ -1245,6 +1449,7 @@ Object.assign(STEM.languages, {
 "Export.Cancel": "取消",
 "Export.DoneButton": "完成",
 "Recorder.RevealMac": "在访达中显示",
+"Format.SecondsShort": "{0:0.0} 秒",
 "Format.Kilobytes": "{0} KB",
 "Format.Megabytes": "{0} MB",
 "Format.Gigabytes": "{0} GB"

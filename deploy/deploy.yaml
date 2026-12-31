@@ -55,16 +55,14 @@
 # screenshot-<lang>.png at the folder root beside screenshot.png (English), each with a smoke test and in the purge
 # list (screenshot.png and the language screenshots keep their names, so a new capture must be purged).
 # screenshot-live.png (the app listening live, behind the page's Live tab, selected by default) is one image shown by
-# every language's page, with its own smoke test and purge entries. demo-live.mp4 (the short silent loop
-# behind the Live tab, shown by every page) has the same, and its smoke test also checks it is served as video/mp4 (IIS
-# maps .mp4 itself; no mimeMap in web.config, see above).
+# every language's page, with its own smoke test and purge entries.
 #
-# The demo: demo-window.js and demo-window.css (scripts/build-web-demo.mjs) draw the working copy of the window behind the
-# File tab, selected by default. Cloudflare keeps .js and .css for hours, so every page asks for them with ?v=<the start
-# of their SHA-256>: a changed file has a new address and is never stale. The bare names have smoke tests, and are in the
-# purge list for good measure. demo-file.mp4, the clip they replaced, stays on the server (publish-files never prunes),
-# unused. Its smoke test left this file with it: without --prune LymeDeploy keeps that step until it is deleted in the UI
-# (harmless meanwhile, the clip still answers).
+# The demo: demo-window.js and demo-window.css (scripts/build-web-demo.mjs) draw the working copies of the window in the
+# Live and File tabs. Cloudflare keeps .js and .css for hours, so every page asks for them with ?v=<the start of their
+# SHA-256>: a changed file has a new address and is never stale. The bare names have smoke tests, and are in the purge
+# list for good measure. demo-live.mp4 and demo-file.mp4, the clips they replaced, stay on the server (publish-files
+# never prunes), unused. Their smoke tests left this file with them: without --prune LymeDeploy keeps those steps until
+# they are deleted in the UI (harmless meanwhile, the clips still answer).
 #
 # The user guide: guide/index.html (one page, English) and the screenshots it shows, staged from deploy/guide/ as they
 # are and published at https://www.iadev.net/stem-splitter/guide/. The app's Help menu and every language's page link
@@ -366,25 +364,9 @@ steps:
       retryDelaySeconds: 5
       requestTimeoutSeconds: 30
 
-  - name: Verify the live demo clip is served
-    type: smoke-test
-    sortOrder: 19
-    enabled: true
-    targetRole: webserver
-    config:
-      url: https://www.iadev.net/stem-splitter/demo-live.mp4
-      expectedStatus: 200
-      expectedHeaders:
-        - 'Content-Type: video/mp4'
-      cacheBust: true
-      followRedirects: true
-      retries: 3
-      retryDelaySeconds: 5
-      requestTimeoutSeconds: 30
-
   - name: Verify the page demo's script is served
     type: smoke-test
-    sortOrder: 20
+    sortOrder: 19
     enabled: true
     targetRole: webserver
     config:
@@ -398,7 +380,7 @@ steps:
 
   - name: Verify the page demo's style sheet is served
     type: smoke-test
-    sortOrder: 21
+    sortOrder: 20
     enabled: true
     targetRole: webserver
     config:
@@ -412,7 +394,7 @@ steps:
 
   - name: Verify the user guide is served
     type: smoke-test
-    sortOrder: 22
+    sortOrder: 21
     enabled: true
     targetRole: webserver
     config:
@@ -440,7 +422,7 @@ steps:
   # snapshotted at release creation: pack-for-lymedeploy.sh --release-version <v>-r2 --from-release).
   - name: Purge Cloudflare cache for the download page
     type: http-request
-    sortOrder: 23
+    sortOrder: 22
     enabled: false
     targetRole: webserver
     config:
@@ -449,7 +431,7 @@ steps:
       headers:
         - 'Authorization: Bearer #{CloudflareToken}'
       contentType: application/json
-      body: '{"files": ["https://www.iadev.net/stem-splitter/", "https://www.iadev.net/stem-splitter/index.html", "https://www.iadev.net/stem-splitter/screenshot.png", "https://www.iadev.net/stem-splitter/screenshot-live.png", "https://www.iadev.net/stem-splitter/demo-live.mp4", "https://www.iadev.net/stem-splitter/demo-window.js", "https://www.iadev.net/stem-splitter/demo-window.css", "https://www.iadev.net/stem-splitter/icon.png", "https://www.iadev.net/stem-splitter/screenshot-fr.png", "https://www.iadev.net/stem-splitter/screenshot-de.png", "https://www.iadev.net/stem-splitter/screenshot-es.png", "https://www.iadev.net/stem-splitter/screenshot-ja.png", "https://www.iadev.net/stem-splitter/screenshot-zh-hans.png", "https://www.iadev.net/stem-splitter/appcast-osx-arm64.xml", "https://www.iadev.net/stem-splitter/appcast-osx-x64.xml", "https://www.iadev.net/stem-splitter/latest-win-x64.json", "https://www.iadev.net/stem-splitter/StemSplitter-1.1.0-x64.msi", "https://www.iadev.net/stem-splitter/latest-linux-x64.json", "https://www.iadev.net/stem-splitter/StemSplitter-1.1.0-x86_64.AppImage", "https://www.iadev.net/stem-splitter/fr/", "https://www.iadev.net/stem-splitter/fr/index.html", "https://www.iadev.net/stem-splitter/de/", "https://www.iadev.net/stem-splitter/de/index.html", "https://www.iadev.net/stem-splitter/es/", "https://www.iadev.net/stem-splitter/es/index.html", "https://www.iadev.net/stem-splitter/ja/", "https://www.iadev.net/stem-splitter/ja/index.html", "https://www.iadev.net/stem-splitter/zh-hans/", "https://www.iadev.net/stem-splitter/zh-hans/index.html", "https://www.iadev.net/stem-splitter/guide/", "https://www.iadev.net/stem-splitter/guide/index.html", "https://www.iadev.net/stem-splitter/guide/open.png", "https://www.iadev.net/stem-splitter/guide/live-picker.png", "https://www.iadev.net/stem-splitter/guide/live-delay.png", "https://www.iadev.net/stem-splitter/guide/mixer.png", "https://www.iadev.net/stem-splitter/guide/loop.png", "https://www.iadev.net/stem-splitter/guide/count-in.png", "https://www.iadev.net/stem-splitter/guide/record.png", "https://www.iadev.net/stem-splitter/guide/export.png", "https://www.iadev.net/stem-splitter/guide/settings.png", "https://iadev.net/stem-splitter/", "https://iadev.net/stem-splitter/index.html", "https://iadev.net/stem-splitter/screenshot.png", "https://iadev.net/stem-splitter/screenshot-live.png", "https://iadev.net/stem-splitter/demo-live.mp4", "https://iadev.net/stem-splitter/demo-window.js", "https://iadev.net/stem-splitter/demo-window.css", "https://iadev.net/stem-splitter/icon.png", "https://iadev.net/stem-splitter/screenshot-fr.png", "https://iadev.net/stem-splitter/screenshot-de.png", "https://iadev.net/stem-splitter/screenshot-es.png", "https://iadev.net/stem-splitter/screenshot-ja.png", "https://iadev.net/stem-splitter/screenshot-zh-hans.png", "https://iadev.net/stem-splitter/appcast-osx-arm64.xml", "https://iadev.net/stem-splitter/appcast-osx-x64.xml", "https://iadev.net/stem-splitter/latest-win-x64.json", "https://iadev.net/stem-splitter/StemSplitter-1.1.0-x64.msi", "https://iadev.net/stem-splitter/latest-linux-x64.json", "https://iadev.net/stem-splitter/StemSplitter-1.1.0-x86_64.AppImage", "https://iadev.net/stem-splitter/fr/", "https://iadev.net/stem-splitter/fr/index.html", "https://iadev.net/stem-splitter/de/", "https://iadev.net/stem-splitter/de/index.html", "https://iadev.net/stem-splitter/es/", "https://iadev.net/stem-splitter/es/index.html", "https://iadev.net/stem-splitter/ja/", "https://iadev.net/stem-splitter/ja/index.html", "https://iadev.net/stem-splitter/zh-hans/", "https://iadev.net/stem-splitter/zh-hans/index.html", "https://iadev.net/stem-splitter/guide/", "https://iadev.net/stem-splitter/guide/index.html", "https://iadev.net/stem-splitter/guide/open.png", "https://iadev.net/stem-splitter/guide/live-picker.png", "https://iadev.net/stem-splitter/guide/live-delay.png", "https://iadev.net/stem-splitter/guide/mixer.png", "https://iadev.net/stem-splitter/guide/loop.png", "https://iadev.net/stem-splitter/guide/count-in.png", "https://iadev.net/stem-splitter/guide/record.png", "https://iadev.net/stem-splitter/guide/export.png", "https://iadev.net/stem-splitter/guide/settings.png"]}'
+      body: '{"files": ["https://www.iadev.net/stem-splitter/", "https://www.iadev.net/stem-splitter/index.html", "https://www.iadev.net/stem-splitter/screenshot.png", "https://www.iadev.net/stem-splitter/screenshot-live.png", "https://www.iadev.net/stem-splitter/demo-window.js", "https://www.iadev.net/stem-splitter/demo-window.css", "https://www.iadev.net/stem-splitter/icon.png", "https://www.iadev.net/stem-splitter/screenshot-fr.png", "https://www.iadev.net/stem-splitter/screenshot-de.png", "https://www.iadev.net/stem-splitter/screenshot-es.png", "https://www.iadev.net/stem-splitter/screenshot-ja.png", "https://www.iadev.net/stem-splitter/screenshot-zh-hans.png", "https://www.iadev.net/stem-splitter/appcast-osx-arm64.xml", "https://www.iadev.net/stem-splitter/appcast-osx-x64.xml", "https://www.iadev.net/stem-splitter/latest-win-x64.json", "https://www.iadev.net/stem-splitter/StemSplitter-1.1.0-x64.msi", "https://www.iadev.net/stem-splitter/latest-linux-x64.json", "https://www.iadev.net/stem-splitter/StemSplitter-1.1.0-x86_64.AppImage", "https://www.iadev.net/stem-splitter/fr/", "https://www.iadev.net/stem-splitter/fr/index.html", "https://www.iadev.net/stem-splitter/de/", "https://www.iadev.net/stem-splitter/de/index.html", "https://www.iadev.net/stem-splitter/es/", "https://www.iadev.net/stem-splitter/es/index.html", "https://www.iadev.net/stem-splitter/ja/", "https://www.iadev.net/stem-splitter/ja/index.html", "https://www.iadev.net/stem-splitter/zh-hans/", "https://www.iadev.net/stem-splitter/zh-hans/index.html", "https://www.iadev.net/stem-splitter/guide/", "https://www.iadev.net/stem-splitter/guide/index.html", "https://www.iadev.net/stem-splitter/guide/open.png", "https://www.iadev.net/stem-splitter/guide/live-picker.png", "https://www.iadev.net/stem-splitter/guide/live-delay.png", "https://www.iadev.net/stem-splitter/guide/mixer.png", "https://www.iadev.net/stem-splitter/guide/loop.png", "https://www.iadev.net/stem-splitter/guide/count-in.png", "https://www.iadev.net/stem-splitter/guide/record.png", "https://www.iadev.net/stem-splitter/guide/export.png", "https://www.iadev.net/stem-splitter/guide/settings.png", "https://iadev.net/stem-splitter/", "https://iadev.net/stem-splitter/index.html", "https://iadev.net/stem-splitter/screenshot.png", "https://iadev.net/stem-splitter/screenshot-live.png", "https://iadev.net/stem-splitter/demo-window.js", "https://iadev.net/stem-splitter/demo-window.css", "https://iadev.net/stem-splitter/icon.png", "https://iadev.net/stem-splitter/screenshot-fr.png", "https://iadev.net/stem-splitter/screenshot-de.png", "https://iadev.net/stem-splitter/screenshot-es.png", "https://iadev.net/stem-splitter/screenshot-ja.png", "https://iadev.net/stem-splitter/screenshot-zh-hans.png", "https://iadev.net/stem-splitter/appcast-osx-arm64.xml", "https://iadev.net/stem-splitter/appcast-osx-x64.xml", "https://iadev.net/stem-splitter/latest-win-x64.json", "https://iadev.net/stem-splitter/StemSplitter-1.1.0-x64.msi", "https://iadev.net/stem-splitter/latest-linux-x64.json", "https://iadev.net/stem-splitter/StemSplitter-1.1.0-x86_64.AppImage", "https://iadev.net/stem-splitter/fr/", "https://iadev.net/stem-splitter/fr/index.html", "https://iadev.net/stem-splitter/de/", "https://iadev.net/stem-splitter/de/index.html", "https://iadev.net/stem-splitter/es/", "https://iadev.net/stem-splitter/es/index.html", "https://iadev.net/stem-splitter/ja/", "https://iadev.net/stem-splitter/ja/index.html", "https://iadev.net/stem-splitter/zh-hans/", "https://iadev.net/stem-splitter/zh-hans/index.html", "https://iadev.net/stem-splitter/guide/", "https://iadev.net/stem-splitter/guide/index.html", "https://iadev.net/stem-splitter/guide/open.png", "https://iadev.net/stem-splitter/guide/live-picker.png", "https://iadev.net/stem-splitter/guide/live-delay.png", "https://iadev.net/stem-splitter/guide/mixer.png", "https://iadev.net/stem-splitter/guide/loop.png", "https://iadev.net/stem-splitter/guide/count-in.png", "https://iadev.net/stem-splitter/guide/record.png", "https://iadev.net/stem-splitter/guide/export.png", "https://iadev.net/stem-splitter/guide/settings.png"]}'
       expectedStatus: 200
       successBodyContains: '"success":true'
       retries: 1

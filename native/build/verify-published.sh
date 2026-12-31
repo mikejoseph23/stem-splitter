@@ -10,8 +10,8 @@
 #     the hreflang links and the switcher for every staged language, and links each installer with the staged file's
 #     size and SHA-256 (release_staging.py check-page);
 #   - the page's images (icon.png, screenshot.png and each language's screenshot-<lang>.png) answer 200 with the
-#     staged bytes, and its clip (demo-live.mp4) too, served as video/mp4 (IIS's own mapping);
-#   - the File tab's demo (demo-window.js, demo-window.css) answers 200 with the staged bytes at the address the page uses
+#     staged bytes;
+#   - the demo in both tabs (demo-window.js, demo-window.css) answers 200 with the staged bytes at the address the page uses
 #     (?v=<version>), as a script and a style sheet;
 #   - the user guide (guide/) answers 200 with the staged guide/index.html, and each of its pictures with the staged
 #     bytes;
@@ -106,18 +106,18 @@ for img in "${IMGS[@]}"; do
   else bad "$img: 200 but differs from the staged file (stale edge cache?)"; fi
 done
 
-# The clip behind the Live tab and the demo behind the File tab: the staged bytes, under a type a browser accepts. The
-# demo is asked for as the page does, by its version, so a stale copy at the edge shows here.
-for want in "demo-live.mp4 video/mp4" "demo-window.js javascript" "demo-window.css text/css"; do
-  clip="${want% *}"; kind="${want#* }"
-  if [[ ! -f "$UPLOAD/$clip" ]]; then bad "staged $clip not found in $UPLOAD"; continue; fi
-  query="$CB"; [[ "$clip" == *.mp4 ]] || query="v=$(sha256_of "$UPLOAD/$clip" | cut -c1-12)"
-  out="$("${CURL[@]}" -o "$TMP/clip.bin" -w '%{http_code} %{content_type}' "$BASE$clip?$query" 2>"$TMP/err" || true)"
+# The demo in the Live and File tabs: the staged bytes, under a type a browser accepts. It is asked for as the page does,
+# by its version, so a stale copy at the edge shows here.
+for want in "demo-window.js javascript" "demo-window.css text/css"; do
+  file="${want% *}"; kind="${want#* }"
+  if [[ ! -f "$UPLOAD/$file" ]]; then bad "staged $file not found in $UPLOAD"; continue; fi
+  query="v=$(sha256_of "$UPLOAD/$file" | cut -c1-12)"
+  out="$("${CURL[@]}" -o "$TMP/demo.bin" -w '%{http_code} %{content_type}' "$BASE$file?$query" 2>"$TMP/err" || true)"
   code="${out%% *}"; type="${out#* }"
-  if [[ "$code" != 200 ]]; then bad "$clip: HTTP $code $(cat "$TMP/err")"
-  elif [[ "$type" != *"$kind"* ]]; then bad "$clip: served as '$type', not $kind"
-  elif [[ "$(sha256_of "$TMP/clip.bin")" == "$(sha256_of "$UPLOAD/$clip")" ]]; then ok "$clip: 200, $type, identical to the staged file"
-  else bad "$clip: 200 but differs from the staged file (stale edge cache?)"; fi
+  if [[ "$code" != 200 ]]; then bad "$file: HTTP $code $(cat "$TMP/err")"
+  elif [[ "$type" != *"$kind"* ]]; then bad "$file: served as '$type', not $kind"
+  elif [[ "$(sha256_of "$TMP/demo.bin")" == "$(sha256_of "$UPLOAD/$file")" ]]; then ok "$file: 200, $type, identical to the staged file"
+  else bad "$file: 200 but differs from the staged file (stale edge cache?)"; fi
 done
 
 # The user guide: its page and every staged picture beside it, byte for byte.

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Writes deploy/demo-window.js and deploy/demo-window.css: the working drawing of the main window on the download page.
+// Writes deploy/demo-window.js and deploy/demo-window.css: the working drawing of the main window on the download page, with a
+// song open and listening live.
 //
 //   node scripts/build-web-demo.mjs            write them
 //   node scripts/build-web-demo.mjs --check    write nothing; exit 1 when they are out of date (stage-release.sh, and the tests)
@@ -58,7 +59,7 @@ export function build() {
   vm.runInNewContext(shared('words.js'), kit);
   const english = kit.window.STEM.words, keys = Object.keys(english);
   const { default: first, languages } = JSON.parse(read('deploy/i18n/languages.json'));
-  const holes = (text) => (text.match(/\{\d\}/g) || []).sort().join();
+  const holes = (text) => (text.match(/\{\d(?::[^}]*)?\}/g) || []).sort().join();
   const words = {};
   for (const { code } of languages) {
     const app = catalog(released, code, first);

@@ -11,7 +11,8 @@
   --st-gear: "DIN Alternate", Bahnschrift, "Avenir Next", Inter, system-ui, sans-serif;
   --st-strip: Inter, -apple-system, "Segoe UI", system-ui, sans-serif;   /* the app falls back to its bundled Inter here */
   display: block; position: relative; width: 100%; aspect-ratio: 1440 / 900; overflow: hidden; margin: 0; padding: 0; border: 0;
-  text-align: left; isolation: isolate; color-scheme: dark; border-radius: .7% / 1.12%;
+  text-align: left; isolation: isolate; contain: layout paint style;   /* what moves in here costs the page around it nothing */
+  color-scheme: dark; border-radius: .7% / 1.12%;
 }
 .stem-app:focus { outline: none; }
 .stem-app:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 2px; }
@@ -110,6 +111,27 @@
 .stem-app .st-record i { width: 20px; height: 20px; border-radius: 50%; background: #7A2A24; }
 .stem-app .st-reclabel { font-size: 13px; color: var(--st-ink3); }
 .stem-app .st-rectime { margin-top: 2px; font-size: 22px; font-weight: 700; }
+
+/* Listening live, in the transport's place */
+.stem-app .st-livepanel { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 26px; height: 105px; flex: none; margin: 18px 24px 16px; padding: 0 20px 0 22px; }
+.stem-app .st-source { display: flex; align-items: center; gap: 16px; }
+.stem-app .st-tally { display: grid; place-items: center; width: 46px; height: 46px; border: 1px solid #4D221E; border-radius: 50%; background: #2A1513; }
+.stem-app .st-tally i { width: 18px; height: 18px; border: 2px solid #00000080; border-radius: 50%; background: #585D63; background-clip: padding-box; }
+.stem-app .st-small { font-size: 13px; line-height: 18px; color: var(--st-ink3); }
+.stem-app .st-delay { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stem-app .st-sourcename { display: flex; align-items: center; gap: 10px; height: 35px; font-size: 30px; font-weight: 700; white-space: nowrap; }
+.stem-app .st-sourceicon { position: relative; width: 26px; height: 26px; margin: 0 2px; border-radius: 6.5px; background: linear-gradient(#C98D70, #A35F39); }
+.stem-app .st-sourceicon::before { content: ""; position: absolute; inset: 5.5px; border: 3px solid #F1EBE8; border-radius: 50%; }
+.stem-app .st-facts { display: flex; flex-wrap: wrap; align-self: end; margin-bottom: 16px; font-size: 13px; line-height: 18px; color: var(--st-ink3); }
+.stem-app .st-kept { display: flex; align-items: center; gap: 7px; margin-right: 16px; color: var(--st-ink2); }
+.stem-app .st-kept i { width: 8px; height: 8px; border-radius: 50%; background: var(--st-ink4); }
+.stem-app button.st-stop { display: grid; }
+.stem-app .st-stop > span { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.stem-app .st-stop > span > i { width: 14px; height: 14px; border-radius: 2px; background: var(--st-ink); }
+.stem-app.st-playing .st-stop .st-when-paused, .stem-app:not(.st-playing) .st-stop .st-when-playing { visibility: hidden; }
+.stem-app.st-live .st-status b { display: none; }
+.stem-app.st-live .st-lamp { background-color: var(--st-ink4); box-shadow: none; }
+.stem-app.st-live.st-playing :is(.st-lamp, .st-tally i) { background-color: #FF4A3D; box-shadow: 0 0 14px #FF4A3D; }
 
 /* Mixer */
 .stem-app .st-mixer { display: flex; flex: 1; min-height: 0; margin: 0 24px 16px; }

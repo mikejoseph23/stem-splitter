@@ -244,7 +244,6 @@ content_types = '''<?xml version="1.0" encoding="utf-8"?>
   <Default Extension="config" ContentType="application/xml" />
   <Default Extension="xml" ContentType="application/xml" />
   <Default Extension="png" ContentType="image/png" />
-  <Default Extension="mp4" ContentType="video/mp4" />
   <Default Extension="js" ContentType="text/javascript" />
   <Default Extension="css" ContentType="text/css" />
 </Types>

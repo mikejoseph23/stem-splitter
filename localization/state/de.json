@@ -4399,7 +4399,7 @@
       "state": "needs_review"
     },
     "screenshot.demoCaption": {
-      "source": "Try it: press play, mute or solo a stem, move the faders. This demo is silent.",
+      "source": "Try it: mute or solo a stem, move the faders. This demo is silent.",
       "state": "needs_review"
     },
     "screenshot.file": {
@@ -4411,7 +4411,7 @@
       "state": "needs_review"
     },
     "screenshot.label": {
-      "source": "Screenshot",
+      "source": "The app's window",
       "state": "needs_review"
     },
     "screenshot.live": {

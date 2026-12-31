@@ -31,9 +31,9 @@ Subcommands:
                   language holding only its page), its images and web.config, and every page links each download with
                   its true size and SHA-256; and guide/ holds the user guide and exactly the pictures it shows
   images          [--i18n DIR] [--languages en,fr]
-                  the images, clips and demo files the rendered pages show, one per line: icon.png, screenshot-live.png, each
-                  language's screenshot, demo-live.mp4, and the File tab's working window, demo-window.js and
-                  demo-window.css (stage-release.sh copies them from deploy/)
+                  the images and demo files the rendered pages show, one per line: icon.png, screenshot-live.png, each
+                  language's screenshot, and the working window in both tabs, demo-window.js and demo-window.css
+                  (stage-release.sh copies them from deploy/)
   guide           [--deploy DIR]
                   the user guide as staged, one path per line: guide/index.html, then each picture it shows
                   (stage-release.sh copies them from deploy/guide/)
@@ -227,9 +227,7 @@ _TAG = re.compile(r"</?([a-zA-Z][a-zA-Z0-9]*)")
 
 
 LIVE_SCREENSHOT = "screenshot-live.png"
-# The short silent loop behind the page's Live tab (the still is its poster), shown by every language's page.
-PAGE_CLIPS = ("demo-live.mp4",)
-# The working copy of the window behind the File tab, written by scripts/build-web-demo.mjs. The names never change, so the
+# The working copy of the window in the Live and File tabs, written by scripts/build-web-demo.mjs. The names never change, so the
 # page asks for them with ?v=<the start of their SHA-256>: a changed file has a new address, and no cache can serve the old.
 PAGE_DEMO = {"js": "demo-window.js", "css": "demo-window.css"}
 
@@ -302,9 +300,8 @@ def page_images(languages: list[Language]) -> list[str]:
 
 
 def page_files(languages: list[Language]) -> list[str]:
-    """Everything besides the pages that they show, all at the folder root: the images, then the clips, then
-    the demo."""
-    return page_images(languages) + list(PAGE_CLIPS) + list(PAGE_DEMO.values())
+    """Everything besides the pages that they show, all at the folder root: the images, then the demo."""
+    return page_images(languages) + list(PAGE_DEMO.values())
 
 
 def demo_version(path: Path) -> str:
@@ -606,7 +603,7 @@ def _check_page(upload: Path, rel: str, *, lang: Language, languages: list[Langu
         problems.append(f"{rel} does not show the version {version}")
     if "{{" in text:
         problems.append(f"{rel} has an unreplaced placeholder")
-    for img in ("icon.png", LIVE_SCREENSHOT, lang.screenshot, *PAGE_CLIPS):
+    for img in ("icon.png", LIVE_SCREENSHOT, lang.screenshot):
         if f'src="{root}{img}"' not in text:
             problems.append(f"{rel} does not show {img}")
     for kind, name in PAGE_DEMO.items():
@@ -665,10 +662,6 @@ def check_staged(upload: Path, *, version: str, downloads: dict[str, str], feeds
         data = (upload / img).read_bytes()
         if len(data) < 1000 or data[:8] != b"\x89PNG\r\n\x1a\n":
             problems.append(f"{img} is not a real PNG")
-    for clip in PAGE_CLIPS:
-        data = (upload / clip).read_bytes()
-        if len(data) < 1000 or data[4:8] != b"ftyp":
-            problems.append(f"{clip} is not a real MP4")
     for name in PAGE_DEMO.values():
         if not (upload / name).read_bytes().startswith(b"/* Stem Splitter "):
             problems.append(f"{name} is not what scripts/build-web-demo.mjs writes")

@@ -16,6 +16,7 @@
       ['solo', 'Bass soloed', (app) => app.apply({ playing: true, stems: { bass: { solo: true } } })],
       ['soft-solo', 'Bass soloed, others −18', (app) => app.apply({ playing: true, stems: { bass: { solo: true } }, soloOthersDb: -18 })],
       ['practice', 'Slower, two semitones up', (app) => app.apply({ playing: true, speed: 0.75, key: 2, stems: { drums: { gainDb: -6 }, vocals: { gainDb: 3.5 } } })],
+      ['live', 'Listening live', (app) => app.apply({ live: true, playing: true, stems: { bass: { mute: true } } })],
       ['export', 'Export', (app) => app.openSheet('export')],
       ['exporting', 'Exporting', (app) => app.openSheet('export', { phase: 'writing', progress: 0.55 })],
       ['exported', 'Exported', (app) => app.openSheet('export', { phase: 'done' })],

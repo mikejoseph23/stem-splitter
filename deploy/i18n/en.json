@@ -14,8 +14,8 @@
     "@guide": "A quiet link after the version line under the Download button, to the user guide (in English for now)."
   },
   "screenshot": {
-    "label": "Screenshot",
-    "@label": "Accessible name of the two-way switch above the screenshot (not shown).",
+    "label": "The app's window",
+    "@label": "Accessible name of the two-way switch above the picture of the app, or the working copy in its place (not shown).",
     "live": "Live",
     "@live": "The switch's first choice: the app while it listens live. One short word.",
     "file": "File",
@@ -26,8 +26,8 @@
     "alt": "The Stem Splitter window playing a song with the vocals muted, so drums, bass and other play on, each with a fader, mute and solo, plus an input strip and a master fader.",
     "@alt": "Alternative text for the screenshot (read by screen readers). Each language's page shows the app in that language (screenshot-<lang>.png); the text describes the window, not its words.",
     "caption": "Open a song and mute the vocals for karaoke.",
-    "demoCaption": "Try it: press play, mute or solo a stem, move the faders. This demo is silent.",
-    "@demoCaption": "Under a working copy of the app's window that visitors can click, in the place of the screenshot. Silent: the demo makes no sound (the app does). Mute, solo, stem and fader are the app's words. One short line.",
+    "demoCaption": "Try it: mute or solo a stem, move the faders. This demo is silent.",
+    "@demoCaption": "Under a working copy of the app's window that visitors can click, in the place of the screenshot, in both tabs. Its meters move by themselves. Silent: the demo makes no sound (the app does). Mute, solo, stem and fader are the app's words. One short line.",
     "inTheApp": "In the app",
     "@inTheApp": "What a button in the demo answers when only the real app can do it, such as Library or Record: you will find this in the app. Two or three words, in a small bubble beside the button."
   },

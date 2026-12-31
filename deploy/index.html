@@ -39,29 +39,24 @@
   .tabs .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--other); box-shadow: 0 0 0 3px rgba(127, 207, 107, 0.22); }
   #shot-live:checked ~ .tabs [for="shot-live"], #shot-file:checked ~ .tabs [for="shot-file"] { background: var(--ink); color: #1e2125; }
   #shot-live:focus-visible ~ .tabs [for="shot-live"], #shot-file:focus-visible ~ .tabs [for="shot-file"] { outline: 2px solid var(--bass); outline-offset: 2px; }
-  .shot { margin: 0; display: none; }
-  #shot-live:checked ~ .shot.live, #shot-file:checked ~ .shot.file { display: block; }
-  .shot img, .shot video { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); background: var(--bg-lo); }
-  .shot .still, .shot.novideo video { display: none; }
-  .shot.novideo .still { display: block; }
-  @media (prefers-reduced-motion: reduce) {
-    .shot video { display: none; }
-    .shot .still { display: block; }
-  }
-  /* The File tab: the picture, and in its place, once it has loaded, a working copy of the window. Both have the same
-     shape and both captions share one cell, so nothing moves. A screen too small for the controls keeps the picture. */
-  .shot.file .still { display: block; }
-  .shot.file .demo, .shot.file .cap-demo { display: none; }
-  .shot.file figcaption { display: grid; justify-items: center; }
-  .shot.file figcaption span { grid-area: 1 / 1; }
+  .shots figure { margin: 0; }
+  .shot { display: none; }
+  #shot-live:checked ~ figure .shot.live, #shot-file:checked ~ figure .shot.file { display: block; }
+  .still { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); background: var(--bg-lo); }
+  /* The pictures, and in their place, once it has loaded, a working copy of the window in each tab. Both have the same shape
+     and all captions share one cell, so nothing moves. A screen too small for the controls keeps the pictures. */
+  .demo { display: none; }
+  .shots figcaption { display: grid; justify-items: center; color: var(--ink3); font-size: 0.88rem; text-align: center; margin-top: 12px; }
+  .shots figcaption span { grid-area: 1 / 1; visibility: hidden; }
+  .cap-demo { display: none; }
+  #shot-live:checked ~ figure .cap-live, #shot-file:checked ~ figure .cap-file { visibility: visible; }
   @media (min-width: 760px) and (min-height: 480px) {
-    .shot.file .cap-demo { display: block; visibility: hidden; }
-    .shot.file.ready .still { display: none; }
-    .shot.file.ready .demo { display: block; aspect-ratio: 8 / 5; border-radius: 6px; box-shadow: 0 0 0 1px var(--line), 0 18px 50px rgba(0, 0, 0, 0.45); }
-    .shot.file.ready .cap-still { visibility: hidden; }
-    .shot.file.ready .cap-demo { visibility: visible; }
+    .cap-demo { display: block; }
+    .ready .still { display: none; }
+    .ready .demo { display: block; aspect-ratio: 8 / 5; border-radius: 6px; box-shadow: 0 0 0 1px var(--line), 0 18px 50px rgba(0, 0, 0, 0.45); }
+    .shots.ready #shot-file ~ figure figcaption span { visibility: hidden; }
+    .shots.ready #shot-file ~ figure figcaption .cap-demo { visibility: visible; }
   }
-  .shot figcaption { color: var(--ink3); font-size: 0.88rem; text-align: center; margin-top: 12px; }
   .points { display: grid; grid-template-columns: 1fr 1fr; gap: 30px 44px; margin: 52px 0 0; }
   .points h2 { font-size: 1.05rem; margin: 0 0 4px; }
   .points h2::before { content: ""; display: block; width: 28px; height: 4px; border-radius: 2px; background: var(--c); margin-bottom: 12px; }
@@ -121,23 +116,22 @@
   </header>
 
   <div class="shots" role="radiogroup" aria-label="{{t:screenshot.label}}">
-    <input type="radio" name="shot" id="shot-live">
-    <input type="radio" name="shot" id="shot-file" checked>
+    <input type="radio" name="shot" id="shot-live" checked>
+    <input type="radio" name="shot" id="shot-file">
     <div class="tabs">
       <label for="shot-live"><span class="dot" aria-hidden="true"></span>{{t:screenshot.live}}</label>
       <label for="shot-file">{{t:screenshot.file}}</label>
     </div>
-    <figure class="shot live">
-      <video autoplay muted loop playsinline preload="metadata" poster="{{i18n:root}}screenshot-live.png" width="1600" height="1000" aria-label="{{t:screenshot.liveAlt}}">
-        <source src="{{i18n:root}}demo-live.mp4" type="video/mp4">
-      </video>
-      <img class="still" src="{{i18n:root}}screenshot-live.png" alt="{{t:screenshot.liveAlt}}" width="2400" height="1500" loading="lazy">
-      <figcaption>{{t:screenshot.liveCaption}}</figcaption>
-    </figure>
-    <figure class="shot file">
-      <img class="still" src="{{i18n:root}}{{i18n:screenshot}}" alt="{{t:screenshot.alt}}" width="2400" height="1500">
-      <div class="demo" data-js="{{i18n:root}}demo-window.js?v={{DEMO_JS_V}}" data-css="{{i18n:root}}demo-window.css?v={{DEMO_CSS_V}}" data-answer="{{t:screenshot.inTheApp}}"></div>
-      <figcaption><span class="cap-still">{{t:screenshot.caption}}</span><span class="cap-demo">{{t:screenshot.demoCaption}}</span></figcaption>
+    <figure data-js="{{i18n:root}}demo-window.js?v={{DEMO_JS_V}}" data-css="{{i18n:root}}demo-window.css?v={{DEMO_CSS_V}}" data-answer="{{t:screenshot.inTheApp}}">
+      <div class="shot live">
+        <img class="still" src="{{i18n:root}}screenshot-live.png" alt="{{t:screenshot.liveAlt}}" width="2400" height="1500">
+        <div class="demo"></div>
+      </div>
+      <div class="shot file">
+        <img class="still" src="{{i18n:root}}{{i18n:screenshot}}" alt="{{t:screenshot.alt}}" width="2400" height="1500" loading="lazy">
+        <div class="demo"></div>
+      </div>
+      <figcaption><span class="cap-live">{{t:screenshot.liveCaption}}</span><span class="cap-file">{{t:screenshot.caption}}</span><span class="cap-demo">{{t:screenshot.demoCaption}}</span></figcaption>
     </figure>
   </div>
 
@@ -237,69 +231,45 @@
   <footer>Interapp Development, Inc. · {{t:footer.version}}</footer>
 </main>
 <script>
-  // Plays only the clip of the selected screenshot tab, from its start, and none when motion is reduced (the CSS then
-  // shows the stills). A clip that cannot load leaves its still in place. The page works without this.
+  // Puts a working copy of the window (demo-window.js, written by scripts/build-web-demo.mjs) in the place of each tab's
+  // picture. It loads after the page, and only on a screen with room for it. The one in the chosen tab moves by itself while
+  // it can be seen, unless the visitor asked for less motion (STEM.autoplay). If anything fails, the pictures stay.
   (function () {
-    var reduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
-    var figures = Array.prototype.slice.call(document.querySelectorAll(".shot"));
-    var shown = [];
-    function sync() {
-      figures.forEach(function (figure, i) {
-        var video = figure.querySelector("video");
-        if (!video) return;
-        var visible = getComputedStyle(figure).display !== "none" && getComputedStyle(video).display !== "none";
-        if (visible && !(reduce && reduce.matches)) {
-          if (!shown[i]) video.currentTime = 0;
-          var playing = video.play();
-          if (playing && playing.catch) playing.catch(function () { /* autoplay refused: the poster stays */ });
-        } else {
-          video.pause();
-        }
-        shown[i] = visible;
-      });
-    }
-    figures.forEach(function (figure) {
-      var video = figure.querySelector("video"), source = video && video.querySelector("source");
-      if (source) source.addEventListener("error", function () { figure.className += " novideo"; video.pause(); });
-    });
-    Array.prototype.forEach.call(document.querySelectorAll('input[name="shot"]'), function (input) {
-      input.addEventListener("change", sync);
-    });
-    if (reduce && reduce.addEventListener) reduce.addEventListener("change", sync);
-    sync();
-  })();
-
-  // Puts a working copy of the window (demo-window.js, written by scripts/build-web-demo.mjs) where the File tab's picture
-  // is. It loads after the page, and only on a screen with room for it. If anything fails, the picture stays.
-  (function () {
-    var figure = document.querySelector(".shot.file"), host = figure.querySelector(".demo"), tab = document.getElementById("shot-file");
-    if (!window.matchMedia || !window.ResizeObserver || !("inert" in document.body) || !window.CSS || !CSS.supports("color", "color-mix(in srgb, red, blue)")) return;
-    var room = window.matchMedia("(min-width: 760px) and (min-height: 480px)"), asked = false, waiting = 2, app = null;
-    function start() {
-      if (--waiting) return;
+    var shots = document.querySelector(".shots"), files = shots.querySelector("figure"), asked = false, waiting = 2;
+    if (!window.matchMedia || !window.ResizeObserver || !window.IntersectionObserver || !("inert" in document.body) || !window.CSS || !CSS.supports("color", "color-mix(in srgb, red, blue)")) return;
+    var room = window.matchMedia("(min-width: 760px) and (min-height: 480px)"), apps = {};
+    var tabs = {
+      live: { live: true, stems: { bass: { mute: true } } },
+      file: { stems: { vocals: { mute: true } } }
+    };
+    function show() {
+      var name = document.getElementById("shot-live").checked ? "live" : "file", host = shots.querySelector("." + name + " .demo");
+      if (waiting || !room.matches || apps[name]) return;
       try {
-        figure.classList.add("ready");
-        STEM.use(document.documentElement.lang);
-        app = STEM.mount(host, { embedded: true, answer: host.dataset.answer, state: { stems: { vocals: { mute: true } } } });
+        shots.classList.add("ready");
+        apps[name] = STEM.autoplay(STEM.mount(host, { embedded: true, repeat: true, answer: files.dataset.answer, state: tabs[name] }));
       } catch (e) {
-        figure.classList.remove("ready");
-        host.textContent = "";
+        waiting = -1;
+        shots.classList.remove("ready");
       }
     }
-    function sync() {
-      var shown = room.matches && tab.checked;
-      if (app && !shown) app.player.pause();
-      if (!shown || asked) return;
+    function loaded() {
+      if (--waiting) return;
+      try { STEM.use(document.documentElement.lang); } catch (e) { waiting = -1; }
+      show();
+    }
+    function load() {
+      if (asked || !room.matches) return show();
       asked = true;
       var css = document.createElement("link"), js = document.createElement("script");
-      css.rel = "stylesheet"; css.href = host.dataset.css; js.src = host.dataset.js;
-      css.onload = js.onload = start;
+      css.rel = "stylesheet"; css.href = files.dataset.css; js.src = files.dataset.js;
+      css.onload = js.onload = loaded;
       document.head.appendChild(css); document.head.appendChild(js);
     }
     function begin() {
-      sync();
-      room.addEventListener("change", sync);
-      document.querySelectorAll('input[name="shot"]').forEach(function (input) { input.addEventListener("change", sync); });
+      load();
+      room.addEventListener("change", load);
+      document.querySelectorAll('input[name="shot"]').forEach(function (input) { input.addEventListener("change", show); });
     }
     if (document.readyState === "complete") begin(); else window.addEventListener("load", begin);
   })();

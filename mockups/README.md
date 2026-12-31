@@ -18,7 +18,9 @@ The bar above the window is not the app. It switches pages and states, and its F
 - `shared/window.js`: the window, its keys and pointer, and `STEM.mount`. The comment at the top lists the options.
 - `shared/export-sheet.js`: the Export sheet, as rows and words a concept can change.
 - `shared/logic.js`: mixer rules, fader taper, numbers and sizes, tested in `tests/js/mockups-logic.test.js`.
-- `shared/player.js`: the pretend player, and the few members a player with real sound would need.
+- `shared/live.js`: the window while it listens to live audio: the panel in the transport's place, and what the top bar says.
+- `shared/player.js`: the pretend players, one for the song and one for live audio, with the patterns their meters move to, and the few members a player with real sound would need.
+- `shared/autoplay.js`: for a web page: the window plays by itself while it can be seen.
 - `shared/icons.js`: the app's icons.
 - `shared/bar.*`, `shared/pages.js`: the bar and the list of pages, for the mockups only.
 
@@ -45,7 +47,7 @@ After a release and its tag, set `RELEASED` in `shared/app.js`, look at the base
 
 ## The demo on the download page
 
-The File tab of the download page shows this window. `scripts/build-web-demo.mjs` writes it to `deploy/demo-window.js` and `deploy/demo-window.css`. Never edit those two by hand.
+Both tabs of the download page show this window, Live listening and File with a song open. `scripts/build-web-demo.mjs` writes it to `deploy/demo-window.js` and `deploy/demo-window.css`. Never edit those two by hand.
 
 ```bash
 node scripts/build-web-demo.mjs            # after a change in shared/, or a new RELEASED
@@ -60,7 +62,7 @@ The page mounts it like this, after both files have loaded:
 
 ```js
 STEM.use('fr');   // the page's language; without it, English
-STEM.mount(element, { embedded: true, answer: 'In the app' });
+STEM.autoplay(STEM.mount(element, { embedded: true, repeat: true, answer: 'In the app', state: { live: true } }));
 ```
 
-It fills the width it is given and keeps its shape. Its styles stay under `.stem-app`, and it uses the keyboard only while the focus is inside it. `embedded` leaves the wheel and a finger's swipe to the page. `answer` is what the buttons say that only the app can do. For real sound later, pass `player`: the members it needs are at the top of `shared/player.js`.
+It fills the width it is given and keeps its shape. Its styles stay under `.stem-app`, and it uses the keyboard only while the focus is inside it. `embedded` leaves the wheel and a finger's swipe to the page. `answer` is what the buttons say that only the app can do. `repeat` starts the song again at its end. `STEM.autoplay` starts it while it can be seen, holds it still while it cannot, and leaves the start to the visitor who asked for less motion; without it the window waits for play. For real sound later, pass `player`: the members it needs are at the top of `shared/player.js`.
