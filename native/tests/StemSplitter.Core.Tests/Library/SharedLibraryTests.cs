@@ -261,7 +261,7 @@ public class SharedLibraryTests : IDisposable
     [Fact]
     public async Task Programs_that_add_the_same_file_at_once_make_one_song()
     {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "needs the probe program and Python, which the Windows lane does not have");
+        Assert.SkipWhen(!OperatingSystem.IsMacOS(), "needs the repo's Python, which the Windows and Linux lanes do not have");
         string source = Source();
         var cs = Peer.CSharp(_temp.Combine("never"));
         var py = Peer.Python(_temp.Combine("never"));

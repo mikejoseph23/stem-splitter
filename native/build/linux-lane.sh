@@ -123,6 +123,15 @@ if [[ " ${publish_projects[*]} " == *" StemSplitter.Cli.Tests "* ]]; then
     -o "$stage/native/bin" --nologo -v q
   [[ -f "$stage/native/bin/stem-splitter" ]] || { echo "the publish has no stem-splitter" >&2; exit 1; }
 fi
+if [[ " ${publish_projects[*]} " == *" StemSplitter.Core.Tests "* ]]; then
+  # The library tests start LibraryProbe as a second program. They look for it where the solution build puts it, under the
+  # folder that holds stem_splitter/cache.py.
+  probe="$stage/native/artifacts/bin/LibraryProbe/release"
+  "$native/dotnet.sh" publish "$native/tests/tools/LibraryProbe" -c Release -r linux-x64 --self-contained true -p:UseAppHost=true \
+    -o "$probe" --nologo -v q
+  [[ -f "$probe/LibraryProbe" ]] || { echo "the publish has no LibraryProbe" >&2; exit 1; }
+fi
+mkdir -p "$stage/stem_splitter" && cp "$native/../stem_splitter/cache.py" "$stage/stem_splitter/"
 [[ -f "$stage/native/bin/libstemaudio.so" ]] || { echo "the publish has no libstemaudio.so" >&2; exit 1; }
 if [[ " ${publish_projects[*]} " == *" StemSplitter.Engine.Onnx.Tests "* ]]; then
   [[ -f "$stage/native/bin/libonnxruntime.so" ]] || { echo "the publish has no libonnxruntime.so" >&2; exit 1; }
@@ -134,13 +143,13 @@ for d in "$native"/golden/*/; do
   cp -R "${d%/}" "$stage/native/golden/"
 done
 for f in "$native"/golden/*; do [[ -f "$f" ]] && cp "$f" "$stage/native/golden/"; done
-COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -C "$stage" -cf "$stage/tests.tar" native
+COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -C "$stage" -cf "$stage/tests.tar" native stem_splitter
 echo "   tests: $(du -h "$stage/tests.tar" | cut -f1)"
 
 echo "== $target: work folder ~/stem-gate-linux"
 # Removing native/ also removes the slow data inside it (generated clips, whole track), so the marker goes with it and the
 # next slow run sends the data again; a kept marker over deleted data made every slow test after a fast run fail.
-remote_sh 'w="$HOME/stem-gate-linux"; rm -rf "$w/native" "$w/results" "$w/data.marker"; mkdir -p "$w/tmp" "$w/model" "$w/results"; echo ok' >/dev/null
+remote_sh 'w="$HOME/stem-gate-linux"; rm -rf "$w/native" "$w/stem_splitter" "$w/results" "$w/data.marker"; mkdir -p "$w/tmp" "$w/model" "$w/results"; echo ok' >/dev/null
 
 if [[ " $lanes " == *" slow "* ]]; then
   marker="$(printf '%s %s %s\n' "$(stat -L -f '%z %m' "$model")" "$(du -skL "$generated/" | cut -f1)" "$( [[ -f "$whole" ]] && stat -L -f '%z' "$whole" || echo none)")"
@@ -164,7 +173,7 @@ fi
 
 echo "== tests upload"
 scp "${ssh_opts[@]}" -q "$stage/tests.tar" "$target:$xfer_remote/tests.tar"
-remote_sh "w=\"\$HOME/stem-gate-linux\"; cd \"\$w\" && tar -xf '$xfer_in_linux/tests.tar' && rm -f '$xfer_in_linux/tests.tar'; chmod +x native/bin/StemSplitter.*.Tests native/bin/stem-splitter 2>/dev/null; echo ok" >/dev/null
+remote_sh "w=\"\$HOME/stem-gate-linux\"; cd \"\$w\" && tar -xf '$xfer_in_linux/tests.tar' && rm -f '$xfer_in_linux/tests.tar'; chmod +x native/bin/StemSplitter.*.Tests native/bin/stem-splitter native/artifacts/bin/LibraryProbe/release/LibraryProbe 2>/dev/null; echo ok" >/dev/null
 
 failed=0
 tests_total=0; tests_failed=0; tests_skipped=0
