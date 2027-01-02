@@ -90,6 +90,16 @@ public class SplitAccessTests
     public void The_element_Windows_listens_to_can_be_made() =>
         Assert.True(SpokenRegion.ConnectToUiAutomation(ControlAutomationPeer.CreatePeerForElement(new SpokenRegion())));
 
+    /// <summary>It runs while the window loads: a failure inside Avalonia must not stop the app.</summary>
+    [AvaloniaFact]
+    public void A_failure_while_making_that_element_is_not_thrown() =>
+        Assert.False(SpokenRegion.ConnectToUiAutomation(new BrokenPeer(new SpokenRegion())));
+
+    private sealed class BrokenPeer(Control owner) : ControlAutomationPeer(owner)
+    {
+        protected override object? GetProviderCore(Type providerType) => throw new InvalidOperationException("broken");
+    }
+
     [AvaloniaFact]
     public async Task The_progress_bar_has_a_name_and_a_value_in_percent()
     {
