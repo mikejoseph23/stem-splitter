@@ -89,7 +89,7 @@
                           <TextBlock Name="ReviewMark" Classes="announced" Text="{Binding ReviewMark}" IsVisible="{Binding ReviewMark, Converter={x:Static ObjectConverters.IsNotNull}}" ToolTip.Tip="{Binding ReviewMarkTip}"
                                      FontSize="13" Foreground="{StaticResource Ink2Brush}" Background="Transparent" VerticalAlignment="Center" />
                           <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding !IsComplete}" VerticalAlignment="Center">
-                            <ProgressBar Width="54" MinWidth="0" Height="4" MinHeight="4" CornerRadius="2" Minimum="0" Maximum="1" Value="{Binding Progress}"
+                            <ProgressBar AutomationProperties.Name="{l:Tr Library.PartSeparated}" Width="54" MinWidth="0" Height="4" MinHeight="4" CornerRadius="2" Minimum="0" Maximum="1" Value="{Binding Progress}"
                                          Foreground="{StaticResource OkBrush}" Background="#3A3F46" />
                             <TextBlock Text="{l:Tr Library.PartSeparated}" FontSize="12" Foreground="{StaticResource Ink4Brush}" />
                           </StackPanel>

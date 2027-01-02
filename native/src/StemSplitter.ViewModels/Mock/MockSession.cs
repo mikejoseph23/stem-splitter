@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using StemSplitter.Core.Commands;
 using StemSplitter.Core.Engine;
+using StemSplitter.Core.Jobs;
 using StemSplitter.ViewModels.Commands;
 using StemSplitter.ViewModels.State;
 
@@ -118,6 +119,12 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
 
     /// <inheritdoc />
     public event Action<PlayerSnapshot>? Changed;
+
+    /// <inheritdoc />
+    public event Action<SplitNews>? SplitChanged;
+
+    /// <summary>Tells of a song other than the open one, as when another app asked for it (tests).</summary>
+    public void Tell(SplitNews news) => SplitChanged?.Invoke(news);
 
     // ------------------------------------------------------------------ time
 
@@ -1145,7 +1152,14 @@ public sealed class MockSession : ICommandBus, IPlayerStateFeed, IDisposable
             };
             Volatile.Write(ref _current, snap);
         }
-        if (raise) Changed?.Invoke(snap);
+        if (!raise) return;
+        Changed?.Invoke(snap);
+        if (snap is { Mode: PlayerMode.File, Track: { } track })
+        {
+            int ready = snap.ChunksReady.Count(r => r), total = snap.ChunksReady.Count;
+            var state = snap.Error is not null ? SplitState.Failed : ready == total ? SplitState.Done : SplitState.Splitting;
+            SplitChanged?.Invoke(new SplitNews(track.Id, track.Title, state, ready, total, Error: snap.Error));
+        }
     }
 
     private TempoSnapshot? TempoNow()

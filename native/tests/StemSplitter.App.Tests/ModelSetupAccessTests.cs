@@ -105,8 +105,4 @@ public class ModelSetupAccessTests
         ui.Pump();
         Assert.Same(before, Focused(ui));
     }
-
-    [AvaloniaFact]
-    public void The_alert_bar_is_announced() =>
-        Assert.Equal(AutomationLiveSetting.Assertive, AutomationProperties.GetLiveSetting(new UiHarness().Find<Control>("AlertText")));
 }

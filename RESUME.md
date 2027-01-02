@@ -43,7 +43,7 @@ It ships on Mac (Core ML, Sparkle), Windows (ONNX plus DirectML, MSI) and Linux 
 
 ## What's Next
 
-1. **Hear from the beta user on Windows** whether the setup in 2.4.1 works with their screen reader, and try it with Narrator or NVDA.
+1. **Hear from the beta user on Windows** whether the setup in 2.4.1 works with their screen reader, and try it with Narrator or NVDA. Not released yet: splitting a song is now said too (`SplitAnnouncer`, `SpokenRegion`); also never heard with a real screen reader.
 2. **If the app freezes again:** read `<data>/logs/app.log` before anything else.
 3. **Sound in the page demo:** waiting for the owner to name a 20 to 30 second song with vocals that may be published. The kit's `player` option is ready for it.
 4. **Small fixes in `BACKLOG.md`:** older translation errors, and the CLI's "Stems saved to" after a mixed export.

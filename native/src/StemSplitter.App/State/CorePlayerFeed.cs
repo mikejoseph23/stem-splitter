@@ -27,6 +27,17 @@ public sealed class CorePlayerFeed : IPlayerStateFeed
     /// <inheritdoc />
     public event Action<ViewModels.State.PlayerSnapshot>? Changed;
 
+    /// <inheritdoc />
+    public event Action<SplitNews>? SplitChanged;
+
+    /// <summary>
+    /// Starts telling how every split goes, also of songs another app asked for. Attach the player first: a failure must
+    /// reach the alert bar before it is told here.
+    /// </summary>
+    public void AttachSplits(Core.Jobs.ISplitRequests splits, Func<string, string?> titleOf) =>
+        splits.SubscribeSplits(s => SplitChanged?.Invoke(new SplitNews(s.SongId, titleOf(s.SongId), s.State, s.Ready, s.Total ?? 0,
+            s.State == Core.Jobs.SplitState.Done ? splits.SplitQueue().Count(q => q.SongId != s.SongId) : 0, s.Failure?.Message)));
+
     /// <summary>Starts following <paramref name="player"/> and announces its state.</summary>
     public void Attach(IPlayer player)
     {

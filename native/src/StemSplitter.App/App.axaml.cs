@@ -188,6 +188,7 @@ public sealed class App : Application
                 FollowSharing(vm);
                 await _app.StartWithControlAsync(_stopping.Token).ConfigureAwait(false);
                 feed.Attach(_app.Player);
+                feed.AttachSplits(_app.Jobs, id => _app.Library.FindSong(id)?.Label);
             }
             catch (ControlEndpointException ex)
             {

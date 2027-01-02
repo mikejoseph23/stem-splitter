@@ -1408,4 +1408,32 @@
     <value>移动无法撤销，Stem Splitter 会为此重新启动。你可以在“设置”中收回权限。</value>
     <comment>After the sentence that the songs move, in the question whether another app may split songs.</comment>
   </data>
+  <data name="Split.Started" xml:space="preserve">
+    <value>正在将 {0} 分离为分轨。</value>
+    <comment>Said by a screen reader, not shown. Splitting a song has started. {0} is the song's name.</comment>
+  </data>
+  <data name="Split.Progress" xml:space="preserve">
+    <value>{0}：已分离 {1}%。</value>
+    <comment>Said by a screen reader, not shown. Said at most three times per song. {0} is the song's name; {1} is 25, 50 or 75.</comment>
+  </data>
+  <data name="Split.Done" xml:space="preserve">
+    <value>{0} 已分离完成。分轨已就绪。</value>
+    <comment>Said by a screen reader, not shown. Splitting a song has finished. {0} is the song's name.</comment>
+  </data>
+  <data name="Split.DoneMore.One" xml:space="preserve">
+    <value>{1} 已分离完成。分轨已就绪。还有 {0} 首歌曲待分离。</value>
+    <comment>Said by a screen reader, not shown. A song has finished and one more waits. {1} is the finished song's name; {0} is the number of songs left.</comment>
+  </data>
+  <data name="Split.DoneMore.Other" xml:space="preserve">
+    <value>{1} 已分离完成。分轨已就绪。还有 {0} 首歌曲待分离。</value>
+    <comment>Said by a screen reader, not shown. A song has finished and more wait. {1} is the finished song's name; {0} is the number of songs left.</comment>
+  </data>
+  <data name="Split.Failed" xml:space="preserve">
+    <value>无法分离 {0}。{1}</value>
+    <comment>Said by a screen reader, not shown. {0} is the song's name; {1} is the reason, a whole sentence.</comment>
+  </data>
+  <data name="Split.Cancelled" xml:space="preserve">
+    <value>已取消分离 {0}。</value>
+    <comment>Said by a screen reader, not shown. The split was stopped or the song was deleted. {0} is the song's name.</comment>
+  </data>
 </root>

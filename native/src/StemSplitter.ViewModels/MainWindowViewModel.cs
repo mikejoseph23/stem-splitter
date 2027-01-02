@@ -70,6 +70,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _gainInterval = gainInterval;
 
         Status = new StatusViewModel();
+        Splits = new SplitAnnouncer(() => AlertText, _now);
         Master = new MasterStripViewModel(_bus, ShowError, ClearMutesAndSolos, ResetMixer, gainInterval);
         Library = new LibraryViewModel(_bus, ShowError, LoadTrack, _now) { ExportTrack = OpenExport };
         Live = new LiveViewModel(_bus, ShowError, () => Library.Refresh(), services.AppIcons);
@@ -103,12 +104,17 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         BuildPractice();
         _feed.Changed += OnFeedChanged;
+        _feed.SplitChanged += OnSplitChanged;
         Apply(_feed.Current);
     }
 
     // ---------------------------------------------------------------- parts
 
     public StatusViewModel Status { get; }
+
+    /// <summary>What a screen reader says about the songs being split.</summary>
+    public SplitAnnouncer Splits { get; }
+
     public ObservableCollection<StripViewModel> Strips { get; } = [];
     public MasterStripViewModel Master { get; }
     public LibraryViewModel Library { get; }
@@ -668,6 +674,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(HasAlert))]
     private string? _alertText;
 
+    /// <summary>The alert for a screen reader: <see cref="AlertText"/>, also when the same alert comes twice.</summary>
+    [ObservableProperty]
+    private string? _alertSpoken;
+
+    partial void OnAlertTextChanged(string? value) => AlertSpoken = value;
+
     /// <summary>The alert offers to choose another file.</summary>
     [ObservableProperty]
     private bool _alertOffersFile;
@@ -684,6 +696,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// <summary>Shows a sentence in the alert bar.</summary>
     public void ShowError(string message)
     {
+        if (message == AlertText) AlertSpoken = SplitAnnouncer.Again(AlertSpoken, message);
         AlertText = message;
         AlertOffersFile = false;
         // Every way to ask for a split ends here when there is no model: a file, a library song, live audio, a restarted split.
@@ -1042,6 +1055,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         else _dispatcher.Post(() => Apply(_feed.Current));
     }
 
+    private void OnSplitChanged(SplitNews news)
+    {
+        if (_dispatcher.CheckAccess()) Splits.Apply(news);
+        else _dispatcher.Post(() => Splits.Apply(news));
+    }
+
     /// <summary>Called by the view once per frame: position, clocks, and levels for the meters.</summary>
     public void OnFrame(double dt)
     {
@@ -1193,6 +1212,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         _feed.Changed -= OnFeedChanged;
+        _feed.SplitChanged -= OnSplitChanged;
         Updates.Dispose();
     }
 }

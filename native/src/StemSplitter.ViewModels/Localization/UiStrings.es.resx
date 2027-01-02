@@ -1408,4 +1408,32 @@
     <value>Este cambio no se puede deshacer, y Stem Splitter se reinicia para hacerlo. Puede retirar el permiso en Configuración.</value>
     <comment>After the sentence that the songs move, in the question whether another app may split songs.</comment>
   </data>
+  <data name="Split.Started" xml:space="preserve">
+    <value>Separando {0} en stems.</value>
+    <comment>Said by a screen reader, not shown. Splitting a song has started. {0} is the song's name.</comment>
+  </data>
+  <data name="Split.Progress" xml:space="preserve">
+    <value>{0}: {1} % separado.</value>
+    <comment>Said by a screen reader, not shown. Said at most three times per song. {0} is the song's name; {1} is 25, 50 or 75.</comment>
+  </data>
+  <data name="Split.Done" xml:space="preserve">
+    <value>{0}: separación terminada. Los stems están listos.</value>
+    <comment>Said by a screen reader, not shown. Splitting a song has finished. {0} is the song's name.</comment>
+  </data>
+  <data name="Split.DoneMore.One" xml:space="preserve">
+    <value>{1}: separación terminada. Los stems están listos. Falta {0} canción por separar.</value>
+    <comment>Said by a screen reader, not shown. A song has finished and one more waits. {1} is the finished song's name; {0} is the number of songs left.</comment>
+  </data>
+  <data name="Split.DoneMore.Other" xml:space="preserve">
+    <value>{1}: separación terminada. Los stems están listos. Faltan {0} canciones por separar.</value>
+    <comment>Said by a screen reader, not shown. A song has finished and more wait. {1} is the finished song's name; {0} is the number of songs left.</comment>
+  </data>
+  <data name="Split.Failed" xml:space="preserve">
+    <value>No se pudo separar {0}. {1}</value>
+    <comment>Said by a screen reader, not shown. {0} is the song's name; {1} is the reason, a whole sentence.</comment>
+  </data>
+  <data name="Split.Cancelled" xml:space="preserve">
+    <value>Se canceló la separación de {0}.</value>
+    <comment>Said by a screen reader, not shown. The split was stopped or the song was deleted. {0} is the song's name.</comment>
+  </data>
 </root>

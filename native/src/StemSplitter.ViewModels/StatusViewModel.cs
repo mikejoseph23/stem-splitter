@@ -50,7 +50,11 @@ public sealed partial class StatusViewModel : ObservableObject
 
     /// <summary>0 to 1; shown when <see cref="ShowProgress"/>.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ProgressPercent))]
     private double _progress;
+
+    /// <summary><see cref="Progress"/> in whole percent: the bar's value, which a screen reader reads as it is.</summary>
+    public int ProgressPercent => (int)Math.Floor(Progress * 100 + 1e-9);
 
     [ObservableProperty]
     private bool _showProgress;

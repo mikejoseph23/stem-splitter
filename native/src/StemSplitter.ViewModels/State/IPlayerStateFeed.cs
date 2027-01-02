@@ -14,6 +14,12 @@ public interface IPlayerStateFeed
     event Action<PlayerSnapshot>? Changed;
 
     /// <summary>
+    /// Raised on any thread for every song being split, the open one or not, after the <see cref="Changed"/> the same
+    /// event caused. A feed without a splitter never raises it.
+    /// </summary>
+    event Action<SplitNews>? SplitChanged { add { } remove { } }
+
+    /// <summary>
     /// Reads the latest peak levels (linear, 0 to 1 and above for overs): one per stem in snapshot order,
     /// post-fader and pre-master; the monitor input; the master output. Polled at frame rate.
     /// </summary>

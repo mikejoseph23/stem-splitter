@@ -380,7 +380,7 @@
                 </StackPanel>
               </Grid>
               <ProgressBar Name="StatusProgress" VerticalAlignment="Bottom" Height="3" MinHeight="3" CornerRadius="0"
-                           Minimum="0" Maximum="1" Value="{Binding Status.Progress}" IsVisible="{Binding Status.ShowProgress}"
+                           AutomationProperties.Name="{Binding Status.Text}" Minimum="0" Maximum="100" Value="{Binding Status.ProgressPercent}" IsVisible="{Binding Status.ShowProgress}"
                            Foreground="{StaticResource OkBrush}" Background="#0AFFFFFF" />
             </Grid>
           </Border>
@@ -427,7 +427,7 @@
         </Border.Background>
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
           <c:StrokeIcon Data="{StaticResource IconAlert}" Width="24" Height="24" StrokeThickness="2" Foreground="{StaticResource DangerBrush}" VerticalAlignment="Center" />
-          <SelectableTextBlock Name="AlertText" AutomationProperties.LiveSetting="Assertive" Grid.Column="1" Text="{Binding AlertText}" TextWrapping="Wrap" FontSize="15" Foreground="#FFDCD6" VerticalAlignment="Center" />
+          <SelectableTextBlock Name="AlertText" Grid.Column="1" Text="{Binding AlertText}" TextWrapping="Wrap" FontSize="15" Foreground="#FFDCD6" VerticalAlignment="Center" />
           <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
             <Button Theme="{StaticResource GearButton}" Classes="quiet" Content="{l:Tr Main.ChooseAnotherFile}" Foreground="#FFE9E5"
                     IsVisible="{Binding AlertOffersFile}" Command="{Binding ChooseFileCommand}" />
@@ -476,7 +476,7 @@
                   </StackPanel>
                   <StackPanel Spacing="12" Width="380" Margin="0,10,0,0" IsVisible="{Binding IsOpening}">
                     <TextBlock Text="{Binding OpeningName, StringFormat={l:Tr Main.Opening}}" Classes="gear" FontSize="16" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                    <ProgressBar IsIndeterminate="True" Height="6" MinHeight="6" CornerRadius="3" Foreground="{StaticResource InkBrush}" Background="#24282D" />
+                    <ProgressBar AutomationProperties.Name="{Binding OpeningName, StringFormat={l:Tr Main.Opening}}" IsIndeterminate="True" Height="6" MinHeight="6" CornerRadius="3" Foreground="{StaticResource InkBrush}" Background="#24282D" />
                   </StackPanel>
                 </StackPanel>
               </Border>
@@ -891,9 +891,11 @@
       </Border>
     </Grid>
 
-    <!-- Only for a screen reader: how the model's setup goes, also while Settings is closed. -->
-    <TextBlock Name="SetupSpoken" Text="{Binding Settings.ModelSetup.Spoken}" AutomationProperties.LiveSetting="Polite"
-               Height="1" VerticalAlignment="Bottom" HorizontalAlignment="Left" Opacity="0" IsHitTestVisible="False" />
+    <!-- Only for a screen reader: how the model's setup goes (also while Settings is closed), how splitting goes, and the
+         alert bar's text, which is not in the accessibility tree yet when it changes in a bar that was hidden. -->
+    <c:SpokenRegion Name="SetupSpoken" Text="{Binding Settings.ModelSetup.Spoken}" AutomationProperties.LiveSetting="Polite" />
+    <c:SpokenRegion Name="SplitSpoken" Text="{Binding Splits.Spoken}" AutomationProperties.LiveSetting="Polite" />
+    <c:SpokenRegion Name="AlertSpoken" Text="{Binding AlertSpoken}" AutomationProperties.LiveSetting="Assertive" />
 
     <!-- ============================== Overlays ============================== -->
     <Border Name="Scrim" Classes="scrim" Classes.open="{Binding IsOverlayOpen}" PointerPressed="OnScrimPressed" />

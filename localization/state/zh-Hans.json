@@ -2978,6 +2978,34 @@
       "source": "Transpose",
       "state": "needs_review"
     },
+    "Split.Cancelled": {
+      "source": "Splitting {0} was cancelled.",
+      "state": "needs_review"
+    },
+    "Split.Done": {
+      "source": "{0} is split. The stems are ready.",
+      "state": "needs_review"
+    },
+    "Split.DoneMore.One": {
+      "source": "{1} is split. The stems are ready. {0} more song to split.",
+      "state": "needs_review"
+    },
+    "Split.DoneMore.Other": {
+      "source": "{1} is split. The stems are ready. {0} more songs to split.",
+      "state": "needs_review"
+    },
+    "Split.Failed": {
+      "source": "{0} could not be split. {1}",
+      "state": "needs_review"
+    },
+    "Split.Progress": {
+      "source": "{0}: {1}% split.",
+      "state": "needs_review"
+    },
+    "Split.Started": {
+      "source": "Splitting {0} into stems.",
+      "state": "needs_review"
+    },
     "Status.Behind": {
       "source": "{0} delay",
       "state": "needs_review"

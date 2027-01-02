@@ -2,6 +2,11 @@
 
 What changed in each released version, newest first. The same notes show in the app when it updates (`deploy/release-notes-<version>.html`).
 
+## Unreleased
+
+- Screen readers now say when a song starts splitting, how far a long split is (at most every quarter), and when its stems are ready, also for songs Play Music Online asked for. A split that fails or is cancelled is said too.
+- Messages in the red bar at the top are now passed to screen readers from the first one on.
+
 ## 2.4.1 (2026-12-31)
 
 - Splitting a song, or listening to live audio, before the one-time download is done now opens its setup and says what is needed, instead of only showing a technical message. Nothing is downloaded until you agree.
