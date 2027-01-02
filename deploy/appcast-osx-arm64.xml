@@ -6,6 +6,20 @@
     <description>Stem Splitter updates</description>
     <language>en</language>
     <item>
+      <title>Version 2.4.2</title>
+      <pubDate>Sat, 02 Jan 2027 17:29:34 GMT</pubDate>
+      <sparkle:version>13</sparkle:version>
+      <sparkle:shortVersionString>2.4.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+      <description>&lt;h3&gt;Stem Splitter 2.4.2&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;Stem Splitter now tells screen readers when a song starts splitting, how far a long split is (at most every quarter), and when its stems are ready, also for songs Play Music Online asked for. A split that fails or is cancelled is passed on too.&lt;/li&gt;
+  &lt;li&gt;On Windows, messages in the red bar at the top and the progress of the one-time setup are now passed to screen readers from the first one on.&lt;/li&gt;
+&lt;/ul&gt;
+</description>
+      <enclosure url="https://www.iadev.net/stem-splitter/StemSplitter-2.4.2-arm64.dmg" length="37304123" type="application/octet-stream" sparkle:edSignature="RjWpSNhj2ghGwLgxYRmTYYqbR/rf4L9eqQHMJD9g1sjtJflGA64AiCtynXGDpZcO90X72WnsyAXfHS5nveA5DA==" />
+    </item>
+    <item>
       <title>Version 2.4.1</title>
       <pubDate>Thu, 31 Dec 2026 22:36:11 GMT</pubDate>
       <sparkle:version>12</sparkle:version>
