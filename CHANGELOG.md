@@ -2,10 +2,10 @@
 
 What changed in each released version, newest first. The same notes show in the app when it updates (`deploy/release-notes-<version>.html`).
 
-## Unreleased
+## 2.4.2 (2027-01-02)
 
-- Screen readers now say when a song starts splitting, how far a long split is (at most every quarter), and when its stems are ready, also for songs Play Music Online asked for. A split that fails or is cancelled is said too.
-- Messages in the red bar at the top are now passed to screen readers from the first one on.
+- Stem Splitter now tells screen readers when a song starts splitting, how far a long split is (at most every quarter), and when its stems are ready, also for songs Play Music Online asked for. A split that fails or is cancelled is passed on too.
+- On Windows, messages in the red bar at the top and the progress of the one-time setup are now passed to screen readers from the first one on.
 
 ## 2.4.1 (2026-12-31)
 
